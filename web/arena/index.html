@@ -84,7 +84,13 @@ const moves = JSON.parse(await blobs['moves.json'].text());
 // ---- Picture
 const canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 let ratio = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(ratio);
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
+// A negative exposure means "impact frame": stark black and white
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+    if ( toneMappingExposure > 0. ) return AgXToneMapping( color );
+    float l = smoothstep( .21, .42, pow( dot( color, vec3( .3, .55, .15 ) ), .6 ) * .62 );
+    return vec3( l );
+  }`);
+const EXPOSURE = 1.15; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .03, 200); scene.add(camera);
 const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -148,7 +154,7 @@ for (const c of body.animations) {
   else if (!/^(Walk|Jog_Fwd)_Loop$/.test(c.name)) add(c.name, c);
 }
 // The mixer skips bones whose animation did not change, so undo last frame's knocks before each update
-const BENT = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'], clean = {};
+const BENT = ['upperarm_r', 'lowerarm_r', 'hand_r', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'], clean = {};
 const pose = (weights, times) => { for (const n in clean) bone[n].quaternion.copy(clean[n]); for (const n in acts) { const w = weights[n] ?? 0; acts[n].enabled = w > .001; acts[n].setEffectiveWeight(w); if (times[n] !== undefined) acts[n].time = Math.min(times[n], acts[n].getClip().duration - 1e-4); } mixer.update(0); for (const n of BENT) (clean[n] ??= new THREE.Quaternion()).copy(bone[n].quaternion); };
 
 // Put the sword and shield in his hands, using the guard pose
@@ -268,6 +274,9 @@ const dot = puff(), bits = Array.from({ length: 90 }, () => { const s = new THRE
 function burst(p, n, { color, speed, size, life, add, fall = 9, red = false, toward }) {
   for (let i = 0; i < n; i++) { const s = bits[next++ % bits.length]; s.visible = true; s.position.copy(p); s.v.set(Math.random() - .5, Math.random() * .8 - .1, Math.random() - .5).multiplyScalar(speed * (1 + Math.random())); s.size = size * (.6 + Math.random() * .8); s.life = s.full = life * (.6 + Math.random() * .6); s.fall = fall; s.red = red; if (toward) s.v.addScaledVector(toward, .6 + Math.random() * .7); s.material.color.set(color); s.material.blending = add ? THREE.AdditiveBlending : THREE.NormalBlending; if (add) s.material.color.multiplyScalar(4); }
 }
+// A four-pointed star where the blades meet
+const starMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -62); g.quadraticCurveTo(3, -7, 10, 0); g.lineTo(-10, 0); g.quadraticCurveTo(-3, -7, 0, -62); g.fill(); } return new THREE.CanvasTexture(c); })();
+const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: starMap, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); star.visible = false; scene.add(star); let starFor = 0;
 const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })); glint.visible = false; scene.add(glint);
 
 // A streak behind each blade, brighter the faster it moves
@@ -346,13 +355,14 @@ for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 
 // ---- Rounds
 const NAMES = ['Bronze', 'Ash', 'Crimson', 'Slate', 'Ivory', 'Onyx'], TINT = [0x9a6a48, 0x6f6a63, 0x8c2f23, 0x3f5566, 0xcbbfa5, 0x2a2523];
-let round = 1, best = 0, lesson = 0, ended = 0, slowmo = 1, stopFor = 0, shake = 0, kick = V(), hurtAt = -9, flash = 0, clock = 0, sayAt = -9, sayFor = 1;
+let round = 1, best = 0, lesson = 0, ended = 0, slowmo = 1, stopFor = 0, easeFor = 0, shake = 0, kick = V(), hurtAt = -9, flash = 0, clock = 0, sayAt = -9, sayFor = 1;
 const LESSONS = touch
   ? [['swing', 'Swipe on the right to swing'], ['raise', 'Hold on the right to block'], ['dodge', 'Flick on the left to dodge'], ['clash', 'Swipe into his blow to parry with your sword']]
   : [['swing', 'Drag the mouse quickly to swing'], ['raise', 'Hold space to block'], ['dodge', 'Press Shift to dodge'], ['clash', 'Swing into his blow to parry with your sword']];
 const say = (t, s = 1.1) => { $('say').textContent = t; sayAt = clock; sayFor = s; };
 function begin() {
-  mend(); clearStains(); fight = new Fight(moves, round); playing = true; ended = 0; slowmo = 1; want = wantDodge = null; hurtAt = -9;
+  mend(); clearStains(); stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
+  fight = new Fight(moves, round); playing = true; ended = 0; slowmo = 1; want = wantDodge = null; hurtAt = -9;
   flesh.color.set(TINT[(round - 1) % TINT.length]); $('name').textContent = `Round ${round}: ${NAMES[(round - 1) % NAMES.length]}`;
   $('panel').hidden = true; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1];
   say('Fight!', 1.2); canvas.focus();
@@ -361,7 +371,7 @@ function finish() {
   playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = true;
   if (won) best = Math.max(best, round);
   $('title').textContent = won ? 'Victory' : 'You fell'; $('keys').hidden = true; $('gore').hidden = false;
-  $('text').textContent = won ? `Round ${round} is yours. The next opponent is tougher and gives less warning.` : `You reached round ${round}. His sword flashes twice: once as he starts, and again when it is time to parry. Orange means a heavy leap.`;
+  $('text').textContent = won ? `Round ${round} is yours. The next opponent is tougher, gives less warning and reads you faster. Mix up your swings.` : `You reached round ${round}. His sword flashes twice: once as he starts, and again when it is time to parry. Orange means a heavy leap.`;
   if (won) round++; $('go').textContent = won ? `Fight round ${round}` : 'Try again'; $('panel').hidden = false; $('foe').hidden = $('me').hidden = true;
 }
 $('go').onclick = () => { soundOn(); begin(); };
@@ -395,8 +405,15 @@ function react(e) {
     case 'blocked': case 'splinter': wood(1); crack(.5); splinters(contact(), e.heavy ? 15 : 8, .02, 1.8, toMe.clone().multiplyScalar(.3)); kick.set(0, -.02, e.heavy ? .22 : .16); view.hit(e.heavy ? -1.1 : -.5, (e.from || 0) * .5, (e.from || 0) * .6); shake = e.heavy ? .9 : .5; stopFor = .05;
       if (e.type === 'splinter') { crack(1); splinters(contact(), 14, .09, 2.2, away); say('Your shield is destroyed!', 1.6); } break;
     case 'caught': ring(.7, .95, .4); spark(contact(), 12, .6); view.hit(-.5, (e.from || 0) * .6, (e.from || 0) * .6); stopFor = .05; shake = .7; break;
-    case 'clash': ring(1, 1.3, .9); ring(.6, 1.9, .5); spark(mid, 30, 1.5); jolt(.9); nudge(-1.4); say('Sword parry! Strike now'); stopFor = .16; shake = .7; zoom = .7; cheer(.13, .8); break;
-    case 'parry': ring(1, 1.25, 1); wood(.6); spark(contact(), 16, .7); torso.hit(-7, 3, 0); say('Shield parry! Strike now'); stopFor = .13; shake = .5; cheer(.11, .7); break;
+    case 'clash': case 'riposte': {
+      const mine = e.type === 'clash', at = camera.localToWorld(cross.clone()); lock.t = 0; if (lock.key === undefined) lock.key = '-1';
+      ring(1, 1.3, 1.1); ring(.7, 1.9, .6); tone(70, 34, .35, .9); burst(at, 40, { color: 0xffa040, speed: 4.2, size: .022, life: .55, add: true }); burst(at, 16, { color: 0xffffff, speed: 6, size: .014, life: .3, add: true, fall: 2 }); star.position.copy(at); starFor = .09;
+      stopFor = mine ? .24 : .16; easeFor = mine ? .3 : .12; if (!calm) mono = mine ? .1 : .05; zoom = mine ? 2.6 : 1.4; shake = .9; view.hit(-.5, 0, (lock.key === '1' ? 1 : -1) * 1.3);
+      if (mine) { torso.hit(-12, lock.key === '1' ? -12 : 12, 0); say('Parry! Strike now'); cheer(.15, 1); } else { view.hit(-1.6, 1.4, 1.8); say('He parried you!'); }
+      break;
+    }
+    case 'slip': hiss(350, 900, .2, .28); burst(V(fight.foe.x, .1, fight.foe.z), 6, { color: 0xc9a878, speed: 1, size: .4, life: .5, fall: 0 }); torso.hit(-4, 0, Math.random() < .5 ? 9 : -9); break;
+    case 'parry': ring(1, 1.25, 1); wood(.6); spark(contact(), 16, .7); torso.hit(-7, 3, 0); say('Shield parry! Strike now'); stopFor = .18; easeFor = .2; if (!calm) mono = .055; zoom = 1.6; shake = .6; cheer(.11, .7); break;
     case 'crush': wood(1); say('Too tired to block'); kick.set(0, -.12, .25); shake = 1.1; break;
     case 'hurt': tone(95, 38, .3, 1); hiss(900, 160, .2, .8); hurtAt = clock; shake = .8; view.hit(e.from ? 1 : -2.2, -(e.from || 0) * 1.7, -(e.from || 0) * 2.4); stopFor = Math.max(stopFor, .05); if (gore) burst(contact(), 4, { color: 0x6e0a05, speed: 1, size: .03, life: .5, red: true }); break;
     case 'win': {
@@ -410,12 +427,47 @@ function react(e) {
 const pq = new THREE.Quaternion(), wq = new THREE.Quaternion();
 function twist(b, axis, angle) { b.parent.getWorldQuaternion(pq); wq.setFromAxisAngle(axis, angle); b.quaternion.premultiply(pq).premultiply(wq).premultiply(pq.invert()); b.updateWorldMatrix(false, false); }
 
+// ---- Crossing blades. Both swords are guided to one point in front of you, so that they really touch.
+// In your view: hand and blade direction for you, then for him, measured from the crossing point. From: which side his blow comes from.
+const CROSS = {
+  '-1': { me: [.2, -.44, .3, -.36, .76, -.54], him: [-.36, -.06, -.36, .68, .2, .6] },
+  1: { me: [-.02, -.46, .3, .12, .8, -.54], him: [.34, -.04, -.36, -.66, .2, .6] },
+  0: { me: [.46, -.16, .12, -.92, .34, -.2], him: [-.1, .28, -.42, .16, -.5, .78] },
+  guard: { me: [.12, -.2, .5, -.2, .46, -.86], him: [-.4, .02, -.3, .8, .16, .32] },
+};
+let lock = { t: 9, key: '-1', mine: true }, mono = 0;
+const lockPoint = V(), lockQ = new THREE.Quaternion(), bladeUp = V(0, 1, 0), hp = V(), hd = V(), tq = new THREE.Quaternion();
+const cross = V(0, 0, -.95); // the real crossing point, in your view
+const smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const turnBone = (b, q) => { b.parent.getWorldQuaternion(pq); b.quaternion.premultiply(pq).premultiply(q).premultiply(pq.invert()); b.updateWorldMatrix(false, true); };
+function reach(point, dir, w) { // put his sword's grip at point with its blade along dir
+  const arm = ['upperarm_r', 'lowerarm_r', 'hand_r'].map(n => bone[n]), was = arm.map(o => o.quaternion.clone()), grip = V(), goal = V();
+  for (let k = 0; k < 6; k++) {
+    sword.getWorldQuaternion(tq); hd.copy(bladeUp).applyQuaternion(tq); turnBone(arm[2], wq.setFromUnitVectors(hd, dir));
+    sword.localToWorld(grip.set(0, GRIP, 0)); arm[2].getWorldPosition(goal); goal.add(point).sub(grip); // where the wrist has to be
+    for (const o of [arm[1], arm[0]]) { const j = o.getWorldPosition(V()), a = arm[2].getWorldPosition(V()).sub(j).normalize(); turnBone(o, wq.setFromUnitVectors(a, goal.clone().sub(j).normalize())); }
+  }
+  arm.forEach((o, i) => { const q = o.quaternion.clone(); o.quaternion.copy(was[i]).slerp(q, w); }); arm[0].updateWorldMatrix(false, true);
+}
+const lockSpot = d => camera.localToWorld(lockPoint.set(0, lock.key === '0' || lock.key === 'guard' ? .1 : -.02, -Math.max(.78, Math.min(1.05, d * .5))));
+function lockWeights(me, f) { // how strongly each sword is held to the crossing, before and after they meet
+  if ((me.meets || me.caught) && SWINGS[me.act] && !me.struck) {
+    lock.key = me.caught ? (me.act === 'down' ? 'guard' : me.act === 'left' ? '1' : '-1') : String(f.attack?.from ?? -1); lock.mine = !me.caught; lock.t = -1;
+    const w = smooth(me.t / SWINGS[me.act].hit); return [w, w, 0];
+  }
+  if (lock.t < 0) lock.t = 9;
+  const t = lock.t; if (t > .75) return [0, 0, 0];
+  return [1 - smooth((t - .05) / .16), 1 - smooth((t - .05) / .1), smooth((t - .05) / .1) * (1 - smooth((t - .4) / .34))]; // yours, his, his arm flung wide
+}
+
 // ---- One moment of the game
 const blend = { now: 'Idle_Shield_Loop', w: { Idle_Shield_Loop: 1 }, t: {}, step: 0, walk: 0 };
 let turnTo = 0, bob = 0, baseFov = 60;
 function tick(dt) {
   clock += dt;
-  let g = dt * slowmo; if (stopFor > 0) { stopFor -= dt; g *= .06; }
+  let g = dt * slowmo; const early = lock.t >= 0 && lock.t < .02; // let the first sparks leap out, then hold the moment
+  if (stopFor > 0) { stopFor -= dt; g *= .02; } else if (easeFor > 0) { easeFor -= dt; g *= .4; }
+  mono = Math.max(0, mono - dt); renderer.toneMappingExposure = mono ? -1 : EXPOSURE; scene.backgroundIntensity = mono ? .15 : 1.3;
   const now = performance.now(), { me, foe: f } = fight;
   if (playing || ended) {
     const s = steer(), held = act && now - act.at > 60 && now - act.done > 160;
@@ -424,6 +476,7 @@ function tick(dt) {
     for (const e of fight.step(g, input)) { if (e.type === 'swing') want = null; if (e.type === 'dodge') wantDodge = null; react(e); }
     if (fight.over && !ended) ended = clock; if (playing && ended && clock - ended > 2.6) finish();
   }
+  starFor -= dt; star.visible = starFor > 0; if (star.visible) { star.scale.setScalar(.5 * (starFor / .09) + .12); star.material.rotation = .4; }
   // Opponent
   foe.position.set(f.x, 0, f.z); foe.rotation.y = Math.atan2(me.x - f.x, me.z - f.z);
   const b = blend, k = 1 - Math.exp(-g * (f.state === 'windup' ? 18 : 30));
@@ -456,14 +509,21 @@ function tick(dt) {
   shake = Math.max(0, shake - dt * 4.5); const sh = calm ? 0 : shake * shake * .022;
   const down = fight.over === 'win' || f.state === 'down' ? -.3 : -.13; ahead.x += (down - ahead.x) * (1 - Math.exp(-dt * 4));
   camera.position.copy(eye); camera.rotation.set(ahead.x + view.x * soft + (Math.random() - .5) * sh, turnTo + view.y * soft + (Math.random() - .5) * sh, fallen * .7 + view.z * soft + (Math.random() - .5) * sh - (calm ? 0 : me.act === 'dodge' ? me.dx * .07 : 0), 'YXZ');
+  camera.updateMatrixWorld(true); lock.t += g; const [wMine, wHis, wFling] = lockWeights(me, f), X = CROSS[lock.key]; lockSpot(fight.distance);
+  if (wHis > .001 && f.state !== 'dead') { const h = X.him; reach(hp.set(h[0], h[1], h[2]).transformDirection(camera.matrixWorld).multiplyScalar(Math.hypot(h[0], h[1], h[2])).add(lockPoint).clone(), hd.set(h[3], h[4], h[5]).transformDirection(camera.matrixWorld).clone(), wHis); }
+  if (wHis > .001 && lock.t < .03) { // his arm may not reach the spot exactly: meet his blade where it really is
+    const A = sword.localToWorld(V(0, -.3, 0)), B = sword.localToWorld(V(0, .66, 0)), n = B.clone().sub(A), u = Math.max(0, Math.min(1, lockPoint.clone().sub(A).dot(n) / n.lengthSq())); camera.worldToLocal(cross.copy(A).addScaledVector(n, u)); }
+  if (wFling > .001 && lock.mine && f.state === 'parried') { // thrown out to his sword side and behind him
+    const sh = bone.upperarm_r.getWorldPosition(V()), R = V(-fz, 0, fx), up = lock.key === '0' ? .1 : .3; reach(sh.addScaledVector(R, .46).addScaledVector(front, -.16).add(V(0, up, 0)), R.clone().multiplyScalar(.75).addScaledVector(front, -.6).add(V(0, .55, 0)).normalize(), wFling); }
   sun.target.position.set((me.x + f.x) / 2, .6, (me.z + f.z) / 2); sun.position.copy(sun.target.position).addScaledVector(sunDir, 11);
 
   const p = V(), q = new THREE.Quaternion(), swinging = !!SWINGS[me.act], port = camera.aspect < 1 ? .62 : 1; bladePose(me.act, me.t, p, q);
   if (me.block && me.shield <= 0) { p.set(.3, -.12, -.6); quat(q, [0, 0, 0, -.96, .24, -.12, 0, .5, -.8]); }
   else if (me.block) { p.set(.34, -.36, -.52); q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.35)); }
-  if (me.act === 'stun') { p.y -= .16; }
+  if (me.act === 'stun' || me.act === 'recoil') { p.x += .1; p.y -= me.act === 'stun' ? .14 : .02; q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.7)); }
   p.x *= swinging ? .5 + port * .5 : port; p.y -= fallen * .6;
-  const kk = swinging ? 1 : 1 - Math.exp(-dt * 24); hand.p.lerp(p, kk); hand.q.slerp(q, kk);
+  if (wMine > .001) { const m = X.me, L = cross; p.lerp(a2.set(L.x + m[0], L.y + m[1], L.z + m[2]), wMine); quat(tq, [0, 0, 0, m[3], m[4], m[5], lock.key === '0' ? 0 : 1, lock.key === '0' ? 1 : 0, -.4]); q.slerp(tq, wMine); }
+  const kk = swinging || wMine > .5 ? 1 : 1 - Math.exp(-dt * 24); hand.p.lerp(p, kk); hand.q.slerp(q, kk);
   mySword.quaternion.copy(hand.q); mySword.scale.setScalar(SWORD); mySword.position.copy(hand.p).add(a1.set(Math.sin(bob) * .008 * sway, -Math.abs(Math.cos(bob)) * .012 * sway, 0)).add(a2.set(0, -GRIP * SWORD, 0).applyQuaternion(hand.q));
   mySword.updateMatrix(); a1.copy(wrist.position).applyMatrix4(mySword.matrix); myArm.position.copy(a1); a2.set(.34 * port, -.62, -.02).sub(a1).normalize(); myArm.quaternion.setFromUnitVectors(a3.set(0, 1, 0), a2);
   p.set(-.36 * port, -.56, -.6); let sx = -.35, sy2 = .55, sz = .12;
@@ -473,8 +533,8 @@ function tick(dt) {
   myShield.position.copy(guard.p); myShield.quaternion.copy(guard.q); myShield.scale.setScalar(SHIELD * .8);
 
   trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0);
-  myShield.visible = me.shield > 0; myGash(me.shield / 100); foeGash(f.shield / f.shieldFull); moveChips(g); moveLoose(g);
-  for (const s of bits) if (s.visible) { s.life -= g; if (s.life <= 0 || s.position.y < .01) { if (s.red && s.position.y < .15) stain(s.position.x, s.position.z, .05 + Math.random() * .17); s.visible = false; continue; } s.v.y -= s.fall * g; s.position.addScaledVector(s.v, g); s.material.opacity = s.life / s.full; s.scale.setScalar(s.size * (s.fall ? 1 : 2 - s.life / s.full)); }
+  myShield.visible = me.shield > 0; myGash(me.shield / 100); foeGash(f.shield / f.shieldFull); moveChips(g); moveLoose(g); const gs = early ? dt * .8 : g;
+  for (const s of bits) if (s.visible) { s.life -= g; const g0 = g, g1 = gs; if (s.life <= 0 || s.position.y < .01) { if (s.red && s.position.y < .15) stain(s.position.x, s.position.z, .05 + Math.random() * .17); s.visible = false; continue; } s.v.y -= s.fall * g1; s.position.addScaledVector(s.v, stopFor > .14 ? g1 : g0); s.material.opacity = s.life / s.full; s.scale.setScalar(s.size * (s.fall ? 1 : 2 - s.life / s.full)); }
   if (!calm) people.forEach(m => { m.position.y = Math.abs(Math.sin(clock * (fight.over === 'win' ? 9 : 2.2))) * (fight.over === 'win' ? .13 : .02); });
   $('fhp').style.transform = `scaleX(${f.hp / f.full})`; $('fg').style.transform = `scaleX(${f.shield / f.shieldFull})`; $('hp').style.transform = `scaleX(${me.hp / 100})`; $('sh').style.transform = `scaleX(${me.shield / 100})`; $('st').style.transform = `scaleX(${me.stamina / 100})`;
   $('pain').style.opacity = Math.max(0, 1 - (clock - hurtAt) / .7, me.hp < 30 ? .35 : 0, fallen * .9); $('say').style.opacity = clock - sayAt < sayFor ? 1 : Math.max(0, 1 - (clock - sayAt - sayFor) * 4);
@@ -490,7 +550,7 @@ function frame(now) {
   if (!playing && !ended) { fight.foe.ct = (fight.foe.ct + dt) % 2.5; } tick(dt); renderer.render(scene, camera); frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { sever, react, loose: () => loose, pose, foe, mySword, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
+window.arena = { sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; $('go').textContent = 'Fight'; window.arena.ready = true;

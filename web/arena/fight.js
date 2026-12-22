@@ -25,10 +25,10 @@ export class Fight {
   constructor(moves, round = 1, random = Math.random) {
     this.clips = moves.clips; this.fps = moves.fps; this.round = round; this.random = random; this.time = 0; this.over = null;
     this.me = { x: 0, z: 3.2, hp: 100, stamina: 100, shield: 100, kx: 0, kz: 0, rest: 0, act: null, t: 0, block: false, blockAt: -9, dropAt: -9, vx: 0, vz: 0 };
-    const hp = 90 + round * 12;
-    this.foe = { x: 0, z: -3.2, hp, full: hp, guard: 100, shield: 60 + round * 10, shieldFull: 60 + round * 10, kx: 0, kz: 0, rest: 0, state: 'wait', t: 0, wait: .9, clip: 'Idle_Shield_Loop', ct: 0, vx: 0, vz: 0, side: 1, hits: 0, blocked: 0, downAt: -99 };
+    const hp = 115 + round * 15;
+    this.foe = { x: 0, z: -3.2, hp, full: hp, guard: 100, shield: 60 + round * 10, shieldFull: 60 + round * 10, kx: 0, kz: 0, rest: 0, state: 'wait', t: 0, wait: .9, clip: 'Idle_Shield_Loop', ct: 0, vx: 0, vz: 0, side: 1, hits: 0, plan: null, answer: 0, known: { left: 0, right: 0, down: 0, thrust: 0 }, blocked: 0, downAt: -99 };
     this.pace = Math.max(.66, 1.06 - round * .06); // shorter warnings each round
-    this.power = 1 + (round - 1) * .1;
+    this.power = 1.15 + (round - 1) * .1;
     this.events = [];
   }
   get distance() { return Math.hypot(this.foe.x - this.me.x, this.foe.z - this.me.z); }
@@ -54,14 +54,14 @@ export class Fight {
     const me = this.me, foe = this.foe, d = this.distance || 1;
     const fx = (foe.x - me.x) / d, fz = (foe.z - me.z) / d;       // toward the opponent
     me.t += dt;
-    if (me.act === 'dodge' && me.t > DODGE || me.act === 'stun' && me.t > .6 || SWINGS[me.act] && me.t > SWINGS[me.act].end) { me.act = null; me.t = 0; }
+    if (me.act === 'dodge' && me.t > DODGE || me.act === 'stun' && me.t > .6 || me.act === 'recoil' && me.t > .34 || SWINGS[me.act] && me.t > SWINGS[me.act].end) { me.act = null; me.t = 0; }
     const free = !me.act || SWINGS[me.act] && me.struck; // a finished blow can flow into a dodge
     if (free && input.dodge && me.stamina > 6) {
       me.act = 'dodge'; me.t = 0; me.dx = input.dodge.x; me.dy = input.dodge.y; this.spend(13); this.say('dodge');
     } else if (!me.act && input.swing && me.stamina >= SWINGS[input.swing].cost) {
       me.act = input.swing; me.t = 0; me.struck = false; this.spend(SWINGS[input.swing].cost);
       const a = foe.attack, calm = this.time - (me.swungAt ?? -9) > .7; me.swungAt = this.time; // wild swinging never parries
-      me.meets = calm && foe.state === 'windup' && a.axis === SWINGS[me.act].axis && a.tell - foe.t < MEET && d < a.reach + .5; this.say('swing', { dir: input.swing });
+      me.meets = calm && foe.state === 'windup' && a.axis === SWINGS[me.act].axis && a.tell - foe.t < MEET && d < a.reach + .5; this.say('swing', { dir: input.swing }); this.read(input.swing);
     }
     const block = !!input.block && !me.act;
     if (block && !me.block) { me.quick = this.time - me.dropAt > .3; me.blockAt = this.time; this.say('raise'); }
@@ -69,9 +69,9 @@ export class Fight {
     me.block = block;
 
     const s = SWINGS[me.act];
-    if (s && !me.struck && me.t >= s.hit) { me.struck = true; if (me.meets && foe.state !== 'dead') this.clash(me.act); else this.strike(s, me.act); }
+    if (s && !me.struck && me.t >= s.hit) { me.struck = true; if (me.meets && foe.state !== 'dead') this.clash(me.act); else if (me.caught && foe.state !== 'dead') this.riposte(me.act); else this.strike(s, me.act); }
 
-    let x = input.x, y = input.y, v = me.block ? 2.6 : me.act === 'stun' ? .6 : me.act ? 3 : 4.3;
+    let x = input.x, y = input.y, v = me.block ? 2.6 : me.act === 'stun' || me.act === 'recoil' ? .8 : me.act ? 3 : 4.3;
     if (me.act === 'dodge') { x = me.dx; y = me.dy; v = 8 * (1 - me.t / DODGE * .5); }
     else { const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } }
     const a = 1 - Math.exp(-dt * (me.act === 'dodge' ? 60 : 22));
@@ -86,20 +86,35 @@ export class Fight {
     const o = p === this.me ? this.foe : this.me, d = this.distance || 1;
     p.kx += (p.x - o.x) / d * speed; p.kz += (p.z - o.z) / d * speed;
   }
+  // He watches how you fight: the more you repeat a swing, the more often he slips or parries it
+  read(dir) {
+    const f = this.foe, k = f.known; f.plan = null; this.me.caught = false;
+    for (const d in k) k[d] *= .74; k[dir]++;
+    const ready = f.state === 'wait' || f.state === 'blocked' && f.t > .1 || f.state === 'recover' && f.t > .35 || f.state === 'hurt' && f.t > .3;
+    if (!ready || this.me.meets || this.distance > 3) return;
+    const habit = Math.max(0, k[dir] - 1.2), slow = dir === 'down', skill = this.round * .025, p = this.random();
+    const parry = Math.min(.6, .03 + skill + habit * .21), slip = Math.min(.45, (slow ? .22 : .06) + skill + habit * (slow ? .12 : .06));
+    if (p < parry) this.me.caught = true; else if (p < parry + slip) f.plan = { at: this.time + (slow ? .1 : .05) };
+  }
+  riposte(dir) { // he parries you
+    const me = this.me, f = this.foe; me.act = 'stun'; me.t = 0; me.caught = false; me.block = false; this.shove(me, 2.2);
+    this.foeTo('wait', 9); f.answer = this.time + .16; this.say('riposte', { dir });
+  }
   clash(dir) {
     const f = this.foe; f.hits = 0; this.me.stamina = Math.min(100, this.me.stamina + 22);
-    this.foeTo('parried'); this.shove(f, 2.4); this.say('clash', { dir });
+    const from = f.attack.from; this.foeTo('parried'); this.shove(f, 4.2); this.say('clash', { dir, from, heavy: !!f.attack.heavy });
   }
   strike(s, dir) {
     const foe = this.foe;
-    if (this.distance > s.reach || foe.state === 'dead' || foe.state === 'down') return this.say('miss');
+    if (this.distance > s.reach || foe.state === 'dead' || foe.state === 'down' || foe.state === 'evade') return this.say('miss');
     if (foe.state === 'wait' || foe.state === 'blocked') {
       if (foe.shield > 0) {
         foe.shield = Math.max(0, foe.shield - s.wear);
         foe.guard -= s.guard * (foe.blocked ? .6 : 1); foe.rest = 0; foe.blocked++; // a flurry on his shield does less and less
         this.shove(foe, s.push * .5);
         if (!foe.shield) { foe.guard = 100; this.foeTo('broken'); return this.say('shatter', { dir }); }
-        if (foe.guard <= 0) { foe.guard = 0; this.foeTo('broken'); return this.say('break', { dir }); }
+        if (foe.guard <= 0) { foe.guard = 100; this.foeTo('broken'); return this.say('break', { dir }); }
+        if (dir === 'down') { this.me.act = 'recoil'; this.me.t = 0; } // a big swing into a shield leaves you open
         this.foeTo('blocked'); return this.say('clank', { dir, heavy: dir === 'down' });
       }
       if (this.random() < .4 + this.round * .03) { foe.blocked++; this.shove(foe, s.push * .4); this.foeTo('blocked'); return this.say('deflect', { dir }); }
@@ -111,9 +126,10 @@ export class Fight {
     this.say('hit', { dir, damage: Math.round(n), heavy: dir === 'down' || last });
     if (foe.hp <= 0) { foe.hp = 0; this.foeTo('dead'); this.over = 'win'; return this.say('win', { dir }); }
     if ((last || open && dir === 'down') && this.time - foe.downAt > 9) { foe.downAt = this.time; return this.foeTo('down'); }
+    if (open && dir === 'down' || last) { foe.guard = Math.max(foe.guard, 80); foe.blocked = 2; return this.foeTo('wait', .12); } // one big blow for each opening
     if (last) { foe.guard = Math.max(foe.guard, 60); foe.blocked = 2; return this.foeTo('wait', .1); }
     // Once a blow is well under way he grits his teeth and follows through
-    if (foe.state === 'windup' && dir !== 'down' && (foe.attack.heavy || foe.attack.sure || foe.t > foe.attack.tell * .5)) return;
+    if (foe.state === 'windup' && (foe.attack.heavy || foe.attack.sure || foe.t > foe.attack.tell * (dir === 'down' ? .45 : .3))) return;
     this.foeTo('hurt');
   }
 
@@ -144,6 +160,8 @@ export class Fight {
     const done = () => f.ct >= this.clips[f.clip].duration;
     switch (f.state) {
       case 'wait': {
+        if (f.plan && this.time > f.plan.at && !this.over) { f.plan = null; this.foeTo('evade'); const s = this.random() < .5 ? -1 : 1; f.kx = (-tz * s * .75 - tx) * 7; f.kz = (tx * s * .75 - tz) * 7; this.say('slip'); break; }
+        if (f.answer && this.time > f.answer && !this.over) { f.answer = 0; this.attack(this.random() < .6 ? 'swing' : 'slash', true); break; }
         f.clip = 'Idle_Shield_Loop'; f.ct = (f.ct + dt) % this.clips.Idle_Shield_Loop.duration;
         if (this.over) break;
         if (d > 4.2) vy = 4.4; else if (d > 2.6) vy = 2.8; else if (d < 1.7) vy = -1.8;
@@ -155,7 +173,7 @@ export class Fight {
         break;
       }
       case 'windup': {
-        const a = f.attack;
+        const a = f.attack; f.plan = null; f.answer = 0;
         if (this.over) { this.foeTo('wait'); break; }
         f.ct = a.hit * Math.min(1, f.t / a.tell) ** 1.25; // slow start, fast blow
         if (d > 2.05 && f.t > a.tell * .3) vy = 2.8;
@@ -169,13 +187,14 @@ export class Fight {
         else if (f.attack.rec) { f.state = 'recover'; f.t = 0; f.clip = f.attack.rec; f.ct = 0; }
         else this.foeTo('wait');
         break;
+      case 'evade': f.clip = 'Idle_Shield_Loop'; f.ct = (f.ct + dt) % 2.5; if (f.t > .3) { this.foeTo('wait', .5); if (this.random() < .65) f.answer = this.time + .02; } break;
       case 'recover': f.ct += dt * 1.35; if (done()) this.foeTo('wait'); break;
       case 'blocked':
         f.ct += dt;
         if (f.t > .32) { if (f.blocked >= 2 && this.random() < .6 + this.round * .06 && !this.over) this.attack(d < 1.75 && f.shield > 0 && this.random() < .5 ? 'bash' : 'slash', true); else this.foeTo('wait', .25 + this.random() * .5); }
         break;
-      case 'broken': case 'parried': f.ct = Math.min(this.clips[f.clip].duration, f.ct + dt * .5); if (f.t > 1.7) { f.guard = Math.max(f.guard, 60); this.foeTo('wait', .3); } break;
-      case 'hurt': f.ct = Math.min(this.clips.Hit_Chest.duration, f.ct + dt); if (f.t > .42) this.foeTo('wait', .3); break;
+      case 'broken': case 'parried': f.ct = Math.min(this.clips[f.clip].duration, f.ct + dt * .5); if (f.t > (f.state === 'parried' ? 1.45 : 1.1)) { f.guard = Math.max(f.guard, 60); this.foeTo('wait', .3); } break;
+      case 'hurt': f.ct = Math.min(this.clips.Hit_Chest.duration, f.ct + dt); if (f.t > .42) { this.foeTo('wait', .3); if (this.random() < .3 + this.round * .08) f.answer = this.time + .05; } break;
       case 'down':
         f.ct += dt;
         if (f.clip === 'Hit_Knockback' && f.ct > this.clips.Hit_Knockback.duration + .5) { f.clip = 'LayToIdle'; f.ct = 0; }
@@ -183,7 +202,8 @@ export class Fight {
         break;
       case 'dead': f.ct = Math.min(this.clips.Death01.duration, f.ct + dt); break;
     }
-    if (f.state !== 'wait' && f.ct > was) { const go = this.travel(was, f.ct); if (go < 0 || d - go > NEAR + .15) { f.x += tx * go; f.z += tz * go; } }
+    if (me.meets && f.state === 'windup' && !me.struck && d > 1.75) vy = 9; // close in for the clash
+    if (f.state !== 'wait' && f.state !== 'evade' && f.ct > was) { const go = this.travel(was, f.ct); if (go < 0 || d - go > NEAR + .15) { f.x += tx * go; f.z += tz * go; } }
     const a = 1 - Math.exp(-dt * 13);
     f.vx += (vx - f.vx) * a; f.vy = (f.vy || 0) + (vy - (f.vy || 0)) * a;
     f.x += (tx * f.vy - tz * f.vx) * dt; f.z += (tz * f.vy + tx * f.vx) * dt;
@@ -203,6 +223,7 @@ export class Fight {
       this.hurt(Math.round(n / (a.heavy ? 2 : 4)), a); return this.say('caught', { from: a.from }); // no shield left: the sword stops most of it
     }
     if (a.shove) { me.act = 'stun'; me.t = .2; }
+    else if (SWINGS[me.act] && !me.struck) { me.act = 'recoil'; me.t = 0; } // his blow stops your swing
     this.shove(me, a.push); this.hurt(n, a);
   }
   hurt(n, a) {
