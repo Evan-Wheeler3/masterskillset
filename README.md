@@ -8,6 +8,7 @@ The asset files themselves are not in Git.
 | [assets/CATALOG.md](assets/CATALOG.md) | 177 CC0 assets with preview, source, license, formats, texture size, triangles and file size |
 | [assets/catalog.json](assets/catalog.json) | The same data plus every download URL, for scripts |
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
+| [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
 ## Download
@@ -19,6 +20,18 @@ The asset files themselves are not in Git.
 
 Needs Python 3.9+ and nothing else. Files go to `assets/downloads/`, which Git ignores. The whole set is 7.6 GB at 2K,
 22.6 GB at 4K and 65.6 GB at 8K. Re-running skips files that are already complete.
+
+## Demo
+
+Four scenes built only from catalogued assets, at 2K textures. Rendered in Blender Cycles (a path tracer), **not Unreal**:
+they show the quality of the assets, not real-time performance or how Lumen will light them.
+
+| | |
+|---|---|
+| ![Forest](demo/forest.jpg) | ![Storeroom](demo/storeroom.jpg) |
+| ![Desert](demo/desert.jpg) | ![Alley](demo/alley.jpg) |
+
+[demo/render_demo.py](demo/render_demo.py) rebuilds them; the commands are at the top of the file.
 
 ## Importing into Unreal
 
