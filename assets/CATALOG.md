@@ -12,7 +12,7 @@ at that resolution. *Triangles* are counted in the published mesh (glTF for Poly
 | [rocks](#rocks) | 19 | 0.84 GB | 2.07 GB |
 | [vegetation](#vegetation) | 31 | 2.74 GB | 5.98 GB |
 | [buildings](#buildings) | 17 | 1.16 GB | 4.14 GB |
-| [props](#props) | 32 | 1.34 GB | 4.59 GB |
+| [props](#props) | 37 | 1.44 GB | 4.91 GB |
 | [materials](#materials) | 31 | 0.79 GB | 2.97 GB |
 | [hdri](#hdri) | 18 | 0.21 GB | 0.80 GB |
 | [characters](#characters) | 7 | 0.03 GB | 0.10 GB |
@@ -159,6 +159,11 @@ at that resolution. *Triangles* are counted in the published mesh (glTF for Poly
 | <img src="previews/Television_01.webp" width="110"> | [Television 01](https://polyhaven.com/a/Television_01)<br>`Television_01` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 1,918 | 15.0 / 45.1 / - |  |
 | <img src="previews/old_tyre.webp" width="110"> | [Old Tyre](https://polyhaven.com/a/old_tyre)<br>`old_tyre` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 2,880 | 12.0 / 49.0 / - |  |
 | <img src="previews/wooden_picnic_table.webp" width="110"> | [Wooden Picnic Table](https://polyhaven.com/a/wooden_picnic_table)<br>`wooden_picnic_table` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 10,210 | 83.6 / 301 / - |  |
+| <img src="previews/wooden_handle_saber.webp" width="110"> | [Wooden Handle Saber](https://polyhaven.com/a/wooden_handle_saber)<br>`wooden_handle_saber` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 4,031 | 8.6 / 27.5 / - |  |
+| <img src="previews/wooden_axe_03.webp" width="110"> | [Wooden Axe 03](https://polyhaven.com/a/wooden_axe_03)<br>`wooden_axe_03` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 3,886 | 22.3 / 81.7 / - |  |
+| <img src="previews/wooden_axe.webp" width="110"> | [Wooden Axe](https://polyhaven.com/a/wooden_axe)<br>`wooden_axe` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 3,348 | 19.8 / 64.4 / - |  |
+| <img src="previews/ornate_medieval_mace.webp" width="110"> | [Ornate Medieval Mace](https://polyhaven.com/a/ornate_medieval_mace)<br>`ornate_medieval_mace` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 14,762 | 21.7 / 71.1 / - |  |
+| <img src="previews/ornate_war_hammer.webp" width="110"> | [Ornate War Hammer](https://polyhaven.com/a/ornate_war_hammer)<br>`ornate_war_hammer` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 8192x8192 | 5,192 | 22.8 / 79.2 / 274 |  |
 
 ## materials
 

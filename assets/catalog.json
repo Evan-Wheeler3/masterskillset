@@ -19525,6 +19525,649 @@
    "preview": "assets/previews/wooden_picnic_table.webp"
   },
   {
+   "category": "props",
+   "id": "wooden_handle_saber",
+   "name": "Wooden Handle Saber",
+   "source": "Poly Haven",
+   "page": "https://polyhaven.com/a/wooden_handle_saber",
+   "license": "CC0 1.0",
+   "license_url": "https://polyhaven.com/license",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "max_texture": "4096x4096",
+   "preview_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_handle_saber.png?width=256&height=256&format=webp&v=1120569f",
+   "triangles": 4031,
+   "polycount_reported": 4031,
+   "downloads": {
+    "1k": [
+     {
+      "path": "wooden_handle_saber_1k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wooden_handle_saber/wooden_handle_saber_1k.fbx",
+      "size": 148140,
+      "md5": "94a5618b9d3b9bac83f2d69a53e57b3d"
+     },
+     {
+      "path": "textures/wooden_handle_saber_nor_dx_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/wooden_handle_saber/wooden_handle_saber_nor_dx_1k.png",
+      "size": 1131204,
+      "md5": "523efe527d96268aeb48de4a77636053"
+     },
+     {
+      "path": "textures/wooden_handle_saber_metal_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_handle_saber/wooden_handle_saber_metal_1k.exr",
+      "size": 155497,
+      "md5": "8fe6d038aed025cceb1c8162f5e8cf8e"
+     },
+     {
+      "path": "textures/wooden_handle_saber_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_handle_saber/wooden_handle_saber_diff_1k.jpg",
+      "size": 467365,
+      "md5": "f9747dc9dce8749e107b7180701e9ad4"
+     },
+     {
+      "path": "textures/wooden_handle_saber_rough_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_handle_saber/wooden_handle_saber_rough_1k.exr",
+      "size": 666466,
+      "md5": "d679f629f36ba20279f421bc108c5455"
+     }
+    ],
+    "2k": [
+     {
+      "path": "wooden_handle_saber_2k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/wooden_handle_saber/wooden_handle_saber_2k.fbx",
+      "size": 148140,
+      "md5": "518b5802ef84734b372615ba320202be"
+     },
+     {
+      "path": "textures/wooden_handle_saber_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_handle_saber/wooden_handle_saber_diff_2k.jpg",
+      "size": 1554599,
+      "md5": "868f9ac0bb9c7c70b4a26bf346bed6a2"
+     },
+     {
+      "path": "textures/wooden_handle_saber_metal_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_handle_saber/wooden_handle_saber_metal_2k.exr",
+      "size": 315147,
+      "md5": "e34e459a14e0de441a953cd90c336102"
+     },
+     {
+      "path": "textures/wooden_handle_saber_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/wooden_handle_saber/wooden_handle_saber_nor_dx_2k.png",
+      "size": 4261157,
+      "md5": "4bf38b53d8fdd2234ad53d142fa38aed"
+     },
+     {
+      "path": "textures/wooden_handle_saber_rough_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_handle_saber/wooden_handle_saber_rough_2k.exr",
+      "size": 2281849,
+      "md5": "831c156cd80ef92f39b60a71729f4322"
+     }
+    ],
+    "4k": [
+     {
+      "path": "wooden_handle_saber_4k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/4k/wooden_handle_saber/wooden_handle_saber_4k.fbx",
+      "size": 148140,
+      "md5": "820fb35c8cd40f90294a9947c8e6acb6"
+     },
+     {
+      "path": "textures/wooden_handle_saber_metal_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_handle_saber/wooden_handle_saber_metal_4k.exr",
+      "size": 601038,
+      "md5": "82996e18920ba52e649344f858e4488b"
+     },
+     {
+      "path": "textures/wooden_handle_saber_rough_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_handle_saber/wooden_handle_saber_rough_4k.exr",
+      "size": 7943657,
+      "md5": "96eac65a2c0feff50667ecaa484a5a2b"
+     },
+     {
+      "path": "textures/wooden_handle_saber_diff_4k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_handle_saber/wooden_handle_saber_diff_4k.jpg",
+      "size": 5177893,
+      "md5": "059a69da3dc376e1c4436ad68955a409"
+     },
+     {
+      "path": "textures/wooden_handle_saber_nor_dx_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/4k/wooden_handle_saber/wooden_handle_saber_nor_dx_4k.png",
+      "size": 13670002,
+      "md5": "138d963f8779305dcd1087c0e92a38e5"
+     }
+    ]
+   },
+   "notes": "",
+   "formats": [
+    "fbx",
+    "gltf",
+    "usd",
+    "blend"
+   ],
+   "preview": "assets/previews/wooden_handle_saber.webp"
+  },
+  {
+   "category": "props",
+   "id": "wooden_axe_03",
+   "name": "Wooden Axe 03",
+   "source": "Poly Haven",
+   "page": "https://polyhaven.com/a/wooden_axe_03",
+   "license": "CC0 1.0",
+   "license_url": "https://polyhaven.com/license",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "max_texture": "4096x4096",
+   "preview_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_axe_03.png?width=256&height=256&format=webp&v=2a6aebc5",
+   "triangles": 3886,
+   "polycount_reported": 3886,
+   "downloads": {
+    "1k": [
+     {
+      "path": "wooden_axe_03_1k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wooden_axe_03/wooden_axe_03_1k.fbx",
+      "size": 139532,
+      "md5": "dcbd45447fca542b2bb53da384d14923"
+     },
+     {
+      "path": "textures/wooden_axe_03_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_axe_03/wooden_axe_03_diff_1k.jpg",
+      "size": 634878,
+      "md5": "a7a31bce231d7f8b07b600a6a5592653"
+     },
+     {
+      "path": "textures/wooden_axe_03_metal_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_axe_03/wooden_axe_03_metal_1k.exr",
+      "size": 472438,
+      "md5": "0d972752054265aeed383e6ef11e16c7"
+     },
+     {
+      "path": "textures/wooden_axe_03_nor_dx_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/wooden_axe_03/wooden_axe_03_nor_dx_1k.png",
+      "size": 4282058,
+      "md5": "7d64874ebaf1eb6833121d6c7370e91a"
+     },
+     {
+      "path": "textures/wooden_axe_03_rough_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_axe_03/wooden_axe_03_rough_1k.exr",
+      "size": 687575,
+      "md5": "fa0e7ebdee8d409c13922306e8f235e7"
+     }
+    ],
+    "2k": [
+     {
+      "path": "wooden_axe_03_2k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/wooden_axe_03/wooden_axe_03_2k.fbx",
+      "size": 139532,
+      "md5": "d3edd69a1f8315791cd7abeb79ee590e"
+     },
+     {
+      "path": "textures/wooden_axe_03_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_axe_03/wooden_axe_03_diff_2k.jpg",
+      "size": 2401971,
+      "md5": "99f6b78cb108d69585a0a54ff2aecb40"
+     },
+     {
+      "path": "textures/wooden_axe_03_metal_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_axe_03/wooden_axe_03_metal_2k.exr",
+      "size": 1607014,
+      "md5": "43403e53a0e1232ff6c22a507a9111b2"
+     },
+     {
+      "path": "textures/wooden_axe_03_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/wooden_axe_03/wooden_axe_03_nor_dx_2k.png",
+      "size": 15619017,
+      "md5": "bbfa8ca7d624cbd66ea79983b80df46b"
+     },
+     {
+      "path": "textures/wooden_axe_03_rough_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_axe_03/wooden_axe_03_rough_2k.exr",
+      "size": 2483557,
+      "md5": "c77d47342a27cacacd5a9fce0974d82a"
+     }
+    ],
+    "4k": [
+     {
+      "path": "wooden_axe_03_4k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/4k/wooden_axe_03/wooden_axe_03_4k.fbx",
+      "size": 139532,
+      "md5": "268fff7da2b10e3f8198017eb007dc93"
+     },
+     {
+      "path": "textures/wooden_axe_03_diff_4k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_axe_03/wooden_axe_03_diff_4k.jpg",
+      "size": 9050309,
+      "md5": "b95a310b716f22dc0028bd3f9ebb1429"
+     },
+     {
+      "path": "textures/wooden_axe_03_metal_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_axe_03/wooden_axe_03_metal_4k.exr",
+      "size": 5604647,
+      "md5": "1d62bae3cdf41546108a174b802a2cf0"
+     },
+     {
+      "path": "textures/wooden_axe_03_nor_dx_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/4k/wooden_axe_03/wooden_axe_03_nor_dx_4k.png",
+      "size": 57793332,
+      "md5": "021e63db578ff79efdb107fcfcb9bb7d"
+     },
+     {
+      "path": "textures/wooden_axe_03_rough_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_axe_03/wooden_axe_03_rough_4k.exr",
+      "size": 9085438,
+      "md5": "a4d9954a84db2b34ea3b20286358fa64"
+     }
+    ]
+   },
+   "notes": "",
+   "formats": [
+    "fbx",
+    "gltf",
+    "usd",
+    "blend"
+   ],
+   "preview": "assets/previews/wooden_axe_03.webp"
+  },
+  {
+   "category": "props",
+   "id": "wooden_axe",
+   "name": "Wooden Axe",
+   "source": "Poly Haven",
+   "page": "https://polyhaven.com/a/wooden_axe",
+   "license": "CC0 1.0",
+   "license_url": "https://polyhaven.com/license",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "max_texture": "4096x4096",
+   "preview_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_axe.png?width=256&height=256&format=webp&v=5c63e72e",
+   "triangles": 3348,
+   "polycount_reported": 3348,
+   "downloads": {
+    "1k": [
+     {
+      "path": "wooden_axe_1k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wooden_axe/wooden_axe_1k.fbx",
+      "size": 124508,
+      "md5": "ad933059b3b055c0e7500832eca6303a"
+     },
+     {
+      "path": "textures/wooden_axe_metal_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_axe/wooden_axe_metal_1k.exr",
+      "size": 281480,
+      "md5": "a7f5bbb71cb9e3ca1e7f1554941b83cf"
+     },
+     {
+      "path": "textures/wooden_axe_rough_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/wooden_axe/wooden_axe_rough_1k.exr",
+      "size": 616312,
+      "md5": "a74430f83a62bcf2f15a643a1d26b975"
+     },
+     {
+      "path": "textures/wooden_axe_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_axe/wooden_axe_diff_1k.jpg",
+      "size": 694821,
+      "md5": "6982d117169f6fc77aec67fb01325b97"
+     },
+     {
+      "path": "textures/wooden_axe_nor_dx_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/wooden_axe/wooden_axe_nor_dx_1k.png",
+      "size": 3971064,
+      "md5": "fdf983800f27e8330f376f158f2e42dc"
+     }
+    ],
+    "2k": [
+     {
+      "path": "wooden_axe_2k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/wooden_axe/wooden_axe_2k.fbx",
+      "size": 124508,
+      "md5": "df4b8b026cf097604c2ea6ceb73d58b4"
+     },
+     {
+      "path": "textures/wooden_axe_metal_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_axe/wooden_axe_metal_2k.exr",
+      "size": 840776,
+      "md5": "5a895ad56e2b4f4f1059440b7b863f02"
+     },
+     {
+      "path": "textures/wooden_axe_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_axe/wooden_axe_diff_2k.jpg",
+      "size": 2591662,
+      "md5": "783f8f6c70bc8388bbbe41a64a33ba99"
+     },
+     {
+      "path": "textures/wooden_axe_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/wooden_axe/wooden_axe_nor_dx_2k.png",
+      "size": 14086776,
+      "md5": "7cf54e30d8ec0339049f4015ffdd9148"
+     },
+     {
+      "path": "textures/wooden_axe_rough_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/wooden_axe/wooden_axe_rough_2k.exr",
+      "size": 2180387,
+      "md5": "00df03add1d00afc7376a18ec6dea75d"
+     }
+    ],
+    "4k": [
+     {
+      "path": "wooden_axe_4k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/4k/wooden_axe/wooden_axe_4k.fbx",
+      "size": 124508,
+      "md5": "9c966d6a37640c9b3c3946b3dae02af4"
+     },
+     {
+      "path": "textures/wooden_axe_metal_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_axe/wooden_axe_metal_4k.exr",
+      "size": 2339209,
+      "md5": "be1522762d16bb9b6cb0adc13e55b47c"
+     },
+     {
+      "path": "textures/wooden_axe_diff_4k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/wooden_axe/wooden_axe_diff_4k.jpg",
+      "size": 9197934,
+      "md5": "07b8277c9a8ce90b6b5cbf4de98f2f70"
+     },
+     {
+      "path": "textures/wooden_axe_nor_dx_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/4k/wooden_axe/wooden_axe_nor_dx_4k.png",
+      "size": 45143588,
+      "md5": "e0a6f6f3230fdfe31197b8c4ff9e53ed"
+     },
+     {
+      "path": "textures/wooden_axe_rough_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/wooden_axe/wooden_axe_rough_4k.exr",
+      "size": 7643542,
+      "md5": "b554bcaf7bdabddb300103c865b5ee63"
+     }
+    ]
+   },
+   "notes": "",
+   "formats": [
+    "fbx",
+    "gltf",
+    "usd",
+    "blend"
+   ],
+   "preview": "assets/previews/wooden_axe.webp"
+  },
+  {
+   "category": "props",
+   "id": "ornate_medieval_mace",
+   "name": "Ornate Medieval Mace",
+   "source": "Poly Haven",
+   "page": "https://polyhaven.com/a/ornate_medieval_mace",
+   "license": "CC0 1.0",
+   "license_url": "https://polyhaven.com/license",
+   "authors": [
+    "Ulan Cabanilla"
+   ],
+   "max_texture": "4096x4096",
+   "preview_url": "https://cdn.polyhaven.com/asset_img/thumbs/ornate_medieval_mace.png?width=256&height=256&format=webp&v=c641f1ce",
+   "triangles": 14762,
+   "polycount_reported": 14762,
+   "downloads": {
+    "1k": [
+     {
+      "path": "ornate_medieval_mace_1k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/ornate_medieval_mace/ornate_medieval_mace_1k.fbx",
+      "size": 468620,
+      "md5": "a81c1e0ac835a4b84adb105cca4f450e"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ornate_medieval_mace/ornate_medieval_mace_diff_1k.jpg",
+      "size": 682413,
+      "md5": "45dd4936cf394136e63e201bc65a6c60"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_metal_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/ornate_medieval_mace/ornate_medieval_mace_metal_1k.exr",
+      "size": 821931,
+      "md5": "90c9fb0b90d415875c5493fd6785fd42"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_nor_dx_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/ornate_medieval_mace/ornate_medieval_mace_nor_dx_1k.png",
+      "size": 3942892,
+      "md5": "ef1c824c08b8ec1ac49c18ba51d999e5"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_rough_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/ornate_medieval_mace/ornate_medieval_mace_rough_1k.exr",
+      "size": 770690,
+      "md5": "299664516d03546990c411a5383266f8"
+     }
+    ],
+    "2k": [
+     {
+      "path": "ornate_medieval_mace_2k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/ornate_medieval_mace/ornate_medieval_mace_2k.fbx",
+      "size": 468620,
+      "md5": "4268e278cc45d0ae2ee112b55eba1ad6"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ornate_medieval_mace/ornate_medieval_mace_diff_2k.jpg",
+      "size": 2345216,
+      "md5": "0705b0ce9f2d4389828c06774978f390"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_metal_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/ornate_medieval_mace/ornate_medieval_mace_metal_2k.exr",
+      "size": 2702189,
+      "md5": "e51ec63a8e0020d6b1a565bcfffe2743"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/ornate_medieval_mace/ornate_medieval_mace_nor_dx_2k.png",
+      "size": 13541893,
+      "md5": "e3a31eaed6f5e5371a255edee4fbb975"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_rough_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/ornate_medieval_mace/ornate_medieval_mace_rough_2k.exr",
+      "size": 2609124,
+      "md5": "fc49739e3443dfa800f7db2a491ccb02"
+     }
+    ],
+    "4k": [
+     {
+      "path": "ornate_medieval_mace_4k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/4k/ornate_medieval_mace/ornate_medieval_mace_4k.fbx",
+      "size": 468620,
+      "md5": "c20836912a509541c689349e45cb767c"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_diff_4k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/ornate_medieval_mace/ornate_medieval_mace_diff_4k.jpg",
+      "size": 8174453,
+      "md5": "ba2d6b0c81214e0ea9104a2bc252227e"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_metal_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/ornate_medieval_mace/ornate_medieval_mace_metal_4k.exr",
+      "size": 8875286,
+      "md5": "880909c9592a7b767030c351bea21581"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_nor_dx_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/4k/ornate_medieval_mace/ornate_medieval_mace_nor_dx_4k.png",
+      "size": 44524661,
+      "md5": "af71cdc00525b043c2e0972724a873c5"
+     },
+     {
+      "path": "textures/ornate_medieval_mace_rough_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/ornate_medieval_mace/ornate_medieval_mace_rough_4k.exr",
+      "size": 9104577,
+      "md5": "9cde36315b593867a81c4129c41c4f0d"
+     }
+    ]
+   },
+   "notes": "",
+   "formats": [
+    "fbx",
+    "gltf",
+    "usd",
+    "blend"
+   ],
+   "preview": "assets/previews/ornate_medieval_mace.webp"
+  },
+  {
+   "category": "props",
+   "id": "ornate_war_hammer",
+   "name": "Ornate War Hammer",
+   "source": "Poly Haven",
+   "page": "https://polyhaven.com/a/ornate_war_hammer",
+   "license": "CC0 1.0",
+   "license_url": "https://polyhaven.com/license",
+   "authors": [
+    "James Ray Cock",
+    "Ulan Cabanilla"
+   ],
+   "max_texture": "8192x8192",
+   "preview_url": "https://cdn.polyhaven.com/asset_img/thumbs/ornate_war_hammer.png?width=256&height=256&format=webp&v=83495528",
+   "triangles": 5192,
+   "polycount_reported": 5192,
+   "downloads": {
+    "1k": [
+     {
+      "path": "ornate_war_hammer_1k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/ornate_war_hammer/ornate_war_hammer_1k.fbx",
+      "size": 189276,
+      "md5": "dc100e92b6968f483cf9f93bfac074b9"
+     },
+     {
+      "path": "textures/ornate_war_hammer_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ornate_war_hammer/ornate_war_hammer_diff_1k.jpg",
+      "size": 674407,
+      "md5": "9f7c0dc6a84c09c96ac1d44a182d71c0"
+     },
+     {
+      "path": "textures/ornate_war_hammer_metal_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/ornate_war_hammer/ornate_war_hammer_metal_1k.exr",
+      "size": 679462,
+      "md5": "c8b729f36e8531c214266f84db9d1493"
+     },
+     {
+      "path": "textures/ornate_war_hammer_nor_dx_1k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/ornate_war_hammer/ornate_war_hammer_nor_dx_1k.png",
+      "size": 4380001,
+      "md5": "96b540855b3a1bff7bf76530048d37ee"
+     },
+     {
+      "path": "textures/ornate_war_hammer_rough_1k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/ornate_war_hammer/ornate_war_hammer_rough_1k.exr",
+      "size": 619457,
+      "md5": "602b545bf7d9a8182456e5aaf684e472"
+     }
+    ],
+    "2k": [
+     {
+      "path": "ornate_war_hammer_2k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/ornate_war_hammer/ornate_war_hammer_2k.fbx",
+      "size": 189276,
+      "md5": "36e4a7a11dbd6294e785e542bbf9aa9f"
+     },
+     {
+      "path": "textures/ornate_war_hammer_diff_2k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ornate_war_hammer/ornate_war_hammer_diff_2k.jpg",
+      "size": 2493467,
+      "md5": "75ec983263fb80d85732d47306a5c7fb"
+     },
+     {
+      "path": "textures/ornate_war_hammer_metal_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/ornate_war_hammer/ornate_war_hammer_metal_2k.exr",
+      "size": 2314520,
+      "md5": "340df43b561fc14fb7b5dc9739389cc0"
+     },
+     {
+      "path": "textures/ornate_war_hammer_nor_dx_2k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/ornate_war_hammer/ornate_war_hammer_nor_dx_2k.png",
+      "size": 15708232,
+      "md5": "b7db18db4adeead2afe1f15e6a6374c9"
+     },
+     {
+      "path": "textures/ornate_war_hammer_rough_2k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/ornate_war_hammer/ornate_war_hammer_rough_2k.exr",
+      "size": 2094571,
+      "md5": "74d317b22a08c7c66f945493ef9f1328"
+     }
+    ],
+    "4k": [
+     {
+      "path": "ornate_war_hammer_4k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/4k/ornate_war_hammer/ornate_war_hammer_4k.fbx",
+      "size": 189276,
+      "md5": "b42e6bef63ab51bba9f9eefea6eb2550"
+     },
+     {
+      "path": "textures/ornate_war_hammer_diff_4k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/ornate_war_hammer/ornate_war_hammer_diff_4k.jpg",
+      "size": 9303838,
+      "md5": "f0894491d3cf601222fa929359533944"
+     },
+     {
+      "path": "textures/ornate_war_hammer_metal_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/ornate_war_hammer/ornate_war_hammer_metal_4k.exr",
+      "size": 7498126,
+      "md5": "ff592461a08b96fcb36cdbc88915a339"
+     },
+     {
+      "path": "textures/ornate_war_hammer_nor_dx_4k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/4k/ornate_war_hammer/ornate_war_hammer_nor_dx_4k.png",
+      "size": 54753498,
+      "md5": "bef94475bcf49028a7b575740ba3a1c1"
+     },
+     {
+      "path": "textures/ornate_war_hammer_rough_4k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/4k/ornate_war_hammer/ornate_war_hammer_rough_4k.exr",
+      "size": 7423870,
+      "md5": "6d434e5686ebeda515db30197bba3639"
+     }
+    ],
+    "8k": [
+     {
+      "path": "ornate_war_hammer_8k.fbx",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/8k/ornate_war_hammer/ornate_war_hammer_8k.fbx",
+      "size": 189276,
+      "md5": "7c0a608c4d526e936d99cc07d96c21fb"
+     },
+     {
+      "path": "textures/ornate_war_hammer_diff_8k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/8k/ornate_war_hammer/ornate_war_hammer_diff_8k.jpg",
+      "size": 36207748,
+      "md5": "c097ea68b23832ea2a4453cda77a1683"
+     },
+     {
+      "path": "textures/ornate_war_hammer_metal_8k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/8k/ornate_war_hammer/ornate_war_hammer_metal_8k.exr",
+      "size": 23528505,
+      "md5": "2c8ba9a26cc9e4a794311c220cf5c536"
+     },
+     {
+      "path": "textures/ornate_war_hammer_nor_dx_8k.png",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/8k/ornate_war_hammer/ornate_war_hammer_nor_dx_8k.png",
+      "size": 185936722,
+      "md5": "adb4cef1446fc2ac33b5a3a25dbf8eb5"
+     },
+     {
+      "path": "textures/ornate_war_hammer_rough_8k.exr",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/8k/ornate_war_hammer/ornate_war_hammer_rough_8k.exr",
+      "size": 28274038,
+      "md5": "71715f37c57fc299defd1fcbd95960db"
+     }
+    ]
+   },
+   "notes": "",
+   "formats": [
+    "fbx",
+    "gltf",
+    "usd",
+    "blend"
+   ],
+   "preview": "assets/previews/ornate_war_hammer.webp"
+  },
+  {
    "category": "materials",
    "id": "asphalt_02",
    "name": "Asphalt 02",

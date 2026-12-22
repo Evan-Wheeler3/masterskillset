@@ -36,12 +36,15 @@ const makers = {
     };
   }])),
 };
-for (const [name, make] of Object.entries(makers)) for (const round of [1, 3, 6]) {
+// Kits: none, about what you can afford by round 4, and the best
+const KITS = { bare: {}, some: { weapon: 'saber', shield: 'oval', helmet: 'galea' }, best: { weapon: 'hammer', shield: 'scutum', helmet: 'crest', armor: 'plate' } };
+const only = process.argv[2]?.split(','), plan = process.argv[3] ? process.argv[3].split(',').map(p => p.split(':')) : [['bare', 1], ['bare', 3], ['bare', 6]];
+for (const [name, make] of Object.entries(makers)) for (const [kit, r] of plan) { const round = +r; if (only && !only.includes(name)) continue;
   let win = 0, time = 0, hp = 0, none = 0; const N = 300;
   for (let i = 0; i < N; i++) {
-    const f = new Fight(moves, round, rnd), bot = make();
+    const f = new Fight(moves, round, rnd, KITS[kit] ?? { weapon: kit }), bot = make();
     while (!f.over && f.time < 180) f.step(1 / 60, bot(f));
     win += f.over === 'win'; none += !f.over; time += f.time; hp += f.me.hp;
   }
-  console.log(name.padEnd(14), 'round', round, ' wins', String(Math.round(win / N * 100)).padStart(3) + '%', ' average', (time / N).toFixed(0) + ' s', ' health left', (hp / N).toFixed(0), none ? ` unfinished ${none}` : '');
+  console.log(name.padEnd(14), kit.padEnd(7), 'round', round, ' wins', String(Math.round(win / N * 100)).padStart(3) + '%', ' average', (time / N).toFixed(0) + ' s', ' health left', (hp / N).toFixed(0), none ? ` unfinished ${none}` : '');
 }
