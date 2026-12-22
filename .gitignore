@@ -2,3 +2,5 @@
 /assets/downloads/
 __pycache__/
 /web/storeroom/build/
+/web/arena/build/
+node_modules
