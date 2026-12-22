@@ -149,10 +149,16 @@ const foe = new THREE.Group(); scene.add(foe);
 const bone = {}, skins = [], sheets = {}, fighters = {}, flesh = { all: [], glow(r, g, b) { for (const m of this.all) m.emissive.setRGB(r, g, b); } };
 let mixer, acts;
 const paint = async maps => { const get = (f, colour) => f && (sheets[f] ??= texture(f, colour)), [b, n, a] = await Promise.all([get(maps.b, true), get(maps.n), get(maps.a)]); return new THREE.MeshStandardMaterial({ map: b, normalMap: n ?? null, roughnessMap: a, metalnessMap: a, aoMap: a, roughness: 1, metalness: 1 }); };
+// Light sinks into skin and comes out redder, so the edge of a shadow is soft and warm
+const soften = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; float wrapNL = dot( geometryNormal, directLight.direction ); vec3 sunk = max( vec3( wrapNL ) + vec3( .16, .07, .05 ), 0. ) / vec3( 1.16, 1.07, 1.05 );').replace('reflectedLight.directDiffuse += irradiance *', 'reflectedLight.directDiffuse += sunk * directLight.color *')); }; m.customProgramCacheKey = () => 'skin'; return m; };
 for (const [name, maps] of Object.entries(info.fighters)) {
   const g = await loader.parseAsync(await blobs[name + '.glb'].arrayBuffer(), ''), F = fighters[name] = { scene: g.scene, bone: {}, skins: [], mats: {}, acts: {} };
   for (const [m, files] of Object.entries(maps)) F.mats[m] = await paint(files);
   for (const m of ['tunicl', 'tunicr']) if (F.mats[m]) F.mats[m].side = THREE.DoubleSide;
+  for (const m of ['skin', 'face']) if (F.mats[m]) soften(F.mats[m]);
+  for (const m of ['hair', 'strand']) if (F.mats[m]) { const o = F.mats[m]; F.mats[m] = new THREE.MeshPhysicalMaterial({ map: o.map, normalMap: o.normalMap, aoMap: o.aoMap, roughness: .62, metalness: 0, specularIntensity: .3 }); }
+  if (F.mats.strand) Object.assign(F.mats.strand, { alphaTest: .35, alphaToCoverage: true });
+  if (F.mats.eye) F.mats.eye.envMapIntensity = 1.6;
   g.scene.traverse(o => { if (o.isBone) F.bone[o.name] = o; if (o.isSkinnedMesh) { o.material = F.mats[o.material.name]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; F.skins.push(o); } });
   F.mixer = new THREE.AnimationMixer(g.scene);
 }
@@ -187,20 +193,19 @@ function enter(name) {
   shieldAt = basis(V(.12, 1, .1), V(.12, 0, 1), at('lowerarm_l').lerp(at('hand_l'), .75).add(V(.02, -.05, .1)), SHIELD);
   hold(sword, 'hand_r', swordAt); hold(shield, 'lowerarm_l', shieldAt);
 }
-fighters.rufus.mats.skin.color.set(0xf0cdb0); enter('rufus');
+enter('rufus');
 
 // ---- Your own hands: the same arms, frozen in the grip
 // Vertices are doubled along the edges of the picture: give the doubles one normal, so that no seam shows
-function weld(geo) { const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = i => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`; for (let i = 0; i < p.count; i++) { const k = key(i), v = sum.get(k); if (v) v.add(V(n.getX(i), n.getY(i), n.getZ(i))); else sum.set(k, V(n.getX(i), n.getY(i), n.getZ(i))); } for (let i = 0; i < p.count; i++) { const v = sum.get(key(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
 function grab(bones, frame) {
   const g = new THREE.Group(), inv = frame.clone().invert(), p = V();
   for (const m of skins) {
-    const ids = new Set(m.skeleton.bones.map((b, i) => bones.test(b.name) ? i : -1)), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, ix = m.geometry.index, tx = m.geometry.attributes.uv, out = [], map = new Map(), pos = [], uvs = [];
+    const ids = new Set(m.skeleton.bones.map((b, i) => bones.test(b.name) ? i : -1)), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, ix = m.geometry.index, tx = m.geometry.attributes.uv, out = [], map = new Map(), pos = [], nor = [], uvs = [], n0 = m.geometry.attributes.normal, q = V();
     const mine = i => { let w = 0; for (let k = 0; k < 4; k++) if (ids.has(si.getComponent(i, k))) w += sw.getComponent(i, k); return w > .5; };
     m.skeleton.update();
     for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map(k => ix.getX(i + k)); if (!t.every(mine)) continue;
-      for (const v of t) { if (!map.has(v)) { map.set(v, pos.length / 3); m.getVertexPosition(v, p).applyMatrix4(m.matrixWorld).applyMatrix4(inv); pos.push(p.x, p.y, p.z); uvs.push(tx.getX(v), tx.getY(v)); } out.push(map.get(v)); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(out); if (!out.length) continue; geo.computeVertexNormals(); weld(geo); g.add(new THREE.Mesh(geo, m.material));
+      for (const v of t) { if (!map.has(v)) { map.set(v, pos.length / 3); m.getVertexPosition(v, p); m.applyBoneTransform(v, q.fromBufferAttribute(m.geometry.attributes.position, v).add(V(n0.getX(v), n0.getY(v), n0.getZ(v)).multiplyScalar(.01))); q.applyMatrix4(m.matrixWorld).applyMatrix4(inv); p.applyMatrix4(m.matrixWorld).applyMatrix4(inv); pos.push(p.x, p.y, p.z); q.sub(p).normalize(); nor.push(q.x, q.y, q.z); uvs.push(tx.getX(v), tx.getY(v)); } out.push(map.get(v)); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(out); if (!out.length) continue; geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.add(new THREE.Mesh(geo, m.material));
   }
   return g;
 }
@@ -209,7 +214,7 @@ mySword.add(grab(/^(hand|index|middle|ring|pinky|thumb).*_r$/, swordAt));
 const wrist = new THREE.Object3D(); wrist.position.copy(at('hand_r')).applyMatrix4(swordAt.clone().invert()); mySword.add(wrist);
 const elbow = at('lowerarm_r').sub(at('hand_r')), myArm = grab(/^lowerarm_r$/, basis(elbow, side, at('hand_r'), 1)); // +y runs from wrist to elbow
  myShield.add(grab(/^(hand|lowerarm|index|middle|ring|pinky|thumb).*_l$/, shieldAt));
-const mySkin = fighters.rufus.mats.skin.clone(); mySkin.color.set(0xd9a883); // yours do not flash when he is hit
+const mySkin = soften(fighters.rufus.mats.skin.clone()); mySkin.color.set(0xe6c3a8); // yours do not flash when he is hit
 for (const o of [mySword, myShield, myArm]) { o.traverse(m => { if (m.material === fighters.rufus.mats.skin) m.material = mySkin; m.castShadow = false; m.frustumCulled = false; }); camera.add(o); }
 myArm.scale.y = 2.5; // long enough that its end stays out of sight
 
@@ -271,7 +276,7 @@ function sever(name, push) {
   const joint = root.getWorldPosition(V()), frame = new THREE.Matrix4().setPosition(joint), g = grab(L.part, frame), box = new THREE.Box3().setFromObject(g), mid = box.getCenter(V());
   for (const m of g.children) { m.geometry.translate(-mid.x, -mid.y, -mid.z); m.castShadow = true; }
   g.position.copy(joint).add(mid);
-  const cap = new THREE.Mesh(capGeo, wet); cap.position.copy(mid).negate(); cap.scale.setScalar(name === 'head' ? .052 : .05); g.add(cap);
+  const cap = new THREE.Mesh(capGeo, wet); cap.position.copy(mid).negate(); cap.scale.set(.048, .02, .048); faceCut(root, cap); g.add(cap);
   scene.add(g);
   if (L.gear?.visible) { const c = L.gear.clone(); g.updateMatrixWorld(true); L.gear.updateWorldMatrix(true, false); c.matrix.copy(g.matrixWorld).invert().multiply(L.gear.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); g.add(c); L.gear.visible = false; }
   const stump = new THREE.Mesh(capGeo, wet); scene.add(stump);
@@ -279,12 +284,13 @@ function sever(name, push) {
   loose.push({ g, v: push.clone().add(V(0, name === 'head' ? 3.4 : 2.2, 0)), w: V(Math.random() * 8 - 4, Math.random() * 6 - 3, Math.random() * 8 - 4), r: name === 'head' ? .12 : .07, root, stump });
   spurt = { root, t: 1.6, next: 0 };
 }
+function faceCut(root, o) { o.quaternion.setFromUnitVectors(a1.set(0, 1, 0), root.getWorldPosition(V()).sub(root.parent.getWorldPosition(V())).normalize()); } // lay the wound flat across the limb
 function mend() { for (const l of loose) { scene.remove(l.g, l.stump); l.g.children.forEach(m => m.geometry && m.geometry !== capGeo && m.geometry.dispose()); l.root.scale.setScalar(1); } loose = []; spurt = null; sword.visible = shield.visible = true; }
 function moveLoose(dt) {
   for (const l of loose) {
     l.v.y -= 9.8 * dt; l.g.position.addScaledVector(l.v, dt); const w = l.w.length(); if (w > .05) l.g.quaternion.premultiply(chipQ.setFromAxisAngle(a1.copy(l.w).divideScalar(w), w * dt));
     if (l.g.position.y < l.r) { l.g.position.y = l.r; if (l.v.y < -1) stain(l.g.position.x, l.g.position.z, .35); l.v.y = l.v.y < -1 ? -l.v.y * .3 : 0; const k = Math.exp(-dt * (l.v.y ? 20 : 3.5)); l.v.x *= k; l.v.z *= k; l.w.multiplyScalar(k); }
-    l.root.getWorldPosition(l.stump.position); l.stump.scale.setScalar(.056);
+    l.root.getWorldPosition(l.stump.position); l.stump.scale.set(.05, .02, .05); faceCut(l.root, l.stump);
   }
   if (spurt && spurt.t > 0) { spurt.t -= dt; spurt.next -= dt; if (spurt.next < 0) { spurt.next = .035; blood(spurt.root.getWorldPosition(V()), 2, 1.2 + spurt.t, V(0, 1.6, 0)); } }
 }

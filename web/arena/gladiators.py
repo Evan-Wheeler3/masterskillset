@@ -12,12 +12,15 @@ from io import BytesIO
 from pathlib import Path
 
 import bpy
+import bmesh  # only loads after bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import skin as art  # noqa: E402
 SRC, OUT = HERE.parent.parent / "downloads" / "fighters", HERE / "build"
 FINGERS = ["index", "middle", "ring", "pinky"]
 HIP = .932  # hip joint height of the game's skeleton, in metres
@@ -109,7 +112,7 @@ def finish(j):
     return j
 
 
-def write(name, objs, j, weights, paint):
+def write(name, objs, j, weights, paint, ready={}, extra=()):
     """objs: [(object, material name)], weights: object -> per-vertex list of {bone: weight}"""
     R, bones = turns(j), [n for n in j if not n.endswith(("_04_l", "_04_r"))]
     index, prims, blob = {n: i for i, n in enumerate(bones)}, [], bytearray()
@@ -117,11 +120,11 @@ def write(name, objs, j, weights, paint):
     total = 0
     for o, mat in objs:
         me = o.data; me.calc_loop_triangles()
-        nl, uvl = me.corner_normals, me.uv_layers[0].data
+        nl, uvl = me.corner_normals, (me.uv_layers.get(o.get("uv", "")) or me.uv_layers[0]).data; own = SMOOTH.get(o.name)
         seen, pos, nor, uv, jo, we, idx = {}, [], [], [], [], [], []
         for t in me.loop_triangles:
             for l in t.loops:
-                v = me.loops[l].vertex_index; n = nl[l].vector; u = uvl[l].uv
+                v = me.loops[l].vertex_index; n = own[v] if own else nl[l].vector; u = uvl[l].uv
                 key = (v, round(u.x, 5), round(u.y, 5), round(n.x, 2), round(n.y, 2), round(n.z, 2))
                 if key not in seen:
                     seen[key] = len(pos)
@@ -135,12 +138,17 @@ def write(name, objs, j, weights, paint):
         for arr, ty in ((pos, "<f4"), (nor, "<f4"), (uv, "<f4"), (we, "<f4"), (jo, "<u4"), (idx, "<u4")):
             blob += np.asarray(arr, ty).tobytes()
         prims.append(P)
+    for mat, pos, nor, uv, idx, bone in extra:  # ready-made triangles that follow one bone
+        n = len(pos); P = dict(material=mat, count=n, indices=len(idx) * 3, offset=len(blob)); A = np.array(C); total += len(idx)
+        for arr, ty in ((pos @ A.T, "<f4"), (nor @ A.T, "<f4"), (np.stack([uv[:, 0], 1 - uv[:, 1]], 1), "<f4"), (np.tile([1, 0, 0, 0], (n, 1)), "<f4"), (np.tile([index[bone], 0, 0, 0], (n, 1)), "<u4"), (idx, "<u4")):
+            blob += np.asarray(arr, ty).tobytes()
+        prims.append(P)
     turn = lambda m: [round(x, 6) for row in (C @ m @ C.transposed()) for x in row]
     data = dict(bones={n: dict(at=[round(x, 5) for x in C @ j[n]], turn=turn(R[n])) for n in bones}, prims=prims)
     (OUT / f"{name}.raw.json").write_text(json.dumps(data)); (OUT / f"{name}.raw.bin").write_bytes(blob)
     print(" ", name, total, "triangles", len(prims), "parts")
-    maps, done = {}, {}
-    for (_, m), spec in zip(objs, PAINT[name]):  # parts that share a picture share the file
+    maps, done = dict(ready), {}
+    for m, spec in PAINT[name].items():  # parts that share a picture share the file
         if spec not in done: done[spec] = textures(paint, f"{name}_{m}", *spec)
         maps[m] = done[spec]
     subprocess.run(["node", str(HERE / "gladiators.mjs"), str(OUT), name], check=True)
@@ -175,9 +183,40 @@ def textures(src, name, material, size, factor=(1, 1)):
 
 # Which material of the source file paints each part, the picture size, and corrections to roughness and metal
 PAINT = {
-    "rufus": [("Default", 1024)] * 6,
-    "murmillo": [("Gladiator_213", 1024), ("Tunic_L", 512), ("Tunic_R", 512), ("Helm_1", 1024), ("Shoulder_armour1_4", 512)],
+    "rufus": {"skirt": ("Default", 1024), "belt": ("Default", 1024)},
+    "murmillo": {"tunicl": ("Tunic_L", 512), "tunicr": ("Tunic_R", 512), "helm": ("Helm_1", 1024), "shoulder": ("Shoulder_armour1_4", 512)},
 }
+
+
+SMOOTH = {}  # objects whose parts must share the shading of the whole body
+
+
+def picture(o, want):
+    """The image on one input of the object's first material."""
+    t = o.data.materials[0].node_tree; bs = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); q = [bs.inputs[want]]
+    while q:
+        for l in q.pop().links:
+            if l.from_node.type == "TEX_IMAGE": return l.from_node.image
+            q += list(l.from_node.inputs)
+
+
+def unwrap(o, name):
+    o.data.uv_layers.active = o.data.uv_layers.new(name=name); o["uv"] = name
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    if name == "face":
+        bm = bmesh.from_edit_mesh(o.data)
+        for e in bm.edges:
+            a, b = (v.co for v in e.verts); e.seam = abs(a.x) < .002 and abs(b.x) < .002 and (min(a.y, b.y) > .02 or min(a.z, b.z) > 1.735)
+        bmesh.update_edit_mesh(o.data); bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=.01); bpy.ops.object.mode_set(mode="OBJECT")
+        # Swell the middle of the picture, so that the face gets most of the pixels and the scalp few
+        l = o.data.uv_layers[name].data; U = np.array([q.uv for q in l]); P = np.array([o.data.vertices[q.vertex_index].co for q in o.data.loops])
+        U -= U[np.linalg.norm(P - np.array([0, -.09, 1.6]), axis=1).argmin()]; U *= (1 / (.16 + np.linalg.norm(U, axis=1)))[:, None]; U = (U - U.min(0)) / (U.max(0) - U.min(0)).max() * .98 + .01
+        for q, u in zip(l, U): q.uv = u
+        return
+    else:
+        bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 # ---- Rufus: "Stylized gladiator" by count_zero, which has no skeleton
@@ -264,29 +303,46 @@ def rufus():
         if W[body.name][i]: tree.insert(v.co, i)
     tree.balance()
     for i in bare: W[body.name][i] = W[body.name][tree.find(body.data.vertices[i].co)[1]]
-    objs = [(body, "skin")]
-    for part, mat in (("skirt", "skirt"), ("belt", "belt"), ("hair", "head"), ("eye_01", "head"), ("eye_02", "head")):
-        o = flat(src[part], .01)
-        if part == "hair": decimate(o, .5)
+    objs, parts = [], {}
+    for part in ("skirt", "belt", "hair", "eye_01", "eye_02"):
+        o = parts[part] = flat(src[part], .01)
+        if part == "hair": decimate(o, .3)
         rows = []
         for v in o.data.vertices:
-            if mat == "head": rows.append({"Head": 1}); continue
+            if part in ("hair", "eye_01", "eye_02"): rows.append({"Head": 1}); continue
             if part == "belt": rows.append({"pelvis": .75, "spine_01": .25}); continue
             k = min(1, max(0, (.94 - v.co.z) / .22)); k = k * k * (3 - 2 * k) * .92; left = min(1, max(0, .5 + v.co.x / .16)); left = left * left * (3 - 2 * left)
             rows.append({"pelvis": 1 - k, "thigh_l": k * left, "thigh_r": k * (1 - left)})
-        W[o.name] = rows; objs.append((o, mat))
+        W[o.name] = rows; objs.append((o, "eye" if part.startswith("eye") else part))
     # Under the skirt, slim the thighs and drop what is never seen, or they poke through the cloth in a deep stance
-    import bmesh
     for v in body.data.vertices:
         z = v.co.z
         if .56 < z < .99 and abs(v.co.x) < .3 and not any("hand" in b or "0" in b[-5:] and "spine" not in b for b in W[body.name][v.index]):
             k = min(1, (z - .56) / .12); t = min(1, max(0, (.93 - z) / .455)); cx = (.088 - .002 * t) * (1 if v.co.x > 0 else -1)
             v.co.x += (cx - v.co.x) * .22 * k; v.co.y += (.02 - v.co.y) * .22 * k
     hidden = {v.index for v in body.data.vertices if .76 < v.co.z < .965 and abs(v.co.x) < .24 and set(W[body.name][v.index]) <= {"pelvis", "thigh_l", "thigh_r", "spine_01", "spine_02", "calf_l", "calf_r"}}
-    bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
-    gone = [f for f in bm.faces if all(v.index in hidden for v in f.verts)]
-    bmesh.ops.delete(bm, geom=gone, context="FACES_ONLY"); bm.to_mesh(body.data); bm.free(); print("  hidden faces removed", len(gone))
-    return scaled("rufus", objs, j, W, s, "stylized-gladiator_count_zero")
+    colour, relief = picture(src["body"], "Base Color"), picture(src["body"], "Normal")
+    for o in bpy.data.objects: o.hide_render = o.name not in {body.name, *(q.name for q in parts.values())}
+    art.reshape(body.data); body.data.update()
+    whole = [v.normal.copy() for v in body.data.vertices]
+    # The head gets a picture of its own, so that the face is sharp
+    head = body.copy(); head.data = body.data.copy(); head.modifiers.clear(); body.modifiers.clear(); bpy.context.collection.objects.link(head)
+    up = lambda c: c.z > 1.476 + c.y * .35
+    for o, drop in ((body, lambda f: up(f.calc_center_median()) or all(v.index in hidden for v in f.verts)), (head, lambda f: not up(f.calc_center_median()))):
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop(f)], context="FACES_ONLY"); bm.to_mesh(o.data); bm.free()
+        SMOOTH[o.name] = whole
+    W[head.name] = W[body.name]; first = body.data.uv_layers[0].name; body["uv"] = first
+    unwrap(head, "face"); unwrap(parts["hair"], "hair")
+    for e in ("eye_01", "eye_02"):  # looked at from the front
+        o = parts[e]; c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices); l = o.data.uv_layers[0].data
+        for q in o.data.loops: d = (o.data.vertices[q.vertex_index].co - c) / art.EYE_R; l[q.index].uv = (.5 + d.x * .5, .5 + d.z * .5)
+    TONE, plain = (.755, .53, .405), (.906, .651, .541)
+    parts["skirt"].hide_render = parts["belt"].hide_render = True
+    ready = {"face": art.face(OUT, head, "face", 2048, colour, relief, TONE, plain), "hair": art.cap(OUT, parts["hair"], "hair"), "eye": art.eye(OUT), "strand": art.strands(OUT)}
+    parts["skirt"].hide_render = parts["belt"].hide_render = False
+    ready["skin"] = art.body(OUT, "rufus_skin", body, first, 2048, colour, relief, TONE, plain)
+    pos, nor, uv, tri = art.comb(parts["hair"], head)
+    return scaled("rufus", [(body, "skin"), (head, "face"), *objs], j, W, s, "stylized-gladiator_count_zero", 0, ready, [("strand", pos, nor, uv, tri, "Head")])
 
 
 # ---- Murmillo: "Gladiator - rigged for UE4/5" by Andy Woodhead
@@ -315,22 +371,32 @@ def murmillo():
             rows.append(w or {"pelvis": 1})
         W[n.name] = rows; objs.append((n, part)); low = min(low, min(v.co.z for v in n.data.vertices))
     print("  soles at", round(low, 3))
-    return scaled("murmillo", objs, j, W, HIP / (j["thigh_l"].z - low), "gladiator_andywoodhead", low)
+    man = objs[0][0]; first = man.data.uv_layers[0].name; o = next(o for o in bpy.data.objects if o.type == "MESH" and o.data.materials and o.data.materials[0].name == "Gladiator_213")
+    colour, relief = picture(o, "Base Color"), picture(o, "Normal"); 
+    for o in bpy.data.objects: o.hide_render = o.name not in {q.name for q, _ in objs}
+    def bare(c):  # skin, not leather or cloth
+        a = np.array([.78, .55, .43]); k = c / np.maximum(c.max(1, keepdims=True), .05); return art.step(.2, .1, np.linalg.norm(k - a / a.max(), axis=1)) * art.step(.4, .52, c[:, 0])
+    ready = {"skin": art.body(OUT, "murmillo_skin", man, first, 2048, colour, relief, (.70, .475, .35), (.78, .55, .43), bare)}
+    return scaled("murmillo", objs, j, W, HIP / (j["thigh_l"].z - low), "gladiator_andywoodhead", low, ready)
 
 
-def scaled(name, objs, j, W, s, src, low=0):
+def scaled(name, objs, j, W, s, src, low=0, ready={}, extra=()):
     M = Matrix.Scale(s, 4) @ Matrix.Translation((0, 0, -low))
     for o, _ in objs:
         o.data.transform(M)
-    j = {n: M @ p for n, p in j.items()}
+    j = {n: M @ p for n, p in j.items()}; extra = [(m, (p - np.array([0, 0, low])) * s, *rest) for m, p, *rest in extra]
     print("  scale", round(s, 3), "height", round(max(v.co.z for o, _ in objs for v in o.data.vertices), 2))
-    return write(name, objs, finish(j), W, src)
+    return write(name, objs, finish(j), W, src, ready, extra)
 
 
+MAKE = {"rufus": rufus, "murmillo": murmillo}
+if len(sys.argv) > 1:  # one fighter, in a process of its own
+    n = sys.argv[1]; (OUT / f"{n}.maps.json").write_text(json.dumps(MAKE[n]())); sys.exit()
+runs = [subprocess.Popen([sys.executable, __file__, n]) for n in MAKE]
+if any([r.wait() for r in runs]): sys.exit("a fighter failed")
 info = json.loads((OUT / "arena.json").read_text()); info["fighters"] = {}
-for name, make in (("rufus", rufus), ("murmillo", murmillo)):
-    print(name); info["fighters"][name] = make()
-plain = lambda f: not f.startswith(("rufus", "murmillo"))
-info["files"] = [f for f in info["files"] if plain(f)] + [f for n, m in info["fighters"].items() for f in (n + ".glb", *dict.fromkeys(x for t in m.values() for x in t.values()))]
+for n in MAKE:
+    f = OUT / f"{n}.maps.json"; info["fighters"][n] = json.loads(f.read_text()); f.unlink()
+info["files"] = [f for f in info["files"] if not f.startswith(tuple(MAKE))] + [f for n, m in info["fighters"].items() for f in (n + ".glb", *dict.fromkeys(x for t in m.values() for x in t.values()))]
 info["bytes"] = sum((OUT / f).stat().st_size for f in info["files"])
 (OUT / "arena.json").write_text(json.dumps(info)); print("done", round(info["bytes"] / 1e6, 2), "MB")
