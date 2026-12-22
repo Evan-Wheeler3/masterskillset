@@ -36,11 +36,18 @@ All are CC Attribution: commercial games are allowed if the author is credited. 
 
 | Model | Triangles | Textures | Rigged | Notes |
 |---|---|---|---|---|
-| [Gladiator](https://sketchfab.com/3d-models/gladiator-rigged-for-ue45-6d87963667a344e2859c96081d570254), Andy Woodhead. **Start here** | 116,768 | 17 | Yes, Unreal skeleton | Helmet, arm guard, sword, round shield. Author: "free to use this model in any way" |
+| [Gladiator](https://sketchfab.com/3d-models/gladiator-rigged-for-ue45-6d87963667a344e2859c96081d570254), Andy Woodhead. | 116,768 | 17 | Yes, Unreal skeleton | Helmet, arm guard, sword, round shield. Author: "free to use this model in any way" |
 | [Celt](https://sketchfab.com/3d-models/celt-rigged-for-ue45-f727e3ecfe5642fdb85a2def36d57539), Andy Woodhead | 124,012 | 19 | Yes, Unreal skeleton | Tattooed, sword and long shield |
 | [Roman](https://sketchfab.com/3d-models/rigged-for-ue4-roman-free-a488272c15cc4aa5898c28e5141e939d), Andy Woodhead | 280,624 | 30 | Yes, Unreal skeleton | Legionary in plate armour; heaviest |
 | [Gladiator](https://sketchfab.com/3d-models/gladiator-0d09ee1dde8d419b83f8014292badc9f), maned | 45,253 | 20 | Not stated | Best looking; trident. Tagged `noai`: ask the author before an AI assistant works on it |
 | [Hoplomachus](https://sketchfab.com/3d-models/hoplomachus-gladiator-3cd1e1a6a87749df82161fbed96d50f7), DavidGWork | 19,703 | 28 | Not stated | Lightest; spear and dagger |
 
-Skipped: [Gladiator, huyunited](https://sketchfab.com/3d-models/gladiator-204ffa14fd70440e803708154b5f083c). A CGTrader listing with the same triangle count (78,158) says personal projects only, which conflicts with the Sketchfab license.
-Also skipped: characters from existing games (DOOM, God of War), non-commercial licenses, and OpenGameArt's CC0 Gladiator Pack (very low detail).
+### Chosen: B, C and I
+
+| | Model | Triangles | Rigged | Before release |
+|---|---|---|---|---|
+| B | [Gladiator](https://sketchfab.com/3d-models/gladiator-204ffa14fd70440e803708154b5f083c), huyunited. Helmet, flail, small shield | 78,158 | Has 1 animation, so probably | Sketchfab says CC Attribution. A [CGTrader listing](https://www.cgtrader.com/free-3d-models/character/man/gladiator-7ac625db-88c2-46ed-a2f1-182fd1f79739) with the same triangle and vertex counts says personal projects. Private testing only until the artist confirms |
+| C | [Gladiator](https://sketchfab.com/3d-models/gladiator-0d09ee1dde8d419b83f8014292badc9f), maned. Helmet, trident | 45,253 | Not stated | Tagged `noai`: get the artist's permission before an AI assistant opens it. Inspired by a For Honor character, so check how close it is |
+| I | [Stylized gladiator](https://sketchfab.com/3d-models/stylized-gladiator-3e1879586d17416d8dcb54494047d62b), count_zero. Bare chest, no helmet | 32,128 | Not stated | Nothing found; credit the artist |
+
+Skipped: characters from existing games (DOOM, God of War), non-commercial licenses, and OpenGameArt's CC0 Gladiator Pack (very low detail).
