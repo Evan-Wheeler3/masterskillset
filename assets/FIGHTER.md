@@ -31,8 +31,7 @@ A browser game sends its model files to every player, so ship them converted and
 
 ## Finished gladiators that cost nothing
 
-Checked 22 December 2026 through Sketchfab's public listing data. Nothing has been downloaded, so the rigs are the authors' claims.
-All are CC Attribution: commercial games are allowed if the author is credited. Downloading needs a free Sketchfab account.
+Checked 22 December 2026 through Sketchfab's public listing data. All are CC Attribution: commercial games are allowed if the author is credited.
 
 | Model | Triangles | Textures | Rigged | Notes |
 |---|---|---|---|---|
@@ -51,3 +50,19 @@ All are CC Attribution: commercial games are allowed if the author is credited. 
 | I | [Stylized gladiator](https://sketchfab.com/3d-models/stylized-gladiator-3e1879586d17416d8dcb54494047d62b), count_zero. Bare chest, no helmet | 32,128 | Not stated | Nothing found; credit the artist |
 
 Skipped: characters from existing games (DOOM, God of War), non-commercial licenses, and OpenGameArt's CC0 Gladiator Pack (very low detail).
+
+### Downloaded without an account
+
+`python3 assets/download_fighters.py` gets five of them from Objaverse, a public collection of Sketchfab models. Opened and rendered:
+
+| File | Size | Triangles | Skeleton | Textures in this copy |
+|---|---|---|---|---|
+| I, Stylized gladiator | 3.2 MB | 32,128 | none, needs one | 1K |
+| Gladiator, Andy Woodhead | 13.4 MB | 116,768 | 68 bones, Unreal names | 1K |
+| Celt, Andy Woodhead | 11.6 MB | 124,012 | 68 bones, Unreal names | not checked |
+| Roman, Andy Woodhead | 24.3 MB | 280,624 | 68 bones, Unreal names | not checked |
+| Hoplomachus, DavidGWork | 17.9 MB | 19,703 | none, needs one | 1K |
+
+None contain animations. B is not in the collection. C is, but it was left alone because of its `noai` tag.
+
+Leads not opened, because their sites are blocked in the build environment: a Roman gladiator on [Mint](https://mint.gg/free-3d-warrior-models) (search result says CC0, no account) and [CAPUA: 12 Gladiators](https://darkplates.itch.io/capua) (license and price not confirmed).
