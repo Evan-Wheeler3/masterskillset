@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arena test fight</title>
-<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a sandy arena, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
+<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a full Colosseum with thousands of cheering spectators, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 :root { color-scheme: dark; --ink: #fbf1df; --dim: #d9c8ab; --blood: #d8402c; --gold: #f0b23e; --steel: #a9c3d6; --bg: #1d140c; }
@@ -74,7 +74,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
   <p id="text">Arm yourself, then fight. Every round pays gold for better weapons, shields and armor, and every opponent is tougher than the last.</p>
   <dl id="keys"></dl>
   <div id="row"><button id="go" disabled><i></i><span>Loading</span></button><button id="alt" class="quiet" hidden>To the armory</button><button id="gore" aria-pressed="true">Blood: on</button><button id="fresh" class="quiet" hidden>Start over</button></div>
-  <p id="credits">Fighters: <a href="https://sketchfab.com/3d-models/stylized-gladiator-3e1879586d17416d8dcb54494047d62b" target="_blank" rel="noopener">Stylized gladiator</a> by count_zero and <a href="https://sketchfab.com/3d-models/gladiator-rigged-for-ue45-6d87963667a344e2859c96081d570254" target="_blank" rel="noopener">Gladiator</a> by Andy Woodhead, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted. Roman and Celtic pieces from his <a href="https://sketchfab.com/3d-models/rigged-for-ue4-roman-free-a488272c15cc4aa5898c28e5141e939d" target="_blank" rel="noopener">Roman</a> and <a href="https://sketchfab.com/3d-models/celt-rigged-for-ue45-f727e3ecfe5642fdb85a2def36d57539" target="_blank" rel="noopener">Celt</a>, same license. Moves by Quaternius. Other weapons, props and materials by Poly Haven.</p>
+  <p id="credits">Fighters: <a href="https://sketchfab.com/3d-models/stylized-gladiator-3e1879586d17416d8dcb54494047d62b" target="_blank" rel="noopener">Stylized gladiator</a> by count_zero and <a href="https://sketchfab.com/3d-models/gladiator-rigged-for-ue45-6d87963667a344e2859c96081d570254" target="_blank" rel="noopener">Gladiator</a> by Andy Woodhead, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted. Statues, spectators, and Roman and Celtic pieces from his <a href="https://sketchfab.com/3d-models/rigged-for-ue4-roman-free-a488272c15cc4aa5898c28e5141e939d" target="_blank" rel="noopener">Roman</a> and <a href="https://sketchfab.com/3d-models/celt-rigged-for-ue45-f727e3ecfe5642fdb85a2def36d57539" target="_blank" rel="noopener">Celt</a>, same license. Moves by Quaternius. Other weapons, props and materials by Poly Haven.</p>
 </section>
 <section id="shop" hidden aria-label="Armory">
   <div id="purse"><h2>Armory</h2><span id="gold" role="status"></span></div>
@@ -101,6 +101,7 @@ const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { Fight, MEET } = await import('./fight.js');
 const { GEAR, FRESH, item: goods, load, take, reward, rival } = await import('./gear.js');
 const { makeArmory } = await import('./armory.js');
+const { makeColiseum } = await import('./coliseum.js');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- Loading
@@ -139,36 +140,16 @@ for (const [n, m] of Object.entries(info.materials)) {
   surfaces[n] = new THREE.MeshStandardMaterial({ map: b, normalMap: nn, roughnessMap: a, metalnessMap: a, aoMap: a, roughness: 1, metalness: 1 });
 }
 const sky = await texture('sky.webp', true, true); sky.mapping = THREE.EquirectangularReflectionMapping;
-scene.background = sky; scene.backgroundIntensity = 1.3;
-{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(sky).texture; scene.environmentIntensity = .75; pm.dispose(); }
-const su = (info.sun[0] - .5) * 2 * Math.PI, sv = (.5 - info.sun[1]) * Math.PI;
-const sunDir = V(Math.cos(sv) * Math.cos(su), Math.sin(sv), Math.cos(sv) * Math.sin(su));
-const sun = new THREE.DirectionalLight(0xffe7c4, 4.2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 22 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
-scene.add(sun, sun.target);
-scene.fog = new THREE.Fog(0xd9c4a4, 25, 90);
+const SKY = 1.15; scene.background = sky; scene.backgroundIntensity = SKY; scene.fog = new THREE.Fog(0xd8c6a8, 22, 210);
 
-// ---- Arena: sand, a wall, rows of seats
-const R0 = 9.6, uv = (g, f) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, ...f(p.getX(i), p.getY(i), p.getZ(i), u.getX(i))); return g; };
-const sand = new THREE.Mesh(uv(new THREE.CircleGeometry(R0 + .1, 64).rotateX(-Math.PI / 2), (x, y, z) => [x / 2.6, z / 2.6]), surfaces.gravelly_sand); sand.receiveShadow = true;
-const around = r => Math.round(2 * Math.PI * r / 2.2), stone = surfaces.medieval_blocks_03; stone.side = THREE.DoubleSide;
-const wall = new THREE.Mesh(uv(new THREE.CylinderGeometry(R0, R0, 3, 72, 1, true), (x, y, z, u) => [u * around(R0), y / 2.2]), stone);
-wall.position.y = 1.5; scene.add(sand, wall);
-{
-  const pts = []; let r = R0, y = 3; pts.push(new THREE.Vector2(r, y)); r += .5; pts.push(new THREE.Vector2(r, y));
-  for (let i = 0; i < 14; i++) { y += .62; pts.push(new THREE.Vector2(r, y)); r += .95; pts.push(new THREE.Vector2(r, y)); }
-  const g = new THREE.LatheGeometry(pts, 72); let len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]));
-  const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * around(15), len[i % pts.length] / 2.2);
-  const seats = new THREE.Mesh(g.toNonIndexed(), new THREE.MeshStandardMaterial({ map: stone.map, roughness: .95, side: THREE.DoubleSide })); seats.geometry.computeVertexNormals(); scene.add(seats);
-  // Simple far-away people
-  const body = new THREE.CapsuleGeometry(.2, .42, 2, 7).translate(0, .4, 0), N = 1500, crowd = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ roughness: 1 }), N), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 7, 6).translate(0, .92, 0), new THREE.MeshStandardMaterial({ roughness: 1 }), N);
-  const m = new THREE.Matrix4(), c = new THREE.Color(), robes = [0xcdb893, 0xa8583a, 0xe6dcc6, 0x7b6a4c, 0x8e3b2c, 0xb99a5b, 0x5d6b74], skins = [0xc98f68, 0x8d5a3b, 0xe0ae88, 0x5f3b27];
-  for (let i = 0; i < N; i++) { const row = Math.floor(Math.random() * 14), a = Math.random() * Math.PI * 2, rr = R0 + .5 + row * .95 + .55; m.makeRotationY(-a).setPosition(Math.cos(a) * rr, 3.62 + row * .62 - .05, Math.sin(a) * rr); crowd.setMatrixAt(i, m); heads.setMatrixAt(i, m); crowd.setColorAt(i, c.set(robes[i % 7]).multiplyScalar(.6 + Math.random() * .5)); heads.setColorAt(i, c.set(skins[i % 4])); }
-  scene.add(crowd, heads); var people = [crowd, heads];
-}
+// ---- The Colosseum
+const loader = new GLTFLoader(), bowl = await makeColiseum({ THREE, info, blobs, loader, renderer, texture, surfaces, scene, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }), sunDir = bowl.sunDir;
+const sun = new THREE.DirectionalLight(bowl.SUN, bowl.full * Math.PI); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 22 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.position.copy(sunDir);
+scene.add(sun, sun.target);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(scene, .01, .1, 200, { size: 256, position: V(0, 1.7, 0) }).texture; scene.environmentIntensity = 1; pm.dispose(); }
 
 // ---- Opponent
-const loader = new GLTFLoader();
 const wares = await loader.parseAsync(await blobs['stock.glb'].arrayBuffer(), ''), body = await loader.parseAsync(await blobs['fighter.glb'].arrayBuffer(), '');
 const foe = new THREE.Group(); scene.add(foe);
 // Each gladiator has a body on the same skeleton, so all of them share the moves
@@ -374,14 +355,19 @@ function trail(parent) {
 const myTrail = trail(camera), foeTrail = trail(scene); let trailTime = 0;
 
 // ---- Sound, made on the spot
-let ac, out, noise, roar;
+let ac, out, noise, roar; const HUM = .17, voices = {}; for (const n of ['crowd_hum', 'crowd_roar', 'crowd_gasp', 'horns']) voices[n] = blobs[n + '.mp3'];
+const sing = (n, vol, rate = 1) => { if (!(voices[n] instanceof AudioBuffer) || !ac) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start(); };
+let sungAt = -9;
+// The end of a loop fades into its start, so it never clicks, however the phone pads the file.
+const seamless = d => { const r = d.sampleRate, cut = Math.round(.06 * r), f = Math.round(.5 * r), n = d.length - 2 * cut - f, o = ac.createBuffer(d.numberOfChannels, n, r);
+  for (let c = 0; c < d.numberOfChannels; c++) { const a = d.getChannelData(c).subarray(cut, d.length - cut), b = o.getChannelData(c); b.set(a.subarray(0, n)); for (let i = 0; i < f; i++) { const u = i / f * Math.PI / 2; b[i] = a[i] * Math.sin(u) + a[n + i] * Math.cos(u); } } return o; };
 function soundOn() {
   if (ac) return ac.resume();
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   out = ac.createDynamicsCompressor(); out.connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  roar = ac.createGain(); roar.gain.value = .035; // the crowd
-  for (const [f, q] of [[420, .8], [900, 1.4], [240, 1]]) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noise; s.loop = true; s.playbackRate.value = .8 + Math.random() * .3; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(roar); s.start(0, Math.random()); }
+  roar = ac.createGain(); roar.gain.value = HUM; // the crowd
+  for (const [n, b] of Object.entries(voices)) b.arrayBuffer().then(a => ac.decodeAudioData(a)).then(d => { voices[n] = d; if (n === 'crowd_hum') { const s = ac.createBufferSource(); s.buffer = seamless(d); s.loop = true; s.connect(roar); s.start(); } }).catch(() => {});
   roar.connect(out);
 }
 const env = (g, v, dur, t = ac.currentTime) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + dur); };
@@ -391,7 +377,7 @@ const ring = (vol, k = 1, dur = .5) => { for (const [f, v] of [[1130, 1], [1790,
 const crack = vol => { for (let i = 0; i < 4; i++) setTimeout(() => { hiss(2600 - i * 350, 900, .045, vol * (1 - i * .2), 2.5); tone(420 - i * 60, 160, .05, vol * .4, 'square'); }, i * 22 + Math.random() * 12); };
 const slice = vol => { hiss(5200, 900, .12, vol, .8); hiss(420, 120, .2, vol * 1.3, .7, 'lowpass'); tone(150, 38, .24, vol * 1.3); tone(75, 30, .3, vol); };
 const wood = vol => { tone(170, 70, .16, vol, 'triangle'); hiss(900, 300, .09, vol * .8); };
-const cheer = (v, time) => { if (!ac) return; const t = ac.currentTime; roar.gain.cancelScheduledValues(t); roar.gain.setTargetAtTime(v, t, .12); roar.gain.setTargetAtTime(.035, t + time, .8); };
+const cheer = (v, time) => { bowl.cheer(v, time); if (!ac) return; const t = ac.currentTime; roar.gain.cancelScheduledValues(t); roar.gain.setTargetAtTime(HUM + v * 1.4, t, .12); roar.gain.setTargetAtTime(HUM, t + time, .8); if (v > .055 && t - sungAt > (v > .2 ? .2 : 1.6)) { sungAt = t; sing('crowd_roar', Math.min(.9, v * 3.4), .94 + Math.random() * .12); } };
 
 // ---- Controls
 const keys = new Set(), move = { x: 0, y: 0 };
@@ -453,7 +439,17 @@ function begin() {
   arm(weapon); fit(shield, board); fit(steel, purse.gear.weapon, mineToo); fit(thrown, purse.gear.weapon); fit(myShield, purse.gear.shield, mineToo);
   enter(body); $('name').textContent = `Round ${round}: ${who}`; inArmory = false; $('shop').hidden = true; $('fps').hidden = false;
   $('panel').hidden = true; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1];
-  say('Fight!', 1.2); canvas.focus();
+  bowl.petals(false); sing('horns', .5); cheer(.13, 3); canvas.focus();
+  if (seen || calm || /quick|round/.test(location.hash)) say('Fight!', 1.2); else { seen = true; intro = INTRO; $('foe').hidden = $('me').hidden = $('hint').hidden = true; say($('name').textContent, INTRO - .5); }
+}
+// ---- The first fight of a visit opens with a flight over the crowd and down to the sand. A touch skips it.
+const INTRO = 5.4, flight = { at: new THREE.CatmullRomCurve3([V(19, 14.5, 20), V(4, 12, 21), V(-6, 7, 13), V(-1.5, 2.6, 7.5), V()]), to: new THREE.CatmullRomCurve3([V(-9, 5, -12), V(-3, 7.5, -17), V(0, 6.5, -17), V(0, 4.5, -16), V()]) }; let intro = 0, seen = false;
+const land = () => { intro = 0; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; mySword.visible = myShield.visible = myArm.visible = true; say('Fight!', 1.2); };
+addEventListener('pointerdown', () => { if (intro && intro < INTRO - .4) land(); }, true); addEventListener('keydown', () => { if (intro && intro < INTRO - .4) land(); });
+function fly(dt) {
+  intro -= dt; if (intro <= 0) return land(); const u = 1 - intro / INTRO, k = u * u * (3 - 2 * u) * .5 + u * .5, { me, foe: f } = fight;
+  mySword.visible = myShield.visible = myArm.visible = false; flight.at.points[4].copy(eye); flight.to.points[4].set(0, 0, -3).applyEuler(new THREE.Euler(-.13, turnTo, 0, 'YXZ')).add(eye);
+  camera.position.copy(flight.at.getPoint(k)); camera.lookAt(flight.to.getPoint(k)); camera.updateMatrixWorld(true);
 }
 function finish() {
   playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = $('find').hidden = true;
@@ -480,7 +476,7 @@ function showShop() {
   $('fight').textContent = `Fight ${rival(round).name}`; vault.show(g.id);
 }
 function measure() { const a = $('sheet').getBoundingClientRect(), wide = a.left > 40; Object.assign(vault.view, { right: wide ? 1 - a.left / innerWidth : 0, bottom: wide ? 0 : 1 - a.top / innerHeight, top: $('purse').offsetHeight / innerHeight }); }
-function openShop() { mono = 0; inArmory = true; playing = false; ended = 0; $('panel').hidden = $('foe').hidden = $('me').hidden = true; $('shop').hidden = false; $('fps').hidden = true; showShop(); measure(); canvas.focus(); }
+function openShop() { mono = 0; bowl.petals(false); inArmory = true; playing = false; ended = 0; $('panel').hidden = $('foe').hidden = $('me').hidden = true; $('shop').hidden = false; $('fps').hidden = true; showShop(); measure(); canvas.focus(); }
 const browse = d => { const list = GEAR[kind], i = list.findIndex(g => g.id === looking[kind]); looking[kind] = list[(i + d + list.length) % list.length].id; hiss(700, 1500, .07, .08); showShop(); };
 for (const b of $('kinds').children) b.onclick = () => { kind = b.dataset.kind; hiss(500, 1100, .08, .1); showShop(); };
 $('prev').onclick = () => browse(-1); $('next').onclick = () => browse(1);
@@ -537,9 +533,9 @@ function react(e) {
     case 'slip': hiss(350, 900, .2, .28); burst(V(fight.foe.x, .1, fight.foe.z), 6, { color: 0xc9a878, speed: 1, size: .4, life: .5, fall: 0 }); torso.hit(-4, 0, Math.random() < .5 ? 9 : -9); break;
     case 'parry': ring(1, 1.25, 1); wood(.6); spark(contact(), 16, .7); torso.hit(-7, 3, 0); say('Shield parry! Strike now'); stopFor = .18; easeFor = .2; if (!calm) mono = .055; zoom = 1.6; shake = .6; cheer(.11, .7); break;
     case 'crush': wood(1); say('Too tired to block'); kick.set(0, -.12, .25); shake = 1.1; break;
-    case 'hurt': tone(95, 38, .3, 1); hiss(900, 160, .2, .8); hurtAt = clock; shake = .8; view.hit(e.from ? 1 : -2.2, -(e.from || 0) * 1.7, -(e.from || 0) * 2.4); stopFor = Math.max(stopFor, .05); if (gore) burst(contact(), 4, { color: 0x6e0a05, speed: 1, size: .03, life: .5, red: true }); break;
+    case 'hurt': sing('crowd_gasp', .4, .95 + Math.random() * .1); bowl.cheer(.05, .8); tone(95, 38, .3, 1); hiss(900, 160, .2, .8); hurtAt = clock; shake = .8; view.hit(e.from ? 1 : -2.2, -(e.from || 0) * 1.7, -(e.from || 0) * 2.4); stopFor = Math.max(stopFor, .05); if (gore) burst(contact(), 4, { color: 0x6e0a05, speed: 1, size: .03, life: .5, red: true }); break;
     case 'win': {
-      say('Victory!', 2.4); slowmo = .35; cheer(.24, 2.6); if (!gore) break;
+      say('Victory!', 2.4); slowmo = .35; cheer(.24, 7); setTimeout(() => { bowl.wave(); bowl.petals(true); }, 700); if (!gore) break;
       if (e.dir === 'throw') { impale(); blood(wound, 26, 2, toMe); break; }
       const n = e.dir === 'thrust' || e.dir === 'punch' ? null : e.dir === 'up' ? (Math.random() < .5 ? 'head' : shield.visible ? 'left' : 'right') : e.dir === 'down' ? 'right' : Math.random() < .6 ? 'head' : e.dir === 'left' || !shield.visible ? 'right' : 'left';
       blood(wound, 26, 2.4, sweep.clone().multiplyScalar(2.6)); if (n) { sever(n, sweep.clone().multiplyScalar(n === 'head' ? 1.6 : 1.9).addScaledVector(away, .9)); slice(1); } break;
@@ -591,9 +587,9 @@ function tick(dt) {
   clock += dt;
   let g = dt * slowmo; const early = lock.t >= 0 && lock.t < .02; // let the first sparks leap out, then hold the moment
   if (stopFor > 0) { stopFor -= dt; g *= .02; } else if (easeFor > 0) { easeFor -= dt; g *= .4; }
-  mono = Math.max(0, mono - dt); renderer.toneMappingExposure = mono ? -1 : EXPOSURE; scene.backgroundIntensity = mono ? .15 : 1.3;
+  mono = Math.max(0, mono - dt); renderer.toneMappingExposure = mono ? -1 : EXPOSURE; scene.backgroundIntensity = mono ? .15 : SKY; bowl.tick(dt);
   const now = performance.now(), { me, foe: f } = fight;
-  if (playing || ended) {
+  if ((playing || ended) && !intro) {
     const s = steer(), held = act && now - act.at > 85 && now - act.done > 160;
     if (act?.throws && !canThrow()) act.throws = false;
     aiming = me.armed && !me.act && (act?.throws && !act.moved && now - act.down > 110 || keyJab && now - keyJab > 190); const charged = aiming && now - (act?.throws ? act.down : keyJab) > CHARGE;
@@ -671,10 +667,10 @@ function tick(dt) {
   trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime, me.armed ? 1 : 0, held.get(steel).top); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0, held.get(sword).top);
   myShield.visible = me.shield > 0; myGash(me.shield / me.shieldFull); foeGash(f.shield / f.shieldFull); moveChips(g); moveLoose(g); const gs = early ? dt * .8 : g;
   for (const s of bits) if (s.visible) { s.life -= g; const g0 = g, g1 = gs; if (s.life <= 0 || s.position.y < .01) { if (s.red && s.position.y < .15) stain(s.position.x, s.position.z, .05 + Math.random() * .17); s.visible = false; continue; } s.v.y -= s.fall * g1; s.position.addScaledVector(s.v, stopFor > .14 ? g1 : g0); s.material.opacity = s.life / s.full; s.scale.setScalar(s.size * (s.fall ? 1 : 2 - s.life / s.full)); }
-  if (!calm) people.forEach(m => { m.position.y = Math.abs(Math.sin(clock * (fight.over === 'win' ? 9 : 2.2))) * (fight.over === 'win' ? .13 : .02); });
   { const s = me.sword; let side = ''; if (s && playing) { a1.set(s.x, .9, s.z); camera.worldToLocal(a1); const edge = -a1.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .92; if (a1.z > 0 || Math.abs(a1.x) > edge) side = a1.x < 0 ? 'l' : 'r'; } $('find').hidden = !side; $('find').className = side; }
   $('fhp').style.transform = `scaleX(${f.hp / f.full})`; $('fg').style.transform = `scaleX(${f.shield / f.shieldFull})`; $('hp').style.transform = `scaleX(${me.hp / 100})`; $('sh').style.transform = `scaleX(${me.shield / me.shieldFull})`; $('st').style.transform = `scaleX(${me.stamina / 100})`;
   $('pain').style.opacity = Math.max(0, 1 - (clock - hurtAt) / .7, me.hp < 30 ? .35 : 0, fallen * .9); $('say').style.opacity = clock - sayAt < sayFor ? 1 : Math.max(0, 1 - (clock - sayAt - sayFor) * 4);
+  if (intro) fly(dt);
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w > h ? 60 : 73; camera.updateProjectionMatrix(); vault.camera.aspect = w / h; vault.camera.updateProjectionMatrix(); if (!$('shop').hidden) { measure(); vault.snap(); } }
 addEventListener('resize', resize); resize();
@@ -687,7 +683,7 @@ function frame(now) {
   if (inArmory) { renderer.toneMappingExposure = 1.25; vault.frame(dt, $('shop').hidden); renderer.render(vault.scene, vault.camera); } else { tick(dt); renderer.render(scene, camera); } frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { vault, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
+window.arena = { vault, bowl, voices, seamless, get intro() { return intro; }, set intro(v) { intro = v; }, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.compile(vault.scene, vault.camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; if (purse.round > 1 || purse.owned.length > 2) { $('fresh').hidden = false; $('text').textContent = `Welcome back. Round ${round} and ${rival(round).name} are waiting, and you have ${purse.gold} gold.`; } $('go').textContent = 'Enter the armory'; window.arena.ready = true;

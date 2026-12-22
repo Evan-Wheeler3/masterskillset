@@ -12,8 +12,8 @@ at that resolution. *Triangles* are counted in the published mesh (glTF for Poly
 | [rocks](#rocks) | 19 | 0.84 GB | 2.07 GB |
 | [vegetation](#vegetation) | 31 | 2.74 GB | 5.98 GB |
 | [buildings](#buildings) | 17 | 1.16 GB | 4.14 GB |
-| [props](#props) | 37 | 1.44 GB | 4.91 GB |
-| [materials](#materials) | 31 | 0.79 GB | 2.97 GB |
+| [props](#props) | 40 | 1.50 GB | 5.16 GB |
+| [materials](#materials) | 33 | 0.83 GB | 3.09 GB |
 | [hdri](#hdri) | 18 | 0.21 GB | 0.80 GB |
 | [characters](#characters) | 7 | 0.03 GB | 0.10 GB |
 | [animations](#animations) | 4 | 0.00 GB | 0.00 GB |
@@ -164,6 +164,9 @@ at that resolution. *Triangles* are counted in the published mesh (glTF for Poly
 | <img src="previews/wooden_axe.webp" width="110"> | [Wooden Axe](https://polyhaven.com/a/wooden_axe)<br>`wooden_axe` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 3,348 | 19.8 / 64.4 / - |  |
 | <img src="previews/ornate_medieval_mace.webp" width="110"> | [Ornate Medieval Mace](https://polyhaven.com/a/ornate_medieval_mace)<br>`ornate_medieval_mace` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 4096x4096 | 14,762 | 21.7 / 71.1 / - |  |
 | <img src="previews/ornate_war_hammer.webp" width="110"> | [Ornate War Hammer](https://polyhaven.com/a/ornate_war_hammer)<br>`ornate_war_hammer` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 8192x8192 | 5,192 | 22.8 / 79.2 / 274 |  |
+| <img src="previews/lion_head.webp" width="110"> | [Lion Head](https://polyhaven.com/a/lion_head)<br>`lion_head` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 8192x8192 | 47,214 | 25.5 / 93.5 / 359 |  |
+| <img src="previews/marble_bust_01.webp" width="110"> | [Marble Bust 01](https://polyhaven.com/a/marble_bust_01)<br>`marble_bust_01` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 8192x8192 | 17,456 | 24.7 / 87.6 / 299 |  |
+| <img src="previews/horse_statue_01.webp" width="110"> | [Horse Statue 01](https://polyhaven.com/a/horse_statue_01)<br>`horse_statue_01` | Poly Haven<br>CC0 1.0 | fbx, gltf, usd, blend | 8192x8192 | 22,388 | 18.2 / 67.2 / 237 |  |
 
 ## materials
 
@@ -190,6 +193,8 @@ at that resolution. *Triangles* are counted in the published mesh (glTF for Poly
 | <img src="previews/denim_fabric.webp" width="110"> | [Denim Fabric](https://polyhaven.com/a/denim_fabric)<br>`denim_fabric` | Poly Haven<br>CC0 1.0 | jpg, png, exr | 8192x8192 | n/a | 18.5 / 67.1 / 187 |  |
 | <img src="previews/bark_brown_02.webp" width="110"> | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02)<br>`bark_brown_02` | Poly Haven<br>CC0 1.0 | jpg, png, exr | 8192x8192 | n/a | 19.1 / 65.2 / 183 |  |
 | <img src="previews/rock_face_03.webp" width="110"> | [Rock Face 03](https://polyhaven.com/a/rock_face_03)<br>`rock_face_03` | Poly Haven<br>CC0 1.0 | jpg, png, exr | 16384x16384 | n/a | 36.2 / 141 / 531 |  |
+| <img src="previews/sandstone_blocks_08.webp" width="110"> | [Sandstone Blocks 08](https://polyhaven.com/a/sandstone_blocks_08)<br>`sandstone_blocks_08` | Poly Haven<br>CC0 1.0 | jpg, png, exr | 8192x8192 | n/a | 13.4 / 52.0 / 109 |  |
+| <img src="previews/sandstone_blocks_05.webp" width="110"> | [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05)<br>`sandstone_blocks_05` | Poly Haven<br>CC0 1.0 | jpg, png, exr | 8192x8192 | n/a | 18.5 / 65.3 / 186 |  |
 | <img src="previews/Concrete048.webp" width="110"> | [Concrete 048](https://ambientcg.com/a/Concrete048)<br>`Concrete048` | ambientCG<br>CC0 1.0 | jpg, png | 8K | n/a | 29.0 / 117 / 445 | Photogrammetry. |
 | <img src="previews/PavingStones153.webp" width="110"> | [Paving Stones 153](https://ambientcg.com/a/PavingStones153)<br>`PavingStones153` | ambientCG<br>CC0 1.0 | jpg, png | 8K | n/a | 14.2 / 47.8 / 161 | Photogrammetry. |
 | <img src="previews/Bricks105.webp" width="110"> | [Bricks 105](https://ambientcg.com/a/Bricks105)<br>`Bricks105` | ambientCG<br>CC0 1.0 | jpg, png | 8K | n/a | 14.9 / 55.7 / 206 | Photogrammetry. |

@@ -9,7 +9,7 @@ Writes stock.glb, armory.glb, baked light and textures to web/arena/build/, and 
 Every weapon is turned and moved so that its grip and blade lie exactly where those of the first sword do,
 and every shield likewise, so all of them fit the same hands, swings and parries.
 """
-import json, math, subprocess, sys
+import json, math, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -19,13 +19,14 @@ if "--assets" in sys.argv:
     print(" ".join(f"--id {a}" for a in FREE + ROOM)); sys.exit()
 ONLY_ITEMS, ONLY_PROPS = "--items" in sys.argv, "--props" in sys.argv
 sys.argv = sys.argv[:1]
-sys.path.insert(0, str(HERE.parent / "storeroom"))
+sys.path[:0] = [str(HERE.parent / "storeroom"), str(HERE)]
 import build as room  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from PIL import Image  # noqa: E402
+from meshes import bare, export  # noqa: E402
 
 r, OUT, SRC = room.r, HERE / "build", HERE.parent.parent / "downloads" / "fighters"
 room.OUT = OUT
@@ -174,26 +175,6 @@ for n, x, z in (("kite", -.32, 1.72), ("scutum", .42, 1.72), ("parma", -.32, .72
 for n, x in (("galea", 1.16), ("crest", 1.72)):
     hang(n, Matrix.Translation((x, -.3, 1.485 - float(ends(ITEMS[n])[0][2]))) @ rot(-8, "Z"))
 hang("plate", Matrix.Translation((2.62, -.6, 1.52)) @ rot(-14, "Z")); hang("manica", Matrix.Translation((1.44, -.22, 1.0)))
-
-
-def pack(name):
-    """Shrink a mesh file with 16-bit coordinates."""
-    try: subprocess.run(["node", "--input-type=module", "-e", """
-import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { quantize, weld, prune } from '@gltf-transform/functions';
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read(process.argv[1]); await d.transform(weld(), prune({ keepAttributes: true }), quantize({ quantizePosition: 16, quantizeTexcoord: 16, quantizeNormal: 10 })); await io.write(process.argv[1], d);""", str(OUT / name)], check=True, cwd=HERE)
-    except (OSError, subprocess.CalledProcessError) as e: print("not compacted:", e)
-
-
-def bare(objects):
-    """The page builds its own materials and needs only the names."""
-    for m in {s.material for o in objects for s in o.material_slots}:
-        t = m.node_tree; t.nodes.clear(); a, b = t.nodes.new("ShaderNodeOutputMaterial"), t.nodes.new("ShaderNodeBsdfPrincipled"); t.links.new(b.outputs[0], a.inputs[0])
-
-
-def export(objects, name):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objects: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / name), use_selection=True, export_animations=False, export_yup=True); pack(name)
 
 
 Y_UP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))

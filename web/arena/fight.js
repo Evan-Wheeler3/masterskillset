@@ -22,7 +22,7 @@ const ATTACKS = {
   bash:   { clip: 'Shield_OneShot', tell: .42, reach: 1.8, damage: 6, cost: 26, wear: 5, push: 5, from: 0, shove: true },
 };
 export const MEET = .36; // swing within this time of his blow, along the same line, and the swords meet
-const DODGE = .3, ARENA = 8.6, NEAR = 1.45;
+const DODGE = .3, ARENA = 13.2, NEAR = 1.45;
 const ACTIVE = { Sword_Attack: .85, Sword_Regular_C: 1.3 }; // where he is ready again after a blow
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -97,7 +97,7 @@ export class Fight {
   }
   fly(dt) { // your thrown sword
     const m = this.missile, f = this.foe, go = this.toss.speed * dt, side = this.random() < .5 ? -1 : 1; m.x += m.dx * go; m.z += m.dz * go; m.gone += go;
-    const drop = (x, z) => { const r = Math.hypot(x, z), k = r > 8 ? 8 / r : 1; this.missile = null; this.me.sword = { x: x * k, z: z * k, at: this.time + .4 }; this.say('land'); };
+    const drop = (x, z) => { const r = Math.hypot(x, z), k = r > ARENA - .5 ? (ARENA - .5) / r : 1; this.missile = null; this.me.sword = { x: x * k, z: z * k, at: this.time + .4 }; this.say('land'); };
     const near = (f.x - m.x) * m.dx + (f.z - m.z) * m.dz < .3 && Math.hypot(f.x - m.x, f.z - m.z) < 1;
     if (!m.past && near && f.state !== 'dead') {
       if (f.state === 'evade' || f.state === 'down') m.past = true;
@@ -112,7 +112,7 @@ export class Fight {
         return aside();
       }
     }
-    if (m.gone > this.distance + 3 && m.gone > 4 || Math.hypot(m.x, m.z) > 8.4) drop(m.x, m.z);
+    if (m.gone > this.distance + 3 && m.gone > 4 || Math.hypot(m.x, m.z) > ARENA) drop(m.x, m.z);
   }
   spend(n) { this.me.stamina = Math.max(0, this.me.stamina - n); this.me.rest = 0; }
 
