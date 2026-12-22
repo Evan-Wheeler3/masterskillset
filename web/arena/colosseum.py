@@ -3,7 +3,7 @@
 
   python3 scripts/download_assets.py --res 2k $(python3 web/arena/colosseum.py --assets)
   python3 scripts/download_assets.py --res 4k --id kloofendal_48d_partly_cloudy_puresky
-  python3 web/arena/colosseum.py           # --quick bakes small and rough; --shapes only draws pictures; --seats only seats the people; --export keeps the baked light
+  python3 web/arena/colosseum.py           # --quick bakes small and rough; --shapes only draws pictures; --seats only seats the people; --export keeps the baked light; --tunnel bakes only the tunnel
 
 One bay is 18 degrees wide. The page repeats bays round the ring, and each copy has its own tile of baked light.
 Writes colosseum.glb, lm_low/lm_high/lm_sand.webp, crowd.bin, sky.webp and stone textures to web/arena/build/.
@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 ASSETS = ["marble_01", "sandstone_blocks_08", "lion_head", "horse_statue_01"]
 if "--assets" in sys.argv: print(" ".join(f"--id {a}" for a in ASSETS)); sys.exit()
 QUICK, SHAPES, SEATS_ONLY = "--quick" in sys.argv, "--shapes" in sys.argv, "--seats" in sys.argv
-EXPORT = "--export" in sys.argv
+EXPORT, TUNNEL_ONLY = "--export" in sys.argv, "--tunnel" in sys.argv
 sys.argv = sys.argv[:1]
 sys.path[:0] = [str(HERE.parent / "storeroom"), str(HERE)]
 import build as room  # noqa: E402
@@ -36,7 +36,7 @@ BAYS, DA = 20, math.radians(18)
 R = 17.0                       # the arena wall
 SUN_AZ, SUN_EL = 38.95, 57.0   # degrees; azimuth from +x towards -y, as the page counts it
 SUN = Vector((math.cos(math.radians(SUN_EL)) * math.cos(math.radians(SUN_AZ)), -math.cos(math.radians(SUN_EL)) * math.sin(math.radians(SUN_AZ)), math.sin(math.radians(SUN_EL))))
-COLOUR = {"stone": (.52, .42, .30), "marble": (.70, .63, .52), "red": (.36, .055, .03), "dark": (.012, .009, .007), "wood": (.16, .09, .045), "gold": (.75, .5, .15), "cloth": (.42, .025, .02), "purple": (.12, .02, .10), "bronze": (.16, .1, .05), "sail": (.75, .66, .5)}
+COLOUR = {"sand": (.40, .29, .18), "stone": (.52, .42, .30), "marble": (.70, .63, .52), "red": (.36, .055, .03), "dark": (.012, .009, .007), "wood": (.16, .09, .045), "gold": (.75, .5, .15), "cloth": (.42, .025, .02), "purple": (.12, .02, .10), "bronze": (.16, .1, .05), "sail": (.75, .66, .5), "iron": (.05, .045, .04)}
 MAT = {}
 for n, c in COLOUR.items():
     m = MAT[n] = bpy.data.materials.new(n); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = 1; b.inputs["Specular IOR Level"].default_value = 0
@@ -220,7 +220,57 @@ for i in range(3):  # masts and the ropes of the awning
     a = -H + T * i; up.box(a - .09 / AD, a + .09 / AD, AD + .1, AD + .28, AZ + 2.95, TZ + 3.4, "wood", back=True)
 SAIL = dict(out=[AD + .1, TZ + 3.0], into=[29.6, TZ + .5])
 
-OBJ = {n: g.object(n) for n, g in (("plain", plain), ("gate", gate), ("imperial", imp), ("high", up))}
+
+# ---- The tunnel behind the west gate, and its door. x runs across, y away from the arena.
+HALL, WEST = dict(w=1.9, spring=2.3, start=R + 3.55, end=R + 17.5), 15
+TORCHES = [(s * 1.62, HALL["start"] + 2.9 * (i + .5) + .25, 1.95) for i in range(4) for s in (-1, 1)] + [(0, HALL["start"] + 1.7, 3.3)]  # the last one hangs from the roof and lights the door
+tun, door = Mesh(), Mesh()
+
+
+def profile(w, spring, n=10): return [(-w, 0), (-w, 1.0), (-w, spring), *((-w * math.cos(math.pi * i / n), spring + w * math.sin(math.pi * i / n)) for i in range(1, n)), (w, spring), (w, 1.0), (w, 0)]
+
+
+def vault(p, y0, y1, mat, low=None, parts=1):
+    """The walls and roof between two depths, seen from inside. The lowest metre can have its own look."""
+    for k in range(parts):
+        a, b, s = y0 + (y1 - y0) * k / parts, y0 + (y1 - y0) * (k + 1) / parts, 0
+        for i, (u, v) in enumerate(zip(p, p[1:])):
+            l = math.dist(u, v); tun.quad([(u[0], a, u[1]), (u[0], b, u[1]), (v[0], b, v[1]), (v[0], a, v[1])], [(a, s), (b, s), (b, s + l), (a, s + l)], low if low and i in (0, len(p) - 2) else mat, False); s += l
+
+
+def step(big, small, y, mat, away):
+    """The flat face where the tunnel narrows. away: seen from deep in the tunnel."""
+    for u, v, U, V in zip(small, small[1:], big, big[1:]): q = [(u[0], y, u[1]), (v[0], y, v[1]), (V[0], y, V[1]), (U[0], y, U[1])]; t = [(a[0], a[2]) for a in q]; tun.quad(q[::-1] if away else q, t[::-1] if away else t, mat, False)
+
+
+def block(g, x0, x1, y0, y1, z0, z1, mat):
+    for q, f in (([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, 2)), ([(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], (0, 2)), ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 2)), ([(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)], (1, 2)), ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 1)), ([(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], (0, 1))): g.quad(q, [(c[f[0]], c[f[1]]) for c in q], mat, False)
+
+
+mouth, hall, rib = profile(1.35, 2.35), profile(HALL["w"], HALL["spring"]), profile(HALL["w"] - .24, HALL["spring"])
+y0, y1 = HALL["start"], HALL["end"]
+vault(mouth, R - .56, y0, "stone", parts=2); step(hall, mouth, y0, "marble", True)
+vault(hall, y0, y1, "stone", "red", 10)
+for i in range(6):
+    a = y0 + 2.9 * i + (0 if i else .001); b = min(a + .5, y1)
+    if a < y1: vault(rib, a, b, "marble"); step(hall, rib, a, "marble", False) if i else None; step(hall, rib, b, "marble", True)
+for s in (-1, 1):
+    for i in range(5): a = y0 + 2.9 * i + .5; b = min(a + 2.4, y1); x = s * HALL["w"]; block(tun, min(x, x - s * .07), max(x, x - s * .07), a, b, 1.0, 1.12, "marble"); block(tun, min(x, x - s * .05), max(x, x - s * .05), a, b, 0, .22, "marble")
+for k in range(9): a, b = R - .56 + (y1 - R + .56) * k / 9, R - .56 + (y1 - R + .56) * (k + 1) / 9; tun.quad([(-1.9, a, .014), (1.9, a, .014), (1.9, b, .014), (-1.9, b, .014)], [(-1.9, a), (1.9, a), (1.9, b), (-1.9, b)], "sand", False)
+tun.quad([(-1.9, y1, 0), (1.9, y1, 0), (1.9, y1, 4.3), (-1.9, y1, 4.3)], [(0, 0), (3.8, 0), (3.8, 4.3), (0, 4.3)], "stone", False)
+for x, y, z in TORCHES[:-1]: s = 1 if x > 0 else -1; block(tun, min(x, s * 1.9), max(x, s * 1.9), y - .02, y + .02, z - .34, z - .29, "iron"); block(tun, x - .035, x + .035, y - .035, y + .035, z - .42, z - .06, "wood"); block(tun, x - .06, x + .06, y - .06, y + .06, z - .12, z - .02, "iron")
+x, y, z = TORCHES[-1]
+for i in range(3): a = 2.1 * i + .5; block(tun, x + .19 * math.cos(a) - .006, x + .19 * math.cos(a) + .006, y + .19 * math.sin(a) - .006, y + .19 * math.sin(a) + .006, z - .02, 4.2, "iron")
+for i in range(12):
+    p, q = math.pi * i / 6, math.pi * (i + 1) / 6
+    for ra, za, rb, zb in ((.04, z - .2, .14, z - .16), (.14, z - .16, .2, z - .05), (.2, z - .05, .22, z), (.22, z, .1, z - .06)): tun.quad([(x + ra * math.cos(p), y + ra * math.sin(p), za), (x + ra * math.cos(q), y + ra * math.sin(q), za), (x + rb * math.cos(q), y + rb * math.sin(q), zb), (x + rb * math.cos(p), y + rb * math.sin(p), zb)], [(0, 0), (.1, 0), (.1, .1), (0, .1)], "iron", False)
+Y = R + .4  # the door: oak planks with gaps that let slivers of day through, and iron bands
+for i in range(9): x = -1.45 + 2.9 * i / 9; block(door, x + .007, x + 2.9 / 9 - .007, Y, Y + .1, .015, 3.78, "wood")
+for z in (.35, 1.35, 2.35, 3.2):
+    block(door, -1.45, 1.45, Y + .1, Y + .125, z, z + .15, "iron")
+    for i in range(9): x = -1.45 + 2.9 * (i + .5) / 9; block(door, x - .025, x + .025, Y + .12, Y + .155, z + .05, z + .1, "iron")
+block(door, -1.45, 1.45, Y - .06, Y, .3, .5, "wood"); block(door, -1.45, 1.45, Y - .06, Y, 2.3, 2.5, "wood")
+OBJ = {n: g.object(n) for n, g in (("plain", plain), ("gate", gate), ("imperial", imp), ("high", up), ("tunnel", tun), ("door", door))}
 LOW = ["imperial"] + ["gate" if i % 5 == 0 else "plain" for i in range(1, BAYS)]
 print("arena wall", R, "tiers", round(D1, 2), round(Z1, 2), "|", round(D2, 2), round(Z2, 2), "->", round(D3, 2), round(Z3, 2), "| colonnade", round(CD, 2), round(CZ, 2), "| top", round(TZ, 2))
 TURN = lambda i: rot(-18 * i, "Z")
@@ -278,6 +328,15 @@ for s in (-1, 1): stand("horse", s * (w - .35 / F), F + .2, 11.15 + .0, 0)
 # ---- Lay out the light: every bay has one tile in a 5 x 4 sheet
 COLS, ROWS, S = 5, 4, bpy.context.scene
 for o in OBJ.values(): room.unwrap(o)
+OBJ["open"] = o = bpy.data.objects.new("open", OBJ["gate"].data.copy()); bpy.context.collection.objects.link(o)  # the same gate and light, with nothing in the way
+import bmesh  # noqa: E402
+bm = bmesh.new(); bm.from_mesh(o.data)
+
+def inside(f):
+    c = f.calc_center_median(); return NAMES[f.material_index] in ("dark", "wood") or R - .45 < c.y < R + 3.7 and abs(c.x) < 2.0 and c.z < 4.3
+
+
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if inside(f)], context="FACES"); bm.to_mesh(o.data); bm.free()
 sails = Mesh()
 for k in range(3):
     a0, a1 = -H + T * k + .004, -H + T * (k + 1) - .004
@@ -376,10 +435,34 @@ def bake_light():
     return light
 
 
+def bake_tunnel():
+    """Three kinds of light, kept apart: the torches; the day once the door is up; and the sun itself, which the page works out as the door moves."""
+    T, w0 = OBJ["tunnel"], S.world.node_tree.nodes["Background"].inputs[1]; n, res, keep = 16 if QUICK else 128, (512 if QUICK else 1024), w0.default_value
+    for o in (T, OBJ["door"]): o.hide_render = False; o.hide_set(False); o.matrix_world = TURN(WEST); bpy.context.view_layer.update()
+    low.hide_render = True; around = ring([*LOW[:WEST], "open", *LOW[WEST + 1:]], "around")
+    grab = lambda o, w, h: (room.bake(o, w, h, n), (OUT / f"{o.name}.npy").unlink(missing_ok=True))[0]
+    def twice(o, w, h):  # all light but the first touch of the sun
+        a = grab(o, w, h); S.cycles.max_bounces, w0.default_value, k = 0, 0, w0.default_value; d = grab(o, w, h); S.cycles.max_bounces, w0.default_value = 5, k; return np.maximum(a - d, 0)
+    lights = []
+    for x, y, z in TORCHES: q = bpy.data.lights.new("torch", "POINT"); q.energy, q.color, q.shadow_soft_size = 40, (1, .5, .2), .07; o = bpy.data.objects.new("torch", q); S.collection.objects.link(o); o.location = TURN(WEST) @ Vector((x, y, z + .14)); lights.append(o)
+    w0.default_value = 0; lo.hide_render = True; out = {}
+    out["tunnel_fire"] = room.encode(room.denoise(grab(T, res, res)), "tunnel_fire"); out["door"] = room.encode(room.denoise(grab(OBJ["door"], 512, 512)), "door"); print("baked torches", out, flush=True)
+    for o in lights: o.hide_render = True
+    OBJ["door"].hide_render = True; w0.default_value = keep; lo.hide_render = False; bpy.context.view_layer.update(); day = twice(T, res, res)
+    # A lower sun than outside, so that it reaches far in. The stands must not block it.
+    for o in (around, high, *extra): o.hide_render = True
+    wall = bpy.data.objects.new("wall", OBJ["open"].data); S.collection.objects.link(wall); wall.matrix_world = TURN(WEST)
+    w0.default_value = 0; lo.rotation_euler = (TURN(WEST).to_3x3() @ Vector(BEAM)).to_track_quat("Z", "Y").to_euler(); bpy.context.view_layer.update(); day += twice(T, res, res) * .8
+    out["tunnel_day"] = room.encode(room.denoise(day), "tunnel_day"); print("baked day", out, flush=True); T.matrix_world = OBJ["door"].matrix_world = Matrix(); return out
+
+
+BEAM = [.22, -.88, .42]; BEAM = [v / math.hypot(*BEAM) for v in BEAM]  # from the tunnel towards its sun
 old = json.loads((OUT / "arena.json").read_text())
+if TUNNEL_ONLY: EXPORT = True
 if not EXPORT: seat_people()
 if SEATS_ONLY: sys.exit()
 light = old["ring"]["light"] if EXPORT else bake_light()
+if TUNNEL_ONLY or not EXPORT: light = {**light, **bake_tunnel()}
 
 # ---- Write the page's files
 tex = {}
@@ -391,7 +474,7 @@ for o in FIG.values():
 export(shown, "colosseum.glb")
 Y_UP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 flat = lambda m: [round(v, 4) for col in (Y_UP @ m @ Y_UP.inverted()).transposed() for v in col]
-old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [WALL, Z1], "box": [F, FL], "people": (OUT / "crowd.bin").stat().st_size // 8}
-names = [*(f for f in ("people_c.webp", "people_n.webp", "crowd_hum.mp3", "crowd_roar.mp3", "crowd_gasp.mp3", "horns.mp3") if (OUT / f).exists()), "colosseum.glb", "crowd.bin", "lm_low.webp", "lm_high.webp", "lm_sand.webp", *(f for t in tex.values() for f in t.values())]
+old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [WALL, Z1], "box": [F, FL], "tunnel": {"bay": WEST, "beam": [BEAM[0], BEAM[2], -BEAM[1]], "torches": [[x, z, -y] for x, y, z in TORCHES], "door": -Y, "mouth": -(R - .5), "end": -HALL["end"]}, "people": (OUT / "crowd.bin").stat().st_size // 8}
+names = [*(f for f in ("people_c.webp", "people_n.webp", "crowd_hum.mp3", "crowd_roar.mp3", "crowd_gasp.mp3", "horns.mp3") if (OUT / f).exists()), "colosseum.glb", "crowd.bin", "lm_low.webp", "lm_high.webp", "lm_sand.webp", "lm_tunnel_fire.webp", "lm_tunnel_day.webp", "lm_door.webp", *(f for t in tex.values() for f in t.values())]
 old["files"] = list(dict.fromkeys(old["files"] + names)); old["bytes"] = sum((OUT / f).stat().st_size for f in old["files"]); (OUT / "arena.json").write_text(json.dumps(old))
 print("done", {f: (OUT / f).stat().st_size // 1000 for f in names}, round(old["bytes"] / 1e6, 1), "MB")

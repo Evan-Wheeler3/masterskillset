@@ -87,10 +87,11 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 - `gear.js`: prices, effects, gold and opponents. `armory.js`: the armory scene.
 - `people.py`: poses and dresses the spectators and turns them into small pictures. `crowd_sound.py`: synthesizes the crowd and the horns.
 - `colosseum.py`: builds the Colosseum, bakes its light and seats the people. Run last; the bake takes about 10 minutes on 4 cores. `coliseum.js` puts it all on the page.
+- `tunnel.js`: the walk from the armory to the sand, with the lifting door and its sunbeams. `colosseum.py --tunnel` builds and bakes it on its own, in about 4 minutes.
 - `poses.py` and `meshes.py`: helpers for the scripts above.
 
 `web/arena/skin.py` paints the skin, face, eyes and hair of the gladiators. `gladiators.py` calls it.
 
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet and plate are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
-Add `#quick` to the page's address to skip the opening flight.
+Add `#quick` to the page's address to skip the walk through the tunnel.

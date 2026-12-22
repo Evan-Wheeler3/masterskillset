@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arena test fight</title>
-<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a full Colosseum with thousands of cheering spectators, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
+<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a full Colosseum with thousands of cheering spectators, entered down a torch-lit tunnel whose door lifts to let the sun in, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 :root { color-scheme: dark; --ink: #fbf1df; --dim: #d9c8ab; --blood: #d8402c; --gold: #f0b23e; --steel: #a9c3d6; --bg: #1d140c; }
@@ -12,6 +12,7 @@ html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); 
 body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 [hidden] { display: none !important; }
+#fade { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: #000; }
 #pain { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 35%, rgb(150 12 4 / .75)); }
 .bar { height: 10px; border-radius: 3px; background: rgb(20 12 6 / .6); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: var(--c); }
@@ -65,7 +66,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of the fight"></canvas>
-<div id="pain"></div>
+<div id="fade"></div><div id="pain"></div>
 <div id="foe" hidden><span id="name"></span><div class="bar" style="--c:var(--blood)"><i id="fhp"></i></div><div class="bar thin" style="--c:var(--steel)"><i id="fg"></i></div></div>
 <div id="me" hidden><span>Health</span><div class="bar" style="--c:var(--blood)"><i id="hp"></i></div><span>Shield</span><div class="bar thin" style="--c:var(--steel)"><i id="sh"></i></div><span>Stamina</span><div class="bar thin" style="--c:var(--gold)"><i id="st"></i></div></div>
 <div id="say" role="status"></div><div id="hint" hidden></div><div id="stick" hidden><b></b></div><div id="find" hidden>Your weapon</div><span id="fps"></span>
@@ -102,6 +103,7 @@ const { Fight, MEET } = await import('./fight.js');
 const { GEAR, FRESH, item: goods, load, take, reward, rival } = await import('./gear.js');
 const { makeArmory } = await import('./armory.js');
 const { makeColiseum } = await import('./coliseum.js');
+const { makeTunnel } = await import('./tunnel.js');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- Loading
@@ -148,6 +150,7 @@ const sun = new THREE.DirectionalLight(bowl.SUN, bowl.full * Math.PI); sun.castS
 Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 22 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.position.copy(sunDir);
 scene.add(sun, sun.target);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(scene, .01, .1, 200, { size: 256, position: V(0, 1.7, 0) }).texture; scene.environmentIntensity = 1; pm.dispose(); }
+const tunnel = await makeTunnel({ THREE, info, texture, surfaces, scene, bowl });
 
 // ---- Opponent
 const wares = await loader.parseAsync(await blobs['stock.glb'].arrayBuffer(), ''), body = await loader.parseAsync(await blobs['fighter.glb'].arrayBuffer(), '');
@@ -355,8 +358,8 @@ function trail(parent) {
 const myTrail = trail(camera), foeTrail = trail(scene); let trailTime = 0;
 
 // ---- Sound, made on the spot
-let ac, out, noise, roar; const HUM = .17, voices = {}; for (const n of ['crowd_hum', 'crowd_roar', 'crowd_gasp', 'horns']) voices[n] = blobs[n + '.mp3'];
-const sing = (n, vol, rate = 1) => { if (!(voices[n] instanceof AudioBuffer) || !ac) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start(); };
+let ac, out, noise, roar, muffle; const HUM = .17, voices = {}; for (const n of ['crowd_hum', 'crowd_roar', 'crowd_gasp', 'horns']) voices[n] = blobs[n + '.mp3'];
+const sing = (n, vol, rate = 1) => { if (!(voices[n] instanceof AudioBuffer) || !ac) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = voices[n]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(muffle); s.start(); };
 let sungAt = -9;
 // The end of a loop fades into its start, so it never clicks, however the phone pads the file.
 const seamless = d => { const r = d.sampleRate, cut = Math.round(.06 * r), f = Math.round(.5 * r), n = d.length - 2 * cut - f, o = ac.createBuffer(d.numberOfChannels, n, r);
@@ -368,7 +371,7 @@ function soundOn() {
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   roar = ac.createGain(); roar.gain.value = HUM; // the crowd
   for (const [n, b] of Object.entries(voices)) b.arrayBuffer().then(a => ac.decodeAudioData(a)).then(d => { voices[n] = d; if (n === 'crowd_hum') { const s = ac.createBufferSource(); s.buffer = seamless(d); s.loop = true; s.connect(roar); s.start(); } }).catch(() => {});
-  roar.connect(out);
+  muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.Q.value = .3; muffle.frequency.value = 18000; muffle.connect(out); roar.connect(muffle); // the crowd, heard through a door or not
 }
 const env = (g, v, dur, t = ac.currentTime) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + dur); };
 function hiss(f0, f1, dur, vol, q = 1, type = 'bandpass') { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g, vol, dur); s.connect(b).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + dur + .05); }
@@ -432,31 +435,64 @@ const LESSONS = touch
   ? [['swing', 'Swipe on the right to swing'], ['raise', 'Hold on the right to block'], ['dodge', 'Flick on the left to dodge'], ['clash', 'When the ring flashes, swipe along its arrows to parry'], ['throw', 'Tap, then hold and let go to throw your weapon']]
   : [['swing', 'Drag the mouse quickly to swing'], ['raise', 'Hold space to block'], ['dodge', 'Press Shift to dodge'], ['clash', 'When the ring flashes, swing along its arrows to parry'], ['throw', 'Hold O and let go to throw your weapon']];
 const say = (t, s = 1.1) => { $('say').textContent = t; sayAt = clock; sayFor = s; };
-function begin() {
+function begin(walkIn = false) {
   mend(); scene.add(thrown); thrown.scale.setScalar(SWORD); thrown.visible = thrown.userData.stuck = false; letFly = keyJab = 0; lessonAt = clock; clearStains(); starFor = stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
   fight = new Fight(moves, round, Math.random, purse.gear); playing = true; ended = 0; slowmo = 1; want = wantDodge = null; hurtAt = -9;
   const { name: who, body, dye, weapon, shield: board } = rival(round); for (const m of ['skirt', 'helm', 'shoulder']) fighters[body].mats[m]?.color.set(dye);
   arm(weapon); fit(shield, board); fit(steel, purse.gear.weapon, mineToo); fit(thrown, purse.gear.weapon); fit(myShield, purse.gear.shield, mineToo);
   enter(body); $('name').textContent = `Round ${round}: ${who}`; inArmory = false; $('shop').hidden = true; $('fps').hidden = false;
   $('panel').hidden = true; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1];
-  bowl.petals(false); sing('horns', .5); cheer(.13, 3); canvas.focus();
-  if (seen || calm || /quick|round/.test(location.hash)) say('Fight!', 1.2); else { seen = true; intro = INTRO; $('foe').hidden = $('me').hidden = $('hint').hidden = true; say($('name').textContent, INTRO - .5); }
+  bowl.petals(false); canvas.focus();
+  if (walkIn === true && !calm && !/quick|round/.test(location.hash)) enterTunnel(); else { land(); sing('horns', .5); cheer(.13, 3); }
 }
-// ---- The first fight of a visit opens with a flight over the crowd and down to the sand. A touch skips it.
-const INTRO = 5.4, flight = { at: new THREE.CatmullRomCurve3([V(19, 14.5, 20), V(4, 12, 21), V(-6, 7, 13), V(-1.5, 2.6, 7.5), V()]), to: new THREE.CatmullRomCurve3([V(-9, 5, -12), V(-3, 7.5, -17), V(0, 6.5, -17), V(0, 4.5, -16), V()]) }; let intro = 0, seen = false;
-const land = () => { intro = 0; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; mySword.visible = myShield.visible = myArm.visible = true; say('Fight!', 1.2); };
-addEventListener('pointerdown', () => { if (intro && intro < INTRO - .4) land(); }, true); addEventListener('keydown', () => { if (intro && intro < INTRO - .4) land(); });
-function fly(dt) {
-  intro -= dt; if (intro <= 0) return land(); const u = 1 - intro / INTRO, k = u * u * (3 - 2 * u) * .5 + u * .5, { me, foe: f } = fight;
-  mySword.visible = myShield.visible = myArm.visible = false; flight.at.points[4].copy(eye); flight.to.points[4].set(0, 0, -3).applyEuler(new THREE.Euler(-.13, turnTo, 0, 'YXZ')).add(eye);
-  camera.position.copy(flight.at.getPoint(k)); camera.lookAt(flight.to.getPoint(k)); camera.updateMatrixWorld(true);
+// ---- From the armory you walk down a torch-lit tunnel, the door lifts, and you step out into the sun. A touch skips it.
+const INTRO = 11.9, LIFT = [1.8, 3.6], way = new THREE.CatmullRomCurve3([V(-30.5, 0, 0), V(-24, 0, 0), V(-18, 0, 0), V(-14, 0, .12), V(-10, 0, 1.1), V(-6.5, 0, 3)]), S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let intro = 0, stride = 0, clack = 0, outside = 0; const lit = { sun: 1, env: 1, dir: V(), tone: new THREE.Color() };
+function enterTunnel() {
+  const { me, foe: f } = fight; me.x = -6.5; me.z = 3; f.x = -4.4; f.z = -3; intro = INTRO; stride = clack = outside = 0; tunnel.show(true); tunnel.tick(0, 0, 800);
+  hand.p.set(.24, -.34, -.62); $('fade').style.opacity = 1; $('foe').hidden = $('me').hidden = true; $('hint').textContent = touch ? 'Tap to skip' : 'Click to skip'; $('hint').hidden = true; $('say').style.opacity = 0; sayAt = -9;
+  if (ac) { const q = muffle.frequency, t = ac.currentTime; q.cancelScheduledValues(t); q.setValueAtTime(210, t); }
+}
+function land() {
+  intro = 0; tunnel.show(false); $('fade').style.opacity = 0; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1]; lessonAt = clock;
+  if (ac) { muffle.frequency.cancelScheduledValues(ac.currentTime); muffle.frequency.setTargetAtTime(18000, ac.currentTime, .1); } say('Fight!', 1.2);
+}
+const skip = e => { if (!intro) return; e.stopImmediatePropagation(); /* not a jab as well */ if (intro < INTRO - .5) { if (intro > INTRO - 2.6) sing('horns', .4); land(); } };
+addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
+function walkOut(dt) {
+  const was = INTRO - intro; intro -= dt; if (intro <= 0) return land(); const t = INTRO - intro, L = way.getLength(), pace = (L - 12.6) / (INTRO - 7.1), slow = Math.max(0, t - (INTRO - 2.2)), u = Math.min(1, (t < 6 ? t * 2.1 : 12.6 + (t - 6) * pace - slow * slow * pace / 4.4) / L),  past = x => was < x && t >= x;
+  const raw = Math.max(0, Math.min(1, (t - LIFT[0]) / LIFT[1])), lift = raw < 1 ? S(0, 1, raw) * .93 + raw * .07 + Math.sin(raw * 60) * .003 * (raw > 0) : 1; tunnel.tick(dt, lift, innerHeight * ratio);
+  const at = way.getPointAt(u), moving = 1 - S(INTRO - 1.6, INTRO - .1, t), v = stride; stride += dt * 1.72 * moving; const beat = stride * Math.PI * 2, sway = moving;
+  camera.position.set(at.x + Math.sin(beat / 2) * 0, 1.62 + Math.cos(beat) * .022 * sway, at.z + Math.sin(beat / 2) * .02 * sway);
+  // Eyes: on the door, up at the crowd, round to the emperor's box, down to the opponent
+  const goal = turnTo, look = S(7.4, INTRO - .9, t), yaw = -Math.PI / 2 + (goal + Math.PI / 2) * look, pitch = -.03 + .07 * S(1.6, 4, t) + .2 * S(6.6, 8.4, t) - (.24 + .13) * S(9.2, INTRO - .3, t); // ends at -.13, as the fight begins
+  const shudder = raw > 0 && raw < 1 ? .0022 : 0; camera.rotation.set(pitch + (Math.random() - .5) * shudder, yaw + Math.sin(beat / 2) * .006 * sway, Math.sin(beat / 2) * .005 * sway, 'YXZ'); camera.updateMatrixWorld(true); eye.copy(camera.position);
+  // Your eyes are used to the dark: daylight blinds you first, then settles
+  const inside = 1 - S(-19, -15.5, at.x), glare = S(LIFT[0], LIFT[0] + LIFT[1] * .7, t); renderer.toneMappingExposure = EXPOSURE * (1 + inside * 1.0 + glare * (1 - S(5.6, 9, t)) * .55);
+  const sunny = tunnel.sunOn(camera.position), day = Math.max(1 - inside, lift * S(-30, -17, at.x) * .6); lit.sun = sunny; lit.env = .06 + .94 * day;
+  lit.dir.set(-.35, .8, .5).lerp(tunnel.beam, sunny * inside).lerp(sunDir, 1 - inside).normalize(); lit.tone.setRGB(1, .5, .2).multiplyScalar(1.1 * tunnel.flicker * inside * (1 - sunny)); lit.tone.r += sun.color.r * sunny; lit.tone.g += sun.color.g * sunny; lit.tone.b += sun.color.b * sunny;
+  for (const [o, k] of [[mySword, 1], [myArm, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway; o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
+  $('fade').style.opacity = 1 - S(.05, 1, t); if (past(1)) $('hint').hidden = false; if (past(4.6)) $('hint').hidden = true;
+  // Sound: steps, chains, stone on stone, and the crowd behind the door
+  if (Math.floor(v * 2 + .25) !== Math.floor(stride * 2 + .25)) { const k = at.x < -16 ? 1 : .45; hiss(260, 90, .1, .22 * k, .8, 'lowpass'); hiss(1700, 700, .05, .035 * k); if (at.x < -16) setTimeout(() => hiss(420, 140, .22, .035), 90); }
+  if (past(LIFT[0])) { tone(58, 34, .5, .5); hiss(300, 90, .4, .5, .7, 'lowpass'); } if (raw > 0 && raw < 1 && t > clack) { clack = t + .17; hiss(1500, 600, .04, .1, 3); tone(105, 62, .1, .13, 'triangle'); hiss(150, 70, .3, .3, .8, 'lowpass'); } if (past(LIFT[0] + LIFT[1])) { tone(80, 36, .3, .5); ring(.05, .5, .3); }
+  if (past(LIFT[0] + .9)) sing('horns', .55); if (ac && raw > 0 && t < 8) muffle.frequency.setTargetAtTime(210 * Math.pow(85, S(0, 1, raw) * .55 + (1 - inside) * .45), ac.currentTime, .08);
+  if (!outside && at.x > -16.5) { outside = 1; cheer(.22, 4); bowl.wave(); } if (past(9.5)) say($('name').textContent, 1.7);
+}
+// While you walk in, your own arms are drawn apart from the rest: they stand in the tunnel's light, the arena in the sun's.
+function draw() {
+  if (!intro) return renderer.render(scene, camera);
+  const mine = [mySword, myShield, myArm], seen = mine.map(o => o.visible); mine.forEach(o => { o.visible = false; }); renderer.render(scene, camera); mine.forEach((o, i) => { o.visible = seen[i]; });
+  const rest = scene.children.filter(o => o.visible && o !== camera && o !== sun && o !== sun.target), full = sun.intensity, tint = sun.color.clone(), from = sun.position.clone(), back = scene.background;
+  for (const o of rest) o.visible = false; scene.background = null; scene.environmentIntensity = lit.env; sun.color.copy(lit.tone); sun.position.copy(sun.target.position).addScaledVector(lit.dir, 11); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera);
+  renderer.autoClear = true; for (const o of rest) o.visible = true; scene.background = back; scene.environmentIntensity = 1; sun.color.copy(tint); sun.position.copy(from); sun.intensity = full;
 }
 function finish() {
   playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = $('find').hidden = true;
   const pay = reward(fight), earned = Object.values(pay).reduce((a, b) => a + b); purse.gold += earned; if (won) purse.round = round + 1; keepPurse();
   $('title').textContent = won ? 'Victory' : 'You fell'; $('keys').hidden = $('fresh').hidden = $('credits').hidden = true;
   $('text').textContent = won ? `Round ${round} pays ${pay.win} gold${pay.health ? `, and the crowd throws ${pay.health} more for the health you kept` : ''}. You have ${purse.gold}. Next: ${rival(round + 1).name}, who is tougher and faster.` : `You earned ${earned} gold for hurting him, and have ${purse.gold}. Better gear helps. When the ring flashes, swipe the way its arrows point.`;
-  if (won) round++; $('go').textContent = won ? 'To the armory' : 'Try again'; $('alt').hidden = won; onward = won ? openShop : begin; $('panel').hidden = false; $('foe').hidden = $('me').hidden = true;
+  if (won) round++; $('go').textContent = won ? 'To the armory' : 'Try again'; $('alt').hidden = won; onward = won ? openShop : () => begin(); $('panel').hidden = false; $('foe').hidden = $('me').hidden = true;
 }
 
 // ---- Armory
@@ -481,7 +517,7 @@ const browse = d => { const list = GEAR[kind], i = list.findIndex(g => g.id === 
 for (const b of $('kinds').children) b.onclick = () => { kind = b.dataset.kind; hiss(500, 1100, .08, .1); showShop(); };
 $('prev').onclick = () => browse(-1); $('next').onclick = () => browse(1);
 $('take').onclick = () => { const did = take(purse, kind, looking[kind]); if (did === 'bought') { for (let i = 0; i < 5; i++) setTimeout(() => ring(.13, 2 + Math.random() * .5, .16), i * 55); setTimeout(() => ring(.35, .9, .5), 320); } else if (did === 'worn') ring(.3, 1, .4); else if (did === 'off') wood(.4); keepPurse(); showShop(); };
-$('fight').onclick = () => { soundOn(); begin(); };
+$('fight').onclick = () => { soundOn(); begin(true); };
 $('alt').onclick = () => { soundOn(); openShop(); };
 let sure = 0; $('fresh').onclick = () => { if (!sure) { $('fresh').textContent = 'Lose all gold and gear?'; sure = setTimeout(() => { sure = 0; $('fresh').textContent = 'Start over'; }, 4000); return; } clearTimeout(sure); sure = 0; purse = structuredClone(FRESH); round = 1; looking = { ...purse.gear, helmet: 'galea', armor: 'manica' }; keepPurse(); $('fresh').hidden = true; $('text').textContent = 'A fresh start: round 1, a longsword, a kite shield and 60 gold.'; };
 let press = null; // swipe across the wall, or touch a piece
@@ -670,7 +706,7 @@ function tick(dt) {
   { const s = me.sword; let side = ''; if (s && playing) { a1.set(s.x, .9, s.z); camera.worldToLocal(a1); const edge = -a1.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .92; if (a1.z > 0 || Math.abs(a1.x) > edge) side = a1.x < 0 ? 'l' : 'r'; } $('find').hidden = !side; $('find').className = side; }
   $('fhp').style.transform = `scaleX(${f.hp / f.full})`; $('fg').style.transform = `scaleX(${f.shield / f.shieldFull})`; $('hp').style.transform = `scaleX(${me.hp / 100})`; $('sh').style.transform = `scaleX(${me.shield / me.shieldFull})`; $('st').style.transform = `scaleX(${me.stamina / 100})`;
   $('pain').style.opacity = Math.max(0, 1 - (clock - hurtAt) / .7, me.hp < 30 ? .35 : 0, fallen * .9); $('say').style.opacity = clock - sayAt < sayFor ? 1 : Math.max(0, 1 - (clock - sayAt - sayFor) * 4);
-  if (intro) fly(dt);
+  if (intro) { f.ct += dt; walkOut(dt); }
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w > h ? 60 : 73; camera.updateProjectionMatrix(); vault.camera.aspect = w / h; vault.camera.updateProjectionMatrix(); if (!$('shop').hidden) { measure(); vault.snap(); } }
 addEventListener('resize', resize); resize();
@@ -680,10 +716,10 @@ fight = new Fight(moves, 1); fight.foe.z = .6; $('say').style.opacity = 0;
 let last = performance.now(), frames = 0, since = last, slow = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; if (window.arena.hold) return;
-  if (inArmory) { renderer.toneMappingExposure = 1.25; vault.frame(dt, $('shop').hidden); renderer.render(vault.scene, vault.camera); } else { tick(dt); renderer.render(scene, camera); } frames++;
+  if (inArmory) { renderer.toneMappingExposure = 1.25; vault.frame(dt, $('shop').hidden); renderer.render(vault.scene, vault.camera); } else { tick(dt); draw(); } frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { vault, bowl, voices, seamless, get intro() { return intro; }, set intro(v) { intro = v; }, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
+window.arena = { vault, bowl, voices, seamless, get intro() { return intro; }, set intro(v) { intro = v; }, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw, tunnel, INTRO, set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.compile(vault.scene, vault.camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; if (purse.round > 1 || purse.owned.length > 2) { $('fresh').hidden = false; $('text').textContent = `Welcome back. Round ${round} and ${rival(round).name} are waiting, and you have ${purse.gold} gold.`; } $('go').textContent = 'Enter the armory'; window.arena.ready = true;

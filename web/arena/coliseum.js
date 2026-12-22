@@ -29,16 +29,18 @@ export async function makeColiseum({ THREE, info, blobs, loader, renderer, textu
   })();
   const glb = (await loader.parseAsync(await blobs['colosseum.glb'].arrayBuffer(), '')).scene; glb.updateMatrixWorld(true);
   const turn = i => new THREE.Matrix4().makeRotationY(-DA * i), meshes = n => { const out = []; glb.getObjectByName(n).traverse(o => { if (o.isMesh) out.push(o); }); return out; };
-  function bays(name, which, sheet) { // copies in groups, so that those behind you are skipped
+  function bays(name, which, sheet, made = []) { // copies in groups, so that those behind you are skipped
     for (let from = 0; from < which.length; from += 5) {
       const group = which.slice(from, from + 5);
       for (const o of meshes(name)) {
         const g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, o.geometry.attributes[k]); g.setIndex(o.geometry.index); g.setAttribute('tile', new THREE.InstancedBufferAttribute(new Float32Array(group.flatMap(i => [i % A.sheet[0], A.sheet[1] - 1 - Math.floor(i / A.sheet[0])])), 2));
-        const m = new THREE.InstancedMesh(g, stone(o.material.name, sheet), group.length); group.forEach((i, k) => m.setMatrixAt(k, turn(i).multiply(o.matrixWorld))); m.computeBoundingSphere(); root.add(m);
+        const m = new THREE.InstancedMesh(g, stone(o.material.name, sheet), group.length); group.forEach((i, k) => m.setMatrixAt(k, turn(i).multiply(o.matrixWorld))); m.computeBoundingSphere(); root.add(m); made.push(m);
       }
     }
+    return made;
   }
-  const all = [...Array(A.bays).keys()]; for (const n of ['plain', 'gate', 'imperial']) bays(n, all.filter(i => A.low[i] === n), 'low'); bays('high', all, 'high');
+  const all = [...Array(A.bays).keys()]; for (const n of ['plain', 'gate', 'imperial']) bays(n, all.filter(i => A.low[i] === n && i !== A.tunnel.bay), 'low'); bays('high', all, 'high');
+  const shut = bays('gate', [A.tunnel.bay], 'low'), open = bays('open', [A.tunnel.bay], 'low'), west = on => { for (const m of shut) m.visible = !on; for (const m of open) m.visible = on; }; west(false); // the gate you come in by
 
   // ---- Statues
   const cast = { marble: new THREE.MeshStandardMaterial({ color: 0xd8c9ae, roughness: .55 }), bronze: new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: .38, metalness: .9 }), gold: new THREE.MeshStandardMaterial({ color: 0xffc04a, roughness: .28, metalness: 1 }) };
@@ -119,7 +121,7 @@ export async function makeColiseum({ THREE, info, blobs, loader, renderer, textu
 
   let want = .05, until = 0, waving = 0;
   return {
-    root, crowd, sunDir, SUN, full: A.light.sand[1] / sunDir.y,
+    west, turn, meshes, rock, noise, shader, root, crowd, sunDir, SUN, full: A.light.sand[1] / sunDir.y,
     cheer(v, secs) { want = Math.max(want, Math.min(.96, v * 4.2)); until = Math.max(until, clock.value + secs + .6); }, // v as in the sound: .04 a stir, .24 a triumph
     wave() { waving = clock.value; }, petals(on) { petals.value = on ? 1 : 0; petal.visible = on; },
     tick(dt) { clock.value += dt; if (clock.value > until) want = .05; const k = crowd.thrill.value; crowd.thrill.value += (want - k) * (1 - Math.exp(-dt * (want > k ? 5 : .7))); const w = waving ? (clock.value - waving) * 1.5 : -1; crowd.wave.value = w >= 0 && w < Math.PI * 4 ? w : -99; if (crowd.wave.value === -99) crowd.wave.value = -99; },
