@@ -340,7 +340,7 @@ def storeroom():
     wall = Matrix.Translation((0, 1.6, 2)) @ Matrix.Rotation(math.pi / 2, 4, "X")
     surface("medieval_blocks_03", (8, 4), 2.6, 800, .09, matrix=wall)
     surface("medieval_blocks_03", (8, 4), 2.6, 500, .09, matrix=Matrix.Translation((-2.6, 0, 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
-    place("large_castle_door", (-1.45, 1.5, 0))
+    place("large_castle_door", (-1.45, 1.4, 0))
     place("wooden_barrels_01", (1.75, 1.1, 0), 20, pick="barrel01")
     place("wooden_barrels_01", (2.5, .85, 0), 110, pick="barrel02")
     lid = load("treasure_chest").get("treasure_chest_lid")
