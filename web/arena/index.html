@@ -104,6 +104,7 @@ const { GEAR, FRESH, item: goods, load, take, reward, rival } = await import('./
 const { makeArmory } = await import('./armory.js');
 const { makeColiseum } = await import('./coliseum.js');
 const { makeTunnel } = await import('./tunnel.js');
+const { makeArms } = await import('./arms.js');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- Loading
@@ -213,7 +214,7 @@ function enter(name) {
 }
 enter('rufus');
 
-// ---- Your own hands: the same arms, frozen in the grip
+// ---- Cut the named parts out of a fighter as he stands, for the limbs that come off
 // Vertices are doubled along the edges of the picture: give the doubles one normal, so that no seam shows
 function grab(bones, frame) {
   const g = new THREE.Group(), inv = frame.clone().invert(), p = V();
@@ -227,14 +228,18 @@ function grab(bones, frame) {
   }
   return g;
 }
-const steel = item('sword'), mySword = new THREE.Group(), myShield = item('kite'); mySword.add(steel);
-mySword.add(grab(/^(hand|index|middle|ring|pinky|thumb).*_r$/, swordAt));
-const wrist = new THREE.Object3D(); wrist.position.copy(at('hand_r')).applyMatrix4(swordAt.clone().invert()); mySword.add(wrist);
-const elbow = at('lowerarm_r').sub(at('hand_r')), myArm = grab(/^lowerarm_r$/, basis(elbow, side, at('hand_r'), 1)); // +y runs from wrist to elbow
- myShield.add(grab(/^(hand|lowerarm|index|middle|ring|pinky|thumb).*_l$/, shieldAt));
-const mySkin = soften(fighters.rufus.mats.skin.clone()); mySkin.color.set(0xe6c3a8); // yours do not flash when he is hit
-for (const o of [mySword, myShield, myArm]) { o.traverse(m => { if (m.material === fighters.rufus.mats.skin) m.material = mySkin; m.castShadow = false; m.frustumCulled = false; }); camera.add(o); }
-myArm.scale.y = 2.5; // long enough that its end stays out of sight
+
+// ---- Your own arms and what they hold
+const steel = item('sword'), mySword = new THREE.Group(), myShield = item('kite'), arms = await makeArms({ THREE, info, blobs, loader, texture, soften }), myArm = arms.root; mySword.add(steel);
+const BACK = -.067, FIST = { at: V(-.03, .42, BACK - .062 / (SHIELD * .8)), q: new THREE.Quaternion().setFromRotationMatrix((x => new THREE.Matrix4().makeBasis(x, V(0, 0, -1).cross(x), V(0, 0, -1)))(V(-.5, .87, 0).normalize())) }; // on the back of the shield
+{ const g = new THREE.Group(), oak = new THREE.MeshStandardMaterial({ map: surfaces.weathered_brown_planks.map, color: 0x8a6a50, roughness: .75 }), iron = new THREE.MeshStandardMaterial({ color: 0x4a443e, metalness: .85, roughness: .45 }); // its handle: an oak bar on two iron posts
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.0155, .0155, .15, 14), oak)); for (const y of [-.073, .073]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.009, .013, .075, 10).rotateX(Math.PI / 2), iron), cap = new THREE.Mesh(new THREE.SphereGeometry(.0185, 12, 8), iron); post.position.set(0, y, -.036); cap.position.set(0, y, 0); g.add(post, cap); }
+  g.position.copy(FIST.at); g.quaternion.copy(FIST.q); g.scale.setScalar(1 / (SHIELD * .8)); myShield.add(g); }
+for (const o of [mySword, myShield, myArm]) { o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); camera.add(o); }
+const fist = V(), palm = new THREE.Quaternion();
+function bendArms(dt) { const port = camera.aspect < 1 ? .62 : 1;
+  arms.sword(mySword.position.clone().add(fist.set(0, GRIP * SWORD, 0).applyQuaternion(mySword.quaternion)), mySword.quaternion, port, dt);
+  arms.left.group.visible = myShield.visible; myShield.updateMatrix(); arms.shield(fist.copy(FIST.at).applyMatrix4(myShield.matrix), palm.copy(myShield.quaternion).multiply(FIST.q), port); }
 
 // Sword poses in front of the eye: [time, grip x y z, blade x y z, edge x y z]. Time 1 is the blow, 2 the end.
 const REST = [.27, -.3, -.6, -.22, .85, -.42, -.6, 0, -.8];
@@ -471,8 +476,8 @@ function walkOut(dt) {
   const inside = 1 - S(-19, -15.5, at.x), glare = S(LIFT[0], LIFT[0] + LIFT[1] * .7, t); renderer.toneMappingExposure = EXPOSURE * (1 + inside * 1.0 + glare * (1 - S(5.6, 9, t)) * .55);
   const sunny = tunnel.sunOn(camera.position), day = Math.max(1 - inside, lift * S(-30, -17, at.x) * .6); lit.sun = sunny; lit.env = .06 + .94 * day;
   lit.dir.set(-.35, .8, .5).lerp(tunnel.beam, sunny * inside).lerp(sunDir, 1 - inside).normalize(); lit.tone.setRGB(1, .5, .2).multiplyScalar(1.1 * tunnel.flicker * inside * (1 - sunny)); lit.tone.r += sun.color.r * sunny; lit.tone.g += sun.color.g * sunny; lit.tone.b += sun.color.b * sunny;
-  for (const [o, k] of [[mySword, 1], [myArm, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway; o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
-  $('fade').style.opacity = 1 - S(.05, 1, t); if (past(1)) $('hint').hidden = false; if (past(4.6)) $('hint').hidden = true;
+  for (const [o, k] of [[mySword, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway; o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
+  bendArms(dt); $('fade').style.opacity = 1 - S(.05, 1, t); if (past(1)) $('hint').hidden = false; if (past(4.6)) $('hint').hidden = true;
   // Sound: steps, chains, stone on stone, and the crowd behind the door
   if (Math.floor(v * 2 + .25) !== Math.floor(stride * 2 + .25)) { const k = at.x < -16 ? 1 : .45; hiss(260, 90, .1, .22 * k, .8, 'lowpass'); hiss(1700, 700, .05, .035 * k); if (at.x < -16) setTimeout(() => hiss(420, 140, .22, .035), 90); }
   if (past(LIFT[0])) { tone(58, 34, .5, .5); hiss(300, 90, .4, .5, .7, 'lowpass'); } if (raw > 0 && raw < 1 && t > clack) { clack = t + .17; hiss(1500, 600, .04, .1, 3); tone(105, 62, .1, .13, 'triangle'); hiss(150, 70, .3, .3, .8, 'lowpass'); } if (past(LIFT[0] + LIFT[1])) { tone(80, 36, .3, .5); ring(.05, .5, .3); }
@@ -688,11 +693,11 @@ function tick(dt) {
   if (me.block && me.shield <= 0 && me.armed) { p.set(.3, -.12, -.6); quat(q, [0, 0, 0, -.96, .24, -.12, 0, .5, -.8]); }
   else if (me.block) { p.set(.34, -.36, -.52); q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.35)); }
   if (me.act === 'stun' || me.act === 'recoil') { p.x += .1; p.y -= me.act === 'stun' ? .14 : .02; q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.7)); }
-  p.x *= swinging ? .5 + port * .5 : port; p.y -= fallen * .6;
+  { const still = swinging ? Math.max(0, 1 - me.t / .1) : 1; p.x *= .5 + port * .5 - (1 - port) * .62 * still; if (port < 1) { p.z -= .11 * still; p.y += .015 * still; } } // on a tall screen the resting hand comes in from the edge
+  p.y -= fallen * .6;
   if (wMine > .001) { const m = X.me, L = cross; p.lerp(a2.set(L.x + m[0], L.y + m[1], L.z + m[2]), wMine); quat(tq, [0, 0, 0, m[3], m[4], m[5], lock.key === '0' ? 0 : 1, lock.key === '0' ? 1 : 0, -.4]); q.slerp(tq, wMine); }
   const kk = swinging || wMine > .5 ? 1 : 1 - Math.exp(-dt * 24); hand.p.lerp(p, kk); hand.q.slerp(q, kk);
   mySword.quaternion.copy(hand.q); mySword.scale.setScalar(SWORD); mySword.position.copy(hand.p).add(a1.set(Math.sin(bob) * .008 * sway, -Math.abs(Math.cos(bob)) * .012 * sway, 0)).add(a2.set(0, -GRIP * SWORD, 0).applyQuaternion(hand.q));
-  mySword.updateMatrix(); a1.copy(wrist.position).applyMatrix4(mySword.matrix); myArm.position.copy(a1); a2.set(.34 * port, -.62, -.02).sub(a1).normalize(); myArm.quaternion.setFromUnitVectors(a3.set(0, 1, 0), a2);
   p.set(-.36 * port, -.56, -.6); let sx = -.35, sy2 = .55, sz = .12;
   if (me.block) { p.set(-.07 * port, port < 1 ? -.5 : -.4, -.56); sx = -.12; sy2 = .12; sz = .1; } else if (swinging) { p.x -= .1; p.y -= .08; }
   if (me.act === 'punch' && me.shield > 0) { const u = Math.sin(Math.min(1, me.t / .42) * Math.PI); p.set(-.1 * port, -.4 + u * .08, -.5 - u * .32); sx = -.1; sy2 = .1; }
@@ -700,7 +705,7 @@ function tick(dt) {
   guard.p.lerp(p, 1 - Math.exp(-dt * 32)); guard.q.slerp(q1.setFromEuler(new THREE.Euler(sx, Math.PI + sy2, sz, 'YXZ')), 1 - Math.exp(-dt * 24));
   myShield.position.copy(guard.p); myShield.quaternion.copy(guard.q); myShield.scale.setScalar(SHIELD * .8);
 
-  trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime, me.armed ? 1 : 0, held.get(steel).top); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0, held.get(sword).top);
+  bendArms(dt); trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime, me.armed ? 1 : 0, held.get(steel).top); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0, held.get(sword).top);
   myShield.visible = me.shield > 0; myGash(me.shield / me.shieldFull); foeGash(f.shield / f.shieldFull); moveChips(g); moveLoose(g); const gs = early ? dt * .8 : g;
   for (const s of bits) if (s.visible) { s.life -= g; const g0 = g, g1 = gs; if (s.life <= 0 || s.position.y < .01) { if (s.red && s.position.y < .15) stain(s.position.x, s.position.z, .05 + Math.random() * .17); s.visible = false; continue; } s.v.y -= s.fall * g1; s.position.addScaledVector(s.v, stopFor > .14 ? g1 : g0); s.material.opacity = s.life / s.full; s.scale.setScalar(s.size * (s.fall ? 1 : 2 - s.life / s.full)); }
   { const s = me.sword; let side = ''; if (s && playing) { a1.set(s.x, .9, s.z); camera.worldToLocal(a1); const edge = -a1.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .92; if (a1.z > 0 || Math.abs(a1.x) > edge) side = a1.x < 0 ? 'l' : 'r'; } $('find').hidden = !side; $('find').className = side; }
@@ -719,7 +724,7 @@ function frame(now) {
   if (inArmory) { renderer.toneMappingExposure = 1.25; vault.frame(dt, $('shop').hidden); renderer.render(vault.scene, vault.camera); } else { tick(dt); draw(); } frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { vault, bowl, voices, seamless, get intro() { return intro; }, set intro(v) { intro = v; }, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw, tunnel, INTRO, set round(n) { round = n; } };
+window.arena = { arms, vault, bowl, voices, seamless, get intro() { return intro; }, set intro(v) { intro = v; }, get purse() { return purse; }, openShop, showShop, look(k, id) { kind = k; looking[k] = id; showShop(); measure(); }, set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw, tunnel, INTRO, set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.compile(vault.scene, vault.camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; if (purse.round > 1 || purse.owned.length > 2) { $('fresh').hidden = false; $('text').textContent = `Welcome back. Round ${round} and ${rival(round).name} are waiting, and you have ${purse.gold} gold.`; } $('go').textContent = 'Enter the armory'; window.arena.ready = true;
