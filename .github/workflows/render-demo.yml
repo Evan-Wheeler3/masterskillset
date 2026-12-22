@@ -1,36 +1,66 @@
 name: Render demo
 
+# Each image is split across several machines: every machine renders a share of the samples, then one merges them.
 on:
   workflow_dispatch:
     inputs:
+      scenes:
+        description: Scenes, separated by spaces
+        default: storeroom desert alley forest
+      machines:
+        description: Machines per scene (GitHub's free plan runs 20 jobs at once)
+        default: "5"
       width:
         description: Image width in pixels (16:9)
         default: "3840"
       samples:
-        description: Cycles samples per pixel
+        description: Cycles samples per pixel, shared between the machines
         default: "256"
-  push:
-    paths: [.github/workflows/render-demo.yml]
 
 permissions:
   contents: read
 
-concurrency:
-  group: render-demo-${{ github.ref }}
-  cancel-in-progress: true
+env:
+  BPY: bpy==5.3.1
+  LIBS: libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      scenes: ${{ steps.plan.outputs.scenes }}
+      shares: ${{ steps.plan.outputs.shares }}
+    steps:
+      - id: plan
+        env:
+          SCENES: ${{ inputs.scenes }}
+          MACHINES: ${{ inputs.machines }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          known = ["storeroom", "desert", "alley", "forest"]
+          scenes, n = os.environ["SCENES"].split(), int(os.environ["MACHINES"])
+          assert scenes and set(scenes) <= set(known), f"scenes must be from {known}"
+          assert 1 <= n <= 20, "machines must be 1 to 20"
+          print("scenes=" + json.dumps(scenes))
+          print("shares=" + json.dumps([{"scene": s, "k": k, "n": n} for k in range(1, n + 1) for s in scenes]))
+          PY
+
   render:
+    needs: plan
+    name: ${{ matrix.share.scene }} ${{ matrix.share.k }}/${{ matrix.share.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        scene: [storeroom, desert, alley, forest]
+        share: ${{ fromJSON(needs.plan.outputs.shares) }}
     env:
-      SCENE: ${{ matrix.scene }}
-      WIDTH: ${{ inputs.width || '3840' }}
-      SAMPLES: ${{ inputs.samples || '256' }}
+      SCENE: ${{ matrix.share.scene }}
+      PART: ${{ matrix.share.k }}/${{ matrix.share.n }}
+      K: ${{ matrix.share.k }}
+      WIDTH: ${{ inputs.width }}
+      SAMPLES: ${{ inputs.samples }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,12 +69,55 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
-          pip install -q bpy==5.3.1
+          sudo apt-get install -yq $LIBS
+          pip install -q "$BPY" OpenEXR
+      - uses: actions/cache@v4
+        with:
+          path: assets/downloads
+          key: assets-4k-${{ matrix.share.scene }}-${{ hashFiles('assets/catalog.json', 'demo/render_demo.py') }}
+          restore-keys: assets-4k-${{ matrix.share.scene }}-
       - name: Download 4K assets
         run: python scripts/download_assets.py --res 4k $(python demo/render_demo.py --assets "$SCENE")
-      - name: Render
-        run: python -u demo/render_demo.py "$SCENE" --res 4k --width "$WIDTH" --samples "$SAMPLES" --out "out/$SCENE-4k.jpg"
+      - name: Render share
+        run: python -u demo/render_demo.py "$SCENE" --res 4k --width "$WIDTH" --samples "$SAMPLES" --part "$PART" --out "out/$K.jpg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: share-${{ matrix.share.scene }}-${{ matrix.share.k }}
+          path: out/*.npz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  merge:
+    needs: [plan, render]
+    name: merge ${{ matrix.scene }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: ${{ fromJSON(needs.plan.outputs.scenes) }}
+    env:
+      SCENE: ${{ matrix.scene }}
+      WIDTH: ${{ inputs.width }}
+      MACHINES: ${{ inputs.machines }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq $LIBS
+          pip install -q "$BPY" pyoidn
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: share-${{ matrix.scene }}-*
+          path: shares
+      - name: Merge and denoise
+        run: |
+          test "$(find shares -name '*.npz' | wc -l)" -eq "$MACHINES"
+          python -u demo/render_demo.py "$SCENE" --width "$WIDTH" --merge shares --out "out/$SCENE-4k.jpg"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.scene }}-4k

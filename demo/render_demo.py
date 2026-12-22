@@ -6,7 +6,7 @@
   python3 demo/render_demo.py forest --width 1920 --samples 200
 
 Scenes: forest, storeroom, desert, alley. Add a scene name to --assets to list only its assets.
-.github/workflows/render-demo.yml renders all four at 4K on GitHub.
+.github/workflows/render-demo.yml renders them at 4K on GitHub, each image split across several machines.
 """
 import argparse
 import math
@@ -410,20 +410,68 @@ def alley():
     camera((.12, -3.15, .36), (.2, 1, .88), 27, 4, (-.1, -.8, .2))
 
 
+def share(s, k, n, out):
+    """Render 1/N of the samples with its own noise pattern, keeping the raw light, surface colour and normals."""
+    s.cycles.samples, s.cycles.seed = math.ceil(s.cycles.samples / n), k
+    s.cycles.adaptive_threshold *= math.sqrt(n)  # so that the merged noise matches a single full render
+    s.cycles.use_denoising = False
+    layer = s.view_layers[0]
+    layer.cycles.denoising_store_passes = True
+    layer.update_render_passes()
+    s.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
+    s.render.image_settings.file_format, s.render.image_settings.color_depth = "OPEN_EXR_MULTILAYER", "32"
+    exr = out.with_suffix(".exr")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    s.render.filepath = str(exr)
+    bpy.ops.render.render(write_still=True)
+    import OpenEXR
+    chans = {name: c for part in OpenEXR.File(str(exr), separate_channels=True).parts for name, c in part.channels.items()}
+
+    def grab(name, axes):
+        return np.dstack([next(c.pixels for key, c in chans.items() if key.endswith(f"{name}.{x}")) for x in axes])
+
+    np.savez_compressed(out, colour=grab("Combined", "RGB").astype(np.float16), albedo=grab("Denoising Albedo", "RGB").astype(np.float16),
+                        normal=grab("Denoising Normal", "XYZ").astype(np.float16))
+    exr.unlink()
+    print("share", k, "of", n, "saved to", out)
+
+
+def merge(directory, s):
+    import pyoidn
+    files = sorted(directory.rglob("*.npz"))
+    if not files:
+        raise SystemExit(f"no shares in {directory}")
+    total = {}
+    for f in files:
+        with np.load(f) as z:
+            for key in z.files:
+                total[key] = total.get(key, 0) + z[key].astype(np.float32) / len(files)
+    px = pyoidn.denoise(np.ascontiguousarray(total["colour"]), albedo=np.ascontiguousarray(np.clip(total["albedo"], 0, 1)), normal=np.ascontiguousarray(total["normal"]), hdr=True)
+    h, w = px.shape[:2]
+    im = bpy.data.images.new("merged", w, h, float_buffer=True, alpha=False)
+    im.colorspace_settings.name = "Linear Rec.709"
+    im.pixels.foreach_set(np.dstack([px[::-1], np.ones((h, w), np.float32)]).astype(np.float32).ravel())
+    im.save_render(s.render.filepath, scene=s)
+    print("merged", len(files), "shares into", s.render.filepath)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("scene", choices=SCENES)
     p.add_argument("--width", type=int, default=1920)
     p.add_argument("--samples", type=int, default=200)
     p.add_argument("--res", default="2k", choices=["1k", "2k", "4k"], help="texture resolution, as downloaded")
+    p.add_argument("--part", help="K/N: render share K of N of the samples, for merging; writes a .npz instead of an image")
+    p.add_argument("--merge", type=Path, help="combine the .npz shares in this folder, denoise and save the image (needs pyoidn)")
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--out", type=Path)
     a = p.parse_args()
     global RES
     RES = a.res
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    globals()[a.scene]()
     s = bpy.context.scene
+    if not a.merge:
+        globals()[a.scene]()
     s.render.engine = "CYCLES"
     s.cycles.samples, s.cycles.use_denoising, s.cycles.denoiser = a.samples, True, "OPENIMAGEDENOISE"
     s.cycles.use_adaptive_sampling, s.cycles.adaptive_threshold = True, .02
@@ -434,7 +482,11 @@ def main():
     s.view_settings.view_transform, s.view_settings.look = "AgX", "AgX - Medium High Contrast"
     s.render.image_settings.file_format, s.render.image_settings.quality = "JPEG", 92
     s.render.filepath = str((a.out or ROOT / "demo" / f"{a.scene}.jpg").resolve())
+    if a.merge:
+        return merge(a.merge, s)
     print(a.scene, len(s.objects), "objects")
+    if a.part:
+        return share(s, *map(int, a.part.split("/")), Path(s.render.filepath).with_suffix(".npz"))
     bpy.ops.render.render(write_still=True)
 
 
