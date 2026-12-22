@@ -9,6 +9,7 @@ The asset files themselves are not in Git.
 | [assets/catalog.json](assets/catalog.json) | The same data plus every download URL, for scripts |
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
+| [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
 ## Download
@@ -32,6 +33,20 @@ they show the quality of the assets, not real-time performance or how Lumen will
 | ![Desert](demo/desert.jpg) | ![Alley](demo/alley.jpg) |
 
 [demo/render_demo.py](demo/render_demo.py) rebuilds them; the commands are at the top of the file.
+
+### Walkable browser version
+
+[web/storeroom/](web/storeroom) turns the storeroom into a closed room you can walk around on a phone. `build.py` simplifies the
+models, calculates the lighting in Cycles and saves it into textures; `index.html` displays it with three.js.
+
+```
+pip install bpy pillow pyoidn        # plus Node.js, used to compact the mesh
+python3 scripts/download_assets.py --res 2k $(python3 web/storeroom/build.py --assets)
+python3 web/storeroom/build.py       # --draft for a quick preview
+python3 -m http.server -d web/storeroom
+```
+
+The built files go to `web/storeroom/build/`, which Git ignores.
 
 ## Importing into Unreal
 
