@@ -25,7 +25,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #hint { position: absolute; bottom: calc(84px + env(safe-area-inset-bottom)); inset-inline: 24px; text-align: center; pointer-events: none; font-size: 19px; text-shadow: 0 1px 5px #000, 0 0 14px #000; }
 #stick { position: absolute; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2px solid rgb(251 241 223 / .35); pointer-events: none; }
 #stick b { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgb(251 241 223 / .5); }
-#panel { position: absolute; inset: 0; overflow: auto; display: grid; align-content: end; gap: 14px; background: linear-gradient(transparent 5%, rgb(29 20 12 / .9) 62%);
+#panel { position: absolute; inset: 0; overflow: auto; display: grid; align-content: safe end; gap: 14px; background: linear-gradient(transparent 5%, rgb(29 20 12 / .9) 62%);
   padding: 24px max(24px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 #panel.loading { background-color: var(--bg); }
 h1 { font: 500 clamp(34px, 9vw, 54px)/1.05 Alegreya, Georgia, serif; margin: 0; text-wrap: balance; }
@@ -39,6 +39,9 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
 #row { display: flex; flex-wrap: wrap; gap: 10px; } #gore { min-width: 0; background: rgb(251 241 223 / .16); color: var(--ink); font-weight: 400; }
 #find { position: absolute; top: 46%; padding: 6px 12px; border-radius: 6px; background: rgb(20 12 6 / .65); color: var(--gold); font-weight: 700; pointer-events: none; }
 #find.l { left: max(12px, env(safe-area-inset-left)); } #find.l::before { content: '\2190\00a0'; } #find.r { right: max(12px, env(safe-area-inset-right)); } #find.r::after { content: '\00a0\2192'; }
+@media (max-height: 740px) { #panel dl { font-size: 14px; gap: 3px 10px; } #panel h1 { font-size: 26px; } }
+@media (max-height: 480px) and (orientation: landscape) { #panel { grid-template-columns: 1fr 1fr; column-gap: 32px; grid-template-rows: auto auto auto 1fr; align-content: safe end; font-size: 15px; } #panel > * { grid-column: 1; } #panel dl { grid-column: 2; grid-row: 1 / span 4; align-self: start; } }
+#credits { margin: 14px 0 0; font-size: 12px; line-height: 1.4; opacity: .75; } #credits a { color: inherit; }
 #fps { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); font-size: 13px; color: var(--dim); text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;700&display=swap">
@@ -54,6 +57,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
   <p id="text">One opponent, one sword, one shield. Raise your shield just as his blow lands, or swipe into it with your sword, to stun him. Then hit him hard.</p>
   <dl id="keys"></dl>
   <div id="row"><button id="go" disabled><i></i><span>Loading</span></button><button id="gore" aria-pressed="true">Blood: on</button></div>
+  <p id="credits">Fighters: <a href="https://sketchfab.com/3d-models/stylized-gladiator-3e1879586d17416d8dcb54494047d62b" target="_blank" rel="noopener">Stylized gladiator</a> by count_zero and <a href="https://sketchfab.com/3d-models/gladiator-rigged-for-ue45-6d87963667a344e2859c96081d570254" target="_blank" rel="noopener">Gladiator</a> by Andy Woodhead, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted. Moves by Quaternius. Sword, shield and arena materials by Poly Haven.</p>
 </section>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
 <script type="module">
@@ -140,12 +144,20 @@ const loader = new GLTFLoader();
 const gear = await loader.parseAsync(await blobs['gear.glb'].arrayBuffer(), ''), body = await loader.parseAsync(await blobs['fighter.glb'].arrayBuffer(), '');
 gear.scene.traverse(o => { if (o.isMesh) { o.material = surfaces[o.material.name]; o.castShadow = true; } });
 const item = n => { const g = new THREE.Group(), o = gear.scene.getObjectByName(n).clone(); g.add(o); return g; };
-const foe = new THREE.Group(); foe.add(body.scene); scene.add(foe);
-const bone = {}, flesh = new THREE.MeshStandardMaterial({ color: 0x9a6a48, roughness: .62 }), joints = new THREE.MeshStandardMaterial({ color: 0x2f2620, roughness: .5, metalness: .3 });
-const skins = [];
-body.scene.traverse(o => { if (o.isBone) bone[o.name] = o; if (o.isSkinnedMesh) { o.material = o.material.name === 'M_Main' ? flesh : joints; o.castShadow = true; o.frustumCulled = false; skins.push(o); } });
-const mixer = new THREE.AnimationMixer(body.scene), acts = {}, LEG = /^(thigh|calf|foot|ball)_/;
-const add = (n, clip) => { const a = acts[n] = mixer.clipAction(clip); a.play(); a.paused = true; a.weight = 0; };
+const foe = new THREE.Group(); scene.add(foe);
+// Each gladiator has a body on the same skeleton, so all of them share the moves
+const bone = {}, skins = [], sheets = {}, fighters = {}, flesh = { all: [], glow(r, g, b) { for (const m of this.all) m.emissive.setRGB(r, g, b); } };
+let mixer, acts;
+const paint = async maps => { const get = (f, colour) => f && (sheets[f] ??= texture(f, colour)), [b, n, a] = await Promise.all([get(maps.b, true), get(maps.n), get(maps.a)]); return new THREE.MeshStandardMaterial({ map: b, normalMap: n ?? null, roughnessMap: a, metalnessMap: a, aoMap: a, roughness: 1, metalness: 1 }); };
+for (const [name, maps] of Object.entries(info.fighters)) {
+  const g = await loader.parseAsync(await blobs[name + '.glb'].arrayBuffer(), ''), F = fighters[name] = { scene: g.scene, bone: {}, skins: [], mats: {}, acts: {} };
+  for (const [m, files] of Object.entries(maps)) F.mats[m] = await paint(files);
+  for (const m of ['tunicl', 'tunicr']) if (F.mats[m]) F.mats[m].side = THREE.DoubleSide;
+  g.scene.traverse(o => { if (o.isBone) F.bone[o.name] = o; if (o.isSkinnedMesh) { o.material = F.mats[o.material.name]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; F.skins.push(o); } });
+  F.mixer = new THREE.AnimationMixer(g.scene);
+}
+const LEG = /^(thigh|calf|foot|ball)_/;
+const add = (n, clip) => { for (const F of Object.values(fighters)) { const a = F.acts[n] = F.mixer.clipAction(clip); a.play(); a.paused = true; a.weight = 0; } };
 // The guard is split so that the legs can walk under it, and so that crouching slashes can borrow its upright stance
 const HIP = /^pelvis/, UPRIGHT = /^(Sword_Regular_[AB]|Hit_Chest|Hit_Head)/, part = (c, k, f) => add(c.name + k, new THREE.AnimationClip(c.name + k, c.duration, c.tracks.filter(f)));
 for (const c of body.animations) {
@@ -157,44 +169,49 @@ for (const c of body.animations) {
 }
 // The mixer skips bones whose animation did not change, so undo last frame's knocks before each update
 const BENT = ['upperarm_r', 'lowerarm_r', 'hand_r', 'pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'], clean = {};
+function become(F) { foe.clear(); foe.add(F.scene); Object.assign(bone, F.bone); skins.splice(0, 9, ...F.skins); flesh.all = Object.values(F.mats); mixer = F.mixer; acts = F.acts; for (const n in clean) delete clean[n]; }
 const pose = (weights, times) => { for (const n in clean) bone[n].quaternion.copy(clean[n]); for (const n in acts) { const w = weights[n] ?? 0; acts[n].enabled = w > .001; acts[n].setEffectiveWeight(w); if (times[n] !== undefined) acts[n].time = Math.min(times[n], acts[n].getClip().duration - 1e-4); } mixer.update(0); for (const n of BENT) (clean[n] ??= new THREE.Quaternion()).copy(bone[n].quaternion); };
 
 // Put the sword and shield in his hands, using the guard pose
-pose({ Idle_Shield_Loop: 1, 'Idle_Shield_Loop:legs': 1, 'Idle_Shield_Loop:hip': 1 }, { Idle_Shield_Loop: 0, 'Idle_Shield_Loop:legs': 0, 'Idle_Shield_Loop:hip': 0 });
-foe.updateMatrixWorld(true);
 const at = n => bone[n].getWorldPosition(V());
 const hold = (obj, b, matrix) => { obj.matrix.copy(bone[b].matrixWorld).invert().multiply(matrix); obj.matrix.decompose(obj.position, obj.quaternion, obj.scale); bone[b].add(obj); };
 const basis = (up, front, pos, s) => { const y = up.clone().normalize(), x = y.clone().cross(front).normalize(), z = x.clone().cross(y); return new THREE.Matrix4().makeBasis(x, y, z).scale(V(s, s, s)).setPosition(pos); };
 const GRIP = -.55, SWORD = .78, SHIELD = .72;
-const across = at('index_01_r').sub(at('pinky_01_r')).normalize(), fingers = at('middle_01_r').sub(at('hand_r')).normalize();
-const palm = at('middle_01_r').add(at('middle_03_r')).multiplyScalar(.5);
-const side = across.clone().cross(fingers);
-const swordAt = basis(across, side, palm.clone().addScaledVector(across, -GRIP * SWORD), SWORD);
-const arm = at('lowerarm_l').lerp(at('hand_l'), .75), shieldAt = basis(V(.12, 1, .1), V(.12, 0, 1), arm.clone().add(V(.02, -.05, .1)), SHIELD);
-const sword = item('sword'), shield = item('shield'); hold(sword, 'hand_r', swordAt); hold(shield, 'lowerarm_l', shieldAt);
-const tip = new THREE.Object3D(); tip.position.y = .7; sword.add(tip);
+const sword = item('sword'), shield = item('shield'), tip = new THREE.Object3D(); tip.position.y = .7; sword.add(tip);
+let side, swordAt, shieldAt;
+function enter(name) {
+  become(fighters[name]); foe.position.set(0, 0, 0); foe.rotation.set(0, 0, 0);
+  pose({ Idle_Shield_Loop: 1, 'Idle_Shield_Loop:legs': 1, 'Idle_Shield_Loop:hip': 1 }, { Idle_Shield_Loop: 0, 'Idle_Shield_Loop:legs': 0, 'Idle_Shield_Loop:hip': 0 }); foe.updateMatrixWorld(true);
+  const across = at('index_01_r').sub(at('pinky_01_r')).normalize(), fingers = at('middle_01_r').sub(at('hand_r')).normalize(), palm = at('middle_01_r').add(at('middle_03_r')).multiplyScalar(.5);
+  side = across.clone().cross(fingers); swordAt = basis(across, side, palm.addScaledVector(across, -GRIP * SWORD), SWORD);
+  shieldAt = basis(V(.12, 1, .1), V(.12, 0, 1), at('lowerarm_l').lerp(at('hand_l'), .75).add(V(.02, -.05, .1)), SHIELD);
+  hold(sword, 'hand_r', swordAt); hold(shield, 'lowerarm_l', shieldAt);
+}
+fighters.rufus.mats.skin.color.set(0xf0cdb0); enter('rufus');
 
 // ---- Your own hands: the same arms, frozen in the grip
-function grab(bones, frame, paint = skin) {
+// Vertices are doubled along the edges of the picture: give the doubles one normal, so that no seam shows
+function weld(geo) { const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = i => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`; for (let i = 0; i < p.count; i++) { const k = key(i), v = sum.get(k); if (v) v.add(V(n.getX(i), n.getY(i), n.getZ(i))); else sum.set(k, V(n.getX(i), n.getY(i), n.getZ(i))); } for (let i = 0; i < p.count; i++) { const v = sum.get(key(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
+function grab(bones, frame) {
   const g = new THREE.Group(), inv = frame.clone().invert(), p = V();
   for (const m of skins) {
-    const ids = new Set(m.skeleton.bones.map((b, i) => bones.test(b.name) ? i : -1)), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, ix = m.geometry.index, out = [], map = new Map(), pos = [];
+    const ids = new Set(m.skeleton.bones.map((b, i) => bones.test(b.name) ? i : -1)), si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight, ix = m.geometry.index, tx = m.geometry.attributes.uv, out = [], map = new Map(), pos = [], uvs = [];
     const mine = i => { let w = 0; for (let k = 0; k < 4; k++) if (ids.has(si.getComponent(i, k))) w += sw.getComponent(i, k); return w > .5; };
     m.skeleton.update();
     for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map(k => ix.getX(i + k)); if (!t.every(mine)) continue;
-      for (const v of t) { if (!map.has(v)) { map.set(v, pos.length / 3); m.getVertexPosition(v, p).applyMatrix4(m.matrixWorld).applyMatrix4(inv); pos.push(p.x, p.y, p.z); } out.push(map.get(v)); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(out); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, m.material === flesh ? paint : joints));
+      for (const v of t) { if (!map.has(v)) { map.set(v, pos.length / 3); m.getVertexPosition(v, p).applyMatrix4(m.matrixWorld).applyMatrix4(inv); pos.push(p.x, p.y, p.z); uvs.push(tx.getX(v), tx.getY(v)); } out.push(map.get(v)); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(out); if (!out.length) continue; geo.computeVertexNormals(); weld(geo); g.add(new THREE.Mesh(geo, m.material));
   }
   return g;
 }
-const skin = new THREE.MeshStandardMaterial({ color: 0xb07a55, roughness: .6 });
 const steel = item('sword'), mySword = new THREE.Group(), myShield = item('shield'); mySword.add(steel);
 mySword.add(grab(/^(hand|index|middle|ring|pinky|thumb).*_r$/, swordAt));
 const wrist = new THREE.Object3D(); wrist.position.copy(at('hand_r')).applyMatrix4(swordAt.clone().invert()); mySword.add(wrist);
 const elbow = at('lowerarm_r').sub(at('hand_r')), myArm = grab(/^lowerarm_r$/, basis(elbow, side, at('hand_r'), 1)); // +y runs from wrist to elbow
  myShield.add(grab(/^(hand|lowerarm|index|middle|ring|pinky|thumb).*_l$/, shieldAt));
-for (const o of [mySword, myShield, myArm]) { o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); camera.add(o); }
-myArm.scale.y = 1.7; // long enough that its end stays out of sight
+const mySkin = fighters.rufus.mats.skin.clone(); mySkin.color.set(0xd9a883); // yours do not flash when he is hit
+for (const o of [mySword, myShield, myArm]) { o.traverse(m => { if (m.material === fighters.rufus.mats.skin) m.material = mySkin; m.castShadow = false; m.frustumCulled = false; }); camera.add(o); }
+myArm.scale.y = 2.5; // long enough that its end stays out of sight
 
 // Sword poses in front of the eye: [time, grip x y z, blade x y z, edge x y z]. Time 1 is the blow, 2 the end.
 const REST = [.27, -.3, -.6, -.22, .85, -.42, -.6, 0, -.8];
@@ -251,7 +268,7 @@ const LIMBS = { head: { root: 'Head', part: /^Head$/, stump: 'neck_01' }, right:
 const wet = new THREE.MeshStandardMaterial({ color: 0x6b0a06, roughness: .25 }), capGeo = new THREE.SphereGeometry(1, 14, 10); let loose = [], spurt = null;
 function sever(name, push) {
   const L = LIMBS[name], root = bone[L.root]; foe.updateMatrixWorld(true);
-  const joint = root.getWorldPosition(V()), frame = new THREE.Matrix4().setPosition(joint), g = grab(L.part, frame, flesh), box = new THREE.Box3().setFromObject(g), mid = box.getCenter(V());
+  const joint = root.getWorldPosition(V()), frame = new THREE.Matrix4().setPosition(joint), g = grab(L.part, frame), box = new THREE.Box3().setFromObject(g), mid = box.getCenter(V());
   for (const m of g.children) { m.geometry.translate(-mid.x, -mid.y, -mid.z); m.castShadow = true; }
   g.position.copy(joint).add(mid);
   const cap = new THREE.Mesh(capGeo, wet); cap.position.copy(mid).negate(); cap.scale.setScalar(name === 'head' ? .052 : .05); g.add(cap);
@@ -380,16 +397,18 @@ addEventListener('blur', () => { keys.clear(); walk = act = null; rmb = false; m
 for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => e.preventDefault());
 
 // ---- Rounds
-const NAMES = ['Bronze', 'Ash', 'Crimson', 'Slate', 'Ivory', 'Onyx'], TINT = [0x9a6a48, 0x6f6a63, 0x8c2f23, 0x3f5566, 0xcbbfa5, 0x2a2523];
+// He comes back in other colours in later rounds
+const RIVALS = [['Rufus', 'rufus', 0xffffff], ['the Murmillo', 'murmillo', 0xffffff], ['Rufus in red', 'rufus', 0xc4473a], ['the Black Murmillo', 'murmillo', 0x6d6d78], ['Rufus in gold', 'rufus', 0xe0ae4e], ['the Golden Murmillo', 'murmillo', 0xffc766]];
 let round = 1, best = 0, lesson = 0, ended = 0, slowmo = 1, stopFor = 0, easeFor = 0, shake = 0, kick = V(), hurtAt = -9, flash = 0, clock = 0, sayAt = -9, sayFor = 1;
 const LESSONS = touch
   ? [['swing', 'Swipe on the right to swing'], ['raise', 'Hold on the right to block'], ['dodge', 'Flick on the left to dodge'], ['clash', 'When the ring flashes, swipe along its arrows to parry'], ['throw', 'Tap, then hold and let go to throw your sword']]
   : [['swing', 'Drag the mouse quickly to swing'], ['raise', 'Hold space to block'], ['dodge', 'Press Shift to dodge'], ['clash', 'When the ring flashes, swing along its arrows to parry'], ['throw', 'Hold O and let go to throw your sword']];
 const say = (t, s = 1.1) => { $('say').textContent = t; sayAt = clock; sayFor = s; };
 function begin() {
-  mend(); scene.add(thrown); thrown.scale.setScalar(SWORD); thrown.visible = thrown.userData.stuck = false; letFly = keyJab = 0; lessonAt = clock; clearStains(); stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
+  mend(); scene.add(thrown); thrown.scale.setScalar(SWORD); thrown.visible = thrown.userData.stuck = false; letFly = keyJab = 0; lessonAt = clock; clearStains(); starFor = stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
   fight = new Fight(moves, round); playing = true; ended = 0; slowmo = 1; want = wantDodge = null; hurtAt = -9;
-  flesh.color.set(TINT[(round - 1) % TINT.length]); $('name').textContent = `Round ${round}: ${NAMES[(round - 1) % NAMES.length]}`;
+  const [who, body, dye] = RIVALS[(round - 1) % RIVALS.length]; for (const m of ['skirt', 'helm', 'shoulder']) fighters[body].mats[m]?.color.set(dye);
+  enter(body); $('name').textContent = `Round ${round}: ${who}`;
   $('panel').hidden = true; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1];
   say('Fight!', 1.2); canvas.focus();
 }
@@ -531,7 +550,7 @@ function tick(dt) {
   if (legs) { twist(bone.pelvis, UP, b.turn); foe.updateMatrixWorld(true); twist(bone.spine_01, UP, -b.turn); foe.updateMatrixWorld(true); }
   const lim = (v, m) => m * Math.tanh(v / m), lean = lim(torso.x, .75), tw = lim(torso.y, .85), tilt = lim(torso.z, .5);
   for (const [n, k] of [['spine_01', .3], ['spine_02', .35], ['spine_03', .35], ['neck_01', .3], ['Head', .35]]) { const o = bone[n]; twist(o, side2, lean * k); twist(o, V(0, 1, 0), tw * k); twist(o, front, tilt * k); o.updateWorldMatrix(false, true); }
-  flash = Math.max(0, flash - dt * 6); flesh.emissive.setRGB(flash * .5, flash * .06, flash * .03);
+  flash = Math.max(0, flash - dt * 6); flesh.glow(flash * .16, flash * .012, flash * .006);
   const ripe = f.state === 'windup' && f.attack.axis ? f.t - (f.attack.tell - MEET) : -1, ripening = ripe > 0 && ripe < .16;
   if (f.state === 'windup' && !f.attack.shove && f.t < .24) { tip.getWorldPosition(glint.position); glint.visible = true; const u = Math.sin(f.t / .24 * Math.PI); glint.scale.setScalar((f.attack.heavy ? .75 : .4) * u + .001); glint.material.color.set(f.attack.heavy ? 0xff7a1c : 0xffffff).multiplyScalar(3); } else glint.visible = false;
 
@@ -595,7 +614,7 @@ function frame(now) {
   if (!playing && !ended) { fight.foe.ct = (fight.foe.ct + dt) % 2.5; } tick(dt); renderer.render(scene, camera); frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
+window.arena = { set round(n) { round = n; }, fighters, bone, thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; $('go').textContent = 'Fight'; window.arena.ready = true;

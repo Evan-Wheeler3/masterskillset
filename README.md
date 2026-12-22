@@ -76,11 +76,12 @@ Edit `assets/selection.json`, then run `python3 scripts/build_catalog.py` (needs
 
 ## Arena test fight
 
-`web/arena/` is a first-person sword and shield fight for phone browsers, made to test the combat of a gladiator game with a plain mannequin.
+`web/arena/` is a first-person sword and shield fight for phone browsers, made to test the combat of a gladiator game.
 Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and let go to throw the sword; walk over it to pick it up. When the ring flashes, swipe along its arrows to parry. Shields wear out and break; blood can be turned off.
 
 - `fight.js`: the rules, with no graphics, so they can be tested alone.
 - `balance.mjs`: plays hundreds of fights with robot players and prints how often each wins.
-- `fighter.mjs` and `build.py`: prepare the files in `web/arena/build/` (about 6 MB, not in Git). `build.py` starts with the commands to run.
+- `fighter.mjs` and `build.py`: prepare the files in `web/arena/build/` (about 9 MB, not in Git). `build.py` starts with the commands to run.
+- `gladiators.py` and `gladiators.mjs`: put two free gladiators on the moves' skeleton. Run after `build.py`.
 
-The mannequin and its moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The sword, shield, sand, stone and sky are from Poly Haven (CC0).
+The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The sword, shield, sand, stone and sky are from Poly Haven (CC0).
