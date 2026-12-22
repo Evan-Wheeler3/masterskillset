@@ -77,7 +77,7 @@ Edit `assets/selection.json`, then run `python3 scripts/build_catalog.py` (needs
 ## Arena test fight
 
 `web/arena/` is a first-person sword and shield fight for phone browsers, made to test the combat of a gladiator game with a plain mannequin.
-Swipe to swing, hold to block, flick to dodge, swipe into a blow to parry it. Shields wear out and break; blood can be turned off.
+Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and let go to throw the sword; walk over it to pick it up. When the ring flashes, swipe along its arrows to parry. Shields wear out and break; blood can be turned off.
 
 - `fight.js`: the rules, with no graphics, so they can be tested alone.
 - `balance.mjs`: plays hundreds of fights with robot players and prints how often each wins.

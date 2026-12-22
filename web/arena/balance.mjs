@@ -9,6 +9,10 @@ const makers = {
   'stands still': () => () => idle,
   'only slashes': () => { let k = 0; return f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: f.me.act ? null : dirs[k++ % 4] }); },
   'spams down': () => f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: f.me.act ? null : 'down' }),
+  'throws, fetches': () => f => { const m = f.me, s = m.sword; if (m.armed) return { x: 0, y: f.distance > 5 ? 1 : 0, throw: !m.act };
+    if (!s) return idle; const d = f.distance, fx = (f.foe.x - m.x) / d, fz = (f.foe.z - m.z) / d, x = s.x - m.x, z = s.z - m.z, l = Math.hypot(x, z) || 1; return { x: (-fz * x + fx * z) / l, y: (fx * x + fz * z) / l }; },
+  'spams up': () => f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: f.me.act ? null : 'up' }),
+  'spams jab': () => f => ({ x: 0, y: f.distance > 2.4 ? 1 : 0, swing: f.me.act ? null : 'thrust' }),
   'spams one side': () => f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: f.me.act ? null : 'left' }),
   'down when safe': () => f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: !f.me.act && f.me.stamina > 60 ? 'down' : null }),
   'sword parries': () => { let key = null, go = 0; return f => { // meets every blow with the sword, then strikes back

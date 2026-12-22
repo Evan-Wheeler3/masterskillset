@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arena test fight</title>
-<meta name="claude:search" content="A first-person sword and shield fight against one opponent in a sandy arena, playable in a phone browser. Swipe to swing, hold to block, flick to dodge, and swipe into a blow to parry it. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
+<meta name="claude:search" content="A first-person sword and shield fight against one opponent in a sandy arena, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw the sword, and swipe into a blow to parry it. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 :root { color-scheme: dark; --ink: #fbf1df; --dim: #d9c8ab; --blood: #d8402c; --gold: #f0b23e; --steel: #a9c3d6; --bg: #1d140c; }
@@ -37,6 +37,8 @@ button:disabled { background: #4a3724; color: var(--ink); }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a; } button span { position: relative; }
 #row { display: flex; flex-wrap: wrap; gap: 10px; } #gore { min-width: 0; background: rgb(251 241 223 / .16); color: var(--ink); font-weight: 400; }
+#find { position: absolute; top: 46%; padding: 6px 12px; border-radius: 6px; background: rgb(20 12 6 / .65); color: var(--gold); font-weight: 700; pointer-events: none; }
+#find.l { left: max(12px, env(safe-area-inset-left)); } #find.l::before { content: '\2190\00a0'; } #find.r { right: max(12px, env(safe-area-inset-right)); } #find.r::after { content: '\00a0\2192'; }
 #fps { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); font-size: 13px; color: var(--dim); text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;700&display=swap">
@@ -46,7 +48,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
 <div id="pain"></div>
 <div id="foe" hidden><span id="name"></span><div class="bar" style="--c:var(--blood)"><i id="fhp"></i></div><div class="bar thin" style="--c:var(--steel)"><i id="fg"></i></div></div>
 <div id="me" hidden><span>Health</span><div class="bar" style="--c:var(--blood)"><i id="hp"></i></div><span>Shield</span><div class="bar thin" style="--c:var(--steel)"><i id="sh"></i></div><span>Stamina</span><div class="bar thin" style="--c:var(--gold)"><i id="st"></i></div></div>
-<div id="say" role="status"></div><div id="hint" hidden></div><div id="stick" hidden><b></b></div><span id="fps"></span>
+<div id="say" role="status"></div><div id="hint" hidden></div><div id="stick" hidden><b></b></div><div id="find" hidden>Your sword</div><span id="fps"></span>
 <section id="panel" class="loading">
   <h1 id="title">Arena test fight</h1>
   <p id="text">One opponent, one sword, one shield. Raise your shield just as his blow lands, or swipe into it with your sword, to stun him. Then hit him hard.</p>
@@ -60,8 +62,8 @@ const fail = text => { $('panel').hidden = false; $('text').textContent = text; 
 addEventListener('unhandledrejection', e => { console.error(e.reason); fail('The arena could not load. Check your connection and reload the page.'); });
 const touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOW = touch
-  ? { Attack: 'Swipe on the right side. Down is slow but strong, up is a long thrust.', Block: 'Hold on the right side. Your shield wears out.', Parry: 'Swipe sideways into a side blow, or up or down into a leap.', Walk: 'Drag on the left side.', Dodge: 'Flick quickly on the left side.' }
-  : { Attack: 'Drag the mouse quickly, or I J K L.', Block: 'Hold the space bar or the right mouse button. Your shield wears out.', Parry: 'Swing sideways into a side blow, or up or down into a leap.', Walk: 'W A S D.', Dodge: 'Shift with a direction.' };
+  ? { Attack: 'Swipe on the right side. Down is slow but strong. Tap to jab.', Throw: 'Tap, then hold and let go. Walk over your sword to pick it up.', Block: 'Hold on the right side. Your shield wears out.', Parry: 'When the ring flashes, swipe the way its arrows point.', Walk: 'Drag on the left side.', Dodge: 'Flick quickly on the left side.' }
+  : { Attack: 'Drag the mouse quickly, or J, L, I, K. Click or O to jab.', Throw: 'Click, then hold and let go, or hold O. Walk over your sword to pick it up.', Block: 'Hold the space bar or the right mouse button. Your shield wears out.', Parry: 'When the ring flashes, swing the way its arrows point.', Walk: 'W A S D.', Dodge: 'Shift with a direction.' };
 for (const [k, v] of Object.entries(HOW)) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; $('keys').append(a, b); }
 
 const THREE = await import('three');
@@ -186,7 +188,7 @@ function grab(bones, frame, paint = skin) {
   return g;
 }
 const skin = new THREE.MeshStandardMaterial({ color: 0xb07a55, roughness: .6 });
-const mySword = item('sword'), myShield = item('shield');
+const steel = item('sword'), mySword = new THREE.Group(), myShield = item('shield'); mySword.add(steel);
 mySword.add(grab(/^(hand|index|middle|ring|pinky|thumb).*_r$/, swordAt));
 const wrist = new THREE.Object3D(); wrist.position.copy(at('hand_r')).applyMatrix4(swordAt.clone().invert()); mySword.add(wrist);
 const elbow = at('lowerarm_r').sub(at('hand_r')), myArm = grab(/^lowerarm_r$/, basis(elbow, side, at('hand_r'), 1)); // +y runs from wrist to elbow
@@ -200,6 +202,8 @@ const SWING = {
   left: [[.55, .42, -.1, -.5, .75, .55, .1, -.5, .3, -.8], [1, .02, -.14, -.68, .1, .3, -1, -1, 0, -.1], [1.35, -.34, -.24, -.55, -.95, .1, -.35, -.4, 0, .9], [1.6, -.3, -.34, -.5, -.8, .4, -.3, -.4, 0, .9]],
   right: [[.55, -.26, -.12, -.5, -.8, .5, .05, .5, .3, -.8], [1, .1, -.14, -.68, -.1, .3, -1, 1, 0, -.1], [1.35, .46, -.22, -.55, .95, .15, -.35, .4, 0, .9], [1.6, .42, -.32, -.5, .7, .5, -.3, .4, 0, .9]],
   down: [[.6, .2, .02, -.46, .1, .75, .6, 0, .6, -.75], [1, .06, -.08, -.66, -.02, .32, -1, 0, -1, -.3], [1.25, .02, -.4, -.6, -.08, -.55, -.85, 0, -.9, .5], [1.6, .04, -.42, -.56, -.1, -.4, -.9, 0, -.9, .5]],
+  up: [[.5, .3, -.5, -.5, .35, -.55, -.75, 0, 1, -.6], [1, .05, -.16, -.68, .02, .22, -1, 0, 1, .2], [1.35, -.14, .1, -.55, -.25, .95, -.15, 0, .3, 1], [1.6, -.12, .02, -.52, -.2, .95, -.2, 0, .3, 1]],
+  punch: [[.5, .24, -.26, -.36, -.1, .7, -.7, 0, -1, 0], [1, .04, -.16, -.8, -.1, .75, -.65, 0, -1, 0], [1.3, .05, -.18, -.76, -.1, .75, -.65, 0, -1, 0]],
   thrust: [[.6, .26, -.22, -.34, -.12, .16, -1, 0, -1, 0], [1, .07, -.14, -.9, -.05, .12, -1, 0, -1, 0], [1.3, .08, -.15, -.88, -.05, .12, -1, 0, -1, 0]],
 };
 const q1 = new THREE.Quaternion(), mat = new THREE.Matrix4(), a1 = V(), a2 = V(), a3 = V();
@@ -277,6 +281,21 @@ function burst(p, n, { color, speed, size, life, add, fall = 9, red = false, tow
 // A four-pointed star where the blades meet
 const starMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -62); g.quadraticCurveTo(3, -7, 10, 0); g.lineTo(-10, 0); g.quadraticCurveTo(-3, -7, 0, -62); g.fill(); } return new THREE.CanvasTexture(c); })();
 const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: starMap, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); star.visible = false; scene.add(star); let starFor = 0;
+// Your sword when it is out of your hand, with a light above it so you can find it
+const thrown = item('sword'); thrown.scale.setScalar(SWORD); thrown.visible = false; thrown.rotation.order = 'YXZ'; scene.add(thrown);
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(.05, .16, 2.6, 12, 1, true).translate(0, 1.3, 0), new THREE.MeshBasicMaterial({ color: 0xffb030, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.visible = false; scene.add(beam);
+const impale = () => { bone.spine_03.updateWorldMatrix(true, false); const c = foeAt(), way = c.clone().sub(eye).setY(-.12).normalize(); thrown.matrix.copy(bone.spine_03.matrixWorld).invert().multiply(basis(way, V(0, 1, 0), c.addScaledVector(way, -.25), SWORD)); thrown.matrix.decompose(thrown.position, thrown.quaternion, thrown.scale); bone.spine_03.add(thrown); thrown.visible = true; thrown.userData.stuck = true; };
+const fall = { from: V(), t: 9 };
+function moveThrown(dt, me) {
+  const m = fight.missile, s = me.sword, u = thrown.userData; if (u.stuck) { beam.visible = false; return; }
+  thrown.visible = !me.armed; beam.visible = !!s; if (me.armed) { fall.t = 9; return; }
+  if (m) { thrown.position.set(m.x, 1.42 - m.gone * .02, m.z); thrown.rotation.set(-1.2 - m.gone * 1.9, Math.atan2(-m.dx, -m.dz), 0); fall.t = 0; fall.from.copy(thrown.position); }
+  else if (s) { fall.t += dt; const k = Math.min(1, fall.t / .4); thrown.position.set(fall.from.x + (s.x - fall.from.x) * k, fall.from.y + (.42 - fall.from.y) * k + Math.sin(k * Math.PI) * .7, fall.from.z + (s.z - fall.from.z) * k); thrown.rotation.set(k < 1 ? k * 15 : Math.PI + .22, thrown.rotation.y, 0); beam.position.set(s.x, 0, s.z); beam.material.opacity = calm ? .3 : .24 + Math.sin(clock * 5) * .1; }
+}
+// The parry cue: a ring that snaps shut, with arrows along the line to swipe
+const cueMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 84, 0, 7); g.stroke(); for (const s of [1, -1]) { g.beginPath(); g.moveTo(s * 122, 0); g.lineTo(s * 96, -20); g.lineTo(s * 96, 20); g.fill(); } return new THREE.CanvasTexture(c); })();
+const cue = new THREE.Sprite(new THREE.SpriteMaterial({ map: cueMap, color: 0xffc62e, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); cue.visible = false; cue.renderOrder = 9; camera.add(cue);
+const foeSteel = surfaces.antique_estoc.clone(); sword.traverse(o => { if (o.isMesh) o.material = foeSteel; });
 const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })); glint.visible = false; scene.add(glint);
 
 // A streak behind each blade, brighter the faster it moves
@@ -317,14 +336,16 @@ const cheer = (v, time) => { if (!ac) return; const t = ac.currentTime; roar.gai
 
 // ---- Controls
 const keys = new Set(), move = { x: 0, y: 0 };
+const canThrow = () => fight.me.armed && fight.foe.state !== 'windup'; // while he attacks, holding always means block
 let fight, playing = false, walk = null, act = null, want = null, wantDodge = null, rmb = false, holdAt = 0, blocking = false;
-const swingOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) * .9 ? (dx < 0 ? 'left' : 'right') : dy > 0 ? 'down' : 'thrust';
+const swingOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) * .9 ? (dx < 0 ? 'left' : 'right') : dy > 0 ? 'down' : 'up';
+const CHARGE = 300; let tappedAt = -9999, letFly = 0, keyJab = 0; // tap, then hold for this long and let go: throw
 const ask = s => { want = { s, at: performance.now() }; };
 canvas.addEventListener('pointerdown', e => {
   if (!playing) return; try { canvas.setPointerCapture(e.pointerId); } catch {}
   if (e.button === 2) { rmb = true; return; }
   if (e.pointerType === 'touch' && e.clientX < innerWidth * .42 && !walk) { walk = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), cx: e.clientX, cy: e.clientY }; Object.assign($('stick').style, { left: e.clientX + 'px', top: e.clientY + 'px' }); $('stick').firstElementChild.style.transform = ''; $('stick').hidden = false; }
-  else if (!act) act = { id: e.pointerId, touch: e.pointerType === 'touch', path: [[e.clientX, e.clientY, performance.now()]], at: performance.now(), done: 0 };
+  else if (!act) act = { id: e.pointerId, touch: e.pointerType === 'touch', path: [[e.clientX, e.clientY, performance.now()]], at: performance.now(), down: performance.now(), done: 0, moved: false, throws: performance.now() - tappedAt < 260 && canThrow() };
 });
 canvas.addEventListener('pointermove', e => {
   if (walk?.id === e.pointerId) {
@@ -332,24 +353,29 @@ canvas.addEventListener('pointermove', e => {
   } else if (act?.id === e.pointerId) {
     const now = performance.now(); act.path.push([e.clientX, e.clientY, now]); while (act.path.length > 2 && now - act.path[0][2] > 140) act.path.shift();
     const dx = e.clientX - act.path[0][0], dy = e.clientY - act.path[0][1];
-    if (now - act.done > 220 && Math.hypot(dx, dy) > 36) { ask(swingOf(dx, dy)); act.done = now; act.path = [[e.clientX, e.clientY, now]]; act.at = now; }
+    if (now - act.done > 220 && Math.hypot(dx, dy) > 36) { ask(swingOf(dx, dy)); act.done = now; act.moved = true; act.throws = false; act.path = [[e.clientX, e.clientY, now]]; act.at = now; }
   }
 });
 const up = e => {
   if (e.button === 2) rmb = false;
   if (walk?.id === e.pointerId) { const dx = walk.cx - walk.x, dy = walk.cy - walk.y, l = Math.hypot(dx, dy); if (performance.now() - walk.at < 230 && l > 24) wantDodge = { x: dx / l, y: -dy / l, at: performance.now() }; walk = null; move.x = move.y = 0; $('stick').hidden = true; }
-  if (act?.id === e.pointerId) act = null;
+  if (act?.id === e.pointerId) {
+    const now = performance.now(), held = now - act.down;
+    if (e.type === 'pointerup' && !act.moved) { if (act.throws && held > CHARGE) letFly = now; else if (held < 150) { ask('thrust'); tappedAt = now; } }
+    act = null;
+  }
 };
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, up);
-const drive = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, hits = { KeyJ: 'left', KeyL: 'right', KeyK: 'down', KeyI: 'thrust' };
+const drive = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, hits = { KeyJ: 'left', KeyL: 'right', KeyK: 'down', KeyI: 'up' };
 const steer = () => { let x = move.x, y = move.y; for (const k of keys) if (drive[k]) { x += drive[k][0]; y += drive[k][1]; } return { x, y }; };
 addEventListener('keydown', e => {
   if (!playing || e.repeat) { if (playing && e.code === 'Space') e.preventDefault(); return; }
   if (drive[e.code] || e.code === 'Space') { keys.add(e.code); e.preventDefault(); }
   if (hits[e.code]) ask(hits[e.code]);
+  if (e.code === 'KeyO') keyJab = performance.now();
   if (e.key === 'Shift') { const s = steer(), l = Math.hypot(s.x, s.y); wantDodge = { x: l ? s.x / l : 0, y: l ? s.y / l : -1, at: performance.now() }; }
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyO' && keyJab && playing) { if (performance.now() - keyJab > CHARGE) letFly = performance.now(); else ask('thrust'); keyJab = 0; } });
 addEventListener('blur', () => { keys.clear(); walk = act = null; rmb = false; move.x = move.y = 0; $('stick').hidden = true; });
 for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => e.preventDefault());
 
@@ -357,21 +383,21 @@ for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 const NAMES = ['Bronze', 'Ash', 'Crimson', 'Slate', 'Ivory', 'Onyx'], TINT = [0x9a6a48, 0x6f6a63, 0x8c2f23, 0x3f5566, 0xcbbfa5, 0x2a2523];
 let round = 1, best = 0, lesson = 0, ended = 0, slowmo = 1, stopFor = 0, easeFor = 0, shake = 0, kick = V(), hurtAt = -9, flash = 0, clock = 0, sayAt = -9, sayFor = 1;
 const LESSONS = touch
-  ? [['swing', 'Swipe on the right to swing'], ['raise', 'Hold on the right to block'], ['dodge', 'Flick on the left to dodge'], ['clash', 'Swipe into his blow to parry with your sword']]
-  : [['swing', 'Drag the mouse quickly to swing'], ['raise', 'Hold space to block'], ['dodge', 'Press Shift to dodge'], ['clash', 'Swing into his blow to parry with your sword']];
+  ? [['swing', 'Swipe on the right to swing'], ['raise', 'Hold on the right to block'], ['dodge', 'Flick on the left to dodge'], ['clash', 'When the ring flashes, swipe along its arrows to parry'], ['throw', 'Tap, then hold and let go to throw your sword']]
+  : [['swing', 'Drag the mouse quickly to swing'], ['raise', 'Hold space to block'], ['dodge', 'Press Shift to dodge'], ['clash', 'When the ring flashes, swing along its arrows to parry'], ['throw', 'Hold O and let go to throw your sword']];
 const say = (t, s = 1.1) => { $('say').textContent = t; sayAt = clock; sayFor = s; };
 function begin() {
-  mend(); clearStains(); stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
+  mend(); scene.add(thrown); thrown.scale.setScalar(SWORD); thrown.visible = thrown.userData.stuck = false; letFly = keyJab = 0; lessonAt = clock; clearStains(); stopFor = easeFor = mono = zoom = shake = flash = 0; lock.t = 9; kick.set(0, 0, 0); for (const s of [torso, view]) s.x = s.y = s.z = s.vx = s.vy = s.vz = 0; for (const s of bits) s.visible = false;
   fight = new Fight(moves, round); playing = true; ended = 0; slowmo = 1; want = wantDodge = null; hurtAt = -9;
   flesh.color.set(TINT[(round - 1) % TINT.length]); $('name').textContent = `Round ${round}: ${NAMES[(round - 1) % NAMES.length]}`;
   $('panel').hidden = true; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1];
   say('Fight!', 1.2); canvas.focus();
 }
 function finish() {
-  playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = true;
+  playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = $('find').hidden = true;
   if (won) best = Math.max(best, round);
   $('title').textContent = won ? 'Victory' : 'You fell'; $('keys').hidden = true; $('gore').hidden = false;
-  $('text').textContent = won ? `Round ${round} is yours. The next opponent is tougher, gives less warning and reads you faster. Mix up your swings.` : `You reached round ${round}. His sword flashes twice: once as he starts, and again when it is time to parry. Orange means a heavy leap.`;
+  $('text').textContent = won ? `Round ${round} is yours. The next opponent is tougher, gives less warning and reads you faster. Mix up your swings.` : `You reached round ${round}. When the ring flashes, swipe the way its arrows point, or raise your shield a moment later. An orange glint means a heavy leap.`;
   if (won) round++; $('go').textContent = won ? `Fight round ${round}` : 'Try again'; $('panel').hidden = false; $('foe').hidden = $('me').hidden = true;
 }
 $('go').onclick = () => { soundOn(); begin(); };
@@ -381,18 +407,22 @@ const contact = () => camera.localToWorld(tmp.set(0, -.12, -1.15)).clone();
 // Springs: his upper body and your view are knocked about and swing back
 const spring = (stiff, damp) => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hit(x, y, z) { this.vx += x; this.vy += y; this.vz += z; }, step(dt) { for (const k of ['x', 'y', 'z']) { this['v' + k] += (-stiff * this[k] - damp * this['v' + k]) * dt; this[k] += this['v' + k] * dt; } } });
 const torso = spring(150, 16), view = spring(210, 19); let zoom = 0;
-const BLOW = { left: [-7, -23, 13], right: [-7, 23, -13], down: [26, 4, 0], thrust: [-20, 4, 0] }; // lean, twist, tilt
-const NUDGE = { left: [0, .35, .5], right: [0, -.35, -.5], down: [-.7, 0, 0], thrust: [.25, 0, 0] };
+const BLOW = { left: [-7, -23, 13], right: [-7, 23, -13], down: [26, 4, 0], thrust: [-20, 4, 0], up: [-26, 5, 0], punch: [-16, 0, 0], throw: [-30, 8, 0] }; // lean, twist, tilt
+const NUDGE = { left: [0, .35, .5], right: [0, -.35, -.5], down: [-.7, 0, 0], thrust: [.25, 0, 0], up: [.7, 0, 0], punch: [.3, 0, 0], throw: [-.5, 0, 0] };
 const foeAt = () => bone.spine_03.getWorldPosition(V());
 function react(e) {
   const chest = foeAt(), toMe = eye.clone().sub(chest).setY(0).normalize(), away = toMe.clone().negate(), right = V(-toMe.z, 0, toMe.x).negate(); // right: your right
   const wound = chest.clone().addScaledVector(toMe, .17), plank = shield.getWorldPosition(V()).addScaledVector(toMe, .1), mid = chest.clone().lerp(eye, .42);
-  const sweep = e.dir === 'left' ? right.clone().negate() : e.dir === 'right' ? right.clone() : e.dir === 'down' ? V(0, -.5, 0) : away.clone();
+  const sweep = e.dir === 'left' ? right.clone().negate() : e.dir === 'right' ? right.clone() : e.dir === 'down' ? V(0, -.5, 0) : e.dir === 'up' ? V(0, 1.1, 0) : away.clone();
   const spark = (p, n, k = 1) => { burst(p, n, { color: 0xffb055, speed: 3.6 * k, size: .035, life: .4, add: true }); burst(p, 2, { color: 0xffe2b0, speed: .2, size: .38 * k, life: .1, add: true, fall: 0 }); };
   const jolt = k => { const b = BLOW[e.dir]; if (b) torso.hit(b[0] * k, b[1] * k, b[2] * k); }, nudge = k => { const b = NUDGE[e.dir]; if (b) view.hit(b[0] * k, b[1] * k, b[2] * k); };
-  if (e.type === LESSONS[lesson]?.[0] && ++lesson) { $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1]; }
+  if (e.type === LESSONS[lesson]?.[0] && ++lesson) { lessonAt = clock; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1]; }
+  if (e.type === 'win' && !gore && e.dir === 'throw') impale();
   switch (e.type) {
     case 'swing': hiss(e.dir === 'down' ? 600 : 1000, 3200, .15, .24, 1.6); nudge(.6); break;
+    case 'throw': hiss(700, 3400, .25, .35, 1.4); view.hit(-.9, .3, .3); thrown.visible = true; thrown.userData.stuck = false; break;
+    case 'land': wood(.4); hiss(700, 200, .12, .4); break;
+    case 'grab': ring(.25, 1.5, .25); hiss(500, 1600, .1, .2); say('Sword in hand', .6); break;
     case 'raise': hiss(500, 250, .09, .12); break;
     case 'dodge': hiss(300, 700, .2, .2); burst(V(fight.me.x, .1, fight.me.z), 6, { color: 0xc9a878, speed: 1, size: .4, life: .5, fall: 0 }); break;
     case 'clank': wood(.8); crack(.35); splinters(plank, e.heavy ? 13 : 7, .035, 3.2, toMe); jolt(.4); nudge(-.8); stopFor = e.heavy ? .08 : .05; shake = .5; break;
@@ -418,7 +448,8 @@ function react(e) {
     case 'hurt': tone(95, 38, .3, 1); hiss(900, 160, .2, .8); hurtAt = clock; shake = .8; view.hit(e.from ? 1 : -2.2, -(e.from || 0) * 1.7, -(e.from || 0) * 2.4); stopFor = Math.max(stopFor, .05); if (gore) burst(contact(), 4, { color: 0x6e0a05, speed: 1, size: .03, life: .5, red: true }); break;
     case 'win': {
       say('Victory!', 2.4); slowmo = .35; cheer(.24, 2.6); if (!gore) break;
-      const n = e.dir === 'thrust' ? null : e.dir === 'down' ? 'right' : Math.random() < .6 ? 'head' : e.dir === 'left' || !shield.visible ? 'right' : 'left';
+      if (e.dir === 'throw') { impale(); blood(wound, 26, 2, toMe); break; }
+      const n = e.dir === 'thrust' || e.dir === 'punch' ? null : e.dir === 'up' ? (Math.random() < .5 ? 'head' : shield.visible ? 'left' : 'right') : e.dir === 'down' ? 'right' : Math.random() < .6 ? 'head' : e.dir === 'left' || !shield.visible ? 'right' : 'left';
       blood(wound, 26, 2.4, sweep.clone().multiplyScalar(2.6)); if (n) { sever(n, sweep.clone().multiplyScalar(n === 'head' ? 1.6 : 1.9).addScaledVector(away, .9)); slice(1); } break;
     }
     case 'lose': say('You fell', 2.4); slowmo = .5; cheer(.12, 1.5); break;
@@ -462,6 +493,7 @@ function lockWeights(me, f) { // how strongly each sword is held to the crossing
 
 // ---- One moment of the game
 const blend = { now: 'Idle_Shield_Loop', w: { Idle_Shield_Loop: 1 }, t: {}, step: 0, walk: 0 };
+let aiming = false, wasCharged = false, lessonAt = 0;
 let turnTo = 0, bob = 0, baseFov = 60;
 function tick(dt) {
   clock += dt;
@@ -470,10 +502,13 @@ function tick(dt) {
   mono = Math.max(0, mono - dt); renderer.toneMappingExposure = mono ? -1 : EXPOSURE; scene.backgroundIntensity = mono ? .15 : 1.3;
   const now = performance.now(), { me, foe: f } = fight;
   if (playing || ended) {
-    const s = steer(), held = act && now - act.at > 60 && now - act.done > 160;
-    blocking = !!held || rmb || keys.has('Space');
-    const input = { ...s, block: blocking, swing: want && now - want.at < 260 ? want.s : null, dodge: wantDodge && now - wantDodge.at < 200 ? wantDodge : null };
-    for (const e of fight.step(g, input)) { if (e.type === 'swing') want = null; if (e.type === 'dodge') wantDodge = null; react(e); }
+    const s = steer(), held = act && now - act.at > 85 && now - act.done > 160;
+    if (act?.throws && !canThrow()) act.throws = false;
+    aiming = me.armed && !me.act && (act?.throws && !act.moved && now - act.down > 110 || keyJab && now - keyJab > 190); const charged = aiming && now - (act?.throws ? act.down : keyJab) > CHARGE;
+    if (charged && !wasCharged) { ring(.12, 1.6, .2); say('Let go to throw', .5); } wasCharged = charged;
+    blocking = !!held && !act.throws || rmb || keys.has('Space');
+    const input = { ...s, block: blocking, swing: want && now - want.at < 260 ? want.s : null, dodge: wantDodge && now - wantDodge.at < 200 ? wantDodge : null, throw: now - letFly < 200 };
+    for (const e of fight.step(g, input)) { if (e.type === 'swing') want = null; if (e.type === 'throw') letFly = 0; if (e.type === 'dodge') wantDodge = null; react(e); }
     if (fight.over && !ended) ended = clock; if (playing && ended && clock - ended > 2.6) finish();
   }
   starFor -= dt; star.visible = starFor > 0; if (star.visible) { star.scale.setScalar(.5 * (starFor / .09) + .12); star.material.rotation = .4; }
@@ -498,16 +533,23 @@ function tick(dt) {
   for (const [n, k] of [['spine_01', .3], ['spine_02', .35], ['spine_03', .35], ['neck_01', .3], ['Head', .35]]) { const o = bone[n]; twist(o, side2, lean * k); twist(o, V(0, 1, 0), tw * k); twist(o, front, tilt * k); o.updateWorldMatrix(false, true); }
   flash = Math.max(0, flash - dt * 6); flesh.emissive.setRGB(flash * .5, flash * .06, flash * .03);
   const ripe = f.state === 'windup' && f.attack.axis ? f.t - (f.attack.tell - MEET) : -1, ripening = ripe > 0 && ripe < .16;
-  if (f.state === 'windup' && !f.attack.shove && (f.t < .24 || ripening)) { tip.getWorldPosition(glint.position); glint.visible = true; const u = Math.sin((ripening ? ripe / .16 : f.t / .24) * Math.PI) * (ripening ? 1.5 : 1); glint.scale.setScalar((f.attack.heavy ? .75 : .4) * u + .001); glint.material.color.set(f.attack.heavy ? 0xff7a1c : 0xffffff).multiplyScalar(3); } else glint.visible = false;
+  if (f.state === 'windup' && !f.attack.shove && f.t < .24) { tip.getWorldPosition(glint.position); glint.visible = true; const u = Math.sin(f.t / .24 * Math.PI); glint.scale.setScalar((f.attack.heavy ? .75 : .4) * u + .001); glint.material.color.set(f.attack.heavy ? 0xff7a1c : 0xffffff).multiplyScalar(3); } else glint.visible = false;
+
+  const canParry = me.armed && !fight.over && ripe >= 0 && ripe < .24, pop = canParry ? 1 - ripe / .24 : 0; cue.visible = canParry;
+  if (canParry) { cue.position.set(0, .04, -1.1); cue.scale.setScalar(.3 + .28 * pop * pop); cue.material.rotation = f.attack.axis === 'v' ? Math.PI / 2 : 0; cue.material.opacity = Math.min(1, pop * 2.2); }
+  foeSteel.emissive.setRGB(1, .62, .08); foeSteel.emissiveIntensity = pop * 2.2;
+  moveThrown(g, me); steel.visible = me.armed;
+  if (lesson === LESSONS.length - 1 && clock - lessonAt > 14) { lesson++; $('hint').hidden = true; }
 
   // You
   const v = Math.hypot(me.vx, me.vz); bob += v * g * 2.7; const sway = calm ? 0 : Math.min(1, v / 3.5);
   const fallen = fight.over === 'lose' ? Math.min(1, (clock - ended) / .9) : 0;
   eye.set(me.x, 1.62 + Math.sin(bob * 2) * .016 * sway - fallen * fallen * 1.25, me.z);
-  const want2 = Math.atan2(me.x - f.x, me.z - f.z); let dy = want2 - turnTo; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); turnTo += dy * (1 - Math.exp(-dt * 20));
+  const low = f.state === 'down' || fight.over === 'win' ? 1 : 0, body3 = low ? bone.spine_02.getWorldPosition(V()) : V(f.x, 1, f.z);
+  const want2 = Math.atan2(me.x - body3.x, me.z - body3.z); let dy = want2 - turnTo; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); turnTo += dy * (1 - Math.exp(-dt * 20));
   view.step(dt); zoom = Math.max(0, zoom - dt * 5); const soft = calm ? .3 : 1; camera.fov = baseFov - (calm ? 0 : zoom * 2.6); camera.updateProjectionMatrix();
   shake = Math.max(0, shake - dt * 4.5); const sh = calm ? 0 : shake * shake * .022;
-  const down = fight.over === 'win' || f.state === 'down' ? -.3 : -.13; ahead.x += (down - ahead.x) * (1 - Math.exp(-dt * 4));
+  const down = low ? Math.max(-.95, Math.min(-.13, Math.atan2(body3.y + .12 - eye.y, Math.hypot(body3.x - me.x, body3.z - me.z)) + .1)) : -.13; ahead.x += (down - ahead.x) * (1 - Math.exp(-dt * (low ? 9 : 6)));
   camera.position.copy(eye); camera.rotation.set(ahead.x + view.x * soft + (Math.random() - .5) * sh, turnTo + view.y * soft + (Math.random() - .5) * sh, fallen * .7 + view.z * soft + (Math.random() - .5) * sh - (calm ? 0 : me.act === 'dodge' ? me.dx * .07 : 0), 'YXZ');
   camera.updateMatrixWorld(true); lock.t += g; const [wMine, wHis, wFling] = lockWeights(me, f), X = CROSS[lock.key]; lockSpot(fight.distance);
   if (wHis > .001 && f.state !== 'dead') { const h = X.him; reach(hp.set(h[0], h[1], h[2]).transformDirection(camera.matrixWorld).multiplyScalar(Math.hypot(h[0], h[1], h[2])).add(lockPoint).clone(), hd.set(h[3], h[4], h[5]).transformDirection(camera.matrixWorld).clone(), wHis); }
@@ -517,8 +559,9 @@ function tick(dt) {
     const sh = bone.upperarm_r.getWorldPosition(V()), R = V(-fz, 0, fx), up = lock.key === '0' ? .1 : .3; reach(sh.addScaledVector(R, .46).addScaledVector(front, -.16).add(V(0, up, 0)), R.clone().multiplyScalar(.75).addScaledVector(front, -.6).add(V(0, .55, 0)).normalize(), wFling); }
   sun.target.position.set((me.x + f.x) / 2, .6, (me.z + f.z) / 2); sun.position.copy(sun.target.position).addScaledVector(sunDir, 11);
 
-  const p = V(), q = new THREE.Quaternion(), swinging = !!SWINGS[me.act], port = camera.aspect < 1 ? .62 : 1; bladePose(me.act, me.t, p, q);
-  if (me.block && me.shield <= 0) { p.set(.3, -.12, -.6); quat(q, [0, 0, 0, -.96, .24, -.12, 0, .5, -.8]); }
+  const p = V(), q = new THREE.Quaternion(), swinging = !!SWINGS[me.act], port = camera.aspect < 1 ? .62 : 1; bladePose(me.act === 'throw' ? 'down' : me.act, me.act === 'throw' ? .12 + me.t : me.t, p, q);
+  if (aiming && !me.act) { p.set(.3, .1, -.44); quat(q, [0, 0, 0, -.05, .42, .9, 0, .9, -.42]); }
+  if (me.block && me.shield <= 0 && me.armed) { p.set(.3, -.12, -.6); quat(q, [0, 0, 0, -.96, .24, -.12, 0, .5, -.8]); }
   else if (me.block) { p.set(.34, -.36, -.52); q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.35)); }
   if (me.act === 'stun' || me.act === 'recoil') { p.x += .1; p.y -= me.act === 'stun' ? .14 : .02; q.multiply(q1.setFromAxisAngle(a1.set(0, 0, 1), -.7)); }
   p.x *= swinging ? .5 + port * .5 : port; p.y -= fallen * .6;
@@ -528,14 +571,16 @@ function tick(dt) {
   mySword.updateMatrix(); a1.copy(wrist.position).applyMatrix4(mySword.matrix); myArm.position.copy(a1); a2.set(.34 * port, -.62, -.02).sub(a1).normalize(); myArm.quaternion.setFromUnitVectors(a3.set(0, 1, 0), a2);
   p.set(-.36 * port, -.56, -.6); let sx = -.35, sy2 = .55, sz = .12;
   if (me.block) { p.set(-.07 * port, port < 1 ? -.5 : -.4, -.56); sx = -.12; sy2 = .12; sz = .1; } else if (swinging) { p.x -= .1; p.y -= .08; }
+  if (me.act === 'punch' && me.shield > 0) { const u = Math.sin(Math.min(1, me.t / .42) * Math.PI); p.set(-.1 * port, -.4 + u * .08, -.5 - u * .32); sx = -.1; sy2 = .1; }
   kick.multiplyScalar(Math.exp(-dt * 9)); p.add(kick); p.y -= fallen * .6;
   guard.p.lerp(p, 1 - Math.exp(-dt * 32)); guard.q.slerp(q1.setFromEuler(new THREE.Euler(sx, Math.PI + sy2, sz, 'YXZ')), 1 - Math.exp(-dt * 24));
   myShield.position.copy(guard.p); myShield.quaternion.copy(guard.q); myShield.scale.setScalar(SHIELD * .8);
 
-  trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0);
+  trailTime += g; mySword.updateMatrix(); myTrail(mySword.matrix, trailTime, me.armed ? 1 : 0); sword.updateWorldMatrix(true, false); foeTrail(sword.matrixWorld, trailTime, f.state === 'windup' && f.t > f.attack.tell * .6 || f.state === 'swing' && f.t < .3 ? 1 : 0);
   myShield.visible = me.shield > 0; myGash(me.shield / 100); foeGash(f.shield / f.shieldFull); moveChips(g); moveLoose(g); const gs = early ? dt * .8 : g;
   for (const s of bits) if (s.visible) { s.life -= g; const g0 = g, g1 = gs; if (s.life <= 0 || s.position.y < .01) { if (s.red && s.position.y < .15) stain(s.position.x, s.position.z, .05 + Math.random() * .17); s.visible = false; continue; } s.v.y -= s.fall * g1; s.position.addScaledVector(s.v, stopFor > .14 ? g1 : g0); s.material.opacity = s.life / s.full; s.scale.setScalar(s.size * (s.fall ? 1 : 2 - s.life / s.full)); }
   if (!calm) people.forEach(m => { m.position.y = Math.abs(Math.sin(clock * (fight.over === 'win' ? 9 : 2.2))) * (fight.over === 'win' ? .13 : .02); });
+  { const s = me.sword; let side = ''; if (s && playing) { a1.set(s.x, .9, s.z); camera.worldToLocal(a1); const edge = -a1.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .92; if (a1.z > 0 || Math.abs(a1.x) > edge) side = a1.x < 0 ? 'l' : 'r'; } $('find').hidden = !side; $('find').className = side; }
   $('fhp').style.transform = `scaleX(${f.hp / f.full})`; $('fg').style.transform = `scaleX(${f.shield / f.shieldFull})`; $('hp').style.transform = `scaleX(${me.hp / 100})`; $('sh').style.transform = `scaleX(${me.shield / 100})`; $('st').style.transform = `scaleX(${me.stamina / 100})`;
   $('pain').style.opacity = Math.max(0, 1 - (clock - hurtAt) / .7, me.hp < 30 ? .35 : 0, fallen * .9); $('say').style.opacity = clock - sayAt < sayFor ? 1 : Math.max(0, 1 - (clock - sayAt - sayFor) * 4);
 }
@@ -550,7 +595,7 @@ function frame(now) {
   if (!playing && !ended) { fight.foe.ct = (fight.foe.ct + dt) % 2.5; } tick(dt); renderer.render(scene, camera); frames++;
   if (now - since > 1000) { const fps = Math.round(frames * 1000 / (now - since)); $('fps').textContent = fps + ' fps'; frames = 0; since = now; slow = playing && fps < 45 ? slow + 1 : 0; if (slow >= 3 && ratio > 1) { ratio = Math.max(1, ratio - .25); renderer.setPixelRatio(ratio); resize(); slow = 0; } }
 }
-window.arena = { sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
+window.arena = { thrown, fly: () => { letFly = performance.now(); }, aim: v => { keyJab = v ? performance.now() - 999 : 0; }, sword, mySword, lockPoint, lock: () => lock, sever, react, loose: () => loose, pose, foe, myShield, myArm, get fight() { return fight; }, tick, begin, renderer, scene, camera, keys, ask, hold: false, draw: () => renderer.render(scene, camera), set round(n) { round = n; } };
 renderer.compile(scene, camera); renderer.setAnimationLoop(frame);
 for (const k in blobs) delete blobs[k];
 $('panel').classList.remove('loading'); $('go').disabled = false; $('go').textContent = 'Fight'; window.arena.ready = true;
