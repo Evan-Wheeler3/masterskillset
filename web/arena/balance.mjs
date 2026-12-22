@@ -8,6 +8,10 @@ const idle = { x: 0, y: 0 }, dirs = ['left', 'right', 'left', 'down'];
 const makers = {
   'stands still': () => () => idle,
   'only slashes': () => { let k = 0; return f => ({ x: 0, y: f.distance > 2 ? 1 : 0, swing: f.me.act ? null : dirs[k++ % 4] }); },
+  'sword parries': () => { let key = null, go = 0; return f => { // meets every blow with the sword, then strikes back
+    const e = f.foe; if (e.state === 'windup' && key !== e.attack) { key = e.attack; go = .1 + rnd() * .32; }
+    if (e.state === 'windup' && e.attack.axis && e.attack.tell - e.t < go) return { ...idle, swing: f.me.act ? null : e.attack.axis === 'h' ? 'left' : 'down' };
+    return { x: 0, y: f.distance > 2 ? 1 : 0, swing: !f.me.act && ['parried', 'broken', 'hurt'].includes(e.state) ? 'down' : null }; }; },
   'only blocks': () => () => ({ ...idle, block: true }),
   ...Object.fromEntries([['beginner', .5, .5], ['decent player', .32, .8], ['expert', .22, .96]].map(([n, react, skill]) => [n, () => {
     let plan = null, key = null, k = 0;
