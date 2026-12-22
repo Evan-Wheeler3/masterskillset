@@ -20,7 +20,7 @@ Missing from the free editions: sideways and backward steps, a parry, and more t
 
 | Candidate | Price | Formats | Triangles | Textures | Animations | AI use |
 |---|---|---|---|---|---|---|
-| [Gladiators pack](https://www.fab.com/listings/d99c530d-13fa-4600-bf4f-3ff807a5e124), Strellok | $14.99 | FBX, Unreal, Unity | not stated | 4K PBR | 16 | Yes |
+| [Gladiators pack](https://www.fab.com/listings/d99c530d-13fa-4600-bf4f-3ff807a5e124), Strellok. **Best fit:** three fighters with different helmets | $14.99 | FBX, Unreal, Unity | not stated | 4K PBR | 16 | Yes |
 | [Gladiator](https://www.fab.com/listings/02904625-0718-44b8-811e-7311888ea25e), MoonCat | $22.99 | FBX, Unreal, Unity | 36,770 | 4K PBR | none; Epic skeleton | No |
 | [Gladiator](https://www.fab.com/listings/1d8427f8-f467-4bb4-954a-a96232fcbaad), OverVortex | $24.99 | Unreal only listed | 26,506 | 2K | 16 | Yes |
 | [Gladiator, modular](https://www.fab.com/listings/2aeee5b5-428e-4147-adb0-8769f6cd805c), SDKwarrior | $54.99 | Unreal only | 16,631 | not stated | none stated | not checked |
