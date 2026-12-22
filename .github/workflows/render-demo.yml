@@ -1,0 +1,52 @@
+name: Render demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: Image width in pixels (16:9)
+        default: "3840"
+      samples:
+        description: Cycles samples per pixel
+        default: "256"
+  push:
+    paths: [.github/workflows/render-demo.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [storeroom, desert, alley, forest]
+    env:
+      SCENE: ${{ matrix.scene }}
+      WIDTH: ${{ inputs.width || '3840' }}
+      SAMPLES: ${{ inputs.samples || '256' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
+          pip install -q bpy==5.3.1
+      - name: Download 4K assets
+        run: python scripts/download_assets.py --res 4k $(python demo/render_demo.py --assets "$SCENE")
+      - name: Render
+        run: python -u demo/render_demo.py "$SCENE" --res 4k --width "$WIDTH" --samples "$SAMPLES" --out "out/$SCENE-4k.jpg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.scene }}-4k
+          path: out/*.jpg
+          if-no-files-found: error

@@ -5,7 +5,8 @@
   python3 scripts/download_assets.py --res 2k $(python3 demo/render_demo.py --assets)
   python3 demo/render_demo.py forest --width 1920 --samples 200
 
-Scenes: forest, storeroom, desert, alley
+Scenes: forest, storeroom, desert, alley. Add a scene name to --assets to list only its assets.
+.github/workflows/render-demo.yml renders all four at 4K on GitHub.
 """
 import argparse
 import math
@@ -26,10 +27,12 @@ SCENES = {
               "cardboard_box_01", "old_tyre", "fire_hydrant", "utility_box_01", "street_rat", "dikhololo_night"],
 }
 if "--assets" in sys.argv:
-    print(" ".join(f"--id {a}" for a in sorted({a for v in SCENES.values() for a in v})))
+    want = [v for k, v in SCENES.items() if k in sys.argv] or SCENES.values()
+    print(" ".join(f"--id {a}" for a in sorted({a for v in want for a in v})))
     sys.exit()
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Euler, Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
@@ -37,10 +40,13 @@ SUFFIX = {"base": ("_diff_", "_coll1_"), "rough": ("_rough_", "_roughness_"), "m
           "normal": ("_nor_dx_",), "alpha": ("_alpha_",), "opacity": ("_opacity_",), "arm": ("_arm_",), "disp": ("_disp_",)}
 
 
-def folder(aid, res="2k"):
-    hits = list(DL.glob(f"*/{aid}/{res}"))
+RES = "2k"
+
+
+def folder(aid):
+    hits = list(DL.glob(f"*/{aid}/{RES}"))
     if not hits:
-        raise SystemExit(f"{aid} is missing; run scripts/download_assets.py --res 2k --id {aid}")
+        raise SystemExit(f"{aid} is missing; run scripts/download_assets.py --res {RES} --id {aid}")
     return hits[0]
 
 
@@ -206,7 +212,7 @@ def surface(aid, size, tile, n=400, disp=0.05, bump=None, matrix=Matrix(), wet=0
     img.colorspace_settings.name = "Non-Color"
     w, h = img.size
     ch = img.channels
-    px = [0.0] * (w * h * ch)
+    px = np.empty(w * h * ch, np.float32)
     img.pixels.foreach_get(px)
     sx, sy = size
     nx, ny = n, max(2, int(n * sy / sx))
@@ -215,7 +221,7 @@ def surface(aid, size, tile, n=400, disp=0.05, bump=None, matrix=Matrix(), wet=0
         for i in range(nx + 1):
             x, y = sx * (i / nx - .5), sy * (j / ny - .5)
             u, v = x / tile, y / tile
-            d = px[(int(v % 1 * h) % h * w + int(u % 1 * w) % w) * ch]
+            d = float(px[(int(v % 1 * h) % h * w + int(u % 1 * w) % w) * ch])
             vs.append((x, y, (d - .5) * disp + (bump(x, y) if bump else 0)))
             uvs.append((u, v))
     fs = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
@@ -409,9 +415,12 @@ def main():
     p.add_argument("scene", choices=SCENES)
     p.add_argument("--width", type=int, default=1920)
     p.add_argument("--samples", type=int, default=200)
+    p.add_argument("--res", default="2k", choices=["1k", "2k", "4k"], help="texture resolution, as downloaded")
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--out", type=Path)
     a = p.parse_args()
+    global RES
+    RES = a.res
     bpy.ops.wm.read_factory_settings(use_empty=True)
     globals()[a.scene]()
     s = bpy.context.scene
