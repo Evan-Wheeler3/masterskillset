@@ -38,7 +38,7 @@ function setHole(c) {
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
 function air() { if (replay || board.wind) Object.assign(hole, blow(replay || board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; sound.breeze(hole.mph); $('deal').innerHTML = [`${hole.feet} ft`, DISCS[hole.day.disc].name, board.wind || done?.wind ? `${hole.mph} mph wind` : 'Your own wind'].map(t => `<span>${t}</span>`).join(''); }
 function clear() { if (lying) scene.remove(lying); lying = null; PRESS[0].set(999, 999, 0); PRESS[1].set(999, 999, 0); trail.visible = tape.visible = false; }
-function mark(r) { clear(); const m = lying = proDisc(hole.day.disc, DISCS[hole.day.disc].name); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); PRESS[0].set(r.x, r.z, 0); }
+function mark(r) { clear(); const m = lying = discs[hole.day.disc].clone(); m.visible = true; m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); PRESS[0].set(r.x, r.z, 0); }
 function kit() {
   const d = DISCS[hole.day.disc], right = line.hand > 0; $('name').textContent = d.name; $('what').textContent = d.note.replace(/left|right/g, w => right ? w : w === 'left' ? 'right' : 'left'); $('hand').textContent = right ? 'Backhand' : 'Forehand'; $('hand').setAttribute('aria-label', `${$('hand').textContent}. Tap to switch`);
   $('tilt').value = line.tilt; $('loft').value = line.loft; $('tiltL').textContent = right ? 'Hyzer' : 'Anhyzer'; $('tiltR').textContent = right ? 'Anhyzer' : 'Hyzer';
@@ -151,11 +151,20 @@ function vantage(r, n, ux, uz) {
     if (clear) return at;
   } return at;
 }
-let aimed = null, last = performance.now(), slowFrames = 0, frames = 0;
+// Picture detail suits the phone: if frames come slowly it steps down, and remembers. Never during a throw, where the change itself would show
+const LEVELS = [[2, 1], [1.6, .7], [1.3, .5], [1, .35]]; let watch = [], trial = 0, fixed = false;
+function detail(n) { save.detail = n; keep(); const [most, grass] = LEVELS[n]; ratio = Math.min(most, devicePixelRatio || 1); gl.setPixelRatio(ratio); size(); for (const m of world.grass) m.geometry.instanceCount = Math.round(m.userData.full * grass); }
+function pace(raw) {
+  if (fixed || frames < 30 || raw > 250) return; watch.push(raw); if (watch.length < 45 || mode === 'fly' || mode === 'send') { if (watch.length > 400) watch.shift(); return; }
+  const mid = watch.sort((a, b) => a - b)[Math.floor(watch.length * .6)], n = save.detail || 0; watch = [];
+  if (trial && mid > trial * .92) { detail(n - 1); fixed = true; return; }   // less detail did not help, as when a phone saves power by drawing half as often
+  trial = 0; if (mid > 20 && n < LEVELS.length - 1) { trial = mid; detail(n + 1); }
+}
+let aimed = null, last = performance.now(), frames = 0;
 function frame(now) { requestAnimationFrame(frame); const raw = now - last; last = now; if (!self.ctp.hold) { move(Math.min(.05, raw / 1000), raw); gl.render(scene, cam); } }
 function move(dt, raw = 16) {
   clock += dt; if (!hole) return;
-  if (++frames > 40 && raw < 400) { slowFrames += raw > 26 ? 1 : -.5; slowFrames = Math.max(0, slowFrames); if (slowFrames > 45 && world.grass?.[0].geometry.instanceCount > 5000) { for (const m of world.grass) m.geometry.instanceCount = Math.round(m.geometry.instanceCount * .6); slowFrames = 0; } else if (slowFrames > 45 && ratio > 1) { ratio = Math.max(1, ratio - .35); gl.setPixelRatio(ratio); size(); slowFrames = 0; } }
+  frames++; pace(raw);
   let ease = 1 - Math.exp(-dt * 5); const E = tmp2, T = tmp3, pin = hole.pin;
   if (mode === 'home') { const a = still ? .5 : .5 + clock * .025, d = W < H ? 5.6 : 6.5; E.set(pin.x + Math.sin(a) * d, pin.y + 1.35, pin.z + Math.cos(a) * d); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x, pin.y + (W < H ? 1.45 : 1.6), pin.z); if (W >= H) { T.x -= Math.cos(a) * 1.6; T.z += Math.sin(a) * 1.6; } }
   else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y - (W < H ? 2.6 : -.8), pin.z); if (W >= H) { T.x -= Math.cos(a) * 2.1; T.z += Math.sin(a) * 2.1; } }
@@ -170,13 +179,17 @@ function move(dt, raw = 16) {
   if (mode === 'fly') {
     const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
     while (fly.acc >= STEP && alive) {
-      fly.acc -= STEP; alive = step(s, t, hole, (what, v) => { sound.play(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#8fae45', 36, 2.5, 5); if (what === 'chains') fly.ring = world.ring = 1; });
-      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); trail.geometry.attributes.position.needsUpdate = true; trail.geometry.setDrawRange(0, i * 6); }
+      fly.acc -= STEP; fly.p = [...s.p]; fly.tn = [...s.n]; alive = step(s, t, hole, (what, v) => { sound.play(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#8fae45', 36, 2.5, 5); if (what === 'chains') fly.ring = world.ring = 1; });
+      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); fly.tip = i; }
       fly.n++;
     }
-    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin -= t.hand * dt * fly.slow * Math.min(40, sp * 2.4); m.position.set(...s.p); pose(m, s.n, fly.spin); if (s.p[1] - hole.height(s.p[0], s.p[2]) < .3) PRESS[1].set(s.p[0], s.p[2], 0); else PRESS[1].set(999, 999, 0);
-    const gy = hole.height(s.p[0], s.p[2]); shadow.position.set(s.p[0], gy + .012, s.p[2]); shadow.material.opacity = clamp(.6 - (s.p[1] - gy) * .04, .15, .6); shadow.scale.setScalar(1 + (s.p[1] - gy) * .1);
-    if (sp > 2 && hs > 1) { fly.dx = s.v[0] / hs; fly.dz = s.v[2] / hs; } const near = clamp(1 - close / 22, 0, 1), dx = fly.dx ?? 0, dz = fly.dz ?? -1; const far = 2.5; E.set(s.p[0] - dx * far, Math.max(s.p[1] + .7, gy + .75), s.p[2] - dz * far); E.y = Math.max(E.y, hole.height(E.x, E.z) + .6); T.set(s.p[0] + dx * 8, s.p[1] - .4, s.p[2] + dz * 8).lerp(tmp.set(pin.x, pin.y + .9, pin.z), near * .55); ease = 1 - Math.exp(-dt * (s.t < .35 ? 22 : 15));
+    const k = alive ? fly.acc / STEP : 1, from = fly.p || s.p, was = fly.tn || s.n, at = s.p.map((v, i) => from[i] + (v - from[i]) * k), lean = s.n.map((v, i) => was[i] + (v - was[i]) * k);   // where the disc is right now, between two steps
+    if (s.air && fly.tip >= 0 && fly.tip < TR - 1) { const a = trail.geometry.attributes.position, b = a.array, o = fly.tip * 6, c = [0, 1, 2].map(i => (b[o + i] + b[o + i + 3]) / 2); for (let i = 0; i < 6; i++) b[o + 6 + i] = b[o + i] - c[i % 3] + at[i % 3]; a.needsUpdate = true; trail.geometry.setDrawRange(0, (fly.tip + 1) * 6); }
+    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin -= t.hand * dt * fly.slow * Math.min(40, sp * 2.4); m.position.set(...at); pose(m, lean, fly.spin); if (at[1] - hole.height(at[0], at[2]) < .3) PRESS[1].set(at[0], at[2], 0); else PRESS[1].set(999, 999, 0);
+    const gy = hole.height(at[0], at[2]); shadow.position.set(at[0], gy + .012, at[2]); shadow.material.opacity = clamp(.6 - (at[1] - gy) * .04, .15, .6); shadow.scale.setScalar(1 + (at[1] - gy) * .1);
+    if (sp > 2 && hs > 1) { fly.dx = s.v[0] / hs; fly.dz = s.v[2] / hs; } const near = clamp(1 - close / 22, 0, 1), dx = fly.dx ?? 0, dz = fly.dz ?? -1; const far = 3.5; E.set(at[0] - dx * far, Math.max(at[1] + .7, gy + .75), at[2] - dz * far); E.y = Math.max(E.y, hole.height(E.x, E.z) + .6); T.set(at[0] + dx * 8, at[1] - .4, at[2] + dz * 8).lerp(tmp.set(pin.x, pin.y + .9, pin.z), near * .55);
+    // The camera rides with the disc, so uneven frames never shake it. Only its place around the disc is eased
+    const mx = at[0] - (fly.lx ?? at[0]), mz = at[2] - (fly.lz ?? at[2]); fly.lx = at[0]; fly.lz = at[2]; eye.x += mx; eye.z += mz; look.x += mx; look.z += mz; ease = 1 - Math.exp(-dt * 6); const up = 1 - Math.exp(-dt * 7); eye.y += (E.y - eye.y) * up; look.y += (T.y - look.y) * up;
     if (!alive) landed();
   }
   if (mode === 'rest') {
@@ -199,6 +212,8 @@ const tmp2 = V(0, 0, 0), tmp3 = V(0, 0, 0);
 setInterval(() => { const w = $('wait'); if (w) { const d = new Date(), s = Math.max(0, Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 1000)); w.textContent = today() !== day ? 'ready, reopen to play' : [s / 3600, s / 60 % 60, s % 60].map(x => String(Math.floor(x)).padStart(2, '0')).join(':'); } }, 500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (mode === 'home' || mode === 'end') && today() !== day) location.reload(); });
 
+// Draws everything once, out of sight, so nothing has to be prepared in the middle of a throw
+function warm() { const was = []; scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); gl.render(scene, cam); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } }
 // Start: the picture shows at once, and the hole loads behind it
 async function start() {
   const c = challenge(day), dir = `courses/${c.course.id}`, go = $('start'); $('intro').textContent = `Based on hole ${c.course.hole} from ${c.course.park}`; $('poster').style.backgroundImage = `url(${dir}/poster.jpg)`; go.disabled = true; go.onclick = null;
@@ -206,8 +221,8 @@ async function start() {
     real = await fetch(`${dir}/hole.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); scans = await loadLook(real, dir, p => { go.textContent = `Loading ${Math.round(p * 100)}%`; }); setHole(c);
   } catch (e) { console.error(e); go.textContent = 'Could not load. Tap to retry'; go.disabled = false; go.onclick = () => start().then(() => { if (hole) sync(); }); return; }
   done = save.days[day] || null; air(); if (done) mark(done);
-  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; frames = 0; move(0); gl.render(scene, cam); $('poster').classList.add('gone');
+  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; frames = 0; detail(save.detail || 0); warm(); move(0); gl.render(scene, cam); $('poster').classList.add('gone');
 }
 requestAnimationFrame(frame); start().then(() => { if (hole) sync(); });
 // For the screenshot checks
-self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); cam.updateMatrixWorld(); world.tick?.(cam, performance.now() / 1000, hole.wind); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync };
+self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); cam.updateMatrixWorld(); world.tick?.(cam, performance.now() / 1000, hole.wind); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, step: dt => { move(dt); const m = discs[hole.day.disc]; cam.updateMatrixWorld(); const a = m.position.clone().project(cam); return [a.x * W / 2, -a.y * H / 2, cam.position.distanceTo(m.position)]; }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync };

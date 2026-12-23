@@ -1,7 +1,7 @@
 // What makes the place feel outdoors: the light 3D trees near you, drifting pollen and leaves, sunbeams by the woods, and birds. Only for show: none of it touches the disc.
 import * as THREE from 'three';
 import { rng } from './hole.js';
-export const NEAR = 30, FADE = 5;   // metres: closer than this a tree is 3D, further than NEAR + FADE it is a picture
+export const NEAR = 22, FADE = 5;   // metres: closer than this a tree is 3D, further than NEAR + FADE it is a picture
 export const DITHER = 'float dither(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}';
 const TINT = { oak1: [.82, .68, .6], oak2: [.88, .72, .62], oak3: [1.02, .74, .58], ash1: [1.15, .86, .8], ash2: [1.2, .9, .8], pine: [.55, .5, .56] };
 
