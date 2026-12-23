@@ -110,7 +110,7 @@ It has no build step and no server. Run `python3 -m http.server -d web/ctp`; thr
 - `test.mjs`: prints how each disc flies, then searches for a close throw with each day's setup. `node test.mjs 50 1` checks 50 days from day 1. For an unfair day it prints the number to add to `REROLL` in `day.js`.
 - `game.js`, `sound.js`, `index.html`: the screens, controls, scoring and sounds.
 - `board.js`: the page's side of the leaderboard. With no server it says so, and scores stay on the device.
-- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it keeps one throw a day per player and works out where each throw landed itself. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. `wrangler.jsonc` has a placeholder database id.
+- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it keeps one throw a day per player and works out where each throw landed itself. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window.
 - `real.js`, `photo.js`: turn a measured place into a playable hole, and draw it. The trees, sky and ground come from `look/`.
 - `basket.js`, `disc.js`: the basket, and the four disc shapes with their plastic and stamps.
 
