@@ -173,7 +173,6 @@ for bi in(1,3):                                                # glowing windows
 # corner column with a vertical light, canopy, pipes, rail
 box(WX-.35,WX+.07,END-.02,END+.20,-1,9,hull2,.03); box(WX+.066,WX+.074,END+.075,END+.105,.35,8.5,cyan,0)
 box(-6,WX+1.25,5.2,END+.35,3.62,3.80,hull,.04); box(-6,WX+1.29,5.16,END+.39,3.66,3.74,hull2,.02); box(WX+.35,WX+1.0,5.7,END-.1,3.60,3.63,warm,0)
-for i,yy in enumerate((5.6,7.1)): tube([(WX,yy,3.05),(WX+1.05,yy,3.62)],.028,hull2)
 for i in range(3): tube([(WX+.05,-.2,.62+.10*i),(WX+.05,4.7,.62+.10*i),(WX+.05,4.85,.55+.10*i),(WX+.05,4.85,-.5)],.026,[orange,hull,hull2][i])
 box(WX,WX+.05,4.62,4.80,1.25,1.62,hull2,.012); box(WX+.05,WX+.054,4.65,4.77,1.42,1.58,cyan,0)
 def text(s,y,z,size,m):
@@ -290,7 +289,7 @@ for k,(a0,a1,r0,r1) in enumerate(((-12,29,1290,1420),(-13,28,1850,1700),(-12,30,
     drape(q,1.3,road if k%3 else road2); drape([(x+9,y+7) for x,y in q],.8,road)
 # landing pads and beacons
 beacon=mat('beacon',(0,0,0),.5,0,(1,.06,.03),14)
-for a,b_,h in((7.0,1500,371),(2.6,2700,561),(11.8,2100,521),(-2.0,2150,351),(14.6,2700,331),(26.8,2300,331)):
+for a,b_,h in((2.6,2700,561),(11.8,2100,521),(-2.0,2150,351),(14.6,2700,331),(26.8,2300,331)):
     x,y=pol(a,b_); bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1.5,location=(x,y,height(x,y)+h)); prim(beacon)
 tick('domes+roads')
 # ---------- ships

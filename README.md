@@ -35,6 +35,10 @@ they show the quality of the assets, not real-time performance or how Lumen will
 
 [demo/render_demo.py](demo/render_demo.py) rebuilds them; the commands are at the top of the file.
 
+### Moon city
+
+[![Moon city at sunrise](demo/moon_city/moon_city.jpg)](demo/moon_city)
+
 ### Walkable browser version
 
 [web/storeroom/](web/storeroom) turns the storeroom into a closed room you can walk around on a phone. `build.py` simplifies the
