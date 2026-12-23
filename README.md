@@ -109,3 +109,15 @@ It has no build step and no server. Run `python3 -m http.server -d web/ctp`; thr
 - `hole.js`: makes each day's hole from its number. Changing it changes the holes, so run the test after any edit.
 - `test.mjs`: prints how each disc flies, then searches for a close throw on each daily hole. `node test.mjs 50 1` checks 50 days from day 1.
 - `scene.js`, `sound.js`, `game.js`: the picture, the sounds, and the controls and scoring.
+
+### Real holes
+
+`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes `courses/<id>.js`. Git ignores that folder, so run this once after cloning to get the Crockett Park button on the home screen:
+
+```
+cd web/ctp && pip install numpy scipy scikit-image pillow laspy lazrs pyproj
+python3 course.py crockett-1 "Crockett Park, hole 1" 35.978808 -86.767547 35.977917 -86.767830 .46 35.978452,-86.767472,231 35.977725,-86.768099,130
+node test.mjs course crockett-1
+```
+
+The ground, trees and road are measured. The tee and basket are a reading of the photo and LiDAR, not confirmed against a course map.

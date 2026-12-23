@@ -64,11 +64,38 @@ export function disc(color) {
   m.castShadow = true; return g;
 }
 
+function tuft() {
+  const blade = new THREE.BufferGeometry(), bp = [], bc = [];
+  for (let i = 0; i < 6; i++) { const a = i * 1.05, x = Math.cos(a * 2.4) * .16, z = Math.sin(a * 3.1) * .16, c = Math.cos(a) * .028, s = Math.sin(a) * .028, h = .7 + .3 * Math.sin(i * 7); const A = [x - c, 0, z - s], B = [x + c, 0, z + s], T = [x + s * 4, h, z + c * 4]; bp.push(...A, ...B, ...T, ...B, ...A, ...T); for (let k = 0; k < 2; k++) bc.push(.8, .8, .8, .8, .8, .8, 1.3, 1.3, 1.15); }
+  blade.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); blade.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); blade.setAttribute('normal', new THREE.Float32BufferAttribute(bp.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  return blade;
+}
+// A real place: measured ground with its photo laid on top, grass coloured from the photo, buildings and tee pads
+function land(g, hole, r) {
+  const d = hole.real, w = d.side * 2, z1 = d.z0 + d.nz - 1, len = z1 - d.z0, k = new THREE.Color(), pads = [{ x: 0, z: .9, a: 0 }, ...d.pads];
+  const geo = new THREE.PlaneGeometry(w, len, w, len); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (d.z0 + z1) / 2); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hole.ground(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
+  const cv = document.createElement('canvas'); cv.width = d.photo.width; cv.height = d.photo.height; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(d.photo, 0, 0); const px = c.getImageData(0, 0, cv.width, cv.height).data;
+  const shade = (x, z) => { const i = (Math.min(cv.height - 1, Math.max(0, (z - d.z0) / len * cv.height | 0)) * cv.width + Math.min(cv.width - 1, Math.max(0, (x + d.side) / w * cv.width | 0))) * 4; return k.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace); };
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map, onBeforeCompile: f => { // fine grain, since a photo pixel is a hand's width across
+    f.fragmentShader = f.fragmentShader.replace('#include <common>', '#include <common>\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y);}').replace('#include <map_fragment>', `#include <map_fragment>\nvec2 gp=vMapUv*vec2(${w}.,${len.toFixed(1)});float gd=1./(1.+dot(fwidth(gp),vec2(1.))*14.);diffuseColor.rgb*=1.+((gn(gp*9.)-.5)*.28+(gn(gp*31.)-.5)*.34)*gd;`); } })); m.receiveShadow = true; g.add(m); m.material.addEventListener('dispose', () => map.dispose());
+  // Plain grass carries on past the measured area
+  const far = new THREE.PlaneGeometry(700, 700, 70, 70); far.rotateX(-Math.PI / 2); far.translate(0, 0, -hole.L / 2); const f = far.attributes.position; for (let i = 0; i < f.count; i++) { const x = f.getX(i), z = f.getZ(i), inside = Math.abs(x) < d.side - 1 && z > d.z0 + 1 && z < z1 - 1; f.setY(i, hole.ground(x, z) - (inside ? 6 : .35)); } far.computeVertexNormals(); const fm = new THREE.Mesh(far, new THREE.MeshLambertMaterial({ color: '#76a045' })); g.add(fm);
+  const N = 26000, tufts = new THREE.InstancedMesh(tuft(), new THREE.MeshLambertMaterial({ vertexColors: true }), N); let n = 0;
+  for (let i = 0; i < N * 4 && n < N; i++) { const z = 8 - Math.pow(r(), 1.5) * (hole.L + 40), x = (r() - .5) * (26 + Math.min(60, 8 - z)), s = hole.surface(x, z); if (s === 1 || pads.some(q => Math.hypot(x - q.x, z - q.z) < 2.3) || Math.hypot(x, z + hole.L) < .5) continue;
+    const h = s === 2 ? .18 + r() * .3 : .06 + r() * .08; box.position.set(x, hole.height(x, z) - .01, z); box.rotation.set(0, r() * 6.3, 0); box.scale.set(s === 2 ? 1.2 : .75, h, s === 2 ? 1.2 : .75); box.updateMatrix(); tufts.setMatrixAt(n, box.matrix); tufts.setColorAt(n++, shade(x, z).offsetHSL(0, 0, r() * .06)); }
+  tufts.count = n; tufts.receiveShadow = true; g.add(tufts);
+  for (const b of d.buildings) { const s = new THREE.Shape(b.p.map(([x, z]) => new THREE.Vector2(x, -z))), e = new THREE.ExtrudeGeometry(s, { depth: b.h + 2, bevelEnabled: false }); e.rotateX(-Math.PI / 2); const o = new THREE.Mesh(e, [new THREE.MeshLambertMaterial({ color: '#9aa7ad' }), new THREE.MeshLambertMaterial({ color: '#b98f6d' })]); o.position.y = hole.ground(...b.p[0]) - 2; o.castShadow = o.receiveShadow = true; g.add(o); }
+  if (d.mound) { const pts = []; for (let i = 0; i <= 14; i++) { const q = i / 14 * 1.8; pts.push(new THREE.Vector2(q, hole.height(q, -hole.L) - hole.ground(q, -hole.L))); } const o = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), new THREE.MeshLambertMaterial({ color: shade(0, -hole.L).clone().lerp(C('#a08c62'), .3), side: THREE.DoubleSide })); o.position.set(0, hole.ground(0, -hole.L) + .015, -hole.L); o.receiveShadow = o.castShadow = true; g.add(o); }
+  for (const q of d.pads) { const o = new THREE.Mesh(new THREE.BoxGeometry(1.7, .16, 3.3), new THREE.MeshStandardMaterial({ color: '#b9b4a6', roughness: .95 })); o.position.set(q.x, hole.ground(q.x, q.z) - .03, q.z); o.rotation.y = -q.a; o.receiveShadow = true; g.add(o); }
+}
+
 export function build(hole) {
   const L = LIGHTS[hole.light], g = new THREE.Group(), r = rng(hole.seed + 5), z1 = 26, z0 = -hole.L - 62, wide = 58;
+  const mown = C(L.grass), rough = C(L.rough), k = new THREE.Color();
+  if (hole.real) land(g, hole, r); else {
   // Ground: colours show the mown line, a circle round the pin and the shade under trees
   const nx = 104, nz = Math.round((z1 - z0) / 1.15), geo = new THREE.PlaneGeometry(wide * 2, z1 - z0, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, (z0 + z1) / 2);
-  const p = geo.attributes.position, col = new Float32Array(p.count * 3), mown = C(L.grass), rough = C(L.rough), earth = C(L.earth), sand = C('#a8925f'), k = new THREE.Color();
+  const p = geo.attributes.position, col = new Float32Array(p.count * 3), earth = C(L.earth), sand = C('#a8925f');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i); p.setY(i, hole.height(x, z));
     const off = Math.abs(x - hole.centre(z)), edge = Math.max(0, Math.min(1, (off - hole.W * .72 - .8 * Math.sin(z * .3)) / 3)), stripe = Math.sin(z * .52) > 0 ? .035 : -.02;
@@ -82,9 +109,7 @@ export function build(hole) {
   const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.receiveShadow = true; g.add(ground);
 
   // Grass: tall in the rough, short near the tee
-  const blade = new THREE.BufferGeometry(), bp = [], bc = [];
-  for (let i = 0; i < 6; i++) { const a = i * 1.05, x = Math.cos(a * 2.4) * .16, z = Math.sin(a * 3.1) * .16, c = Math.cos(a) * .028, s = Math.sin(a) * .028, h = .7 + .3 * Math.sin(i * 7); const A = [x - c, 0, z - s], B = [x + c, 0, z + s], T = [x + s * 4, h, z + c * 4]; bp.push(...A, ...B, ...T, ...B, ...A, ...T); for (let k = 0; k < 2; k++) bc.push(.8, .8, .8, .8, .8, .8, 1.3, 1.3, 1.15); }
-  blade.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); blade.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); blade.setAttribute('normal', new THREE.Float32BufferAttribute(bp.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  const blade = tuft();
   const N = 15000, tufts = new THREE.InstancedMesh(blade, new THREE.MeshLambertMaterial({ vertexColors: true }), N); let n = 0;
   for (let i = 0; i < N * 3 && n < N; i++) {
     const z = 6 - Math.pow(r(), 1.35) * (hole.L + 34), x = hole.centre(z) + (r() - .5) * 2 * (hole.W + 15), off = Math.abs(x - hole.centre(z)), short = off < hole.W * .75; if (short && r() < .55) continue;
@@ -93,13 +118,15 @@ export function build(hole) {
     tufts.setColorAt(n++, k.copy(short ? mown : rough).offsetHSL((r() - .5) * .03, 0, r() * .07)); }
   tufts.count = n; tufts.receiveShadow = true; g.add(tufts);
 
+  }
+
   // Trees
-  const leafy = hole.trees.filter(t => !t.pine), pines = hole.trees.filter(t => t.pine), leaf = map => new THREE.MeshLambertMaterial({ vertexColors: true, map, alphaTest: .45, side: THREE.DoubleSide, onBeforeCompile: f => { f.fragmentShader = f.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>'); } }), lam = leaf(clump(false)), lamPine = leaf(clump(true));
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.62, 1.12, 1, 9, 3), new THREE.MeshLambertMaterial({ color: '#ffffff' }), hole.trees.length);
-  hole.trees.forEach((t, i) => { const h = t.pine ? t.h * .9 : t.mid; box.position.set(t.x, t.y + h / 2, t.z); box.rotation.set(0, t.hue * 6, 0); box.scale.set(t.r, h, t.r); box.updateMatrix(); trunks.setMatrixAt(i, box.matrix); trunks.setColorAt(i, k.set(t.pine ? '#6b4a35' : '#7d6a55').offsetHSL(0, 0, (t.hue - .5) * .08)); });
+  const leafy = hole.trees.filter(t => !t.pine && t.R), stems = hole.trees.filter(t => t.r), pines = hole.trees.filter(t => t.pine), leaf = map => new THREE.MeshLambertMaterial({ vertexColors: true, map, alphaTest: .45, side: THREE.DoubleSide, onBeforeCompile: f => { f.fragmentShader = f.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>'); } }), lam = leaf(clump(false)), lamPine = leaf(clump(true));
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.62, 1.12, 1, 9, 3), new THREE.MeshLambertMaterial({ color: '#ffffff' }), stems.length);
+  stems.forEach((t, i) => { const h = t.pine ? t.h * .9 : t.mid; box.position.set(t.x, t.y + h / 2, t.z); box.rotation.set(0, t.hue * 6, 0); box.scale.set(t.r, h, t.r); box.updateMatrix(); trunks.setMatrixAt(i, box.matrix); trunks.setColorAt(i, k.set(t.pine ? '#6b4a35' : '#7d6a55').offsetHSL(0, 0, (t.hue - .5) * .08)); });
   g.add(trunks); trunks.castShadow = true; trunks.receiveShadow = true;
   const shapes = [leafBall(r), leafBall(r), leafBall(r)];
-  shapes.forEach((s, j) => { const mine = leafy.filter((_, i) => i % 3 === j), m = new THREE.InstancedMesh(s, lam, mine.length); mine.forEach((t, i) => { box.position.set(t.x, t.y + t.mid, t.z); box.rotation.set(0, t.hue * 40, 0); box.scale.set(t.R, t.R / 1.15, t.R); box.updateMatrix(); m.setMatrixAt(i, box.matrix); m.setColorAt(i, k.set(L.leaf[Math.floor(t.hue * 3)]).offsetHSL((t.hue * 7 % 1 - .5) * .03, 0, (t.hue * 13 % 1 - .5) * .07)); }); m.castShadow = true; g.add(m); });
+  shapes.forEach((s, j) => { const mine = leafy.filter((_, i) => i % 3 === j), m = new THREE.InstancedMesh(s, lam, mine.length); mine.forEach((t, i) => { box.position.set(t.x, t.y + t.mid, t.z); box.rotation.set(0, t.hue * 40, 0); box.scale.set(t.R, t.v || t.R / 1.15, t.R); box.updateMatrix(); m.setMatrixAt(i, box.matrix); m.setColorAt(i, k.set(L.leaf[Math.floor(t.hue * 3)]).offsetHSL((t.hue * 7 % 1 - .5) * .03, 0, (t.hue * 13 % 1 - .5) * .07)); }); m.castShadow = true; g.add(m); });
   const pm = new THREE.InstancedMesh(pine(r), lamPine, pines.length); pines.forEach((t, i) => { box.position.set(t.x, t.y + t.low - .4, t.z); box.rotation.set(0, t.hue * 40, 0); box.scale.set(t.R, t.h - t.low + .4, t.R); box.updateMatrix(); pm.setMatrixAt(i, box.matrix); pm.setColorAt(i, k.set('#4f8a5c').offsetHSL((t.hue - .5) * .05, 0, (t.hue * 13 % 1 - .5) * .06)); }); pm.castShadow = true; g.add(pm);
 
   // Water

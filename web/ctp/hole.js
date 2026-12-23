@@ -11,6 +11,13 @@ export const today = (d = new Date()) => Math.max(1, Math.round((Date.UTC(d.getF
 export const REROLL = { 30: 1, 116: 1, 165: 1, 190: 1, 284: 1 };
 export const daily = n => make(n * 7919 + (REROLL[n] || 0) * 104729, (n + 1) % 7);
 
+// Trees by 8 m square, so the flight only checks the ones beside it. m: how far a tree reaches
+export function byPlace(trees, m) {
+  const grid = new Map(), key = (i, j) => i * 1000 + j, none = [], cell = k => Math.floor(k / 8);
+  for (const t of trees) for (let i = cell(t.x - m); i <= cell(t.x + m); i++) for (let j = cell(t.z - m); j <= cell(t.z + m); j++) { const k = key(i, j); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); }
+  return (x, z) => grid.get(key(cell(x), cell(z))) || none;
+}
+
 // kind: 0 Monday (gentle) to 6 Sunday (hardest)
 export function make(seed, kind) {
   const r = rng(seed), pick = (a, b) => a + (b - a) * r(), side = r() < .5 ? -1 : 1;
@@ -55,10 +62,7 @@ export function make(seed, kind) {
   if (shape.gap) { const z = -L * pick(.28, .4), x = pick(-1.2, 1.2); for (const k of [-1, 1]) { add(x + k * pick(2.8, 3.4), z + pick(-1, 1), 1.1, false); add(x + k * pick(6.5, 7.5), z + pick(-2, 2), 1, false); } }
   if (kind > 0 && !shape.gap && !shape.island) { const z = -L * pick(.5, .72), x = centre(z) + side * pick(-4, 4); if (!wet(x, z)) add(x, z, 1, false); }
 
-  // Trees by 8 m square, so the flight only checks the ones beside it
-  const grid = new Map(), key = (i, j) => i * 1000 + j, none = [];
-  for (const t of trees) for (let i = Math.floor((t.x - 5) / 8); i <= Math.floor((t.x + 5) / 8); i++) for (let j = Math.floor((t.z - 5) / 8); j <= Math.floor((t.z + 5) / 8); j++) { const k = key(i, j); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); }
-  const near = (x, z) => grid.get(key(Math.floor(x / 8), Math.floor(z / 8))) || none;
+  const near = byPlace(trees, 5);
   const about = shape.island ? 'Island green' : shape.pond ? 'Water by the pin' : shape.gap ? 'Hit the gap' : Math.abs(bend) > 8 ? `Bends ${bend > 0 ? 'right' : 'left'} round the trees` : bend ? 'Gentle bend' : 'Wide open';
   return { seed, kind, feet, L, W, bend, drop, mph, wind, dir, centre, water, wet, shore, height, pin, trees, near, about, light: Math.floor(r() * 4) };
 }

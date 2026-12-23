@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js';
 import { daily, make, today } from './hole.js';
+import { place } from './real.js';
 import { build, disc as makeDisc } from './scene.js';
 import * as sound from './sound.js';
 
@@ -92,7 +93,10 @@ $('scout').addEventListener('click', () => { if (mode === 'free') return finish(
 $('hush').addEventListener('click', e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'Unmute' : 'Mute'; sound.mute(m); });
 const drill = () => { sound.wake(); practice = true; list = []; setHole(make(Math.floor(Math.random() * 1e9), Math.floor(Math.random() * 7))); tee(); };
 const begin = () => { sound.wake(); practice = false; const d = today(); if (d !== day || !hole || hole.day !== day) { day = d; const h = daily(day); h.day = day; setHole(h); } list = save.days[day] || []; list.forEach(mark); if (list.length >= THROWS) finish(); else tee(); };
-$('start').addEventListener('click', begin); $('warm').addEventListener('click', drill); $('again').addEventListener('click', drill); $('fresh').addEventListener('click', drill);
+// Real holes are extra files made by course.py. The button shows only when there is one
+let real = null; const visit = () => { sound.wake(); practice = true; list = []; setHole(place(real, Math.floor(Math.random() * 1e9))); tee(); };
+import('./courses/crockett-1.js').then(async m => { const d = m.default, i = new Image(); i.src = d.image; await i.decode(); d.photo = i; real = d; $('real').textContent = `Try ${d.name}`; $('real').hidden = false; }).catch(() => {});
+$('real').addEventListener('click', visit); $('start').addEventListener('click', begin); $('warm').addEventListener('click', drill); $('again').addEventListener('click', drill); $('fresh').addEventListener('click', drill);
 $('leave').addEventListener('click', () => { hole = null; begin(); });
 $('look').addEventListener('click', () => { if (practice) return; orbit.a = .5; orbit.h = 4; show('free'); });
 $('share').addEventListener('click', async () => {
@@ -114,7 +118,7 @@ function aimArrow(a) {
 function vantage(r, n, ux, uz) {
   let at; for (const k of [1, .8, .6, .45, .3, .16, .07]) for (const e of [1, -1]) {
     const back = (2.6 + Math.min(n, 40) * .3) * k, side = (.16 * n + .5) * k * e; at = [r.x + ux * back - uz * side, Math.max(r.y, hole.pin.y) + 1.6 + (.7 + Math.min(n, 45) * .42) * k, r.z + uz * back + ux * side]; let clear = true;
-    for (let i = 0; i <= 14 && clear; i++) { const q = i / 14, x = at[0] + (r.x - at[0]) * q, y = at[1] + (r.y - at[1]) * q, z = at[2] + (r.z - at[2]) * q; clear = !hole.near(x, z).some(t => { const d = Math.hypot(x - t.x, z - t.z), h = y - t.y; return d < t.r + .25 || (t.pine ? h > t.low - .4 && d < t.R * (1 - (h - t.low) / (t.h - t.low)) + .4 : Math.hypot(d, h - t.mid) < t.R + .5); }); }
+    for (let i = 0; i <= 14 && clear; i++) { const q = i / 14, x = at[0] + (r.x - at[0]) * q, y = at[1] + (r.y - at[1]) * q, z = at[2] + (r.z - at[2]) * q; clear = !hole.near(x, z).some(t => { const d = Math.hypot(x - t.x, z - t.z), h = y - t.y; return d < t.r + .25 || (t.pine ? h > t.low - .4 && d < t.R * (1 - (h - t.low) / (t.h - t.low)) + .4 : Math.hypot(d, (h - t.mid) * t.R / (t.v || t.R)) < t.R + .5); }); }
     if (clear) return at;
   } return at;
 }
@@ -168,4 +172,4 @@ day = today(); { const h = daily(day); h.day = day; setHole(h); } const done = s
 $('title').textContent = `Daily CTP ${day}`; $('intro').textContent = done >= THROWS ? 'You have thrown today. Come back at midnight for the next hole.' : `${hole.feet} ft, ${hole.mph} mph wind. You get three throws, and only the closest to the pin counts.`;
 $('start').textContent = done >= THROWS ? 'See your result' : done ? `Carry on, ${THROWS - done} left` : 'Play today’s hole'; $('start').disabled = false; $('warm').hidden = false; show('home'); $('home').hidden = false; requestAnimationFrame(frame);
 // For the screenshot checks
-self.ctp = { hold: false, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ hand: 1, tilt: 0, aim: 0, ...t }), get hole() { return hole; }, get mode() { return mode; }, get list() { return list; }, setHole: (s, k) => { practice = true; list = []; setHole(make(s, k)); tee(); } };
+self.ctp = { hold: false, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ hand: 1, tilt: 0, aim: 0, ...t }), get hole() { return hole; }, get mode() { return mode; }, get list() { return list; }, setHole: (s, k) => { practice = true; list = []; setHole(make(s, k)); tee(); }, get real() { return real; }, visit };

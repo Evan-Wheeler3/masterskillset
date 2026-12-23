@@ -17,6 +17,11 @@ export function best(hole, seed, tries = 500) {
   const miss = Array.from({ length: 60 }, () => score({ ...b.t, power: Math.min(1, b.t.power + (r() - .5) * .06), aim: b.t.aim + (r() - .5) * 2.4 })).sort((a, b) => a - b);
   return { ...b, mid: miss[30] };
 }
+if (process.argv[2] === 'course') {   // node test.mjs course crockett-1
+  const { place } = await import('./real.js'), d = (await import(`./courses/${process.argv[3]}.js`)).default; let ok = true;
+  for (let s = 1; s <= 8; s++) { const h = place(d, s), b = best(h, s, 2000), sum = b.f <= 8 && b.mid <= 45; ok &&= sum; console.log(`${h.feet} ft, wind ${h.mph} mph blowing toward ${(h.dir * 57.3).toFixed(0)}: best ${b.f.toFixed(1)} ft with ${DISCS[b.t.disc].name}, with thumb error ${b.mid.toFixed(0)} ft`, JSON.stringify(b.t)); }
+  process.exit(ok ? 0 : 1);
+}
 const days = +process.argv[2] || 60, first = +process.argv[3] || 1, by = {}; let bad = 0;
 for (let n = first; n < first + days; n++) { const h = daily(n), b = best(h, n); (by[h.kind] ||= []).push([b.f, b.mid]); if (b.f > 8 || b.mid > 45) { bad++; console.log(`day ${n} kind ${h.kind} ${h.feet} ft: best ${b.f.toFixed(1)}, typical ${b.mid.toFixed(0)}`); } }
 for (const k in by) { const m = i => by[k].map(x => x[i]).sort((a, b) => a - b)[by[k].length >> 1]; console.log(`kind ${k}: median best ${m(0).toFixed(1)} ft, with thumb error ${m(1).toFixed(0)} ft`); }

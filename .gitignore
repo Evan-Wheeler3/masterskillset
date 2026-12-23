@@ -5,3 +5,5 @@ __pycache__/
 /web/arena/build/
 node_modules
 downloads/
+
+web/ctp/courses/

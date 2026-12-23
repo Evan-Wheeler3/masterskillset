@@ -53,7 +53,7 @@ export function step(s, t, hole, hear = () => {}) {
     const dx = x - b.x, dz = z - b.z, r = Math.hypot(dx, dz), h = y - b.y;
     if (h > b.h || h < 0) continue;
     if (r < b.r + .1 && s.air) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
-    const leaves = b.pine ? h > b.low && r < b.R * (1 - (h - b.low) / (b.h - b.low)) : Math.hypot(r, (h - b.mid) * 1.15) < b.R;
+    const leaves = b.pine ? h > b.low && r < b.R * (1 - (h - b.low) / (b.h - b.low)) : b.v ? Math.hypot(r / b.R, (h - b.mid) / b.v) < 1 : Math.hypot(r, (h - b.mid) * 1.15) < b.R;
     if (leaves && s.air) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-2.6 * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= k; }
   }
 

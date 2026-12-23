@@ -1,0 +1,14 @@
+// Turns the measurements course.py saves for a real place into a hole the game can play. No graphics here.
+import { FT, MPH } from './flight.js';
+import { byPlace, rng } from './hole.js';
+
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function place(d, seed = 1) {
+  const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer), K = bytes(d.kind), r = rng(seed), mph = Math.round(2 + r() * 8), dir = r() * 6.2832;
+  const ground = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x + side)), v = Math.max(0, Math.min(nz - 1.001, z - z0)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return ((G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + nx] * (1 - a) + G[k + nx + 1] * a) * b) / 100; };
+  const height = (x, z) => ground(x, z) + d.mound * (1 - smooth(.55, 1.7, Math.hypot(x, z + L)));
+  const looks = rng(7), trees = d.trees.map(t => ({ ...t, y: ground(t.x, t.z) - .1, hue: looks() }));
+  const pin = { x: 0, z: -L, y: height(0, -L) };
+  return { real: d, seed, kind: 0, feet: Math.round(L * FT), L, W: 14, bend: 0, drop: pin.y, mph, dir, wind: [Math.sin(dir) * mph / MPH, -Math.cos(dir) * mph / MPH], centre: () => 0, water: [], wet: () => false, shore: () => 99, ground, height, pin, trees, near: byPlace(trees, 6), about: d.name, light: 0,
+    surface: (x, z) => K[Math.max(0, Math.min(nz - 1, Math.round(z - z0))) * nx + Math.max(0, Math.min(nx - 1, Math.round(x + side)))] };   // 0 grass, 1 road or building, 2 woods
+}
