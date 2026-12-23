@@ -3,8 +3,14 @@ import { FT, MPH } from './flight.js';
 import { byPlace, rng } from './hole.js';
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), K = d => bytes(d.kind), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// The land is worked out once per place and shared. Only the wind changes with the seed
+const lands = new WeakMap();
 export function place(d, seed = 1) {
-  const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer), r = rng(seed), mph = Math.round(2 + r() * 8), dir = r() * 6.2832;
+  if (!lands.has(d)) lands.set(d, land(d)); const r = rng(seed), mph = Math.round(2 + r() * 8), dir = r() * 6.2832;
+  return { ...lands.get(d), seed, mph, dir, wind: [Math.sin(dir) * mph / MPH, -Math.cos(dir) * mph / MPH] };
+}
+function land(d) {
+  const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer);
   const ground = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x + side)), v = Math.max(0, Math.min(nz - 1.001, z - z0)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return ((G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + nx] * (1 - a) + G[k + nx + 1] * a) * b) / 100; };
   const f = d.far, W = new Int16Array(bytes(f.ground).buffer), wide = (x, z) => { const u = Math.max(0, Math.min(f.n - 1.001, (x + f.r) / f.cell)), v = Math.max(0, Math.min(f.n - 1.001, (z - f.z0) / f.cell)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * f.n + i; return ((W[k] * (1 - a) + W[k + 1] * a) * (1 - b) + (W[k + f.n] * (1 - a) + W[k + f.n + 1] * a) * b) / 100; };
   // 0 grass, 1 pavement or building, 2 woods. Out of bounds is anything paved, or off the map
@@ -12,5 +18,5 @@ export function place(d, seed = 1) {
   const height = (x, z) => ground(x, z) + d.mound * (1 - smooth(.55, 1.7, Math.hypot(x, z + L)));
   const looks = rng(7), trees = d.trees.map(t => ({ ...t, y: ground(t.x, t.z) - .1, hue: looks() }));
   const pin = { x: 0, z: -L, y: height(0, -L) };
-  return { real: d, seed, kind: 0, feet: Math.round(L * FT), L, W: 14, bend: 0, drop: pin.y, mph, dir, wind: [Math.sin(dir) * mph / MPH, -Math.cos(dir) * mph / MPH], centre: () => 0, water: [], wet: () => false, shore: () => 99, ground, wide, surface, out, height, pin, trees, near: byPlace(trees, 7.5), about: d.name, light: 0 };
+  return { real: d, kind: 0, feet: Math.round(L * FT), L, W: 14, bend: 0, drop: pin.y, centre: () => 0, water: [], wet: () => false, shore: () => 99, ground, wide, surface, out, height, pin, trees, near: byPlace(trees, 7.5), about: d.name, light: 0 };
 }

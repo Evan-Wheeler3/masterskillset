@@ -4,7 +4,7 @@ import { ZONES, challenge, dateOf, today, zone } from './day.js';
 import { place } from './real.js';
 import { proDisc } from './disc.js';
 import { build as buildPhoto, loadLook } from './photo.js';
-import { board, connect, post, tidy } from './board.js';
+import { board, join, refresh, send, tidy } from './board.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id), KEY = 'todays-ctp', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +54,7 @@ function thrown(t) {
   sound.play('throw', 18);
   // Rounded before it flies, so the saved throw can be replayed exactly. The result is saved the moment you let go: reloading can't take it back
   t = { disc: hole.day.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) }; const o = solve(t, hole), s = o.s, r = { throw: t, ft: o.ft, ob: o.ob, ace: o.ace, tree: o.tree, x: s.p[0], y: s.p[1], z: s.p[2], n: s.n }; r.zone = zone(r, hole);
-  if (!practice) { r.at = Date.now(); done = save.days[day] = r; } save.hand = line.hand; keep(); if (!practice && board.me) send(board.me.name);
+  if (!practice) { r.at = Date.now(); done = save.days[day] = r; } save.hand = line.hand; keep(); if (!practice) sync();
   fly = { t, s: release(t), r, spin: 0, acc: 0, n: 0, slow: 1 }; trail.geometry.attributes.position.array.fill(0); trail.geometry.setDrawRange(0, 0); trail.material.color.set(DISCS[t.disc].color); trail.visible = true; show('fly'); discs[t.disc].visible = true;
 }
 function burst(p, color, n, up, spread) { drops.material.color.set(color); bits = Array.from({ length: n }, () => ({ p: p.clone(), v: V((Math.random() - .5) * spread, Math.random() * up, (Math.random() - .5) * spread), t: 0 })); drops.visible = true; }
@@ -68,42 +68,34 @@ function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days
 function finish() { const r = done; $('over').textContent = `${dateOf(day)}. Hole ${hole.day.course.hole}, ${hole.day.course.park}`; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Copy result'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
 
 // Leaderboard and score log
-let tab = 'board'; const flown = new Map();
+let tab = 'board', failed = false, why = '';
 const lands = t => { const o = solve(t, today0()), s = o.s, r = { throw: t, ft: o.ft, ob: o.ob, ace: o.ace, tree: o.tree, x: s.p[0], y: s.p[1], z: s.p[2], n: s.n }; r.zone = zone(r, today0()); return r; };
 let held = null; const today0 = () => hole?.day.n === day ? hole : held ||= place(real, challenge(day).seed);
-function standings() {   // everyone's throw for today, flown again here
-  const disc = challenge(day).disc, all = []; for (const p of board.players) { const e = p.days[day]; if (!e || e.t.disc !== disc) continue; const k = JSON.stringify(e.t); if (!flown.has(k)) flown.set(k, lands(e.t)); all.push({ id: p.id, name: p.name, at: e.at, r: flown.get(k) }); }
-  all.sort((a, b) => a.r.ob - b.r.ob || b.r.ace - a.r.ace || a.r.ft - b.r.ft || a.at - b.at); all.forEach((p, i) => { const q = all[i - 1]; p.rank = q && q.r.ob === p.r.ob && how(q.r) === how(p.r) ? q.rank : i + 1; }); return all;
-}
 const item = (cls, ...cells) => { const li = document.createElement('li'); li.className = cls; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 function scores() {
-  if (mode !== 'end') return; const mine = tab === 'mine', live = board.state === 'on'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('facts').hidden = !mine; $('rows').className = mine ? 'days' : ''; $('join').hidden = mine || !live || !!board.me;
+  if (mode !== 'end') return; const mine = tab === 'mine'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('facts').hidden = !mine; $('rows').className = mine ? 'days' : ''; $('join').hidden = mine || board.state !== 'on' || !!board.name || !board.days[day];
   if (mine) {
     const all = Object.entries(save.days).sort((a, b) => b[0] - a[0]), counted = all.map(e => e[1]).filter(r => !r.ob), feet = counted.map(r => r.ace ? 0 : r.ft), best = Math.min(...feet), fact = (k, v) => `<span>${k} <b>${v}</b></span>`;
     $('facts').innerHTML = fact('Days played', all.length) + fact('Streak', streak()) + (feet.length ? fact('Average', len(feet.reduce((a, b) => a + b, 0) / feet.length)) + fact('Best', best === 0 ? 'Ace' : len(best)) : ''); $('rows').replaceChildren(...all.slice(0, 60).map(([n, r]) => item('', ['span', dateOf(+n)], ['small', name(r)], ['b', r.ace ? '0"' : len(r.ft)])));
     $('status').textContent = counted.length < all.length ? 'OB throws are left out of the average.' : ''; return;
   }
-  const all = standings(), me = all.find(p => p.id === board.id), top = all.slice(0, 50); if (me && !top.includes(me)) top.push(me);
-  $('rows').replaceChildren(...top.map(p => item(p.id === board.id ? 'me' : '', ['i', p.rank], ['span', p.name], ['small', name(p.r)], ['b', p.r.ace ? '0"' : len(p.r.ft)])));
-  $('status').textContent = failed ? 'Your score did not save. Tap Leaderboard to try again.' : { wait: 'Loading the leaderboard', slow: 'The leaderboard is taking a while. Still trying.', off: 'The leaderboard is not available here. Your score is saved on this device.', read: 'You can see this leaderboard, but your access does not let you post to it.' }[board.state] ?? (all.length ? '' : 'No scores yet today.');
+  $('rows').replaceChildren(...board.rows.map(p => item(p.me ? 'me' : '', ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
+  $('status').textContent = why || (failed ? 'Your score has not been saved yet. Tap Leaderboard to try again.' : board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is saved on this device.' : board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.');
 }
-let failed = false;
-const pack = r => ({ t: r.throw, ft: +r.ft.toFixed(2), z: r.zone, at: r.at || Date.now() });
-async function send(name) { if (board.state !== 'on') return; try { failed = false; await post(name, Object.fromEntries(Object.entries(save.days).map(([n, r]) => [n, pack(r)]))); } catch { failed = board.state === 'on'; } scores(); }
-// Runs when the leaderboard changes. A throw made on another device counts here too
-function synced() {
-  if (board.me && real) {
-    let more = false; for (const [n, e] of Object.entries(board.me.days)) { if (+n === day) { if (!save.days[n] || JSON.stringify(save.days[n].throw) !== JSON.stringify(e.t)) { save.days[n] = { ...lands(e.t), at: e.at }; more = true; } } else if (!save.days[n] && e.ft !== null && e.z !== null) { save.days[n] = { throw: e.t, ft: e.ft, zone: e.z, ob: e.z === 6, ace: e.z === 0, at: e.at }; more = true; } }
-    if (more) { keep(); const was = done; done = save.days[day] || null; if (done && done !== was && hole && !practice) { if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); } } }
-    if (Object.keys(save.days).some(n => !board.me.days[n]) && !sending) { sending = true; send(board.me.name).finally(() => { sending = false; }); }
-  }
-  scores();
+// Fits this device to the server: a throw it has not got is sent, and one made on this account before is shown here
+let busy = false, again = false;
+async function sync() {
+  if (busy) again = true; if (busy || !real) return; busy = true;
+  try { await refresh(day); if (save.days[day] && !board.days[day]) await send(day, save.days[day].throw); failed = false; } catch { failed = !!save.days[day] && !board.days[day]; } busy = false;
+  let more = false; for (const [n, e] of Object.entries(board.days)) { const had = save.days[n]; if (had && had.zone === e.zone && Math.abs(had.ft - e.ft) < .01) continue; save.days[n] = { ...(+n === day && lands(e.t)), throw: e.t, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; more = true; }
+  if (more) { keep(); const was = done; done = save.days[day] || null; if (done && done !== was && hole && !practice) { if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); } } }
+  scores(); if (again) { again = false; sync(); }
 }
-let sending = false;
-$('tabBoard').addEventListener('click', () => { tab = 'board'; if (failed && board.me) send(board.me.name); scores(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; scores(); });
+setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) sync(); }, 45000);
+$('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
-$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; await send(n); $('enter').disabled = false; $('nick').blur(); });
-function text() { const url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.href.split(/[?#]/)[0] : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}${url}`; }
+$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
+function text() { const url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}${url}`; }
 
 // Controls. Setting the line: drag sideways to aim. Throwing: only how far you pull back counts
 const reach = () => Math.min(innerHeight * .34, 300), power = e => clamp((e.clientY - pull.y - 14) / reach(), 0, 1), orbit = { a: .5, h: 4 };
@@ -204,10 +196,10 @@ async function start() {
   const c = challenge(day), dir = `courses/${c.course.id}`, go = $('start'); $('intro').textContent = `Based on hole ${c.course.hole} from ${c.course.park}`; $('poster').style.backgroundImage = `url(${dir}/poster.jpg)`; go.disabled = true; go.onclick = null;
   try {
     real = await fetch(`${dir}/hole.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); scans = await loadLook(real, dir, p => { go.textContent = `Loading ${Math.round(p * 100)}%`; }); setHole(c);
-  } catch (e) { console.error(e); go.textContent = 'Could not load. Tap to retry'; go.disabled = false; go.onclick = () => start().then(() => { if (hole) connect(synced); }); return; }
+  } catch (e) { console.error(e); go.textContent = 'Could not load. Tap to retry'; go.disabled = false; go.onclick = () => start().then(() => { if (hole) sync(); }); return; }
   done = save.days[day] || null; $('deal').innerHTML = [`${hole.feet} ft`, DISCS[c.disc].name, `${hole.mph} mph wind`].map(t => `<span>${t}</span>`).join(''); if (done) mark(done);
   go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; $('warm').hidden = false; frames = 0; move(0); gl.render(scene, cam); $('poster').classList.add('gone');
 }
-requestAnimationFrame(frame); start().then(() => { if (hole) connect(synced); });
+requestAnimationFrame(frame); start().then(() => { if (hole) sync(); });
 // For the screenshot checks
-self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, standings, play: n => { practice = true; setHole(challenge(n)); tee(); } };
+self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync, play: n => { practice = true; setHole(challenge(n)); tee(); } };

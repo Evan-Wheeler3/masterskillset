@@ -5,6 +5,7 @@ export const COURSES = [{ id: 'crockett-1', hole: 1, park: 'Crockett Park', disc
 // Day 1. Days change at the player's own midnight
 const FIRST = Date.UTC(2026, 11, 23);
 export const today = (d = new Date()) => Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST) / 864e5) + 1);
+export const dayAt = ms => Math.max(1, Math.floor((ms - FIRST) / 864e5) + 1);   // the day in UTC, for the server
 export const dateOf = n => new Date(FIRST + (n - 1) * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 // Checked to day 184. Days test.mjs found unfair, with the extra number that gives a fair one
 export const REROLL = { 83: 4, 86: 1, 87: 1, 7: 1, 10: 1, 25: 1, 36: 2, 43: 2, 45: 2, 55: 1, 59: 1, 62: 6, 65: 1, 68: 2, 70: 2, 80: 2, 95: 2, 120: 1, 130: 3, 133: 1, 152: 1, 165: 1, 170: 1, 179: 1, 184: 2 };

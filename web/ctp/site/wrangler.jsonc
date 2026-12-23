@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dailyctp",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "dailyctp", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "71501", "simple": { "limit": 40, "period": 60 } }],
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}
