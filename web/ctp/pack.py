@@ -1,6 +1,6 @@
 # Packs the tree pictures from trees.py, the sky and the scanned ground textures into look/ for the game.
 #   python3 pack.py <trees.py output> <sky.hdr> <textures folder>        Needs: pip install numpy pillow scipy OpenEXR
-import json, math, os, sys
+import base64, json, math, os, sys
 import numpy as np, OpenEXR
 from PIL import Image
 from scipy import ndimage as nd
@@ -40,7 +40,7 @@ lat = (.5 - (np.arange(h) + .5) / h) * math.pi; lon = (np.arange(w) + .5) / w * 
 power = ((np.maximum(A - ring, 0) * area[..., None])[disc]).sum(0); B = A.copy(); B[disc] = np.minimum(B[disc], ring); up = lat > 0; sky_e = (B[up] * area[up][..., None] * np.sin(lat[up])[:, None, None]).sum((0, 1)); total = sky_e + power * math.sin(sl)
 B[~up] = np.array([.055, .072, .024]) * total / math.pi   # light bounced off the grass
 out['power'] = [float(p) for p in power]; print('sun', power.round(2), 'sky', sky_e.round(2), 'sun height', round(math.degrees(sl)))
-small = B.reshape(128, h // 128, 256, w // 256, 3).mean((1, 3)); np.dstack([small, np.ones((128, 256))]).astype('<f2')[::-1].tofile('look/light.bin')
+small = B.reshape(128, h // 128, 256, w // 256, 3).mean((1, 3)); json.dump(base64.b64encode(np.dstack([small, np.ones((128, 256))]).astype('<f2')[::-1].tobytes()).decode(), open('look/light.json', 'w'))
 top = A[:h // 2 + h // 64]; g = float(np.percentile(top.max(-1), 98.5)); out['skyGain'] = g; out['skyRows'] = top.shape[0] / h; Image.fromarray(byte(srgb(top / g))).save('look/sky.jpg', quality=88)
 
 # Ground: brightness is evened out so the aerial photo sets the colour and these add the detail

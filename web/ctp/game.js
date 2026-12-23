@@ -22,7 +22,9 @@ const discs = DISCS.map(d => { const m = makeDisc(d.color); m.rotation.order = '
 const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
 const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
 trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 6), 3)); { const ix = []; for (let i = 0; i < TR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.geometry.setIndex(ix); }
-const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; scene.add(tape);
+const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07, 60), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; tape.frustumCulled = false; scene.add(tape); const tapeBase = tape.geometry.attributes.position.array.slice();
+// Lay the tape from the disc toward the pin, following the ground so a rise never hides it
+function layTape(r, pin, n, e) { const p = tape.geometry.attributes.position, ax = (pin.x - r.x) / n, az = (pin.z - r.z) / n, L = Math.max(.01, n * e); for (let i = 0; i < p.count; i++) { const t = (tapeBase[i * 3] + .5) * L, w = tapeBase[i * 3 + 2], x = r.x + ax * t, z = r.z + az * t; p.setXYZ(i, x - az * w, Math.max(hole.ground(x, z), r.y + (pin.y - r.y) * t / n) + .07 + tapeBase[i * 3 + 1], z + ax * w); } p.needsUpdate = true; }
 const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ size: .16, transparent: true })); drops.frustumCulled = false; drops.visible = false; scene.add(drops); let bits = [];
 
 let hole, world, day = 0, practice = false, mode = 'home', list = [], lying = [], sel = { disc: 1, tilt: 0, hand: 1 }, pull = null, fly = null, clock = 0, after = 0, taught = !!save.taught, best0 = null;
@@ -63,7 +65,7 @@ function burst(p, color, n, up, spread) { drops.material.color.set(color); bits 
 function landed() {
   const r = fly.r, m = discs[r.disc]; m.visible = false; mark(r); after = 0; show('rest'); tally();
   const d = V(r.x - hole.pin.x, 0, r.z - hole.pin.z), n = d.length();
-  if (!r.ob && !r.ace && n > .2) { tape.visible = true; tape.position.set((r.x + hole.pin.x) / 2, (r.y + hole.pin.y) / 2 + .06, (r.z + hole.pin.z) / 2); tape.rotation.set(0, -Math.atan2(d.z, d.x), Math.asin(clamp((r.y - hole.pin.y) / n, -.8, .8)), 'YXZ'); tape.userData.n = n; }
+  if (!r.ob && !r.ace && n > .2) { tape.visible = true; tape.userData.n = n; }
   if (r.ace) sound.play('ace'); else if (!r.ob && r.ft <= 10) sound.play('close');
 }
 function next() { if (practice || list.length < THROWS) tee(); else finish(); }
@@ -155,7 +157,7 @@ function move(dt, raw = 16) {
   if (mode === 'rest') {
     after += dt; const r = fly.r, x = (r.x + pin.x) / 2, z = (r.z + pin.z) / 2, n = Math.hypot(r.x - pin.x, r.z - pin.z), ux = n > .5 ? (r.x - pin.x) / n : .6, uz = n > .5 ? (r.z - pin.z) / n : .8;
     E.set(...(fly.view ||= vantage(r, n, ux, uz))); E.y = Math.max(E.y, hole.height(E.x, E.z) + 1); T.set(x, (r.y + pin.y) / 2 + .3 + (W < H ? E.distanceTo(tmp.set(x, r.y, z)) * .17 : .2), z); ease = 1 - Math.exp(-dt * 3.2);
-    const k = clamp((after - .25) / .8, 0, 1), e = 1 - (1 - k) ** 3; if (tape.visible) { const d = tape.userData.n * e; tape.scale.x = Math.max(.01, d); const ax = (r.x - pin.x) / n, az = (r.z - pin.z) / n; tape.position.x = r.x - ax * d / 2; tape.position.z = r.z - az * d / 2; tape.position.y = r.y + (pin.y - r.y) * e / 2 + .07; }
+    const k = clamp((after - .25) / .8, 0, 1), e = 1 - (1 - k) ** 3; if (tape.visible) layTape(r, pin, n, e);
     const line = r.ob ? 'Water' : r.ace ? 'Ace!' : len(Math.max(.1, r.ft * e)), better = !practice && best0 && !r.ob && r.ft < best0.ft; $('say').innerHTML = `${line}<small>${after > .9 ? words(r) + (better ? '. New best' : '') : '&nbsp;'}</small>${after > 1.7 ? '<small>Tap to go on</small>' : ''}`;
   }
   if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look); world.sky.position.copy(eye);
