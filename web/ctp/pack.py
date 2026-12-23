@@ -18,6 +18,7 @@ for n, name in enumerate(names):
     for v, a in enumerate(ims):
         al = np.clip(a[..., 3], 0, 1); c = a[..., :3] / np.maximum(al, .02)[..., None]; idx = nd.distance_transform_edt(al < .35, return_distances=False, return_indices=True); c = c[tuple(idx)]   # colour carried past the edge, so no dark outline
         sheet[v // 4 * tile:(v // 4 + 1) * tile, v % 4 * tile:(v % 4 + 1) * tile] = np.dstack([byte(srgb(np.maximum(c, 0) / gain)), byte(al)])
+    if name != 'small': sheet = np.vstack([np.hstack([np.dstack([np.asarray(Image.fromarray(sheet[y * tile:(y + 1) * tile, x * tile:(x + 1) * tile, k]).resize((384, 384), Image.LANCZOS)) for k in range(4)]) for x in range(4)]) for y in range(3)])   # only seen from afar: near.py makes the close ones
     Image.fromarray(sheet).save(f'look/{name}.webp', quality=84, alpha_quality=90, method=5, exact=True); s = exr(f'{RAW}/{name}_sun.exr')[..., 3]; shade.paste(Image.fromarray(byte(s)), (n % 4 * tile, n // 4 * tile))
     out['trees'][name] = {'size': info['size'], 'tall': info['tall'], 'wide': info['wide'], 'gain': gain, 'slot': n}; el, sun = info['el'], info['sun']
 shade.save('look/shade.png', optimize=True); out['sun'] = [sun[0], sun[2], -sun[1]]

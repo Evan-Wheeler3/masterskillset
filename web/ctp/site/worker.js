@@ -11,7 +11,7 @@ const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommende
 const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
 export function score(day, t, wind) {
   const c = challenge(day), hole = place(LAND[c.course.id], wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
-  return { ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
+  return { lie: [...o.s.p, ...o.s.n].map(v => +v.toFixed(3)), ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
 }
 score(1, { disc: 2, hand: 1, power: .9, aim: 0, tilt: 0, loft: 4 }, { mph: 5, deg: 0 });   // reads the land as the server starts, so no player waits for it
 
@@ -39,11 +39,11 @@ const cookie = (url, key) => ({ 'set-cookie': `${COOKIE}=${key}; Path=/; Max-Age
 async function state(env, me, day) {   // wind: this player's for the day, or null if they have not started
   const SHOWN = 'FROM scores s JOIN players p ON p.id = s.player WHERE s.day = ?1 AND p.name IS NOT NULL AND p.hidden = 0';
   const ask = [env.DB.prepare(`SELECT s.player, p.name, s.ft, s.zone, s.place ${SHOWN} ORDER BY s.place, s.at LIMIT ${TOP}`).bind(day), env.DB.prepare(`SELECT count(*) n ${SHOWN}`).bind(day)];
-  if (me) ask.push(env.DB.prepare('SELECT s.day, throw, ft, zone, place, at, air, mph, deg FROM scores s LEFT JOIN deals d ON d.player = s.player AND d.day = s.day WHERE s.player = ? ORDER BY s.day DESC LIMIT 1000').bind(me.id), env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day));
+  if (me) ask.push(env.DB.prepare('SELECT s.day, throw, ft, zone, place, at, air, lie, mph, deg FROM scores s LEFT JOIN deals d ON d.player = s.player AND d.day = s.day WHERE s.player = ? ORDER BY s.day DESC LIMIT 1000').bind(me.id), env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day));
   const [top, all, log, dealt] = await env.DB.batch(ask), mine = log?.results.find(r => r.day === day); let rank = 0;
   const rows = top.results.map((r, i) => { if (!i || r.place !== top.results[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; });
   if (mine && me.name && !me.hidden && !rows.some(r => r.me)) { const { n } = await env.DB.prepare(`SELECT count(*) n ${SHOWN} AND s.place < ?2`).bind(day, mine.place).first(); rows.push({ rank: n + 1, name: me.name, ft: mine.ft, zone: mine.zone, me: true }); }
-  return { day, rows, players: all.results[0].n, name: me?.name ?? null, wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ft: r.ft, zone: r.zone, at: r.at }])) };
+  return { day, rows, players: all.results[0].n, name: me?.name ?? null, wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
 }
 
 async function body(req) {
@@ -64,7 +64,7 @@ async function api(req, env, url) {
   if (path === 'throw') {
     const b = await body(req), day = whole(b.day); if (day < oldest(now)) throw new Refused(409, 'day over'); const t = legal(b.throw, day); if (!t) throw new Refused(400, 'throw');
     const me = await whoIs(req, env), wind = me && await env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day).first(); if (!wind) throw new Refused(409, 'no wind yet');
-    const air = change(wind), s = score(day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air)).run();
+    const air = change(wind), s = score(day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
     return json(await state(env, me, day));
   }
   if (path === 'name') {

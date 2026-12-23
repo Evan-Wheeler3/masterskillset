@@ -12,7 +12,7 @@ function land(d) {
   const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer);
   const ground = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x + side)), v = Math.max(0, Math.min(nz - 1.001, z - z0)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return ((G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + nx] * (1 - a) + G[k + nx + 1] * a) * b) / 100; };
   const f = d.far, W = new Int16Array(bytes(f.ground).buffer), wide = (x, z) => { const u = Math.max(0, Math.min(f.n - 1.001, (x + f.r) / f.cell)), v = Math.max(0, Math.min(f.n - 1.001, (z - f.z0) / f.cell)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * f.n + i; return ((W[k] * (1 - a) + W[k + 1] * a) * (1 - b) + (W[k + f.n] * (1 - a) + W[k + f.n + 1] * a) * b) / 100; };
-  // 0 grass, 1 pavement or building, 2 woods. Out of bounds is anything paved, or off the map
+  // As GROUND in flight.js: 0 grass, 1 pavement or building, 2 woods, 3 long grass, 4 dry grass, 5 dirt, 6 gravel. Out of bounds is anything paved, or off the map
   const kinds = K(d), surface = (x, z) => kinds[Math.max(0, Math.min(nz - 1, Math.round(z - z0))) * nx + Math.max(0, Math.min(nx - 1, Math.round(x + side)))], out = (x, z) => surface(x, z) === 1 || Math.abs(x) > side - 1 || z < z0 + 1 || z > z0 + nz - 2;
   const height = (x, z) => ground(x, z) + d.mound * (1 - smooth(.55, 1.7, Math.hypot(x, z + L)));
   const looks = rng(7), trees = d.trees.map(t => ({ ...t, y: ground(t.x, t.z) - .1, hue: looks() }));

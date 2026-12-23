@@ -17,5 +17,5 @@ export function challenge(n) {
 export const ZONES = [['ace', 'ACE'], ['bull', 'Bullseye'], ['c1', 'C1'], ['c2', 'C2'], ['fair', 'Fairway'], ['off', 'Off fairway'], ['ob', 'OB']];
 export function zone(r, hole) {
   if (r.ace) return 0; if (r.ob) return 6; if (r.ft <= 10) return 1; if (r.ft <= 33) return 2; if (r.ft <= 66) return 3;
-  return hole.surface(r.x, r.z) === 0 && Math.abs(r.x) < 18 && r.z < 3 && r.z > -hole.L - 20 ? 4 : 5;
+  return [0, 4, 5].includes(hole.surface(r.x, r.z)) && Math.abs(r.x) < 18 && r.z < 3 && r.z > -hole.L - 20 ? 4 : 5;
 }

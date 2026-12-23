@@ -10,6 +10,14 @@ export const DISCS = [
   { id: 'driver', name: 'Distance driver', note: 'Longest, with a big hook', speed: 29, cd: .051, cl: .12, turn: .006, fade: .21, color: '#c86bff' },
 ];
 
+// How each kind of ground treats a disc. keep: speed left after a skip. up: how high it bounces. slide: how fast it stops, m/s2. rough: how uneven it is, so no two skips match
+export const GROUND = [
+  { name: 'grass', keep: .62, up: .26, slide: 8.5, rough: .09 }, { name: 'pavement', keep: .8, up: .4, slide: 4, rough: .025 }, { name: 'leaves', keep: .5, up: .16, slide: 10.5, rough: .17 }, { name: 'long grass', keep: .42, up: .1, slide: 14, rough: .15 },
+  { name: 'dry grass', keep: .7, up: .32, slide: 6.8, rough: .09 }, { name: 'dirt', keep: .74, up: .34, slide: 5.6, rough: .07 }, { name: 'gravel', keep: .58, up: .3, slide: 9, rough: .22 },
+];
+// The lie of each 15 cm of ground. It never changes, so the same throw still lands in the same place
+const bump = (x, z, k) => { let h = Math.imul(Math.floor(x / .15), 374761393) ^ Math.imul(Math.floor(z / .15), 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1; };
+
 const AREA = .035, WIDTH = .211, MASS = .175, INERTIA = .00115, SPIN = 105, G = 9.81, RHO = 1.2;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -45,40 +53,55 @@ function bounce(s, nx, nz, keep) {
   s.n = unit([s.n[0] + nx * .35, s.n[1], s.n[2] + nz * .35]); return true;
 }
 
-// Advances one step. Calls hear(what, speed) for each thing it touches. Returns false once the disc is at rest.
+// The basket, checked every 2 cm so nothing slips through. All of it stays solid, however often it is hit: the pole, the tray, the band and its top. Only the chains catch.
+const DISC = .1, POLE = .03, TRAY = .335, BAND = .272;
+function basket(s, was, pin, hear) {
+  const n = Math.ceil(Math.hypot(s.p[0] - was[0], s.p[1] - was[1], s.p[2] - was[2]) / .02);
+  for (let i = 1; i <= n; i++) {
+    const p = was.map((q, k) => q + (s.p[k] - q) * i / n), dx = p[0] - pin.x, dz = p[2] - pin.z, r = Math.hypot(dx, dz) || .001, h = p[1] - pin.y; if (r > TRAY + DISC || h < -.3 || h > 1.53) continue;
+    const speed = Math.hypot(...s.v), across = Math.abs(dx * s.v[2] - dz * s.v[0]) / (Math.hypot(s.v[0], s.v[2]) || 1), inward = dx * s.v[0] + dz * s.v[2] < 0;
+    if (s.air && h > .83 && h < 1.36 && r < .3) {
+      if (across < .24 && speed < (s.rattle ? 9 : 21) || h < .87 && r < .24 && s.v[1] < 0) { s.done = s.ace = true; s.p = [pin.x + dx * .4, pin.y + .74, pin.z + dz * .4]; s.v = [0, 0, 0]; s.n = [0, 1, 0]; hear('chains', speed); return; }   // stopped by the chains, or dropped into the tray
+      if (!s.rattle) { s.rattle = true; s.v = s.v.map(k => k * .6); hear('chains', speed); }   // too hard or too wide: it cuts through the chains and loses speed
+    }
+    if (s.air && h > .8 && h <= .86 && r >= .24 && s.v[1] < 0) { s.p = [p[0], pin.y + .865, p[2]]; s.v = [s.v[0] * .7, -s.v[1] * .35, s.v[2] * .7]; hear('metal', speed); return; }   // the rim of the tray
+    const wall = h < 1.5 && r < POLE + DISC ? POLE : h > .6 && h <= .83 && r > .2 ? TRAY : h >= 1.36 && h < 1.48 && r > .15 && r < BAND + DISC ? BAND : 0;
+    if (wall && (inward || r < wall + DISC - .001)) { s.p = [pin.x + dx / r * (wall + DISC), p[1], pin.z + dz / r * (wall + DISC)]; bounce(s, dx / r, dz / r, .35); s.clang = true; if (speed > .6) hear('metal', speed); return; }
+    if (h > .5 && h <= .6 && r < TRAY && s.v[1] > 0) { s.p = p; s.v[1] *= -.3; hear('metal', speed); return; }
+    if (h >= 1.48 && r < BAND + .03 && s.v[1] < 0) { s.p = [p[0], pin.y + 1.53, p[2]]; s.v = [s.v[0] * .6 + dx / r * .7, -s.v[1] * .3, s.v[2] * .6 + dz / r * .7]; hear('metal', speed); return; }
+  }
+}
+
+// Advances one step. Calls hear(what, speed, ground) for each thing it touches. Returns false once the disc is at rest.
 export function step(s, t, hole, hear = () => {}) {
   if (s.done) return false;
-  const speed = Math.hypot(...s.v); s.t += STEP;
+  const speed = Math.hypot(...s.v), was = [...s.p], on = GROUND[hole.surface?.(s.p[0], s.p[2]) || 0]; s.t += STEP;
   if (s.air) air(s, DISCS[t.disc], t.hand, windAt(t.air, hole.wind, s.t));
-  else if (!s.drop) { const slow = Math.max(0, speed - 7.5 * STEP) / (speed || 1); s.v = s.v.map(k => k * slow); }
+  else if (!s.drop) { const slow = Math.max(0, speed - on.slide * STEP) / (speed || 1); s.v = s.v.map(k => k * slow); }
   else s.v[1] -= G * STEP;
   for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * STEP;
+  if (Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) < 1) { basket(s, was, hole.pin, hear); if (s.done) return false; }
   const [x, y, z] = s.p;
 
   for (const b of hole.near(x, z)) {
     const dx = x - b.x, dz = z - b.z, r = Math.hypot(dx, dz), h = y - b.y;
     if (h > b.h || h < 0) continue;
-    if (r < b.r + .1 && s.air) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
+    if (r < b.r + .1) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
     const leaves = b.pine ? h > b.low && r < b.R * (1 - (h - b.low) / (b.h - b.low)) : b.v ? Math.hypot(r / b.R, (h - b.mid) / b.v) < 1 : Math.hypot(r, (h - b.mid) * 1.15) < b.R;
     if (leaves && s.air) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-2.6 * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= k; }
-  }
-
-  const { x: bx, y: by, z: bz } = hole.pin, dx = x - bx, dz = z - bz, r = Math.hypot(dx, dz) || .001, h = y - by;
-  if (s.air && r < .42 && h < 1.6 && h > 0) {
-    const across = Math.abs(dx * s.v[2] - dz * s.v[0]) / (Math.hypot(s.v[0], s.v[2]) || 1);
-    if (h > .72 && h < 1.36 && r < .3 && across < .24 && speed < 21) { s.done = s.ace = true; s.p = [bx + dx * .4, by + .74, bz + dz * .4]; s.v = [0, 0, 0]; s.n = [0, 1, 0]; hear('chains', speed); return false; }
-    if ((h >= 1.36 || (h > .55 && h < .72) || across >= .24 || speed >= 21) && !s.clang && r < .34) { s.clang = true; bounce(s, dx / r, dz / r, .3); hear('metal', speed); }
-    else if (h <= .55 && r < .13 && !s.clang) { s.clang = true; bounce(s, dx / r, dz / r, .3); hear('metal', speed); }
   }
 
   const g = hole.height(x, z);
   if (y <= g + .02) {
     if (hole.wet(x, z)) { s.done = s.ob = true; s.v = [0, 0, 0]; hear('splash', speed); return false; }
-    const nx = hole.height(x - .3, z) - hole.height(x + .3, z), nz = hole.height(x, z - .3) - hole.height(x, z + .3), n = unit([nx, .6, nz]);
+    const nx = hole.height(x - .3, z) - hole.height(x + .3, z), nz = hole.height(x, z - .3) - hole.height(x, z + .3), skip = s.air && s.v[1] < 0, k0 = skip ? on.rough * .6 : 0, n = unit([nx + bump(x, z, 1) * k0, .6, nz + bump(x, z, 2) * k0]);
     s.p[1] = g + .02;
     const into = dot(s.v, n);
-    if (s.air && into < -.9) { const k = s.touched ? .5 : .66; s.v = s.v.map((q, i) => (q - into * n[i]) * k - into * n[i] * .28); s.n = unit(s.n.map((q, i) => q * .4 + n[i])); s.touched = (s.touched || 0) + 1; hear('ground', -into); if (s.touched > 3) s.air = false; }
-    else { s.v = s.v.map((q, i) => q - into * n[i]); s.n = n; if (s.air) hear('slide', speed); s.air = false; }
+    if (s.air && into < -.9) { 
+      const k = on.keep * (s.touched ? .78 : 1) * (1 + bump(x, z, 3) * on.rough), up = on.up * (1 + bump(x, z, 4) * .5), flat = Math.hypot(s.v[0], s.v[2]), lean = [s.n[0] - n[0], s.n[2] - n[2]];
+      s.v = s.v.map((q, i) => (q - into * n[i]) * k - into * n[i] * up); s.v[0] += lean[0] * flat * .16; s.v[2] += lean[1] * flat * .16;   // it kicks toward the edge that digs in
+      s.n = unit(s.n.map((q, i) => q * .4 + n[i])); s.touched = (s.touched || 0) + 1; hear('ground', -into, on); if (s.touched > 3) s.air = false; }
+    else { s.v = s.v.map((q, i) => q - into * n[i]); s.n = n; if (s.air) hear('slide', speed, on); s.air = false; }
   } else if (!s.air) s.p[1] = g + .02;
   if ((!s.air && Math.hypot(...s.v) < .35) || s.t > 14) { s.done = true; s.ob = hole.out(x, z); s.v = [0, 0, 0]; return false; }
   return true;

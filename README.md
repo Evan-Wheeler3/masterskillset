@@ -106,11 +106,12 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 The game needs its server, in `site/`, to give out the wind and take the throw. The files:
 
 - `day.js`: picks each day's hole and disc from its number, and names where a throw landed. Changing it changes the days.
-- `flight.js`: how the discs fly, with no graphics, so it can be tested alone.
-- `test.mjs`: prints how each disc flies, then searches for a close throw in 15 winds the server could give. After changing a hole or how discs fly, run `node test.mjs survey <part> <of>` to check every wind, and update `fair` in `site/winds.js`.
+- `flight.js`: how the discs fly, skip and hit the basket, with no graphics, so it can be tested alone. `GROUND` lists how each kind of ground treats a disc. Bumps depend only on the spot, so the same throw always lands in the same place.
+- `test.mjs`: prints how each disc flies, checks that nothing goes through the basket, then searches for a close throw in 15 winds the server could give. After changing a hole or how discs fly, run `node test.mjs survey <part> <of>` to check every wind, and update `fair` in `site/winds.js`.
 - `game.js`, `sound.js`, `index.html`: the screens, controls, scoring and sounds.
 - `board.js`: the page's side of the server: the wind, the throw and the leaderboard.
-- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it gives each player one wind and one throw a day, and works out where each throw landed itself. `winds.js` picks the winds, and now and then changes the wind during a flight. Nothing on the page may mention or reveal that before the throw is in. For a database made before the winds, see the columns in `schema.sql`. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. Every push to the connected branch is built and put online at dailyctp.com by Cloudflare.
+- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it gives each player one wind and one throw a day, and works out where each throw landed itself. `winds.js` picks the winds, and now and then changes the wind during a flight. Nothing on the page may mention or reveal that before the throw is in. For an older database, see the columns in `schema.sql`. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. Every push to the connected branch is built and put online at dailyctp.com by Cloudflare.
+- `alive.js`: the 3D trees near you, drifting pollen and leaves, sunbeams and birds. Only for show.
 - `real.js`, `photo.js`: turn a measured place into a playable hole, and draw it. The trees, sky and ground come from `look/`.
 - `basket.js`, `disc.js`: the basket, and the four disc shapes with their plastic and stamps.
 
@@ -126,12 +127,12 @@ python3 course.py crockett-1 "Crockett Park, hole 1" 35.981125 -86.768178 35.981
 node test.mjs 14 1
 ```
 
-The ground, trees and road are measured. The tee and basket come from the course map, lined up with the photo. Tree species, bushes in the woods, wall colours and the hills beyond 420 m are guesses.
+The ground, trees and road are measured. So are the kinds of ground: thick, dry and bare patches come from the photo's colour, unmown edges from the survey, gravel only where the map says so (none near this hole). Windows, doors and roof shingles are made up. The tee and basket come from the course map, lined up with the photo. Tree species, bushes in the woods, wall colours and the hills beyond 420 m are guesses.
 
 The home screen shows `courses/<id>/poster.jpg` while the hole loads, if there is one. It is a screenshot of the home screen without the text.
 
 ### The photographic look
 
-`look/` is already built, so you only need this to change it. `grow.mjs` grows trees with [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT). `trees.py` photographs each one in Blender's path tracer from 12 sides, and once from the sun for its shadow. `pack.py` packs those pictures with the sky and ground scans. Its first lines and those of `trees.py` give the commands. Sky, small tree and leaf and road scans: Poly Haven. Grass and concrete scans: ambientCG. Both are CC0.
+`look/` is already built, so you only need this to change it. `grow.mjs` grows trees with [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT). `trees.py` photographs each one in Blender's path tracer from 12 sides, and once from the sun for its shadow. `pack.py` packs those pictures with the sky and ground scans. `near.py` makes light 3D versions of the same trees for close up, with the sun and shade worked out in advance (`near.bin`). The first lines of each give the commands. Sky, small tree and leaf and road scans: Poly Haven. Grass and concrete scans: ambientCG. Both are CC0.
 
 The sun's place is baked into the tree pictures, so moving it means rendering them again.

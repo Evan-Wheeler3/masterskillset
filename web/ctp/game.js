@@ -3,7 +3,7 @@ import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js'
 import { ZONES, challenge, dateOf, today, zone } from './day.js';
 import { blow, place } from './real.js';
 import { proDisc } from './disc.js';
-import { build as buildPhoto, loadLook } from './photo.js';
+import { PRESS, build as buildPhoto, loadLook } from './photo.js';
 import { board, deal, join, refresh, send, tidy } from './board.js';
 import * as sound from './sound.js';
 
@@ -16,10 +16,10 @@ const how = r => r.ace ? 'In the basket' : len(r.ft), name = r => ZONES[r.zone][
 const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false; gl.toneMapping = THREE.NoToneMapping;
 let ratio = Math.min(2, devicePixelRatio || 1); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .05, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
-const shadow = new THREE.Mesh(new THREE.CircleGeometry(.2, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(.105, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const stow = m => { m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; }; let discs = [];
 const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
-const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
+const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
 trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 6), 3)); { const ix = []; for (let i = 0; i < TR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.geometry.setIndex(ix); }
 const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07, 60), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; tape.frustumCulled = false; scene.add(tape); const tapeBase = tape.geometry.attributes.position.array.slice();
 // Lay the tape from the disc toward the pin, following the ground so a rise never hides it
@@ -37,8 +37,8 @@ function setHole(c) {
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
 function air() { if (board.wind) Object.assign(hole, blow(board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; sound.breeze(hole.mph); $('deal').innerHTML = [`${hole.feet} ft`, DISCS[hole.day.disc].name, board.wind || done?.wind ? `${hole.mph} mph wind` : 'Your own wind'].map(t => `<span>${t}</span>`).join(''); }
-function clear() { if (lying) scene.remove(lying); lying = null; trail.visible = tape.visible = false; }
-function mark(r) { clear(); const m = lying = proDisc(hole.day.disc, DISCS[hole.day.disc].name); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); }
+function clear() { if (lying) scene.remove(lying); lying = null; PRESS[0].set(999, 999, 0); PRESS[1].set(999, 999, 0); trail.visible = tape.visible = false; }
+function mark(r) { clear(); const m = lying = proDisc(hole.day.disc, DISCS[hole.day.disc].name); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); PRESS[0].set(r.x, r.z, 0); }
 function kit() {
   const d = DISCS[hole.day.disc], right = line.hand > 0; $('name').textContent = d.name; $('what').textContent = d.note.replace(/left|right/g, w => right ? w : w === 'left' ? 'right' : 'left'); $('hand').textContent = right ? 'Backhand' : 'Forehand'; $('hand').setAttribute('aria-label', `${$('hand').textContent}. Tap to switch`);
   $('tilt').value = line.tilt; $('loft').value = line.loft; $('tiltL').textContent = right ? 'Hyzer' : 'Anhyzer'; $('tiltR').textContent = right ? 'Anhyzer' : 'Hyzer';
@@ -75,7 +75,7 @@ function finish() { const r = done; $('over').textContent = `${dateOf(day)}. Hol
 // Leaderboard and score log
 let tab = 'board', why = '';
 // A throw as the server keeps it, with where the disc lies worked out again
-const lands = e => { const h = place(real, e.wind), o = solve(e.t, h), s = o.s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
+const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
 const item = (cls, ...cells) => { const li = document.createElement('li'); li.className = cls; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 function scores() {
   if (mode !== 'end') return; const mine = tab === 'mine'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('facts').hidden = !mine; $('rows').className = mine ? 'days' : ''; $('join').hidden = mine || board.state !== 'on' || !!board.name || !board.days[day];
@@ -89,7 +89,7 @@ function scores() {
 }
 // Takes in what the server says. It knows best: its throws replace the ones here
 function adopt() {
-  if (board.state !== 'on' || !real) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind) save.days[n] = lands(e); keep();
+  if (board.state !== 'on' || !real) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind || e.lie && save.days[n].x !== e.lie[0]) save.days[n] = lands(e); keep();
   const was = done; done = save.days[day] || null; if (hole) air(); if (!done || done === was || !hole) return;
   if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); }
 }
@@ -161,21 +161,21 @@ function move(dt, raw = 16) {
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
   else if (mode === 'line' || mode === 'pull' || mode === 'send') {
     if (sent && (sent.age += dt) > 1.5) $('hint').textContent = 'Throwing';
-    const p = sent ? sent.power + .3 * (1 - Math.exp(-sent.age * 6)) : pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 3.5 : 3;
-    E.set(-f[0] * back, g0 + 2.35, -f[1] * back); T.set(f[0] * 30, g0 + 2.35 - (W < H ? mode === 'pull' ? 5.5 : 8.2 : 4.6) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); ease = 1 - Math.exp(-dt * 9);
-    const m = discs[hole.day.disc], t = line.tilt * Math.PI / 180, b = p * 1.1, n = Math.cos(t) * Math.cos(l); m.position.set(-f[0] * b + Math.cos(a) * -p * .25 * line.hand, g0 + 1.25 + (still ? 0 : Math.sin(clock * 1.7) * .012), -f[1] * b + Math.sin(a) * -p * .25 * line.hand); pose(m, [Math.sin(t) * Math.cos(a) - f[0] * Math.sin(l), n, Math.sin(t) * Math.sin(a) - f[1] * Math.sin(l)], .4); m.scale.setScalar(1.9);
+    const p = sent ? sent.power + .3 * (1 - Math.exp(-sent.age * 6)) : pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 1.95 : 1.8;
+    E.set(-f[0] * back, g0 + 1.86, -f[1] * back); T.set(f[0] * 30, g0 + 1.86 - (W < H ? mode === 'pull' ? 4.6 : 7.6 : 4) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); ease = 1 - Math.exp(-dt * 9);
+    const m = discs[hole.day.disc], t = line.tilt * Math.PI / 180, b = p * .5, n = Math.cos(t) * Math.cos(l); m.position.set(-f[0] * b + Math.cos(a) * -p * .16 * line.hand, g0 + 1.25 + (still ? 0 : Math.sin(clock * 1.7) * .012), -f[1] * b + Math.sin(a) * -p * .16 * line.hand); pose(m, [Math.sin(t) * Math.cos(a) - f[0] * Math.sin(l), n, Math.sin(t) * Math.sin(a) - f[1] * Math.sin(l)], .4);
     if (aimed !== a) { aimArrow(a); aimed = a; } if (sent?.ready && sent.age > .3) launch();
   }
   if (mode === 'fly') {
     const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
     while (fly.acc >= STEP && alive) {
       fly.acc -= STEP; alive = step(s, t, hole, (what, v) => { sound.play(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#8fae45', 36, 2.5, 5); if (what === 'chains') fly.ring = world.ring = 1; });
-      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .05 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); trail.geometry.attributes.position.needsUpdate = true; trail.geometry.setDrawRange(0, i * 6); }
+      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); trail.geometry.attributes.position.needsUpdate = true; trail.geometry.setDrawRange(0, i * 6); }
       fly.n++;
     }
-    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin -= t.hand * dt * fly.slow * Math.min(40, sp * 2.4); m.position.set(...s.p); pose(m, s.n, fly.spin); m.scale.setScalar(1.9 + Math.min(1.6, s.t * .8) * (s.air ? 1 : .6));
-    const gy = hole.height(s.p[0], s.p[2]); shadow.position.set(s.p[0], gy + .06, s.p[2]); shadow.material.opacity = clamp(.6 - (s.p[1] - gy) * .04, .15, .6); shadow.scale.setScalar(1 + (s.p[1] - gy) * .1);
-    if (sp > 2 && hs > 1) { fly.dx = s.v[0] / hs; fly.dz = s.v[2] / hs; } const near = clamp(1 - close / 22, 0, 1), dx = fly.dx ?? 0, dz = fly.dz ?? -1; E.set(s.p[0] - dx * 5.2, Math.max(s.p[1] + 1.5, gy + 1.4), s.p[2] - dz * 5.2); E.y = Math.max(E.y, hole.height(E.x, E.z) + 1.1); T.set(s.p[0] + dx * 8, s.p[1] - .4, s.p[2] + dz * 8).lerp(tmp.set(pin.x, pin.y + .9, pin.z), near * .55); ease = 1 - Math.exp(-dt * (s.t < .35 ? 14 : 7));
+    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin -= t.hand * dt * fly.slow * Math.min(40, sp * 2.4); m.position.set(...s.p); pose(m, s.n, fly.spin); if (s.p[1] - hole.height(s.p[0], s.p[2]) < .3) PRESS[1].set(s.p[0], s.p[2], 0); else PRESS[1].set(999, 999, 0);
+    const gy = hole.height(s.p[0], s.p[2]); shadow.position.set(s.p[0], gy + .012, s.p[2]); shadow.material.opacity = clamp(.6 - (s.p[1] - gy) * .04, .15, .6); shadow.scale.setScalar(1 + (s.p[1] - gy) * .1);
+    if (sp > 2 && hs > 1) { fly.dx = s.v[0] / hs; fly.dz = s.v[2] / hs; } const near = clamp(1 - close / 22, 0, 1), dx = fly.dx ?? 0, dz = fly.dz ?? -1; const far = 2.5; E.set(s.p[0] - dx * far, Math.max(s.p[1] + .7, gy + .75), s.p[2] - dz * far); E.y = Math.max(E.y, hole.height(E.x, E.z) + .6); T.set(s.p[0] + dx * 8, s.p[1] - .4, s.p[2] + dz * 8).lerp(tmp.set(pin.x, pin.y + .9, pin.z), near * .55); ease = 1 - Math.exp(-dt * (s.t < .35 ? 22 : 15));
     if (!alive) landed();
   }
   if (mode === 'rest') {
@@ -209,4 +209,4 @@ async function start() {
 }
 requestAnimationFrame(frame); start().then(() => { if (hole) sync(); });
 // For the screenshot checks
-self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync };
+self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); cam.updateMatrixWorld(); world.tick?.(cam, performance.now() / 1000, hole.wind); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync };
