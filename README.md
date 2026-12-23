@@ -99,3 +99,13 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet, plate and your own arms and bracers are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The emperor and the Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
 Add `#quick` to the page's address to skip the walk through the tunnel.
+
+## Daily CTP
+
+`web/ctp/` is a daily disc golf game for phone browsers: the same hole for everyone, three throws, closest to the pin counts. Pull back and let go to throw.
+It has no build step and no server. Run `python3 -m http.server -d web/ctp`; three.js and the fonts load from the web.
+
+- `flight.js`: how the discs fly, with no graphics, so it can be tested alone.
+- `hole.js`: makes each day's hole from its number. Changing it changes the holes, so run the test after any edit.
+- `test.mjs`: prints how each disc flies, then searches for a close throw on each daily hole. `node test.mjs 50 1` checks 50 days from day 1.
+- `scene.js`, `sound.js`, `game.js`: the picture, the sounds, and the controls and scoring.
