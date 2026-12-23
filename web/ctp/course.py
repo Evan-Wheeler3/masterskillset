@@ -87,7 +87,15 @@ big = Image.new('RGB', ((X1 - X0 + 1) * 256, (Y1 - Y0 + 1) * 256)); cells = [(a,
 with cf.ThreadPoolExecutor(8) as ex:
     for (a, b), d in zip(cells, ex.map(lambda q: get(f'{PHOTO}{zoom}/{q[1]}/{q[0]}'), cells)): big.paste(Image.open(io.BytesIO(d)).convert('RGB'), ((a - X0) * 256, (b - Y0) * 256))
 A = np.asarray(big).astype(float); A = np.stack([nd.map_coordinates(A[..., k], [V - Y0 * 256, U - X0 * 256], order=1) for k in range(3)], -1); Image.fromarray(A.astype('uint8')).save('courses/cache/turned.png')
-lum = A.mean(-1); wood = np.clip(at(nd.zoom(F, .5, order=1), u, v) / 4, 0, 1); hard = (nd.gaussian_filter(lum, 1.6) > 138) & (wood < .3); hard = nd.binary_opening(hard, iterations=4); hard = nd.binary_dilation(hard, iterations=2)
+lum = A.mean(-1); wood = np.clip(at(nd.zoom(F, .5, order=1), u, v) / 4, 0, 1); 
+ways = Image.new('1', lum.shape[::-1]); core = Image.new('1', lum.shape[::-1]); dw, dc = ImageDraw.Draw(ways), ImageDraw.Draw(core)
+for w in osm.findall('way'):   # the map says where pavement is, the photo says exactly how wide
+    t = {k.get('k'): k.get('v') for k in w.findall('tag')}; q = [((a + SIDE) * px, (b - Z0) * px) for a, b in (to(*east(*N[r.get('ref')])) for r in w.findall('nd'))]
+    if t.get('amenity') == 'parking' and len(q) > 2: dw.polygon(q, fill=1)
+    if 'highway' in t:
+        m = 2.4 if t['highway'] in ('footway', 'cycleway', 'path') else 3.5 if t.get('service') else 6.5
+        for D, wide in ((dw, m + 3), (dc, m * .75)): D.line(q, fill=1, width=round(wide * px), joint='curve')
+grey = nd.gaussian_filter(A[..., 2] - A[..., 0], 1.5); pale = nd.gaussian_filter(lum, 1.2); hard = np.array(ways) & (pale > 112) & (grey > 4) & (wood < .6) | np.array(core); hard = nd.binary_opening(nd.binary_closing(hard, iterations=4), iterations=3)
 pads = []
 for a in sys.argv[8:]: la, lo, b = map(float, a.split(',')); X, Z = to(*east(la, lo)); pads.append({'x': round(X, 1), 'z': round(Z, 1), 'a': round(math.radians(b) - math.atan2(fe, fn), 2)})
 slab = np.zeros(lum.shape, bool)   # the game draws its own tee pads, so take them out of the photo

@@ -116,8 +116,8 @@ It has no build step and no server. Run `python3 -m http.server -d web/ctp`; thr
 
 ```
 cd web/ctp && pip install numpy scipy scikit-image pillow laspy lazrs pyproj
-python3 course.py crockett-1 "Crockett Park, hole 1" 35.978808 -86.767547 35.977917 -86.767830 .46 35.978452,-86.767472,231 35.977725,-86.768099,130
+python3 course.py crockett-1 "Crockett Park, hole 1" 35.981125 -86.768178 35.981615 -86.769060 0 35.981902,-86.768893,91 35.981996,-86.769325,94
 node test.mjs course crockett-1
 ```
 
-The ground, trees and road are measured. The tee and basket are a reading of the photo and LiDAR, not confirmed against a course map.
+The ground, trees and road are measured. The tee and basket come from the course map, lined up with the photo.
