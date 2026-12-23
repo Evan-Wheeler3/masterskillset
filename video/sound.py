@@ -100,8 +100,8 @@ def main():
     for i, (t, *_) in enumerate(T.SKIM):
         put(out, load("drop"), t + .02, -27 + 2 * i, -.4 + .3 * i)
     put(out, load("splash"), T.BREAK + .03, -9, -.05)
-    put(out, load("plop"), T.LAND + .03, -6, -.12)
-    put(out, load("splash"), T.LAND + .06, -7, -.1)
+    put(out, load("plop"), T.ENTER + .05, -6, -.12)
+    put(out, load("splash"), T.ENTER + .08, -7, -.1)
     out *= s(0, .4) * (1 - s(T.SECONDS - 1.1, T.SECONDS))
     out = np.tanh(out / np.abs(out).max() * .95) * .82
     path = Path(sys.argv[1] if len(sys.argv) > 1 else "mix.wav")
