@@ -118,7 +118,7 @@ Out of bounds is anything paved, or off the map. That is a stand-in until each h
 
 ### Real holes
 
-`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes the folder `courses/<id>/`. Git ignores that folder, so run this once after cloning:
+`course.py` rebuilds a real hole from public LiDAR, a public-domain USDA aerial photo and OpenStreetMap (which must be credited), and writes the folder `courses/<id>/`. The home picture, `poster.jpg`, is a screenshot. Crockett 1 was made with:
 
 ```
 cd web/ctp && pip install numpy scipy scikit-image pillow laspy lazrs pyproj
