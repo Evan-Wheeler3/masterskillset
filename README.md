@@ -102,27 +102,31 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 
 ## Daily CTP
 
-`web/ctp/` is a daily disc golf game for phone browsers: the same hole for everyone, three throws, closest to the pin counts. Pull back and let go to throw.
-It has no build step and no server. Run `python3 -m http.server -d web/ctp`; three.js and the fonts load from the web.
+`web/ctp/` is a daily disc golf game for phone browsers. Everyone gets the same real hole, disc and wind each day, and one throw to land closest to the pin. You set the aim, height and tilt first, then pull back for power and let go.
+It has no build step and no server. Run `python3 -m http.server -d web/ctp`; three.js and the fonts load from the web. The hole's own files are not in Git, so make them first (see below).
 
+- `day.js`: picks each day's hole, disc and wind from its number, and names where a throw landed. Changing it changes the days, so run the test after any edit.
 - `flight.js`: how the discs fly, with no graphics, so it can be tested alone.
-- `hole.js`: makes each day's hole from its number. Changing it changes the holes, so run the test after any edit.
-- `test.mjs`: prints how each disc flies, then searches for a close throw on each daily hole. `node test.mjs 50 1` checks 50 days from day 1.
-- `scene.js`, `sound.js`, `game.js`: the picture of the daily holes, the sounds, and the controls and scoring.
-- `photo.js`: the near-photographic picture used for real holes. It reads its trees, sky and ground from `look/`.
-- `disc.js`: the four disc shapes, their plastic and their stamps, for real holes.
+- `test.mjs`: prints how each disc flies, then searches for a close throw with each day's setup. `node test.mjs 50 1` checks 50 days from day 1. For an unfair day it prints the number to add to `REROLL` in `day.js`.
+- `game.js`, `sound.js`, `index.html`: the screens, controls, scoring and sounds.
+- `real.js`, `photo.js`: turn a measured place into a playable hole, and draw it. The trees, sky and ground come from `look/`.
+- `basket.js`, `disc.js`: the basket, and the four disc shapes with their plastic and stamps.
+
+Out of bounds is anything paved, or off the map. That is a stand-in until each hole's real rules are added.
 
 ### Real holes
 
-`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes the folder `courses/<id>/`. Git ignores that folder, so run this once after cloning to get the Crockett Park button on the home screen:
+`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes the folder `courses/<id>/`. Git ignores that folder, so run this once after cloning:
 
 ```
 cd web/ctp && pip install numpy scipy scikit-image pillow laspy lazrs pyproj
 python3 course.py crockett-1 "Crockett Park, hole 1" 35.981125 -86.768178 35.981615 -86.769060 0 35.981902,-86.768893,91 35.981996,-86.769325,94
-node test.mjs course crockett-1
+node test.mjs 14 1
 ```
 
 The ground, trees and road are measured. The tee and basket come from the course map, lined up with the photo. Tree species, bushes in the woods, wall colours and the hills beyond 420 m are guesses.
+
+The home screen shows `courses/<id>/poster.jpg` while the hole loads, if there is one. It is a screenshot of the home screen without the text.
 
 ### The photographic look
 

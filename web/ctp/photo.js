@@ -2,7 +2,7 @@
 // scanned ground (pack.py), and one sun and sky brightness shared by all of it. Nothing here changes how the disc flies.
 import * as THREE from 'three';
 import { rng } from './hole.js';
-import { basket } from './scene.js';
+import { basket } from './basket.js';
 
 const V = (...a) => new THREE.Vector3(...a), box = new THREE.Object3D(), TILE = 4;
 async function bytes(url, seen) { const r = await fetch(url); if (!r.ok) throw Error(url); const b = await r.blob(); seen(b.size); return b; }
@@ -97,7 +97,7 @@ export function build(hole, look) {
   for (const b of d.buildings) g.add(house(b, hole, pickOf(['#d9d4c6', '#b9a58c', '#9c6a52', '#cfcabd'])));
   // Tee pads: poured concrete
   const slab = new THREE.MeshStandardMaterial({ map: look.pad, normalMap: look.padN, roughness: .95, color: new THREE.Color(1.05, .99, .88) }), pads = [{ x: 0, z: .9, a: 0 }, ...d.pads]; for (const s of pads) { const b = new THREE.BoxGeometry(1.8, .2, 3.6), uv = b.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .9, uv.getY(i) * 1.8); const o = new THREE.Mesh(b, slab); o.position.set(s.x, hole.ground(s.x, s.z) - .045, s.z); o.rotation.y = -s.a; o.receiveShadow = o.castShadow = true; g.add(o); }
-  g.basket = basket(true); g.basket.position.set(hole.pin.x, hole.pin.y, hole.pin.z); g.add(g.basket);
+  g.basket = basket(); g.basket.position.set(hole.pin.x, hole.pin.y, hole.pin.z); g.add(g.basket);
 
   // Grass close to you
   const hf = new Float32Array(d.nx * d.nz); for (let j = 0; j < d.nz; j++) for (let i = 0; i < d.nx; i++) hf[(d.nz - 1 - j) * d.nx + i] = hole.height(i - d.side, j + d.z0); const land = new THREE.DataTexture(Uint16Array.from(hf, THREE.DataUtils.toHalfFloat), d.nx, d.nz, THREE.RedFormat, THREE.HalfFloatType); land.magFilter = land.minFilter = THREE.LinearFilter; land.needsUpdate = true;

@@ -6,8 +6,8 @@ export const FT = 3.28084, MPH = 2.23694, STEP = 1 / 120;
 export const DISCS = [
   { id: 'putter', name: 'Putter', note: 'Slow and straight', speed: 21.5, cd: .078, cl: .16, turn: .006, fade: .11, color: '#ffd23f' },
   { id: 'mid', name: 'Midrange', note: 'Holds the line you give it', speed: 24, cd: .068, cl: .15, turn: .0045, fade: .09, color: '#3fb8ff' },
-  { id: 'fairway', name: 'Fairway', note: 'Drifts right, then comes back', speed: 26.5, cd: .058, cl: .13, turn: .007, fade: .15, color: '#ff5a36' },
-  { id: 'driver', name: 'Driver', note: 'Longest, with a big hook', speed: 29, cd: .051, cl: .12, turn: .006, fade: .21, color: '#c86bff' },
+  { id: 'fairway', name: 'Fairway driver', note: 'Drifts right, then comes back', speed: 26.5, cd: .058, cl: .13, turn: .007, fade: .15, color: '#ff5a36' },
+  { id: 'driver', name: 'Distance driver', note: 'Longest, with a big hook', speed: 29, cd: .051, cl: .12, turn: .006, fade: .21, color: '#c86bff' },
 ];
 
 const AREA = .035, WIDTH = .211, MASS = .175, INERTIA = .00115, SPIN = 105, G = 9.81, RHO = 1.2;
@@ -15,9 +15,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-// throw: { disc, power 0-1, aim in degrees (right is +), tilt in degrees (right edge down is +), hand 1 backhand or -1 forehand }
+// throw: { disc, power 0-1, aim in degrees (right is +), tilt in degrees (right edge down is +), loft in degrees above level, hand 1 backhand or -1 forehand }
 export function release(t) {
-  const d = DISCS[t.disc], aim = t.aim * Math.PI / 180, tilt = t.tilt * Math.PI / 180, loft = (6 + 4 * t.power) * Math.PI / 180;
+  const d = DISCS[t.disc], aim = t.aim * Math.PI / 180, tilt = t.tilt * Math.PI / 180, loft = t.loft * Math.PI / 180;
   const speed = d.speed * (.42 + .58 * t.power);
   const f = [Math.sin(aim) * Math.cos(loft), Math.sin(loft), -Math.cos(aim) * Math.cos(loft)], r = [Math.cos(aim), 0, Math.sin(aim)], u = cross(r, f);
   return { p: [0, 1.25, 0], v: f.map(k => k * speed), n: unit(u.map((k, i) => k * Math.cos(tilt) + r[i] * Math.sin(tilt) - f[i] * .02)), t: 0, air: true };
@@ -74,12 +74,11 @@ export function step(s, t, hole, hear = () => {}) {
     if (s.air && into < -.9) { const k = s.touched ? .5 : .66; s.v = s.v.map((q, i) => (q - into * n[i]) * k - into * n[i] * .28); s.n = unit(s.n.map((q, i) => q * .4 + n[i])); s.touched = (s.touched || 0) + 1; hear('ground', -into); if (s.touched > 3) s.air = false; }
     else { s.v = s.v.map((q, i) => q - into * n[i]); s.n = n; if (s.air) hear('slide', speed); s.air = false; }
   } else if (!s.air) s.p[1] = g + .02;
-  if ((!s.air && Math.hypot(...s.v) < .35) || s.t > 14) { s.done = true; s.v = [0, 0, 0]; return false; }
+  if ((!s.air && Math.hypot(...s.v) < .35) || s.t > 14) { s.done = true; s.ob = hole.out(x, z); s.v = [0, 0, 0]; return false; }
   return true;
 }
 
 export function outcome(s, hole) {
-  if (s.ob) return { ob: true, tree: !!s.tree };
-  return { ft: s.ace ? 0 : Math.max(.1, Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) - .1) * FT, ace: !!s.ace, tree: !!s.tree };
+  return { ob: !!s.ob, ft: s.ace ? 0 : Math.max(.1, Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) - .1) * FT, ace: !!s.ace, tree: !!s.tree };
 }
 export function play(t, hole) { const s = release(t); while (step(s, t, hole)); return { ...outcome(s, hole), s }; }
