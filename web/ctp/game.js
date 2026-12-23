@@ -3,6 +3,7 @@ import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js'
 import { daily, make, today } from './hole.js';
 import { place } from './real.js';
 import { build, disc as makeDisc } from './scene.js';
+import { proDisc } from './disc.js';
 import { build as buildPhoto, loadLook } from './photo.js';
 import * as sound from './sound.js';
 
@@ -18,7 +19,7 @@ const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPr
 let ratio = Math.min(2, devicePixelRatio || 1); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .05, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.2, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-const discs = DISCS.map(d => { const m = makeDisc(d.color); m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; });
+const stow = m => { m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; }, plain = DISCS.map(d => stow(makeDisc(d.color))); let discs = plain, pro = null;
 const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
 const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
 trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 6), 3)); { const ix = []; for (let i = 0; i < TR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.geometry.setIndex(ix); }
@@ -30,14 +31,13 @@ const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position
 let hole, world, day = 0, practice = false, mode = 'home', list = [], lying = [], sel = { disc: 1, tilt: 0, hand: 1 }, pull = null, fly = null, clock = 0, after = 0, taught = !!save.taught, best0 = null;
 Object.assign(sel, save.sel); if (!DISCS[sel.disc]) sel.disc = 1;
 
-const dress = m => { m.traverse(o => { if (o.material?.emissive) { const p = world.photo; o.material.userData.c ||= o.material.emissive.clone(); o.material.color.copy(o.material.userData.c).multiplyScalar(p ? .62 : 1); o.material.roughness = p ? .3 : .34; o.material.emissiveIntensity = p ? 0 : .22; } }); return m; };
 function setHole(h) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); }
-  for (const m of lying) scene.remove(m); lying = []; hole = h; world = h.real ? buildPhoto(h, scans) : build(h); scene.add(world); scene.fog = world.fog; scene.environment = world.environment || null; gl.toneMapping = world.photo ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; gl.toneMappingExposure = world.exposure || 1; document.body.classList.toggle('photo', !!world.photo); discs.forEach(dress); gl.shadowMap.needsUpdate = true;
+  for (const m of lying) scene.remove(m); lying = []; hole = h; world = h.real ? buildPhoto(h, scans) : build(h); scene.add(world); scene.fog = world.fog; scene.environment = world.environment || null; gl.toneMapping = world.photo ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; gl.toneMappingExposure = world.exposure || 1; document.body.classList.toggle('photo', !!world.photo); for (const m of discs) m.visible = false; discs = world.photo ? (pro ||= DISCS.map((d, i) => stow(proDisc(i, d.name)))) : plain; gl.shadowMap.needsUpdate = true;
   $('feet').textContent = `${h.feet} ft`; $('mph').textContent = h.mph; const down = Math.round(h.drop * 3.28); $('about').textContent = h.about + (down < -5 ? `, ${-down} ft downhill` : down > 5 ? `, ${down} ft uphill` : ''); sound.breeze(h.mph);
   trail.visible = tape.visible = false; best0 = null;
 }
-function mark(r) { const m = makeDisc(DISCS[r.disc].color); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); if (r.ob) m.visible = false; scene.add(m); lying.push(dress(m)); }
+function mark(r) { const m = world.photo ? proDisc(r.disc, DISCS[r.disc].name) : makeDisc(DISCS[r.disc].color); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); if (r.ob) m.visible = false; scene.add(m); lying.push(m); }
 function tally() {
   $('left').innerHTML = practice ? '' : Array.from({ length: THROWS }, (_, i) => list[i] ? `<div style="--c:${DISCS[list[i].disc].color}"><i></i>${list[i].ob ? 'Water' : len(list[i].ft)}</div>` : '<div><i></i></div>').join('');
 }
@@ -178,4 +178,4 @@ day = today(); { const h = daily(day); h.day = day; setHole(h); } const done = s
 $('title').textContent = `Daily CTP ${day}`; $('intro').textContent = done >= THROWS ? 'You have thrown today. Come back at midnight for the next hole.' : `${hole.feet} ft, ${hole.mph} mph wind. You get three throws, and only the closest to the pin counts.`;
 $('start').textContent = done >= THROWS ? 'See your result' : done ? `Carry on, ${THROWS - done} left` : 'Play today’s hole'; $('start').disabled = false; $('warm').hidden = false; show('home'); $('home').hidden = false; requestAnimationFrame(frame);
 // For the screenshot checks
-self.ctp = { hold: false, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ hand: 1, tilt: 0, aim: 0, ...t }), get hole() { return hole; }, get mode() { return mode; }, get list() { return list; }, setHole: (s, k) => { practice = true; list = []; setHole(make(s, k)); tee(); }, get real() { return real; }, visit };
+self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, get discs() { return discs; }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ hand: 1, tilt: 0, aim: 0, ...t }), get hole() { return hole; }, get mode() { return mode; }, get list() { return list; }, setHole: (s, k) => { practice = true; list = []; setHole(make(s, k)); tee(); }, get real() { return real; }, visit };

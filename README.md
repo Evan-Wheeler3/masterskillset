@@ -110,6 +110,7 @@ It has no build step and no server. Run `python3 -m http.server -d web/ctp`; thr
 - `test.mjs`: prints how each disc flies, then searches for a close throw on each daily hole. `node test.mjs 50 1` checks 50 days from day 1.
 - `scene.js`, `sound.js`, `game.js`: the picture of the daily holes, the sounds, and the controls and scoring.
 - `photo.js`: the near-photographic picture used for real holes. It reads its trees, sky and ground from `look/`.
+- `disc.js`: the four disc shapes, their plastic and their stamps, for real holes.
 
 ### Real holes
 
