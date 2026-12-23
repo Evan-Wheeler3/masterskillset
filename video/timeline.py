@@ -1,0 +1,142 @@
+"""When and where everything happens in the forest creek film. Plain numpy, no Blender, so that the renderer,
+the finishing pass and the sound mix all read the same clock. Metres and seconds; water level is z = 0,
+the creek flows from the waterfall (y = 7.5) towards the camera (-y)."""
+import numpy as np
+from scipy.interpolate import CubicSpline, PchipInterpolator
+
+FPS, SECONDS = 24, 21
+FRAMES = FPS * SECONDS
+LENS, SENSOR = 30.0, 36.0
+SUN = np.array([-.72, .60, .52]) / np.linalg.norm([-.72, .60, .52])  # towards the sun
+
+# time, camera position, point it looks at
+CAMERA = np.array([
+    (0.0, 1.45, -4.90, 1.90, -4.2, 5.2, 5.90),
+    (2.5, 1.35, -4.45, 1.84, -3.0, 6.0, 4.60),
+    (5.5, 1.15, -3.50, 1.55, -0.9, 7.4, 1.35),
+    (8.0, 0.98, -2.45, 1.10, -0.3, 6.6, 0.55),
+    (10.2, 0.73, -1.17, 0.69, 0.60, 0.6, 0.30),
+    (12.2, 0.52, -0.70, 0.52, 0.10, 0.9, 0.12),
+    (14.2, 0.27, -0.03, 0.33, 0.01, 0.58, -0.08),
+    (15.6, 0.23, 0.02, 0.31, -0.01, 0.62, 0.00),
+    (17.3, 0.20, 0.06, 0.31, -0.04, 0.68, 0.03),
+    (19.0, 0.18, 0.09, 0.34, -0.18, 1.6, 0.50),
+    (21.0, 0.16, 0.13, 0.38, -0.60, 3.4, 1.62)])
+_cam = PchipInterpolator(CAMERA[:, 0], CAMERA[:, 1:])
+# distance the lens is focused at
+_focus = PchipInterpolator([0, 4.5, 6, 8.2, 9.5, 10.5, 11.2, 12.2, 13.6, 17.6, 20, 21], [11, 11, 10, 6, .75, .46, .80, 1.1, .74, .74, 4.5, 6])
+_fstop = PchipInterpolator([0, 7, 10, 13, 17, 21], [4, 4, 5.5, 6.5, 6.5, 5])
+
+
+def camera(t):
+    """Position, target, focus distance and f-stop. The path is averaged over a second so that nothing ever jerks."""
+    k = np.linspace(-.6, .6, 13)
+    w = np.cos(k / .6 * np.pi / 2) ** 2 + 1e-6
+    p = (_cam(np.clip(t + k, 0, SECONDS)) * w[:, None]).sum(0) / w.sum()
+    p[:3] += .006 * np.array([np.sin(t * .9), np.sin(t * .7 + 1), np.sin(t * 1.1 + 2)])
+    return p[:3], p[3:], float(_focus(t)), float(_fstop(t))
+
+
+def smooth(a, b, x):
+    x = np.clip((x - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def creek_x(y):
+    return -.5 + .35 * np.sin(.55 * y)
+
+
+def creek_w(y):
+    return 1.0 + .1 * np.sin(1.3 * y) + .65 * np.exp(-((y - 6.7) / 1.1) ** 2)
+
+
+# ---- fish -----------------------------------------------------------------------------------------------------------
+BEE_FLOWER, BUTTERFLY_FLOWER = (.82, -.80), (.68, -.38)  # where their blossoms grow
+FISH = np.array([.02, .56, -.125])
+FISH_YAW = np.radians(152)  # nose upstream and across, so that we see its flank
+DART, BREAK, LAND = 16.75, 16.97, 17.42
+_jump = CubicSpline([DART, 16.88, BREAK, 17.10, 17.22, 17.34, LAND, 17.62, 18.3],
+                    [(0, -.115), (.035, -.085), (.075, -.01), (.115, .075), (.150, .110), (.185, .058), (.205, .0), (.225, -.085), (.12, -.12)],
+                    bc_type="clamped")
+
+
+def fish(t):
+    """Position, yaw, pitch, and how hard it is swimming."""
+    ahead = np.array([np.cos(FISH_YAW), np.sin(FISH_YAW)])
+    hold = np.array([.012 * np.sin(t * 1.1) + .006 * np.sin(t * 2.7), .010 * np.sin(t * .8 + 1), .005 * np.sin(t * 1.4)])
+    p, yaw, pitch, effort = FISH + hold, FISH_YAW + .05 * np.sin(t * .9), .03 * np.sin(t * 1.2), 1.0
+    if t >= DART:
+        e = min(t, 18.3)
+        s, z = _jump(e)
+        ds, dz = _jump(e, 1)
+        fade = smooth(18.3, DART, t) if t < 18.3 else 0
+        p = np.array([FISH[0] + ahead[0] * s, FISH[1] + ahead[1] * s, z]) + hold * (1 - smooth(DART, DART + .15, t) * (1 - smooth(18, 19, t)))
+        lean = smooth(DART, DART + .1, t) * (1 - smooth(17.55, 17.9, t))
+        pitch += lean * np.arctan2(dz, max(ds, .12))
+        effort = 1 + 2.2 * lean + 0 * fade
+    return p, yaw, pitch, effort
+
+
+# ---- dragonfly ------------------------------------------------------------------------------------------------------
+SKIM = [(12.25, -.62, 1.55), (12.62, -.22, 1.28), (12.98, .12, .98)]  # touches the water here
+_fly = np.array([
+    (11.2, -2.3, 3.6, .75), (11.8, -1.25, 2.1, .22), (12.25, -.62, 1.55, .016), (12.44, -.42, 1.42, .06), (12.62, -.22, 1.28, .016),
+    (12.80, -.05, 1.13, .06), (12.98, .12, .98, .016), (13.25, .42, .98, .16), (13.7, .75, 1.35, .42), (14.3, .55, 1.9, .55), (15.0, .15, 1.6, .40),
+    (15.5, -.02, 1.05, .25), (15.9, -.06, .84, .20), (16.4, -.09, .74, .165), (16.72, -.125, .715, .085), (16.9, -.14, .73, .075),
+    (17.04, -.20, .80, .15), (17.2, -.29, .90, .25), (17.6, -.30, 1.12, .33), (18.1, -.22, 1.35, .36), (18.7, -.32, 1.7, .55),
+    (19.6, -.95, 3.0, 1.35), (20.4, -1.9, 4.6, 2.6), (21.2, -3.2, 6.6, 4.4)])
+_fp = PchipInterpolator(_fly[:, 0], _fly[:, 1:])
+
+
+def dragonfly(t):
+    """Position and heading, or None while it is out of the scene."""
+    if not _fly[0, 0] <= t <= _fly[-1, 0]:
+        return None
+    k = np.linspace(-.07, .07, 5)
+    f = lambda s: _fp(np.clip(s + k, _fly[0, 0], _fly[-1, 0])).mean(0)
+    p = f(t) + .004 * np.array([np.sin(t * 13), np.sin(t * 11 + 1), np.sin(t * 15 + 2)])
+    # look where it is going; while hovering, face the direction averaged over a longer time
+    v = f(min(t + .22, 21.2)) - f(max(t - .22, 11.2))
+    yaw = np.arctan2(v[1], v[0])
+    if 14.6 < t < 17.05:  # hovers side-on to us over the fish
+        w = smooth(14.6, 15.3, t) * (1 - smooth(16.95, 17.05, t))
+        d = (np.radians(200) - yaw + np.pi) % (2 * np.pi) - np.pi
+        yaw += d * w
+    pitch = np.clip(np.arctan2(v[2], np.hypot(v[0], v[1]) + .15), -.5, .7)
+    return p, yaw, pitch
+
+
+# ---- butterfly and bee ----------------------------------------------------------------------------------------------
+LIFT = 10.9
+# offsets from the blossom it rests on
+_bf = CubicSpline([LIFT, 11.15, 11.5, 11.9, 12.4, 13.0, 13.8], [(0, 0, 0), (.02, .02, .05), (-.05, .08, .12), (.02, .2, .17), (-.10, .40, .30), (.05, .8, .55), (.3, 1.6, 1.2)], bc_type="natural")
+
+
+def butterfly(t):
+    """Offset from its blossom and wing angle in radians (0 = flat, pi/2 = closed above the back)."""
+    if t > 13.8:
+        return None
+    if t < LIFT:
+        a = .75 + .55 * np.sin(t * 1.9 + .6)
+        return np.zeros(3), a
+    off = _bf(t) + (0, 0, .012 * np.sin((t - LIFT) * 2 * np.pi * 7.3))
+    return off, .35 - 1.0 * np.sin((t - LIFT) * 2 * np.pi * 7.3 + 2.2)
+
+
+def bee(t):
+    """Offset in the blossom's plane and heading: it works its way round the centre with small stops."""
+    a = .9 * t + .5 * np.sin(1.7 * t)
+    return np.array([.008 * np.cos(a), .008 * np.sin(a), .0012 * np.sin(9 * t)]), a + 2.2
+
+
+# ---- rings on the water: time, x, y, height, wavelength ---------------------------------------------------------------
+_nose = [fish(BREAK)[0], fish(LAND)[0]]
+RINGS = [(t, x, y, .0035, .035) for t, x, y in SKIM] + [
+    (BREAK, _nose[0][0], _nose[0][1], .008, .055), (LAND, _nose[1][0], _nose[1][1], .012, .075), (LAND + .12, _nose[1][0], _nose[1][1], .008, .06)]
+SPLASH = [(BREAK, *_nose[0][:2], 90, .75), (LAND, *_nose[1][:2], 190, 1.0)]  # time, x, y, drops, strength
+
+
+if __name__ == "__main__":
+    for t in np.arange(0, SECONDS + .1, 1):
+        p, a, f, n = camera(t)
+        print(f"{t:5.1f}", p.round(2), a.round(2), "focus", round(f, 2), "| fish", fish(t)[0].round(3), "| fly", None if dragonfly(t) is None else dragonfly(t)[0].round(2))
