@@ -51,7 +51,7 @@ function kit() {
 }
 function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
-  on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end' && m !== 'learn'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('mute', setting); on('learn', m === 'learn'); on('tags', m === 'learn'); on('quit', practice && (setting || ready));
+  on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end' && m !== 'learn'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('leave', m === 'line' && !practice); on('gear', setting); on('learn', m === 'learn'); on('tags', m === 'learn'); on('quit', practice && (setting || ready));
   $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').style.bottom = setting && W < H ? `${$('kit').offsetHeight + (H < 720 ? 62 : 12)}px` : ''; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
   discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; if (m !== 'learn') guide.close(); shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
 }
@@ -62,7 +62,7 @@ function tee() { fly = null; clear(); kit(); show('line'); }
 async function thrown(t) {
   t = { disc: hole.day.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) }; save.hand = line.hand; keep(); show('send'); sent = { power: t.power, age: 0 }; sound.tap(18);
   if (practice) { const o = solve(t, hole), s = o.s; done = { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: t, ft: o.ft, ob: o.ob, ace: o.ace }; done.zone = zone(done, hole); sent.ready = true; return; }
-  let extra; try { if (replay) extra = await again(day, replay, t); else await send(day, t); } catch (x) { if (x.status === 409) return location.reload(); sent = null; show('pull'); $('hint').textContent = x.status === 429 ? 'Too many tries. Wait a minute, then pull back again' : 'No connection. Pull back to try again'; return; }
+  let extra; try { if (replay) extra = await again(day, replay, t); else { await send(day, t); if (save.named && !board.name) join(day, save.nick).catch(x => { why = sorry(x); }).finally(() => { delete save.named; keep(); scores(); }); } } catch (x) { if (x.status === 409) return location.reload(); sent = null; show('pull'); $('hint').textContent = x.status === 429 ? 'Too many tries. Wait a minute, then pull back again' : 'No connection. Pull back to try again'; return; }
   if (extra) done = lands(extra); else adopt(); sent.ready = true;
 }
 // Which part was hit decides the sound: the band is a wide sheet, the tray is wire, the pole is a pipe
@@ -82,7 +82,7 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { if (practice) return leave(); const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('zone').dataset.z = r.zone; $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; tab = 'mine'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; shot = null; if (!replay) setTimeout(() => { if (mode === 'end') shot ||= picture(); }, 500); }
+function finish() { if (practice) return leave(); const r = done; $('over').innerHTML = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}<br>${hole.mph} mph wind${replay ? '. Replay' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('zone').dataset.z = r.zone; $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; tab = 'mine'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; shot = null; if (!replay) setTimeout(() => { if (mode === 'end') shot ||= picture(); }, 500); }
 
 // Leaderboard and score log
 let tab = 'mine', why = '';
@@ -110,12 +110,13 @@ function adopt() {
   const was = done; done = save.days[day] || null; if (hole) air(); if (!done || done === was || !hole) return;
   if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); }
 }
+const sorry = x => x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.';
 let busy = false;
 async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); adopt(); } catch {} busy = false; scores(); }
 setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) sync(); }, 45000);
 $('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; why = ''; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
-$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); tab = 'board'; } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
+$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); tab = 'board'; } catch (x) { why = sorry(x); } $('enter').disabled = false; scores(); });
 const link = () => /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? location.origin : '';
 const text = () => `Daily CTP, ${dateOf(day)}\n${done.ace ? 'ACE!' : `${name(done)}, ${how(done)} from the pin`}\nCan you ${done.ace ? 'match it' : 'get closer'}? ${link()}`.trim();
 // The picture to share: where the disc stopped, the pin, and the score
@@ -152,9 +153,22 @@ $('tilt').addEventListener('input', e => { const v = +e.target.value; line.tilt 
 $('next').addEventListener('click', () => mode === 'rest' && finish()); $('set').addEventListener('click', () => show('pull')); $('back').addEventListener('click', () => show('line'));
 const survey = m => { orbit.a = .5; orbit.h = 4; show(m); };
 $('scout').addEventListener('click', () => mode === 'free' ? finish() : mode === 'scout' ? show('line') : survey('scout')); $('look').addEventListener('click', () => survey('free'));
-// Sound and music each have a switch, on the tee and under the results. The choice is remembered
-function ears() { sound.mute(!!save.mute); sound.music(!save.mute && !save.quiet); document.querySelectorAll('.hush').forEach(b => b.textContent = save.mute ? 'Sound on' : 'Mute'); document.querySelectorAll('.tune').forEach(b => { b.textContent = save.quiet ? 'Music on' : 'Music off'; b.hidden = !!save.mute; }); }
-document.querySelectorAll('.hush').forEach(b => b.addEventListener('click', () => { save.mute = !save.mute; keep(); sound.wake(); ears(); })); document.querySelectorAll('.tune').forEach(b => b.addEventListener('click', () => { save.quiet = !save.quiet; keep(); sound.wake(); ears(); })); ears(); sound.load();
+// Settings. Volumes run from 0 to 100 and are remembered
+const vol = { music: save.quiet || save.mute ? 0 : 50, sfx: save.mute ? 0 : 100, ...save.vol }; delete save.quiet; delete save.mute;
+function ears() { sound.volume(vol.sfx / 100, vol.music / 100); for (const k of ['music', 'sfx']) { $(k).value = vol[k]; $(k + 'N').textContent = vol[k] || 'Off'; } sound.buzz(!save.still); $('buzz').textContent = save.still ? 'Off' : 'On'; $('buzz').setAttribute('aria-pressed', !save.still); }
+for (const k of ['music', 'sfx']) $(k).addEventListener('input', e => { vol[k] = +e.target.value; save.vol = vol; keep(); sound.wake(); ears(); }); $('sfx').addEventListener('change', () => sound.play('chains', 14));
+$('buzz').addEventListener('click', () => { save.still = !save.still; keep(); ears(); sound.tap(30); }); $('buzzRow').hidden = !navigator.vibrate;
+function settings(open) { $('settings').hidden = !open; if (open) { sound.wake(); $('who').value = board.name || save.nick || ''; $('whoSaid').textContent = ''; $('settings').scrollTop = 0; } else { $('who').blur(); scores(); } }
+document.querySelectorAll('.gear').forEach(b => b.addEventListener('click', () => settings(true))); $('closed').addEventListener('click', () => settings(false));
+// A name picked before the first throw is kept here, and goes on the leaderboard with that throw
+$('named').addEventListener('submit', async e => {
+  e.preventDefault(); const n = tidy($('who').value), say = t => { $('whoSaid').textContent = t; }; if (!n) return say('Type a name first.'); $('nick').value = save.nick = n; $('who').blur();
+  if (board.state === 'on' && !board.name && !board.days[day]) { save.named = true; keep(); return say('Saved. It goes on the leaderboard with your next throw.'); }
+  keep(); $('whoGo').disabled = true; try { await join(day, n); say('Saved.'); } catch (x) { say(sorry(x)); } $('whoGo').disabled = false; scores();
+});
+// Back to the first screen. A wind already picked stays picked
+function goHome() { fly = null; replay = null; tab = 'mine'; done = save.days[day] || null; clear(); air(); if (done) mark(done); $('start').textContent = done ? 'See your result' : 'Play!'; $('home').style.backgroundImage = 'none'; show('home'); }
+document.querySelectorAll('.homeward').forEach(b => b.addEventListener('click', goHome)); ears(); sound.load();
 // Tapping Play is what fetches the wind, so it can't be seen and passed over by reloading
 async function begin() {
   sound.wake(); const go = $('start');
@@ -168,7 +182,7 @@ $('share').addEventListener('click', async () => {
 });
 // The pages of How to play
 function learn(i) {
-  page = i; const p = PAGES[i], d = DISCS[hole.day.disc]; $('step').textContent = `${i + 1} of ${PAGES.length}`; $('lessonTitle').textContent = p.title; $('lesson').className = p.view === 'tee' ? 'pad' : ''; $('lessonText').innerHTML = p.numbers ? `<ul id="four">${numbers(d.numbers || [9, 5, -1, 2])}</ul>` : p.html || `<p>${p.text}</p>`;
+  page = i; const p = PAGES[i], d = DISCS[hole.day.disc]; $('step').textContent = `${i + 1} of ${PAGES.length}`; $('lessonTitle').textContent = p.title; $('lesson').className = p.view === 'tee' ? 'pad' : ''; $('lessonText').innerHTML = p.numbers ? `<ul id="four">${numbers(d.numbers || [9, 5, -1, 2], p.numbers)}</ul>` : p.html || `<p>${p.text}</p>`;
   $('prev').disabled = !i; $('more').textContent = p.last ? 'Done' : 'Next'; $('try').hidden = !p.last; $('skip').hidden = !!p.last; $('more').className = p.last ? 'alt' : 'go'; clear(); show('learn'); guide.open(p, hole); frames = Math.min(frames, 2);
 }
 function unlearn() { guide.close(); show('home'); if (done) mark(done); }
@@ -230,6 +244,7 @@ function move(dt, raw = 16) {
     const v = PAGES[page].view, a = still ? .5 : .5 + Math.sin(clock * .15) * .3, side = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
     if (v === 'pin') { E.set(pin.x + Math.sin(a) * 6, pin.y + 1.9, pin.z + Math.cos(a) * 6); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x, pin.y + .95, pin.z); }
     else if (v === 'rings') { const d = Math.min(95, 23 / side); E.set(pin.x, pin.y + d * .72, pin.z + d * .7); T.set(pin.x, pin.y, pin.z); }
+    else if (v === 'top') { const d = Math.max(1, .62 / side * .6); E.set(0, 78 * d, -46 + 76 * d); T.set(0, -2, -46); }
     else { E.set(0, 25, 34); T.set(0, 0, -52); }
   }
   else if (mode === 'line' || mode === 'pull' || mode === 'send' || mode === 'learn') {
