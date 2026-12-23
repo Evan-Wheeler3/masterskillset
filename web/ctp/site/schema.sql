@@ -1,6 +1,10 @@
 -- A player is a random id and a hashed browser key. No email, no password, no address
-CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT, hidden INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL);
--- One row per player per day, and the primary key is what allows only one. place: inches from the pin, 0 for an ace, a million more for OB
-CREATE TABLE IF NOT EXISTS scores (day INTEGER NOT NULL, player TEXT NOT NULL REFERENCES players(id), throw TEXT NOT NULL, ft REAL NOT NULL, zone INTEGER NOT NULL, place INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, player)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT, hidden INTEGER NOT NULL DEFAULT 0, made INTEGER NOT NULL, gone INTEGER);
+-- gone: a player who asked to be deleted on a day they had already started. Kept without a name so deleting does not buy a second throw, and removed for good once that day is over
+CREATE INDEX IF NOT EXISTS leaving ON players (gone) WHERE gone IS NOT NULL;
+-- The wind each player was given for a day. The primary key keeps it to one
+CREATE TABLE IF NOT EXISTS deals (player TEXT NOT NULL REFERENCES players(id), day INTEGER NOT NULL, mph INTEGER NOT NULL, deg REAL NOT NULL, PRIMARY KEY (player, day)) WITHOUT ROWID;
+-- air: a change in the wind during the flight, or null. One row per player per day, and the primary key is what allows only one. place: inches from the pin, 0 for an ace, a million more for OB
+CREATE TABLE IF NOT EXISTS scores (day INTEGER NOT NULL, player TEXT NOT NULL REFERENCES players(id), throw TEXT NOT NULL, ft REAL NOT NULL, zone INTEGER NOT NULL, place INTEGER NOT NULL, at INTEGER NOT NULL, air TEXT, PRIMARY KEY (day, player)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS board ON scores (day, place, at);
 CREATE INDEX IF NOT EXISTS log ON scores (player, day);

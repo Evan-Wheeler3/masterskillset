@@ -15,6 +15,12 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
+// A throw may carry air, one change in the wind on the way: { at, rise, stay, x, z } in seconds and m/s. It grows from at over rise, then lasts stay seconds and dies away, or lasts for good if stay is 0
+export function windAt(a, w, t) {
+  if (!a || t <= a.at) return w; let k = Math.min(1, (t - a.at) / a.rise); if (a.stay) k = Math.min(k, Math.max(0, 1 - (t - a.at - a.rise - a.stay) / a.rise));
+  return [w[0] + a.x * k, w[1] + a.z * k];
+}
+
 // throw: { disc, power 0-1, aim in degrees (right is +), tilt in degrees (right edge down is +), loft in degrees above level, hand 1 backhand or -1 forehand }
 export function release(t) {
   const d = DISCS[t.disc], aim = t.aim * Math.PI / 180, tilt = t.tilt * Math.PI / 180, loft = t.loft * Math.PI / 180;
@@ -43,7 +49,7 @@ function bounce(s, nx, nz, keep) {
 export function step(s, t, hole, hear = () => {}) {
   if (s.done) return false;
   const speed = Math.hypot(...s.v); s.t += STEP;
-  if (s.air) air(s, DISCS[t.disc], t.hand, hole.wind);
+  if (s.air) air(s, DISCS[t.disc], t.hand, windAt(t.air, hole.wind, s.t));
   else if (!s.drop) { const slow = Math.max(0, speed - 7.5 * STEP) / (speed || 1); s.v = s.v.map(k => k * slow); }
   else s.v[1] -= G * STEP;
   for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * STEP;

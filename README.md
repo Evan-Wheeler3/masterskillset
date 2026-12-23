@@ -102,15 +102,15 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 
 ## Daily CTP
 
-`web/ctp/` is a daily disc golf game for phone browsers. Everyone gets the same real hole, disc and wind each day, and one throw to land closest to the pin. You set the aim, height and tilt first, then pull back for power and let go.
-It has no build step and no server. Run `python3 -m http.server -d web/ctp`; three.js and the fonts load from the web. The hole's own files are not in Git, so make them first (see below).
+`web/ctp/` is a daily disc golf game for phone browsers. Everyone gets the same real hole and disc each day, their own wind, and one throw to land closest to the pin. You set the aim, height and tilt first, then pull back for power and let go.
+The game needs its server, in `site/`, to give out the wind and take the throw. The files:
 
-- `day.js`: picks each day's hole, disc and wind from its number, and names where a throw landed. Changing it changes the days, so run the test after any edit.
+- `day.js`: picks each day's hole and disc from its number, and names where a throw landed. Changing it changes the days.
 - `flight.js`: how the discs fly, with no graphics, so it can be tested alone.
-- `test.mjs`: prints how each disc flies, then searches for a close throw with each day's setup. `node test.mjs 50 1` checks 50 days from day 1. For an unfair day it prints the number to add to `REROLL` in `day.js`.
+- `test.mjs`: prints how each disc flies, then searches for a close throw in 15 winds the server could give. After changing a hole or how discs fly, run `node test.mjs survey <part> <of>` to check every wind, and update `fair` in `site/winds.js`.
 - `game.js`, `sound.js`, `index.html`: the screens, controls, scoring and sounds.
-- `board.js`: the page's side of the leaderboard. With no server it says so, and scores stay on the device.
-- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it keeps one throw a day per player and works out where each throw landed itself. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. Every push to the connected branch is built and put online at dailyctp.com by Cloudflare.
+- `board.js`: the page's side of the server: the wind, the throw and the leaderboard.
+- `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it gives each player one wind and one throw a day, and works out where each throw landed itself. `winds.js` picks the winds, and now and then changes the wind during a flight. Nothing on the page may mention or reveal that before the throw is in. For a database made before the winds, see the columns in `schema.sql`. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. Every push to the connected branch is built and put online at dailyctp.com by Cloudflare.
 - `real.js`, `photo.js`: turn a measured place into a playable hole, and draw it. The trees, sky and ground come from `look/`.
 - `basket.js`, `disc.js`: the basket, and the four disc shapes with their plastic and stamps.
 

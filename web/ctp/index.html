@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Daily CTP</title>
-<meta name="claude:search" content="A daily disc golf challenge based on a real hole. Everyone gets the same hole, the same disc and the same wind, and one throw to land closest to the pin. Set your line, height and tilt, then pull back and let go. Near-photographic 3D park made for phones, with results from ace and bullseye to out of bounds, exact feet and inches, a daily leaderboard, a practice mode and a score log. Similar to Wordle, but for disc golf CTP.">
+<meta name="claude:search" content="A daily disc golf challenge based on a real hole. Everyone gets the same hole and disc, their own wind, and one throw to land closest to the pin. Set your line, height and tilt, then pull back and let go. Near-photographic 3D park made for phones, with results from ace and bullseye to out of bounds, exact feet and inches, a daily leaderboard and a score log. Similar to Wordle, but for disc golf CTP.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
@@ -50,10 +50,9 @@ h1, h2 { font: 700 46px/1 var(--big); margin: 0; text-wrap: balance; } .sheet p 
 #poster { position: absolute; inset: 0; background: #7f9aa8 center / cover; transition: opacity .6s; pointer-events: none; } #poster.gone { opacity: 0; }
 #home { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: calc(56px + var(--t)) max(22px, env(safe-area-inset-right)) calc(26px + var(--b)) max(22px, env(safe-area-inset-left)); background: linear-gradient(rgb(12 30 22 / .72), rgb(12 30 22 / .3) 34%, transparent 50%, rgb(12 30 22 / .82) 88%); }
 #home > div { width: 100%; max-width: 520px; } #home h1 { font-size: clamp(54px, 17vw, 84px); line-height: .92; text-shadow: 0 2px 16px rgb(8 24 16 / .55); } #home p { margin: 10px 0 0; font-size: 19px; font-weight: 600; text-shadow: 0 1px 8px rgb(8 24 16 / .8); }
-#deal { display: flex; flex-wrap: wrap; gap: 2px 18px; font: 700 23px/1.25 var(--big); text-shadow: 0 1px 8px rgb(8 24 16 / .9); margin-bottom: 14px; min-height: 29px; } #start { width: 100%; font-size: 30px; min-height: 64px; } #warm { width: 100%; margin-top: 10px; background: rgb(38 70 58 / .92); }
+#deal { display: flex; flex-wrap: wrap; gap: 2px 18px; font: 700 23px/1.25 var(--big); text-shadow: 0 1px 8px rgb(8 24 16 / .9); margin-bottom: 14px; min-height: 29px; } #start { width: 100%; font-size: 30px; min-height: 64px; }
 .go { background: var(--hot); color: #230a03; font: 700 25px/1 var(--big); min-height: 56px; border-radius: 10px; }
 .alt { background: #26463a; font-weight: 600; min-height: 50px; border-radius: 10px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sheet { max-height: 76%; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } #soon { text-align: center; } #soon b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #0d1f17; border-radius: 10px; padding: 4px; gap: 4px; } .tabs button { border-radius: 7px; font-weight: 600; color: var(--dim); } .tabs button[aria-pressed=true] { background: #2f5646; color: var(--ink); }
 #join { display: grid; gap: 8px; font-weight: 600; } #join > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #nick { font: 600 17px/1 Barlow, sans-serif; color: var(--ink); background: #0d1f17; border: 2px solid #4b7362; border-radius: 10px; padding: 0 14px; min-height: 50px; width: 100%; user-select: text; -webkit-user-select: text; } #nick::placeholder { color: #9db3a6; } #enter { background: var(--chain); color: #1f1a02; font: 700 21px/1 var(--big); padding: 0 22px; border-radius: 10px; }
@@ -71,7 +70,7 @@ h1, h2 { font: 700 46px/1 var(--big); margin: 0; text-wrap: balance; } .sheet p 
 <canvas id="view" aria-label="The hole, seen from behind the disc"></canvas>
 <div id="poster"></div>
 <div id="top" hidden><div><b id="feet"></b><span id="about"></span></div><div id="air"><div><b id="mph"></b><span>mph wind</span></div><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" fill="rgb(20 41 31 / .55)"/><path id="arrow" d="M0-16 9 3H3V15H-3V3H-9Z" fill="#fbf8ea"/></svg></div></div>
-<div id="side" hidden><button id="scout">See the pin</button><button id="hush" aria-pressed="false">Mute</button><button id="fresh" hidden>New wind and disc</button><button id="leave" hidden>Leave practice</button></div>
+<div id="side" hidden><button id="scout">See the pin</button><button id="hush" aria-pressed="false">Mute</button></div>
 <div id="tag" hidden></div><div id="power" hidden><i></i></div><div id="say" hidden aria-live="polite"></div>
 <div id="hint" hidden></div>
 <div id="kit" hidden>
@@ -81,13 +80,13 @@ h1, h2 { font: 700 46px/1 var(--big); margin: 0; text-wrap: balance; } .sheet p 
   <button id="set" class="go">Set line</button>
 </div>
 <button id="back" hidden>Change line</button>
-<section id="home"><div><h1>Today’s CTP!</h1><p id="intro"></p></div><div><div id="deal"></div><button id="start" class="go" disabled>Loading</button><button id="warm" class="alt" hidden>Practice</button></div></section>
+<section id="home"><div><h1>Today’s CTP!</h1><p id="intro"></p></div><div><div id="deal"></div><button id="start" class="go" disabled>Loading</button></div></section>
 <section id="end" class="sheet" hidden>
   <div><p id="over"></p><div id="zone"></div><div id="best"></div></div>
   <div class="tabs" role="group" aria-label="Scores"><button id="tabBoard" aria-pressed="true">Leaderboard</button><button id="tabMine" aria-pressed="false">My scores</button></div>
   <form id="join" hidden><label for="nick">Pick a name to join the leaderboard</label><div><input id="nick" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name"><button id="enter">Join</button></div></form>
   <div id="facts" hidden></div><ol id="rows"></ol><p id="status" role="status"></p>
-  <button id="share" class="go">Copy result</button><div class="two"><button id="again" class="alt">Practice</button><button id="look" class="alt">Look around</button></div><p id="soon">Next CTP in <b id="wait"></b></p>
+  <button id="share" class="go">Copy result</button><button id="look" class="alt">Look around</button><p id="soon">Next CTP in <b id="wait"></b></p>
 </section>
 <script type="module" src="game.js"></script>
 </body>

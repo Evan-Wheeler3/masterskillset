@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js';
 import { ZONES, challenge, dateOf, today, zone } from './day.js';
-import { place } from './real.js';
+import { blow, place } from './real.js';
 import { proDisc } from './disc.js';
 import { build as buildPhoto, loadLook } from './photo.js';
-import { board, join, refresh, send, tidy } from './board.js';
+import { board, deal, join, refresh, send, tidy } from './board.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id), KEY = 'todays-ctp', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,13 +28,15 @@ const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position
 
 // line: how the throw is set up. aim, tilt and height are chosen first, then the pull only decides power
 const FRESH = { aim: 0, tilt: 0, loft: 4 };
-let hole, world, day = today(), practice = false, mode = 'home', done = null, lying = null, line = { ...FRESH, hand: save.hand || 1 }, pull = null, fly = null, clock = 0, after = 0, real = null, scans = null;
+let hole, world, day = today(), mode = 'home', done = null, lying = null, line = { ...FRESH, hand: save.hand || 1 }, pull = null, sent = null, fly = null, clock = 0, after = 0, real = null, scans = null;
 
 function setHole(c) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); }
-  clear(); hole = place(real, c.seed); hole.day = c; world = buildPhoto(hole, scans); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
-  const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('mph').textContent = hole.mph; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; sound.breeze(hole.mph); line = { ...FRESH, hand: line.hand };
+  clear(); hole = place(real, board.wind || undefined); hole.day = c; world = buildPhoto(hole, scans); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
+  const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; line = { ...FRESH, hand: line.hand }; air();
 }
+// The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
+function air() { if (board.wind) Object.assign(hole, blow(board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; sound.breeze(hole.mph); $('deal').innerHTML = [`${hole.feet} ft`, DISCS[hole.day.disc].name, board.wind || done?.wind ? `${hole.mph} mph wind` : 'Your own wind'].map(t => `<span>${t}</span>`).join(''); }
 function clear() { if (lying) scene.remove(lying); lying = null; trail.visible = tape.visible = false; }
 function mark(r) { clear(); const m = lying = proDisc(hole.day.disc, DISCS[hole.day.disc].name); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); }
 function kit() {
@@ -43,18 +45,21 @@ function kit() {
 }
 function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
-  on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end'); on('side', setting || looking); on('hint', setting || ready || looking); on('say', m === 'rest'); on('hush', setting); on('leave', practice && setting); on('fresh', practice && setting);
-  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').textContent = looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
-  discs.forEach((d, i) => d.visible = (setting || ready) && i === hole.day.disc); arrow.visible = setting || ready; shadow.visible = m === 'fly'; pull = null; meter(0);
+  on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('hush', setting);
+  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
+  discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; shadow.visible = m === 'fly'; pull = null; meter(0);
 }
 const meter = p => { $('power').firstElementChild.style.clipPath = `inset(${(100 - p * 100).toFixed(1)}% 0 0 0)`; };
 function tee() { fly = null; clear(); kit(); show('line'); }
 
-function thrown(t) {
-  sound.play('throw', 18);
-  // Rounded before it flies, so the saved throw can be replayed exactly. The result is saved the moment you let go: reloading can't take it back
-  t = { disc: hole.day.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) }; const o = solve(t, hole), s = o.s, r = { throw: t, ft: o.ft, ob: o.ob, ace: o.ace, tree: o.tree, x: s.p[0], y: s.p[1], z: s.p[2], n: s.n }; r.zone = zone(r, hole);
-  if (!practice) { r.at = Date.now(); done = save.days[day] = r; } save.hand = line.hand; keep(); if (!practice) sync();
+// The server has the throw before the disc leaves the hand. It answers with where it landed and any change in the wind on the way, so nothing on the page can know that beforehand
+async function thrown(t) {
+  t = { disc: hole.day.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) }; save.hand = line.hand; keep(); show('send'); sent = { power: t.power, age: 0 };
+  try { await send(day, t); } catch (x) { if (x.status === 409) return location.reload(); sent = null; show('pull'); $('hint').textContent = x.status === 429 ? 'Too many tries. Wait a minute, then pull back again' : 'No connection. Pull back to try again'; return; }
+  adopt(); sent.ready = true;
+}
+function launch() {
+  const r = done, t = r.throw; sent = null; sound.play('throw', 18);
   fly = { t, s: release(t), r, spin: 0, acc: 0, n: 0, slow: 1 }; trail.geometry.attributes.position.array.fill(0); trail.geometry.setDrawRange(0, 0); trail.material.color.set(DISCS[t.disc].color); trail.visible = true; show('fly'); discs[t.disc].visible = true;
 }
 function burst(p, color, n, up, spread) { drops.material.color.set(color); bits = Array.from({ length: n }, () => ({ p: p.clone(), v: V((Math.random() - .5) * spread, Math.random() * up, (Math.random() - .5) * spread), t: 0 })); drops.visible = true; }
@@ -65,12 +70,12 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { const r = done; $('over').textContent = `${dateOf(day)}. Hole ${hole.day.course.hole}, ${hole.day.course.park}`; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Copy result'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
+function finish() { const r = done; $('over').textContent = `${dateOf(day)}. Hole ${hole.day.course.hole}, ${hole.day.course.park}. ${hole.mph} mph wind`; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Copy result'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
 
 // Leaderboard and score log
-let tab = 'board', failed = false, why = '';
-const lands = t => { const o = solve(t, today0()), s = o.s, r = { throw: t, ft: o.ft, ob: o.ob, ace: o.ace, tree: o.tree, x: s.p[0], y: s.p[1], z: s.p[2], n: s.n }; r.zone = zone(r, today0()); return r; };
-let held = null; const today0 = () => hole?.day.n === day ? hole : held ||= place(real, challenge(day).seed);
+let tab = 'board', why = '';
+// A throw as the server keeps it, with where the disc lies worked out again
+const lands = e => { const h = place(real, e.wind), o = solve(e.t, h), s = o.s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
 const item = (cls, ...cells) => { const li = document.createElement('li'); li.className = cls; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 function scores() {
   if (mode !== 'end') return; const mine = tab === 'mine'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('facts').hidden = !mine; $('rows').className = mine ? 'days' : ''; $('join').hidden = mine || board.state !== 'on' || !!board.name || !board.days[day];
@@ -80,27 +85,26 @@ function scores() {
     $('status').textContent = counted.length < all.length ? 'OB throws are left out of the average.' : ''; return;
   }
   $('rows').replaceChildren(...board.rows.map(p => item(p.me ? 'me' : '', ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
-  $('status').textContent = why || (failed ? 'Your score has not been saved yet. Tap Leaderboard to try again.' : board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is saved on this device.' : board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.');
+  $('status').textContent = why || (board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is safe.' : done && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.');
 }
-// Fits this device to the server: a throw it has not got is sent, and one made on this account before is shown here
-let busy = false, again = false;
-async function sync() {
-  if (busy) again = true; if (busy || !real) return; busy = true;
-  try { await refresh(day); if (save.days[day] && !board.days[day]) await send(day, save.days[day].throw); failed = false; } catch { failed = !!save.days[day] && !board.days[day]; } busy = false;
-  let more = false; for (const [n, e] of Object.entries(board.days)) { const had = save.days[n]; if (had && had.zone === e.zone && Math.abs(had.ft - e.ft) < .01) continue; save.days[n] = { ...(+n === day && lands(e.t)), throw: e.t, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; more = true; }
-  if (more) { keep(); const was = done; done = save.days[day] || null; if (done && done !== was && hole && !practice) { if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); } } }
-  scores(); if (again) { again = false; sync(); }
+// Takes in what the server says. It knows best: its throws replace the ones here
+function adopt() {
+  if (board.state !== 'on' || !real) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind) save.days[n] = lands(e); keep();
+  const was = done; done = save.days[day] || null; if (hole) air(); if (!done || done === was || !hole) return;
+  if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); }
 }
+let busy = false;
+async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); adopt(); } catch {} busy = false; scores(); }
 setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) sync(); }, 45000);
 $('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
 $('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
-function text() { const url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}${url}`; }
+function text() { const url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}, ${hole.mph} mph wind${url}`; }
 
 // Controls. Setting the line: drag sideways to aim. Throwing: only how far you pull back counts
 const reach = () => Math.min(innerHeight * .34, 300), power = e => clamp((e.clientY - pull.y - 14) / reach(), 0, 1), orbit = { a: .5, h: 4 };
 $('view').addEventListener('pointerdown', e => {
-  sound.wake(); sound.breeze(hole?.mph || 0); if (mode === 'rest' && after > 1) return practice ? tee() : finish(); if (pull || !['line', 'pull', 'scout', 'free'].includes(mode)) return;
+  sound.wake(); sound.breeze(hole?.mph || 0); if (mode === 'rest' && after > 1) return finish(); if (pull || !['line', 'pull', 'scout', 'free'].includes(mode)) return;
   try { $('view').setPointerCapture(e.pointerId); } catch {} pull = { id: e.pointerId, y: e.clientY, px: e.clientX, py: e.clientY, power: 0 };
 });
 $('view').addEventListener('pointermove', e => {
@@ -117,10 +121,12 @@ $('set').addEventListener('click', () => show('pull')); $('back').addEventListen
 const survey = m => { orbit.a = .5; orbit.h = 4; show(m); };
 $('scout').addEventListener('click', () => mode === 'free' ? finish() : mode === 'scout' ? show('line') : survey('scout')); $('look').addEventListener('click', () => survey('free'));
 $('hush').addEventListener('click', e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'Unmute' : 'Mute'; sound.mute(m); });
-// Practice uses setups from before day 1, so it never gives away a real one
-const drill = () => { sound.wake(); practice = true; setHole(challenge(-1 - Math.floor(Math.random() * 5000))); tee(); };
-const begin = () => { sound.wake(); if (practice || hole.day.n !== day) { practice = false; setHole(challenge(day)); } if (done) { mark(done); finish(); } else tee(); };
-for (const id of ['warm', 'again', 'fresh']) $(id).addEventListener('click', drill); $('leave').addEventListener('click', begin);
+// Tapping Play is what fetches the wind, so it can't be seen and passed over by reloading
+async function begin() {
+  sound.wake(); const go = $('start');
+  if (!done && !board.wind) { go.disabled = true; go.textContent = 'Checking the wind'; try { await deal(day); } catch (x) { go.disabled = false; go.textContent = x.status === 429 ? 'Busy. Tap to try again' : 'No connection. Tap to retry'; return; } go.disabled = false; go.textContent = 'Play!'; adopt(); }
+  if (done) { mark(done); finish(); } else { air(); tee(); }
+}
 $('share').addEventListener('click', async () => {
   const t = text(); try { if (navigator.share && self === self.top && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text: t }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(t); $('share').textContent = 'Copied'; } catch { $('share').textContent = 'Could not copy'; }
@@ -153,11 +159,12 @@ function move(dt, raw = 16) {
   if (mode === 'home') { const a = still ? .5 : .5 + clock * .025, d = W < H ? 5.6 : 6.5; E.set(pin.x + Math.sin(a) * d, pin.y + 1.35, pin.z + Math.cos(a) * d); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x, pin.y + (W < H ? 1.45 : 1.6), pin.z); if (W >= H) { T.x -= Math.cos(a) * 1.6; T.z += Math.sin(a) * 1.6; } }
   else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y - (W < H ? 2.6 : -.8), pin.z); if (W >= H) { T.x -= Math.cos(a) * 2.1; T.z += Math.sin(a) * 2.1; } }
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
-  else if (mode === 'line' || mode === 'pull') {
-    const p = pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 3.5 : 3;
+  else if (mode === 'line' || mode === 'pull' || mode === 'send') {
+    if (sent && (sent.age += dt) > 1.5) $('hint').textContent = 'Throwing';
+    const p = sent ? sent.power + .3 * (1 - Math.exp(-sent.age * 6)) : pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 3.5 : 3;
     E.set(-f[0] * back, g0 + 2.35, -f[1] * back); T.set(f[0] * 30, g0 + 2.35 - (W < H ? mode === 'pull' ? 5.5 : 8.2 : 4.6) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); ease = 1 - Math.exp(-dt * 9);
     const m = discs[hole.day.disc], t = line.tilt * Math.PI / 180, b = p * 1.1, n = Math.cos(t) * Math.cos(l); m.position.set(-f[0] * b + Math.cos(a) * -p * .25 * line.hand, g0 + 1.25 + (still ? 0 : Math.sin(clock * 1.7) * .012), -f[1] * b + Math.sin(a) * -p * .25 * line.hand); pose(m, [Math.sin(t) * Math.cos(a) - f[0] * Math.sin(l), n, Math.sin(t) * Math.sin(a) - f[1] * Math.sin(l)], .4); m.scale.setScalar(1.9);
-    if (aimed !== a) { aimArrow(a); aimed = a; }
+    if (aimed !== a) { aimArrow(a); aimed = a; } if (sent?.ready && sent.age > .3) launch();
   }
   if (mode === 'fly') {
     const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
@@ -175,7 +182,7 @@ function move(dt, raw = 16) {
     after += dt; const r = fly.r, x = (r.x + pin.x) / 2, z = (r.z + pin.z) / 2, n = Math.hypot(r.x - pin.x, r.z - pin.z), ux = n > .5 ? (r.x - pin.x) / n : .6, uz = n > .5 ? (r.z - pin.z) / n : .8;
     E.set(...(fly.view ||= vantage(r, n, ux, uz))); E.y = Math.max(E.y, hole.height(E.x, E.z) + 1); T.set(x, (r.y + pin.y) / 2 + .3 + (W < H ? E.distanceTo(tmp.set(x, r.y, z)) * .17 : .2), z); ease = 1 - Math.exp(-dt * 3.2);
     const k = clamp((after - .25) / .8, 0, 1), e = 1 - (1 - k) ** 3; if (tape.visible) layTape(r, pin, n, e);
-    $('say').innerHTML = `<b>${after > .9 ? name(r) : ''}</b><span>${r.ace ? '' : len(r.ft * e)}</span>${after > 1.7 ? `<small>${practice ? 'Tap to throw again' : 'Tap to go on'}</small>` : ''}`;
+    $('say').innerHTML = `<b>${after > .9 ? name(r) : ''}</b><span>${r.ace ? '' : len(r.ft * e)}</span>${after > 1.7 ? `<small>Tap to go on</small>` : ''}`;
   }
   if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look); world.sky.position.copy(eye);
 
@@ -189,7 +196,7 @@ function move(dt, raw = 16) {
 }
 const tmp2 = V(0, 0, 0), tmp3 = V(0, 0, 0);
 setInterval(() => { const w = $('wait'); if (w) { const d = new Date(), s = Math.max(0, Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 1000)); w.textContent = today() !== day ? 'ready, reopen to play' : [s / 3600, s / 60 % 60, s % 60].map(x => String(Math.floor(x)).padStart(2, '0')).join(':'); } }, 500);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (mode === 'home' || mode === 'end') && !practice && today() !== day) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (mode === 'home' || mode === 'end') && today() !== day) location.reload(); });
 
 // Start: the picture shows at once, and the hole loads behind it
 async function start() {
@@ -197,9 +204,9 @@ async function start() {
   try {
     real = await fetch(`${dir}/hole.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); scans = await loadLook(real, dir, p => { go.textContent = `Loading ${Math.round(p * 100)}%`; }); setHole(c);
   } catch (e) { console.error(e); go.textContent = 'Could not load. Tap to retry'; go.disabled = false; go.onclick = () => start().then(() => { if (hole) sync(); }); return; }
-  done = save.days[day] || null; $('deal').innerHTML = [`${hole.feet} ft`, DISCS[c.disc].name, `${hole.mph} mph wind`].map(t => `<span>${t}</span>`).join(''); if (done) mark(done);
-  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; $('warm').hidden = false; frames = 0; move(0); gl.render(scene, cam); $('poster').classList.add('gone');
+  done = save.days[day] || null; air(); if (done) mark(done);
+  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; frames = 0; move(0); gl.render(scene, cam); $('poster').classList.add('gone');
 }
 requestAnimationFrame(frame); start().then(() => { if (hole) sync(); });
 // For the screenshot checks
-self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync, play: n => { practice = true; setHole(challenge(n)); tee(); } };
+self.ctp = { hold: false, view: (from, to, fov) => { cam.position.set(...from); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...to); gl.render(scene, cam); }, skip: s => { for (let i = 0; i < s * 30; i++) move(1 / 30); gl.render(scene, cam); }, until: m => { for (let i = 0; i < 900 && mode !== m; i++) move(1 / 30); }, throwNow: t => thrown({ ...line, ...t }), get hole() { return hole; }, get mode() { return mode; }, get line() { return line; }, get done() { return done; }, board, sync };
