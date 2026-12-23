@@ -4,7 +4,7 @@ import { ZONES, challenge, dateOf, today, zone } from './day.js';
 import { blow, place } from './real.js';
 import { proDisc } from './disc.js';
 import { PRESS, build as buildPhoto, loadLook } from './photo.js';
-import { again, board, deal, join, refresh, send, tidy } from './board.js';
+import { again, board, count, deal, join, refresh, send, tidy } from './board.js';
 import * as sound from './sound.js';
 import { PAGES, lesson, numbers } from './learn.js';
 
@@ -112,13 +112,18 @@ function adopt() {
 }
 const sorry = x => x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.';
 let busy = false;
-async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); adopt(); } catch {} busy = false; scores(); }
+// Counted once a day per browser: that the page was opened, and what kind of place the link was on
+const cameBy = () => { if (/[?&]s\b/.test(location.search)) return 'share'; let h = ''; try { h = new URL(document.referrer).hostname; } catch {} return !h || h === location.hostname ? 'direct' : /reddit/.test(h) ? 'reddit' : /facebook|fb\.|messenger/.test(h) ? 'facebook' : /instagram/.test(h) ? 'instagram' : /google|bing|duckduckgo|yahoo/.test(h) ? 'search' : 'other'; };
+function visit() {
+  if (save.seen === day) return; count(day, 'open', `from ${cameBy()}`, ...(save.seen || Object.keys(save.days).length || Object.keys(board.days).length ? [] : ['new'])); save.seen = day; keep(); if (/^\?s=?$/.test(location.search)) history.replaceState(null, '', location.pathname);
+}
+async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); adopt(); visit(); } catch {} busy = false; scores(); }
 setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) sync(); }, 45000);
 $('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; why = ''; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
 $('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); tab = 'board'; } catch (x) { why = sorry(x); } $('enter').disabled = false; scores(); });
 const link = () => /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? location.origin : '';
-const text = () => `Daily CTP, ${dateOf(day)}\n${done.ace ? 'ACE!' : `${name(done)}, ${how(done)} from the pin`}\nCan you ${done.ace ? 'match it' : 'get closer'}? ${link()}`.trim();
+const text = () => `Daily CTP, ${dateOf(day)}\n${done.ace ? 'ACE!' : `${name(done)}, ${how(done)} from the pin`}\nCan you ${done.ace ? 'match it' : 'get closer'}? ${link() && `${link()}/?s`}`.trim();
 // The picture to share: where the disc stopped, the pin, and the score
 let shot = null;
 async function picture() {
@@ -158,7 +163,7 @@ const vol = { music: save.quiet || save.mute ? 0 : 50, sfx: save.mute ? 0 : 100,
 function ears() { sound.volume(vol.sfx / 100, vol.music / 100); for (const k of ['music', 'sfx']) { $(k).value = vol[k]; $(k + 'N').textContent = vol[k] || 'Off'; } sound.buzz(!save.still); $('buzz').textContent = save.still ? 'Off' : 'On'; $('buzz').setAttribute('aria-pressed', !save.still); }
 for (const k of ['music', 'sfx']) $(k).addEventListener('input', e => { vol[k] = +e.target.value; save.vol = vol; keep(); sound.wake(); ears(); }); $('sfx').addEventListener('change', () => sound.play('chains', 14));
 $('buzz').addEventListener('click', () => { save.still = !save.still; keep(); ears(); sound.tap(30); }); $('buzzRow').hidden = !navigator.vibrate;
-function settings(open) { $('settings').hidden = !open; if (open) { sound.wake(); $('who').value = board.name || save.nick || ''; $('whoSaid').textContent = ''; $('settings').scrollTop = 0; } else { $('who').blur(); scores(); } }
+function settings(open) { $('settings').hidden = !open; if (open) { if ($('visits')) $('visits').hidden = !board.owner; sound.wake(); $('who').value = board.name || save.nick || ''; $('whoSaid').textContent = ''; $('settings').scrollTop = 0; } else { $('who').blur(); scores(); } }
 document.querySelectorAll('.gear').forEach(b => b.addEventListener('click', () => settings(true))); $('closed').addEventListener('click', () => settings(false));
 // A name picked before the first throw is kept here, and goes on the leaderboard with that throw
 $('named').addEventListener('submit', async e => {
@@ -177,7 +182,7 @@ async function begin() {
 }
 $('again').addEventListener('click', async () => { const b = $('again'); b.disabled = true; try { replay = (await again(day)).wind; done = null; air(); tee(); b.textContent = 'Throw again'; } catch (x) { b.textContent = x.status === 429 ? 'Wait a minute, then tap again' : 'No connection. Tap to retry'; } b.disabled = false; });
 $('share').addEventListener('click', async () => {
-  const t = text(); try { if (navigator.share && self === self.top && matchMedia('(pointer: coarse)').matches) { const f = await (shot ||= picture()).catch(() => null), all = { text: t, files: [f] }; return await navigator.share(f && navigator.canShare?.(all) ? all : { text: t }); } } catch (e) { if (e.name === 'AbortError') return; }
+  const t = text(); count(day, 'share'); try { if (navigator.share && self === self.top && matchMedia('(pointer: coarse)').matches) { const f = await (shot ||= picture()).catch(() => null), all = { text: t, files: [f] }; return await navigator.share(f && navigator.canShare?.(all) ? all : { text: t }); } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(t); $('share').textContent = 'Copied'; } catch { $('share').textContent = 'Could not copy'; }
 });
 // The pages of How to play
@@ -186,7 +191,7 @@ function learn(i) {
   $('prev').disabled = !i; $('more').textContent = p.last ? 'Done' : 'Next'; $('try').hidden = !p.last; $('skip').hidden = !!p.last; $('more').className = p.last ? 'alt' : 'go'; clear(); show('learn'); guide.open(p, hole); frames = Math.min(frames, 2);
 }
 function unlearn() { guide.close(); show('home'); if (done) mark(done); }
-$('how').addEventListener('click', () => { if (!hole) return; sound.wake(); learn(0); }); $('prev').addEventListener('click', () => page && learn(page - 1)); $('more').addEventListener('click', () => page < PAGES.length - 1 ? learn(page + 1) : unlearn()); $('skip').addEventListener('click', unlearn);
+$('how').addEventListener('click', () => { if (!hole) return; sound.wake(); count(day, 'learn'); learn(0); }); $('prev').addEventListener('click', () => page && learn(page - 1)); $('more').addEventListener('click', () => page < PAGES.length - 1 ? learn(page + 1) : unlearn()); $('skip').addEventListener('click', unlearn);
 // The practice hole: the same field with the pin brought close, an easy disc and no wind
 let full = null;
 $('try').addEventListener('click', () => {

@@ -10,3 +10,7 @@ CREATE TABLE IF NOT EXISTS deals (player TEXT NOT NULL REFERENCES players(id), d
 CREATE TABLE IF NOT EXISTS scores (day INTEGER NOT NULL, player TEXT NOT NULL REFERENCES players(id), throw TEXT NOT NULL, ft REAL NOT NULL, zone INTEGER NOT NULL, place INTEGER NOT NULL, at INTEGER NOT NULL, air TEXT, lie TEXT, PRIMARY KEY (day, player)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS board ON scores (day, place, at);
 CREATE INDEX IF NOT EXISTS log ON scores (player, day);
+-- boards: each open day's leaderboard, worked out ahead. It holds names, so deleting a player clears it. until: when to work it out again
+CREATE TABLE IF NOT EXISTS boards (day INTEGER PRIMARY KEY, until REAL NOT NULL, data TEXT NOT NULL);
+-- counts: totals for a day, such as how many opened the page. Never who
+CREATE TABLE IF NOT EXISTS counts (day INTEGER NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what)) WITHOUT ROWID;

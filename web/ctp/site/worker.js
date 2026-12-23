@@ -35,15 +35,35 @@ async function join(env) {
 }
 const cookie = (url, key) => ({ 'set-cookie': `${COOKIE}=${key}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}` });
 
-// Everything the page shows: the day's leaderboard, plus this player's name, place and score log
-async function state(env, me, day) {   // wind: this player's for the day, or null if they have not started
+// The day's leaderboard is worked out once and kept, so opening the page costs the same few rows however many play. The more players, the longer it is kept: other people's scores may be a little late, a player's own never is
+const KEEP = n => Math.max(10, n * .12) * 1000;
+async function rebuild(env, day, now) {
   const SHOWN = 'FROM scores s JOIN players p ON p.id = s.player WHERE s.day = ?1 AND p.name IS NOT NULL AND p.hidden = 0';
-  const ask = [env.DB.prepare(`SELECT s.player, p.name, s.ft, s.zone, s.place ${SHOWN} ORDER BY s.place, s.at LIMIT ${TOP}`).bind(day), env.DB.prepare(`SELECT count(*) n ${SHOWN}`).bind(day)];
-  if (me) ask.push(env.DB.prepare('SELECT s.day, throw, ft, zone, place, at, air, lie, mph, deg FROM scores s LEFT JOIN deals d ON d.player = s.player AND d.day = s.day WHERE s.player = ? ORDER BY s.day DESC LIMIT 1000').bind(me.id), env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day));
-  const [top, all, log, dealt] = await env.DB.batch(ask), mine = log?.results.find(r => r.day === day); let rank = 0;
-  const rows = top.results.map((r, i) => { if (!i || r.place !== top.results[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; });
-  if (mine && me.name && !me.hidden && !rows.some(r => r.me)) { const { n } = await env.DB.prepare(`SELECT count(*) n ${SHOWN} AND s.place < ?2`).bind(day, mine.place).first(); rows.push({ rank: n + 1, name: me.name, ft: mine.ft, zone: mine.zone, me: true }); }
-  return { day, rows, players: all.results[0].n, name: me?.name ?? null, ...(me?.owner && { owner: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
+  const [top, all] = await env.DB.batch([env.DB.prepare(`SELECT s.player, p.name, s.ft, s.zone, s.place, s.at ${SHOWN} ORDER BY s.place, s.at LIMIT ${TOP}`).bind(day), env.DB.prepare(`SELECT s.place p, count(*) n ${SHOWN} GROUP BY s.place`).bind(day)]);
+  const b = { top: top.results, places: all.results.map(r => [r.p, r.n]), n: all.results.reduce((s, r) => s + r.n, 0) };
+  await env.DB.batch([env.DB.prepare('INSERT INTO boards (day, until, data) VALUES (?1, ?2, ?3) ON CONFLICT (day) DO UPDATE SET until = ?2, data = ?3').bind(day, now + KEEP(b.n), JSON.stringify(b)), env.DB.prepare('DELETE FROM boards WHERE day < ?').bind(oldest(now))]); return b;
+}
+async function boardOf(env, day, fresh) {
+  const now = Date.now(), r = await env.DB.prepare('SELECT until, data FROM boards WHERE day = ?').bind(day).first(); if (!r) return rebuild(env, day, now); const b = JSON.parse(r.data);
+  if (fresh && b.n < 200) return rebuild(env, day, now); if (r.until > now) return b;
+  const mine = await env.DB.prepare('UPDATE boards SET until = ?1 WHERE day = ?2 AND until = ?3 RETURNING day').bind(now + 15000, day, r.until).first(); return mine ? rebuild(env, day, now) : b;   // when it runs out, one visitor works it out and the rest use the last one
+}
+// Everything the page shows: the day's leaderboard, plus this player's name, place and score log
+async function state(env, me, day, fresh = false) {   // wind: this player's for the day, or null if they have not started
+  const [b, own] = await Promise.all([boardOf(env, day, fresh), me ? env.DB.batch([env.DB.prepare('SELECT s.day, throw, ft, zone, place, at, air, lie, mph, deg FROM scores s LEFT JOIN deals d ON d.player = s.player AND d.day = s.day WHERE s.player = ? ORDER BY s.day DESC LIMIT 1000').bind(me.id), env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day)]) : []]);
+  const [log, dealt] = own, mine = log?.results.find(r => r.day === day), list = b.top.filter(r => r.player !== me?.id); if (mine && me.name && !me.hidden) list.push({ ...mine, player: me.id, name: me.name }); list.sort((x, y) => x.place - y.place || x.at - y.at); let rank = 0;
+  const rows = list.map((r, i) => { if (!i || r.place !== list[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; }), at = rows.findIndex(r => r.me), shown = rows.slice(0, TOP);
+  if (at >= TOP) shown.push({ ...rows[at], rank: 1 + b.places.reduce((s, [p, n]) => s + (p < mine.place ? n : 0), 0) });
+  return { day, rows: shown, players: Math.max(b.n, rows.length), name: me?.name ?? null, ...(me?.owner && { owner: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
+}
+// Visitor numbers. Only totals for a day are kept: nothing says who did what. Owners are left out
+const EVENTS = ['open', 'new', 'learn', 'share', 'from share', 'from direct', 'from reddit', 'from facebook', 'from instagram', 'from search', 'from other'];
+async function numbers(env, now) {
+  const to = newest(now), from = Math.max(1, to - 29), q = (sql) => env.DB.prepare(sql).bind(from), real = 'JOIN players p ON p.id = x.player AND p.owner = 0 WHERE x.day >= ?';
+  const [c, d, s] = await env.DB.batch([q('SELECT day, what, n FROM counts WHERE day >= ?'), q(`SELECT x.day, count(*) n FROM deals x ${real} GROUP BY x.day`), q(`SELECT x.day, count(*) n, sum(p.name IS NOT NULL) named, sum(x.zone = 0) aces, sum(EXISTS (SELECT 1 FROM scores y WHERE y.player = x.player AND y.day < x.day)) back, sum(EXISTS (SELECT 1 FROM scores y WHERE y.player = x.player AND y.day = x.day + 1)) next FROM scores x ${real} GROUP BY x.day`)]);
+  const days = {}, at = n => days[n] ||= { day: n, open: 0, new: 0, learn: 0, share: 0, from: {}, start: 0, finish: 0, named: 0, aces: 0, back: 0, next: 0 };
+  for (const r of c.results) if (r.what.startsWith('from ')) at(r.day).from[r.what.slice(5)] = r.n; else at(r.day)[r.what] = r.n; for (const r of d.results) at(r.day).start = r.n; for (const r of s.results) Object.assign(at(r.day), { finish: r.n, named: r.named, aces: r.aces, back: r.back, next: r.next });
+  return { days: Object.values(days).sort((a, b) => b.day - a.day) };
 }
 
 async function body(req) {
@@ -52,8 +72,9 @@ async function body(req) {
 }
 async function api(req, env, url) {
   const now = Date.now(), post = req.method === 'POST', path = url.pathname.slice(5), whole = d => { if (!Number.isInteger(d) || d < 1 || d > newest(now)) throw new Refused(400, 'day'); return d; };
-  if (post && !(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'local' })).success) throw new Refused(429, 'slow down');
+  if (post) { const k = keyOf(req); if (!(await env.CROWD.limit({ key: req.headers.get('cf-connecting-ip') || 'local' })).success || k && !(await env.LIMIT.limit({ key: await hash(k) })).success) throw new Refused(429, 'slow down'); }   // each player has their own allowance, so a crowd on one wifi can all play
   if (path === 'state' && req.method === 'GET') return json(await state(env, await whoIs(req, env), whole(+url.searchParams.get('day'))));
+  if (path === 'numbers' && req.method === 'GET') { if (!(await whoIs(req, env))?.owner) throw new Refused(403, 'owner only'); return json(await numbers(env, now)); }
   if (!post) throw new Refused(404, 'none');
   if (path === 'deal') {   // the start of a player's day: their wind, which stays the same however often they ask
     const b = await body(req), day = whole(b.day); if (day < oldest(now)) throw new Refused(409, 'day over'); const over = 'SELECT id FROM players WHERE gone < ?';
@@ -65,7 +86,7 @@ async function api(req, env, url) {
     const b = await body(req), day = whole(b.day); if (day < oldest(now)) throw new Refused(409, 'day over'); const t = legal(b.throw, day); if (!t) throw new Refused(400, 'throw');
     const me = await whoIs(req, env), wind = me && await env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day).first(); if (!wind) throw new Refused(409, 'no wind yet');
     const air = change(wind), s = score(day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
-    return json(await state(env, me, day));
+    return json(await state(env, me, day, !!me.name));
   }
   if (path === 'again') {   // owners only, once their real throw is in: another wind, then another throw. Nothing is saved
     const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); if (!(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
@@ -78,12 +99,16 @@ async function api(req, env, url) {
   }
   if (path === 'name') {
     const b = await body(req), day = whole(b.day), name = tidy(b.name), me = await whoIs(req, env); if (!me) throw new Refused(401, 'throw first'); if (!/[\p{L}\p{N}]/u.test(name)) throw new Refused(400, 'name'); if (rude.hasMatch(name)) throw new Refused(422, 'rude');
-    await env.DB.prepare('UPDATE players SET name = ?, gone = NULL WHERE id = ?').bind(name, me.id).run(); return json(await state(env, { ...me, name }, day));
+    await env.DB.prepare('UPDATE players SET name = ?, gone = NULL WHERE id = ?').bind(name, me.id).run(); return json(await state(env, { ...me, name }, day, true));
   }
   if (path === 'forget') {   // deletes the player and every score. A day already started keeps its wind and throw, without a name, until it is over: deleting is not a way to throw again
     await body(req); const me = await whoIs(req, env); if (!me) return json({ ok: true }); const from = oldest(now);
-    await env.DB.batch([env.DB.prepare('DELETE FROM scores WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('DELETE FROM deals WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('UPDATE players SET name = NULL, gone = (SELECT max(day) FROM deals WHERE player = ?1) WHERE id = ?1').bind(me.id), env.DB.prepare('DELETE FROM players WHERE id = ? AND gone IS NULL').bind(me.id)]);
+    await env.DB.batch([env.DB.prepare('DELETE FROM scores WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('DELETE FROM deals WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('UPDATE players SET name = NULL, gone = (SELECT max(day) FROM deals WHERE player = ?1) WHERE id = ?1').bind(me.id), env.DB.prepare('DELETE FROM players WHERE id = ? AND gone IS NULL').bind(me.id), env.DB.prepare('DELETE FROM boards')]);
     return json({ ok: true, today: !!(await whoIs(req, env)) });
+  }
+  if (path === 'count') {
+    const b = await body(req), day = whole(b.day), what = [...new Set(Array.isArray(b.what) ? b.what : [])].filter(w => EVENTS.includes(w)).slice(0, 4); if (!what.length || day < oldest(now)) throw new Refused(400, 'what'); if ((await whoIs(req, env))?.owner) return json({ ok: true });
+    await env.DB.batch(what.map(w => env.DB.prepare('INSERT INTO counts (day, what, n) VALUES (?, ?, 1) ON CONFLICT (day, what) DO UPDATE SET n = n + 1').bind(day, w))); return json({ ok: true });
   }
   throw new Refused(404, 'none');
 }
