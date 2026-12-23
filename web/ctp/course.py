@@ -1,7 +1,7 @@
-# Rebuilds a real hole from public data: USGS LiDAR (ground, tree positions and heights), a Tennessee state aerial photo
-# (colours, roads) and OpenStreetMap (buildings). Needs: pip install numpy scipy scikit-image pillow laspy lazrs pyproj
+# Rebuilds a real hole from public data: USGS LiDAR (ground, trees, building heights), a Tennessee state aerial photo
+# (colours) and OpenStreetMap (buildings, roads). Needs: pip install numpy scipy scikit-image pillow laspy lazrs pyproj
 #   python3 course.py id "Name" teeLat teeLon pinLat pinLon [mound height in m] [other pads as lat,lon,bearing ...]
-# Writes courses/<id>.js, which holds everything including the photo. Downloads are kept in courses/cache. Git ignores all of courses/.
+# Writes courses/<id>/. Downloads are kept in courses/cache. Git ignores all of courses/.
 import base64, concurrent.futures as cf, io, json, math, os, sys, urllib.request, xml.etree.ElementTree as ET
 import laspy, numpy as np
 from PIL import Image, ImageDraw
@@ -12,14 +12,13 @@ os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('courses/cache
 ID, NAME = sys.argv[1:3]; TEE, PIN = [tuple(map(float, sys.argv[i:i + 2])) for i in (3, 5)]; MOUND = float(sys.argv[7]) if len(sys.argv) > 7 else 0
 EPT = 'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TN_Middle_B2_2018_LAS_2019/'
 PHOTO = 'https://tnmap.tn.gov/arcgis/rest/services/BASEMAPS/IMAGERY_WEB_MERCATOR/MapServer/tile/'
-SIDE, BACK, PAST = 85, 60, 75   # metres kept to each side, behind the tee and past the pin
+SIDE, BACK, PAST, FAR, CELL = 85, 60, 75, 420, 4   # metres kept in detail to each side, behind the tee and past the pin; then the wider view and its grid
+OUT = f'courses/{ID}'; os.makedirs(OUT, exist_ok=True)
 T = Transformer.from_crs(4326, 3857, always_xy=True); K = math.cos(math.radians(TEE[0]))   # Web Mercator stretches by 1/K
 tx, ty = T.transform(TEE[1], TEE[0]); east = lambda la, lo: ((T.transform(lo, la)[0] - tx) * K, (T.transform(lo, la)[1] - ty) * K)
 pe, pn = east(*PIN); L = math.hypot(pe, pn); fe, fn = pe / L, pn / L
 to = lambda e, n: (e * fn - n * fe, -(e * fe + n * fn))          # metres east and north of the tee -> game x, z
 back = lambda x, z: (x * fn - z * fe, -x * fe - z * fn)
-Z0, Z1 = -L - PAST, BACK; corners = [back(x, z) for x in (-SIDE, SIDE) for z in (Z0, Z1)]
-box = [f(c[i] for c in corners) / K + (tx, ty)[i] for f in (min, max) for i in (0, 1)]
 
 def get(url):
     f = 'courses/cache/' + url.split('//')[1].replace('/', '_').replace('?', '_')
@@ -29,9 +28,14 @@ def get(url):
         except Exception as e: err = e
     raise err
 
-def lidar():
-    b = json.loads(get(EPT + 'ept.json'))['bounds']; keep, todo = [], ['0-0-0-0']
-    def hit(k): d, x, y, _ = map(int, k.split('-')); s = (b[3] - b[0]) / 2 ** d; return b[0] + x * s < box[2] and b[0] + (x + 1) * s > box[0] and b[1] + y * s < box[3] and b[1] + (y + 1) * s > box[1]
+class Area:   # a rectangle in game metres
+    def __init__(s, x0, x1, z0, z1, cell): s.x0, s.x1, s.z0, s.z1, s.cell = x0, x1, z0, z1, cell; s.nx, s.nz = int((x1 - x0) / cell) + 1, int((z1 - z0) / cell) + 1
+    def at(s, A, x, z, order=1): return nd.map_coordinates(A, [(np.asarray(z) - s.z0) / s.cell, (np.asarray(x) - s.x0) / s.cell], order=order, mode='nearest')
+    def box(s): c = [back(x, z) for x in (s.x0, s.x1) for z in (s.z0, s.z1)]; return [f(q[i] for q in c) / K + (tx, ty)[i] for f in (min, max) for i in (0, 1)]
+
+def lidar(a, gap=0):   # gap: how far apart the points may be, 0 for all of them
+    box = a.box(); b = json.loads(get(EPT + 'ept.json'))['bounds']; keep, todo = [], ['0-0-0-0']; deep = math.ceil(math.log2((b[3] - b[0]) / 128 / gap)) if gap else 99
+    def hit(k): d, x, y, _ = map(int, k.split('-')); s = (b[3] - b[0]) / 2 ** d; return d <= deep and b[0] + x * s < box[2] and b[0] + (x + 1) * s > box[0] and b[1] + y * s < box[3] and b[1] + (y + 1) * s > box[1]
     with cf.ThreadPoolExecutor(12) as ex:
         while todo:
             new = []
@@ -39,73 +43,103 @@ def lidar():
                 for k, v in h.items():
                     if hit(k): (new if v == -1 else keep).append(k)
             todo = new
-        def read(k): a = laspy.read(io.BytesIO(get(f'{EPT}ept-data/{k}.laz'))); return np.c_[np.array(a.x), np.array(a.y), np.array(a.z), np.array(a.classification)]
+        def read(k): q = laspy.read(io.BytesIO(get(f'{EPT}ept-data/{k}.laz'))); return np.c_[np.array(q.x), np.array(q.y), np.array(q.z), np.array(q.classification)]
         P = np.concatenate(list(ex.map(read, keep)))
-    x, z = to((P[:, 0] - tx) * K, (P[:, 1] - ty) * K); m = (abs(x) < SIDE) & (z > Z0) & (z < Z1) & (P[:, 3] != 7); return x[m], z[m], P[m, 2], P[m, 3]
-x, z, y, cls = lidar(); print(len(x), 'LiDAR points')
+    x, z = to((P[:, 0] - tx) * K, (P[:, 1] - ty) * K); m = (x > a.x0) & (x < a.x1) & (z > a.z0) & (z < a.z1) & (P[:, 3] != 7); return x[m], z[m], P[m, 2], P[m, 3]
 
-# Ground on a 1 m grid
-nx, nz = 2 * SIDE + 1, int(Z1 - Z0) + 1; i, j = np.clip((z - Z0).round().astype(int), 0, nz - 1), np.clip((x + SIDE).round().astype(int), 0, nx - 1); g = cls == 2
-s, c = np.zeros((nz, nx)), np.zeros((nz, nx)); np.add.at(s, (i[g], j[g]), y[g]); np.add.at(c, (i[g], j[g]), 1)
-G = np.where(c > 0, s / np.maximum(c, 1), np.nan); G = G[tuple(nd.distance_transform_edt(np.isnan(G), return_distances=False, return_indices=True))]; G = nd.gaussian_filter(G, .9)
-at = lambda A, X, Z, o=1: nd.map_coordinates(A, [np.asarray(Z) - Z0, np.asarray(X) + SIDE], order=o, mode='nearest'); zero = float(at(G, [0], [0])[0]); G -= zero; h = y - zero - at(G, x, z)
+def ground(a, x, z, y, c, blur):
+    i, j = ((z - a.z0) / a.cell).round().astype(int), ((x - a.x0) / a.cell).round().astype(int); g = c == 2; s, n = np.zeros((a.nz, a.nx)), np.zeros((a.nz, a.nx)); np.add.at(s, (i[g], j[g]), y[g]); np.add.at(n, (i[g], j[g]), 1)
+    G = np.where(n > 0, s / np.maximum(n, 1), np.nan); G = G[tuple(nd.distance_transform_edt(np.isnan(G), return_distances=False, return_indices=True))]; return nd.gaussian_filter(G, blur)
 
-# Buildings
-osm = ET.fromstring(get('https://api.openstreetmap.org/api/0.6/map?bbox=%.5f,%.5f,%.5f,%.5f' % (TEE[1] - .004, TEE[0] - .004, TEE[1] + .004, TEE[0] + .003))); N = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in osm.findall('node')}
-mask = Image.new('1', (nx, nz)); draw = ImageDraw.Draw(mask); houses = []
-for w in osm.findall('way'):
-    if not any(t.get('k') == 'building' for t in w.findall('tag')): continue
-    q = [to(*east(*N[r.get('ref')])) for r in w.findall('nd')]; draw.polygon([(a + SIDE, b - Z0) for a, b in q], fill=1)
-    if any(abs(a) < SIDE and Z0 < b < Z1 for a, b in q): houses.append(q)
-built = nd.binary_dilation(np.array(mask), iterations=3); inside = built[i, j]; out = []
-for q in houses:
-    m = Image.new('1', (nx, nz)); ImageDraw.Draw(m).polygon([(a + SIDE, b - Z0) for a, b in q], fill=1); m = np.array(m)[i, j] & (h > 2)
-    if m.sum() > 30: out.append({'p': [[round(a, 1), round(b, 1)] for a, b in q[:-1]], 'h': round(float(np.percentile(h[m], 75)), 1)})
+def forest(a, x, z, h, c, inside, res, blur):   # finds each crown: position, height, radius and where the leaves start
+    nz, nx = int((a.z1 - a.z0) * res) + 1, int((a.x1 - a.x0) * res) + 1; H = np.zeros((nz, nx)); veg = (h > 1.8) & (h < 38) & (c != 6) & ~inside; i, j = ((z - a.z0) * res).astype(int), ((x - a.x0) * res).astype(int); np.maximum.at(H, (i[veg], j[veg]), h[veg])
+    k = 2 * res + 1; H = nd.grey_closing(H, k); F = nd.gaussian_filter(H, blur * res); can = nd.binary_opening(F > 1.5, iterations=res); w = int(1.9 * res); foot = np.hypot(*np.mgrid[-w:w + 1, -w:w + 1]) <= w
+    tops, n = nd.label((nd.maximum_filter(F, footprint=foot) == F) & can); lab = watershed(-F, tops, mask=can); whole, nw = nd.label(can); size = nd.sum(can, whole, range(nw + 1)) / res ** 2; count = {}
+    for t in range(1, n + 1): q = np.argwhere(tops == t)[0]; count.setdefault(int(whole[tuple(q)]), []).append(t)
+    for w_, ts in count.items():   # one tree standing alone can have several high points
+        if size[w_] < 130 and len(ts) > 1:
+            for t in ts[1:]: lab[lab == t] = ts[0]
+    vl = lab[i, j]; order = np.argsort(vl[veg]); hv, lv = h[veg][order], vl[veg][order]; cut = np.searchsorted(lv, np.arange(n + 2)); out = []; at = nd.find_objects(lab)
+    for t in range(1, n + 1):
+        if at[t - 1] is None: continue
+        m = lab[at[t - 1]] == t; area = m.sum() / res ** 2; hs = hv[cut[t]:cut[t + 1]]
+        if area < 4 or len(hs) < 3: continue
+        if np.percentile(hs, 10) > .8 * hs.max() and area < 60: continue   # nothing below the top: a power line
+        cz, cx = nd.center_of_mass(m); cz += at[t - 1][0].start; cx += at[t - 1][1].start; top = float(np.percentile(hs, 98)); low = max(.8, min(top * .45, float(np.percentile(hs, 5)))); lone = size[int(whole[tuple(np.argwhere(lab == t)[0])])] < 130 if n < 900 else False
+        out.append({'x': cx / res + a.x0, 'z': cz / res + a.z0, 'h': top, 'low': low, 'R': min(7, math.sqrt(area / math.pi) * 1.1), 'lone': bool(lone)})
+    return out, nd.zoom(F, 1 / res / a.cell, order=1)
 
-# Trees: split the canopy into rounded clumps at its high points
-R2 = 2; H = np.zeros((nz * R2, nx * R2)); veg = (h > 1.8) & (h < 38) & (cls != 6) & ~inside; ii, jj = np.clip(((z - Z0) * R2).astype(int), 0, nz * R2 - 1), np.clip(((x + SIDE) * R2).astype(int), 0, nx * R2 - 1); np.maximum.at(H, (ii[veg], jj[veg]), h[veg])
-H = nd.grey_closing(H, 5); F = nd.gaussian_filter(H, 1.8); can = nd.binary_opening(F > 1.7, iterations=2); foot = np.hypot(*np.mgrid[-7:8, -7:8]) <= 7
-tops, count = nd.label((nd.maximum_filter(F, footprint=foot) == F) & can); lab = watershed(-F, tops, mask=can); whole, nw = nd.label(can); trees = []; vl = lab[ii, jj]; area = nd.sum(can, whole, range(1, nw + 1)) / R2 ** 2
-stems = {k + 1: nd.center_of_mass(whole == k + 1) for k in range(nw) if 12 < area[k] < 480}
-for k in range(1, count + 1):
-    m = lab == k; n = m.sum() / R2 ** 2
-    if n < 5: continue
-    cz, cx = nd.center_of_mass(m); X, Z = cx / R2 - SIDE, cz / R2 + Z0; hs = h[veg & (vl == k)]
-    if len(hs) < 4: continue
-    top = float(np.percentile(hs, 98)); low = max(1.3, min(top * .55, float(np.percentile(hs, 6)))); wk = int(whole[m][0]); lone = wk in stems; r = min(5.5, math.sqrt(n / math.pi) * 1.08)
-    t = {'x': round(X, 1), 'z': round(Z, 1), 'h': round(top, 1), 'mid': round((top + low) / 2, 1), 'R': round(r, 2), 'v': round((top - low) / 2, 2)}
-    if not lone: t['r'] = round(.09 + top * .011, 2)
-    trees.append(t)
-for k, (cz, cx) in stems.items():   # one trunk for each tree that stands alone, under all of its clumps
-    X, Z = cx / R2 - SIDE, cz / R2 + Z0; top = float(H[whole == k].max()); trees.append({'x': round(X, 1), 'z': round(Z, 1), 'h': round(top * .62, 1), 'mid': round(top * .6, 1), 'R': 0, 'v': 1, 'r': round(.14 + top * .02, 2)})
-print(len(trees), 'tree parts,', len(stems), 'lone trees,', len(out), 'buildings')
+near = Area(-SIDE, SIDE, -L - PAST, BACK, 1); far = Area(-FAR, FAR, -L / 2 - FAR, -L / 2 + FAR, CELL)
+x, z, y, c = lidar(near); X, Z, Y, C = lidar(far, 1); print(len(x), 'LiDAR points close by,', len(X), 'further out')
+G = ground(near, x, z, y, c, .9); W = ground(far, X, Z, Y, C, .7); zero = float(near.at(G, [0], [0])[0]); G -= zero; W -= zero; h = y - zero - near.at(G, x, z); H = Y - zero - far.at(W, X, Z)
 
-# Photo, turned to face the hole. Winter grass is regreened and tree shadows are evened out; roads keep their own colour
-zoom = 19; px = 4; size = 2 ** zoom * 256; mx = lambda e, n: (((e / K + tx) / 40075016.686 + .5) * size, (.5 - (n / K + ty) / 40075016.686) * size)
-u, v = np.meshgrid(np.arange(2 * SIDE * px) / px - SIDE, np.arange(int((Z1 - Z0) * px)) / px + Z0); U, V = mx(*back(u, v)); X0, Y0, X1, Y1 = int(U.min() // 256), int(V.min() // 256), int(U.max() // 256), int(V.max() // 256)
-big = Image.new('RGB', ((X1 - X0 + 1) * 256, (Y1 - Y0 + 1) * 256)); cells = [(a, b) for a in range(X0, X1 + 1) for b in range(Y0, Y1 + 1)]
-with cf.ThreadPoolExecutor(8) as ex:
-    for (a, b), d in zip(cells, ex.map(lambda q: get(f'{PHOTO}{zoom}/{q[1]}/{q[0]}'), cells)): big.paste(Image.open(io.BytesIO(d)).convert('RGB'), ((a - X0) * 256, (b - Y0) * 256))
-A = np.asarray(big).astype(float); A = np.stack([nd.map_coordinates(A[..., k], [V - Y0 * 256, U - X0 * 256], order=1) for k in range(3)], -1); Image.fromarray(A.astype('uint8')).save('courses/cache/turned.png')
-lum = A.mean(-1); wood = np.clip(at(nd.zoom(F, .5, order=1), u, v) / 4, 0, 1); 
-ways = Image.new('1', lum.shape[::-1]); core = Image.new('1', lum.shape[::-1]); dw, dc = ImageDraw.Draw(ways), ImageDraw.Draw(core)
-for w in osm.findall('way'):   # the map says where pavement is, the photo says exactly how wide
-    t = {k.get('k'): k.get('v') for k in w.findall('tag')}; q = [((a + SIDE) * px, (b - Z0) * px) for a, b in (to(*east(*N[r.get('ref')])) for r in w.findall('nd'))]
-    if t.get('amenity') == 'parking' and len(q) > 2: dw.polygon(q, fill=1)
-    if 'highway' in t:
-        m = 2.4 if t['highway'] in ('footway', 'cycleway', 'path') else 3.5 if t.get('service') else 6.5
-        for D, wide in ((dw, m + 3), (dc, m * .75)): D.line(q, fill=1, width=round(wide * px), joint='curve')
-grey = nd.gaussian_filter(A[..., 2] - A[..., 0], 1.5); pale = nd.gaussian_filter(lum, 1.2); hard = np.array(ways) & (pale > 112) & (grey > 4) & (wood < .6) | np.array(core); hard = nd.binary_opening(nd.binary_closing(hard, iterations=4), iterations=3)
+la, lo = TEE; osm = ET.fromstring(get('https://api.openstreetmap.org/api/0.6/map?bbox=%.5f,%.5f,%.5f,%.5f' % (lo - .007, la - .005, lo + .006, la + .006))); N = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in osm.findall('node')}
+WAYS = [({k.get('k'): k.get('v') for k in w.findall('tag')}, [to(*east(*N[r.get('ref')])) for r in w.findall('nd')]) for w in osm.findall('way')]
+def paint(a, res, what):   # draws OpenStreetMap shapes into a mask
+    m = Image.new('1', (int((a.x1 - a.x0) * res), int((a.z1 - a.z0) * res))); D = ImageDraw.Draw(m)
+    for t, q in WAYS: what(D, t, [((p - a.x0) * res, (r - a.z0) * res) for p, r in q], res)
+    return np.array(m)
+def houses(D, t, q, res): 'building' in t and len(q) > 2 and D.polygon(q, fill=1)
+wide = lambda t: 2.4 if t['highway'] in ('footway', 'cycleway', 'path') else 3.5 if t.get('service') else 6.5
+def about(D, t, q, res):
+    if t.get('amenity') == 'parking' and len(q) > 2: D.polygon(q, fill=1)
+    if 'highway' in t: D.line(q, fill=1, width=round((wide(t) + 3) * res), joint='curve')
+def core(k):
+    def f(D, t, q, res): 'highway' in t and D.line(q, fill=1, width=max(1, round(wide(t) * k * res)), joint='curve')
+    return f
+pick = lambda M, a, x, z: M[np.clip((z - a.z0).astype(int), 0, M.shape[0] - 1), np.clip((x - a.x0).astype(int), 0, M.shape[1] - 1)]
+nb, fb = nd.binary_dilation(paint(near, 1, houses), iterations=2), nd.binary_dilation(paint(far, 1, houses), iterations=2)
+trees, F = forest(near, x, z, h, c, pick(nb, near, x, z), 2, .9); more, FF = forest(far, X, Z, H, C, pick(fb, far, X, Z), 1, 1.2)
+more = [t for t in more if not (abs(t['x']) < SIDE and near.z0 < t['z'] < near.z1) and math.hypot(t['x'], t['z'] + L / 2) < FAR - 5]
+
+def photo(a, zoom, px):   # the aerial photo, turned to face the hole
+    u, v = np.meshgrid((np.arange(int((a.x1 - a.x0) * px)) + .5) / px + a.x0, (np.arange(int((a.z1 - a.z0) * px)) + .5) / px + a.z0); size = 2 ** zoom * 256; e, n = back(u, v); U = ((e / K + tx) / 40075016.686 + .5) * size; V = (.5 - (n / K + ty) / 40075016.686) * size
+    X0, Y0, X1, Y1 = int(U.min() // 256), int(V.min() // 256), int(U.max() // 256), int(V.max() // 256); big = Image.new('RGB', ((X1 - X0 + 1) * 256, (Y1 - Y0 + 1) * 256)); cells = [(p, q) for p in range(X0, X1 + 1) for q in range(Y0, Y1 + 1)]
+    with cf.ThreadPoolExecutor(8) as ex:
+        for (p, q), d in zip(cells, ex.map(lambda k: get(f'{PHOTO}{zoom}/{k[1]}/{k[0]}'), cells)): big.paste(Image.open(io.BytesIO(d)).convert('RGB'), ((p - X0) * 256, (q - Y0) * 256))
+    A = np.asarray(big).astype(float); return np.stack([nd.map_coordinates(A[..., k], [V - Y0 * 256, U - X0 * 256], order=1) for k in range(3)], -1), u, v
+
 pads = []
-for a in sys.argv[8:]: la, lo, b = map(float, a.split(',')); X, Z = to(*east(la, lo)); pads.append({'x': round(X, 1), 'z': round(Z, 1), 'a': round(math.radians(b) - math.atan2(fe, fn), 2)})
-slab = np.zeros(lum.shape, bool)   # the game draws its own tee pads, so take them out of the photo
-for X, Z in [(0, 0)] + [(q['x'], q['z']) for q in pads]: slab |= np.hypot(u - X, v - Z) < 3.4
-hard &= ~slab; hs = nd.gaussian_filter(hard.astype(float), 1.5)[..., None]
-soft = np.where(hard | slab, np.nan, lum); fill = soft[tuple(nd.distance_transform_edt(np.isnan(soft), return_distances=False, return_indices=True))]; detail = np.clip(fill / nd.gaussian_filter(fill, 22), .72, 1.3)
-warm = nd.gaussian_filter(np.clip((A[..., 0] - A[..., 1] + 7) / 20, 0, 1), 3) * (1 - wood); grass = np.array([128, 168, 74.]); dirt = np.array([176, 152, 104.]); floor = np.array([98, 112, 62.])
-base = grass + (dirt - grass) * np.clip(warm * 1.1 - .15, 0, .9)[..., None]; base = base + (floor - base) * (wood * .85)[..., None]; road = np.clip(A * 1.12, 0, 235) * np.array([1.02, 1, .95])
-img = base * detail[..., None] ** .8 * (1 - hs) + road * hs; Image.fromarray(np.clip(img, 0, 255).astype('uint8')).save(photo := io.BytesIO(), 'JPEG', quality=84)
-kind = np.zeros((nz, nx), 'uint8'); kind[at(nd.gaussian_filter(wood[::px, ::px], 1), *np.meshgrid(np.arange(nx) - SIDE, np.arange(nz) + Z0)) > .5] = 2; hm = nd.zoom(hs[..., 0], 1 / px, order=1); kind[:hm.shape[0], :hm.shape[1]][hm[:nz, :nx] > .25] = 1; kind[built] = 1
+for q in sys.argv[8:]: la, lo, b = map(float, q.split(',')); px_, pz_ = to(*east(la, lo)); pads.append({'x': round(px_, 1), 'z': round(pz_, 1), 'a': round(math.radians(b) - math.atan2(fe, fn), 2)})
 
-open(f'courses/{ID}.js', 'w').write('export default ' + json.dumps({'id': ID, 'name': NAME, 'L': round(L, 2), 'side': SIDE, 'z0': round(Z0, 2), 'nx': nx, 'nz': nz, 'mound': MOUND, 'ground': base64.b64encode((G * 100).round().astype('<i2').tobytes()).decode(), 'kind': base64.b64encode(kind.tobytes()).decode(), 'trees': trees, 'buildings': out, 'pads': pads, 'north': round(math.atan2(fe, fn), 3), 'image': 'data:image/jpeg;base64,' + base64.b64encode(photo.getvalue()).decode()}) + ';\n')
-print('%.0f ft, pin %.1f ft above the tee' % (L * 3.2808, (float(at(G, [0], [-L])[0]) + MOUND) * 3.2808), os.path.getsize(f'courses/{ID}.js') // 1024, 'KB')
+def summer(A, u, v, wood, a, px):
+    # Winter grass made green, keeping where it is thin, worn or lush. Second result: how much pavement (red), woodland floor (green) and bare soil (blue)
+    lum = A.mean(-1); s = px / 4; g = lambda M, k: nd.gaussian_filter(M, k * s); grey = g(A[..., 2] - A[..., 0], 1.5); pale = g(lum, 1.2)
+    hard = paint(a, px, about) & (pale > 112) & (grey > 4) & (wood < .6) | paint(a, px, core(.75)); r = max(1, round(4 * s)); hard = nd.binary_opening(nd.binary_closing(hard, iterations=r), iterations=max(1, r - 1)); slab = np.zeros(lum.shape, bool)
+    for p, q in [(0, 0)] + [(q['x'], q['z']) for q in pads]: slab |= np.hypot(u - p, v - q) < 3.4   # the game draws its own pads
+    hard &= ~slab; hs = g(hard.astype(float), 1.2); soft = np.where(hard | slab, np.nan, lum); fill = soft[tuple(nd.distance_transform_edt(np.isnan(soft), return_distances=False, return_indices=True))]
+    broad = g(fill, 5); light = np.clip(broad / g(fill, 60), .8, 1.22); warm = g(np.clip((A[..., 0] - A[..., 1] + 7) / 20, 0, 1), 5) * (1 - wood); lush, dry, floor = np.array([84, 104, 44.]), np.array([128, 122, 66.]), np.array([74, 72, 44.]); t = np.clip(warm * 1.15 - .1, 0, 1)[..., None]
+    base = lush + (dry - lush) * t; base = base + (floor - base) * (wood * .9)[..., None]; road = np.clip(100 + (lum - np.median(lum[hard]) if hard.any() else lum) * .6, 60, 150)[..., None] * np.array([1, .985, .95]); img = base * light[..., None] * (1 - hs[..., None]) + road * hs[..., None]
+    return np.clip(img, 0, 255).astype('u1'), np.stack([hs, wood, np.clip(warm * 1.5 - .75, 0, 1)], -1)
+
+A, u, v = photo(near, 19, 4); Image.fromarray(A.astype('u1')).save('courses/cache/turned.png'); wood = np.clip((near.at(F, u, v) - 1.5) / 3, 0, 1); img, kinds = summer(A, u, v, wood, near, 4); rub = lambda x, z, rx, rz: np.exp(-((u - x) / rx) ** 2 - ((v - z) / rz) ** 2); kinds[..., 2] = np.maximum(kinds[..., 2], np.clip(rub(0, -2.6, 1.2, 1.5) * .95 + rub(0, 3.2, 1.3, 1.1) * .8 + rub(0, -L, 1.3, 1.3) * 1.05, 0, 1))   # feet wear out the ends of the tee and the ground round the basket
+Image.fromarray(img).save(f'{OUT}/near.jpg', quality=88); Image.fromarray((kinds * 255).astype('u1')).save(f'{OUT}/kinds.jpg', quality=88)
+B, U, V = photo(far, 17, 1); fimg, fk = summer(B, U, V, np.clip((far.at(FF, U, V) - 1.5) / 3, 0, 1), far, 1); Image.fromarray(fimg).save(f'{OUT}/far.jpg', quality=85); Image.fromarray((fk * 255).astype('u1')).save(f'{OUT}/farkinds.jpg', quality=85)
+
+def evergreen(t, A, a, px):   # still green in a photo taken in March, when the hardwoods are bare
+    i, j = int((t['z'] - a.z0) * px), int((t['x'] - a.x0) * px); r = max(1, int(t['R'] * .55 * px)); q = A[max(0, i - r):i + r + 1, max(0, j - r):j + r + 1].reshape(-1, 3)
+    if not len(q): return 0
+    m = q.mean(0); return float(m[1] - (m[0] + m[2]) / 2), float(m.mean())
+for ts, P, a, px in ((trees, A, near, 4), (more, B, far, 1)):
+    for t in ts: t['e'] = evergreen(t, P, a, px)
+if '--stats' in os.environ.get('CTP', ''): [print(round(t['x']), round(t['z']), round(t['h'], 1), round(t['R'], 1), t['lone'], [round(q, 1) for q in t['e']]) for t in trees if t['lone'] or t['x'] < -30]
+def pack(t, detail):
+    ever = t['e'][0] > 1.5 and t['e'][1] < 88; hh, R = t['h'], t['R']
+    if detail and t['lone'] and hh < 12: hh *= 1.18; R *= 1.2   # grown since the 2018 survey; a guess
+    o = {'x': round(t['x'], 1), 'z': round(t['z'], 1), 'h': round(hh, 1), 'low': round(t['low'], 1), 'R': round(R, 2), 'e': int(ever)}
+    if detail: o.update(lone=t['lone'], r=round(.07 + hh * .011, 2), mid=round((hh + t['low']) / 2, 1), v=round((hh - t['low']) / 2, 2))
+    return o
+trees = [pack(t, 1) for t in trees]; more = [pack(t, 0) for t in more]
+
+build = []
+for a, A_, px, xs, zs, hs_, close in ((near, A, 4, x, z, h, 1), (far, B, 1, X, Z, H, 0)):
+    for t, q in WAYS:
+        if 'building' not in t or len(q) < 4: continue
+        cx, cz = np.mean(q[:-1], 0); isnear = abs(cx) < SIDE and near.z0 < cz < near.z1
+        if isnear != bool(close) or not (a.x0 + 8 < cx < a.x1 - 8 and a.z0 + 8 < cz < a.z1 - 8): continue
+        r = max(math.hypot(p - cx, s - cz) for p, s in q); k = (abs(xs - cx) < r) & (abs(zs - cz) < r) & (hs_ > 2); m = Image.new('1', (int(2 * r) + 2,) * 2); ImageDraw.Draw(m).polygon([(p - cx + r, s - cz + r) for p, s in q], fill=1); k[k] = np.array(m)[(zs[k] - cz + r).astype(int), (xs[k] - cx + r).astype(int)]
+        if k.sum() < 6: continue
+        w = max(1, int(1.5 * px)); i, j = int((cz - a.z0) * px), int((cx - a.x0) * px); build.append({'p': [[round(p, 1), round(s, 1)] for p, s in q[:-1]], 'top': round(float(np.percentile(hs_[k], 97)), 1), 'eave': round(float(np.percentile(hs_[k], 15)), 1), 'c': [int(s) for s in A_[i - w:i + w + 1, j - w:j + w + 1].mean((0, 1))]})
+b64 = lambda M: base64.b64encode((M * 100).round().astype('<i2').tobytes()).decode(); kg = np.zeros((near.nz, near.nx), 'u1'); s4 = kinds[::4, ::4]; kg[:s4.shape[0], :s4.shape[1]] = np.where(s4[:near.nz, :near.nx, 0] > .25, 1, np.where(s4[:near.nz, :near.nx, 1] > .5, 2, 0)); kg[nb[:near.nz, :near.nx].nonzero()] = 1
+json.dump({'id': ID, 'name': NAME, 'L': round(L, 2), 'side': SIDE, 'z0': round(near.z0, 2), 'nx': near.nx, 'nz': near.nz, 'mound': MOUND, 'ground': b64(G), 'kind': base64.b64encode(kg.tobytes()).decode(), 'trees': trees, 'buildings': build, 'pads': pads, 'north': round(math.atan2(fe, fn), 3), 'far': {'r': FAR, 'cell': CELL, 'z0': round(far.z0, 2), 'n': far.nx, 'ground': b64(W), 'trees': [[t[k] for k in ('x', 'z', 'h', 'low', 'R', 'e')] for t in more]}}, open(f'{OUT}/hole.json', 'w'))
+print(len(trees), 'trees close by,', sum(t['e'] for t in trees), 'evergreen;', len(more), 'further out,', sum(t['e'] for t in more), 'evergreen;', len(build), 'buildings'); print('%.0f ft, pin %.1f ft from the tee' % (L * 3.2808, (float(near.at(G, [0], [-L])[0]) + MOUND) * 3.2808), {f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in os.listdir(OUT)}, 'KB')

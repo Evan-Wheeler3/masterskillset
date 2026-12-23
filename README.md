@@ -108,11 +108,12 @@ It has no build step and no server. Run `python3 -m http.server -d web/ctp`; thr
 - `flight.js`: how the discs fly, with no graphics, so it can be tested alone.
 - `hole.js`: makes each day's hole from its number. Changing it changes the holes, so run the test after any edit.
 - `test.mjs`: prints how each disc flies, then searches for a close throw on each daily hole. `node test.mjs 50 1` checks 50 days from day 1.
-- `scene.js`, `sound.js`, `game.js`: the picture, the sounds, and the controls and scoring.
+- `scene.js`, `sound.js`, `game.js`: the picture of the daily holes, the sounds, and the controls and scoring.
+- `photo.js`: the near-photographic picture used for real holes. It reads its trees, sky and ground from `look/`.
 
 ### Real holes
 
-`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes `courses/<id>.js`. Git ignores that folder, so run this once after cloning to get the Crockett Park button on the home screen:
+`course.py` rebuilds a real hole from public LiDAR, a state aerial photo and OpenStreetMap, and writes the folder `courses/<id>/`. Git ignores that folder, so run this once after cloning to get the Crockett Park button on the home screen:
 
 ```
 cd web/ctp && pip install numpy scipy scikit-image pillow laspy lazrs pyproj
@@ -120,4 +121,10 @@ python3 course.py crockett-1 "Crockett Park, hole 1" 35.981125 -86.768178 35.981
 node test.mjs course crockett-1
 ```
 
-The ground, trees and road are measured. The tee and basket come from the course map, lined up with the photo.
+The ground, trees and road are measured. The tee and basket come from the course map, lined up with the photo. Tree species, bushes in the woods, wall colours and the hills beyond 420 m are guesses.
+
+### The photographic look
+
+`look/` is already built, so you only need this to change it. `grow.mjs` grows trees with [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT). `trees.py` photographs each one in Blender's path tracer from 12 sides, and once from the sun for its shadow. `pack.py` packs those pictures with the sky and ground scans. Its first lines and those of `trees.py` give the commands. Sky, small tree and leaf and road scans: Poly Haven. Grass and concrete scans: ambientCG. Both are CC0.
+
+The sun's place is baked into the tree pictures, so moving it means rendering them again.

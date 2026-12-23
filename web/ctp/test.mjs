@@ -18,7 +18,7 @@ export function best(hole, seed, tries = 500) {
   return { ...b, mid: miss[30] };
 }
 if (process.argv[2] === 'course') {   // node test.mjs course crockett-1
-  const { place } = await import('./real.js'), d = (await import(`./courses/${process.argv[3]}.js`)).default; let ok = true;
+  const { place } = await import('./real.js'), d = JSON.parse((await import('fs')).readFileSync(new URL(`./courses/${process.argv[3]}/hole.json`, import.meta.url))); let ok = true;
   for (let s = 1; s <= 8; s++) { const h = place(d, s), b = best(h, s, 2000), sum = b.f <= 8 && b.mid <= 45; ok &&= sum; console.log(`${h.feet} ft, wind ${h.mph} mph blowing toward ${(h.dir * 57.3).toFixed(0)}: best ${b.f.toFixed(1)} ft with ${DISCS[b.t.disc].name}, with thumb error ${b.mid.toFixed(0)} ft`, JSON.stringify(b.t)); }
   process.exit(ok ? 0 : 1);
 }

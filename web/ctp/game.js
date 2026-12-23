@@ -3,6 +3,7 @@ import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js'
 import { daily, make, today } from './hole.js';
 import { place } from './real.js';
 import { build, disc as makeDisc } from './scene.js';
+import { build as buildPhoto, loadLook } from './photo.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id), THROWS = 3, KEY = 'daily-ctp', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,22 +19,23 @@ let ratio = Math.min(2, devicePixelRatio || 1); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .05, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.2, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const discs = DISCS.map(d => { const m = makeDisc(d.color); m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; });
-const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
-const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
+const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
+const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
 trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 6), 3)); { const ix = []; for (let i = 0; i < TR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.geometry.setIndex(ix); }
-const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); tape.visible = false; scene.add(tape);
+const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; scene.add(tape);
 const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ size: .16, transparent: true })); drops.frustumCulled = false; drops.visible = false; scene.add(drops); let bits = [];
 
 let hole, world, day = 0, practice = false, mode = 'home', list = [], lying = [], sel = { disc: 1, tilt: 0, hand: 1 }, pull = null, fly = null, clock = 0, after = 0, taught = !!save.taught, best0 = null;
 Object.assign(sel, save.sel); if (!DISCS[sel.disc]) sel.disc = 1;
 
+const dress = m => { m.traverse(o => { if (o.material?.emissive) { const p = world.photo; o.material.userData.c ||= o.material.emissive.clone(); o.material.color.copy(o.material.userData.c).multiplyScalar(p ? .62 : 1); o.material.roughness = p ? .3 : .34; o.material.emissiveIntensity = p ? 0 : .22; } }); return m; };
 function setHole(h) {
   if (world) { scene.remove(world); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); }
-  for (const m of lying) scene.remove(m); lying = []; hole = h; world = build(h); scene.add(world); scene.fog = world.fog; gl.shadowMap.needsUpdate = true;
+  for (const m of lying) scene.remove(m); lying = []; hole = h; world = h.real ? buildPhoto(h, scans) : build(h); scene.add(world); scene.fog = world.fog; scene.environment = world.environment || null; gl.toneMapping = world.photo ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; gl.toneMappingExposure = world.exposure || 1; document.body.classList.toggle('photo', !!world.photo); discs.forEach(dress); gl.shadowMap.needsUpdate = true;
   $('feet').textContent = `${h.feet} ft`; $('mph').textContent = h.mph; const down = Math.round(h.drop * 3.28); $('about').textContent = h.about + (down < -5 ? `, ${-down} ft downhill` : down > 5 ? `, ${down} ft uphill` : ''); sound.breeze(h.mph);
   trail.visible = tape.visible = false; best0 = null;
 }
-function mark(r) { const m = makeDisc(DISCS[r.disc].color); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); if (r.ob) m.visible = false; scene.add(m); lying.push(m); }
+function mark(r) { const m = makeDisc(DISCS[r.disc].color); m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); if (r.ob) m.visible = false; scene.add(m); lying.push(dress(m)); }
 function tally() {
   $('left').innerHTML = practice ? '' : Array.from({ length: THROWS }, (_, i) => list[i] ? `<div style="--c:${DISCS[list[i].disc].color}"><i></i>${list[i].ob ? 'Water' : len(list[i].ft)}</div>` : '<div><i></i></div>').join('');
 }
@@ -94,8 +96,9 @@ $('hush').addEventListener('click', e => { const m = e.target.getAttribute('aria
 const drill = () => { sound.wake(); practice = true; list = []; setHole(make(Math.floor(Math.random() * 1e9), Math.floor(Math.random() * 7))); tee(); };
 const begin = () => { sound.wake(); practice = false; const d = today(); if (d !== day || !hole || hole.day !== day) { day = d; const h = daily(day); h.day = day; setHole(h); } list = save.days[day] || []; list.forEach(mark); if (list.length >= THROWS) finish(); else tee(); };
 // Real holes are extra files made by course.py. The button shows only when there is one
-let real = null; const visit = () => { sound.wake(); practice = true; list = []; setHole(place(real, Math.floor(Math.random() * 1e9))); tee(); };
-import('./courses/crockett-1.js').then(async m => { const d = m.default, i = new Image(); i.src = d.image; await i.decode(); d.photo = i; real = d; $('real').textContent = `Try ${d.name}`; $('real').hidden = false; }).catch(() => {});
+let real = null, scans = null; const FOLDER = 'courses/crockett-1';
+async function visit() { sound.wake(); const b = $('real'), name = b.textContent; if (!scans) { b.disabled = true; try { scans = await loadLook(real, FOLDER, p => { b.textContent = `Loading ${Math.round(p * 100)}%`; }); } catch (e) { b.textContent = 'Could not load. Tap to retry'; return; } finally { b.disabled = false; } b.textContent = name; } practice = true; list = []; setHole(place(real, Math.floor(Math.random() * 1e9))); tee(); }
+fetch(FOLDER + '/hole.json').then(r => r.ok ? r.json() : null).then(d => { if (!d) return; real = d; $('real').textContent = `Try ${d.name}`; $('real').hidden = false; }).catch(() => {});
 $('real').addEventListener('click', visit); $('start').addEventListener('click', begin); $('warm').addEventListener('click', drill); $('again').addEventListener('click', drill); $('fresh').addEventListener('click', drill);
 $('leave').addEventListener('click', () => { hole = null; begin(); });
 $('look').addEventListener('click', () => { if (practice) return; orbit.a = .5; orbit.h = 4; show('free'); });
@@ -126,7 +129,7 @@ let aimed = null, last = performance.now(), slowFrames = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); const raw = now - last; last = now; if (!self.ctp.hold) { move(Math.min(.05, raw / 1000), raw); gl.render(scene, cam); } }
 function move(dt, raw = 16) {
   clock += dt; if (!hole) return;
-  if (++frames > 40 && raw < 400) { slowFrames += raw > 26 ? 1 : -.5; slowFrames = Math.max(0, slowFrames); if (slowFrames > 45 && ratio > 1) { ratio = Math.max(1, ratio - .35); gl.setPixelRatio(ratio); size(); slowFrames = 0; } }
+  if (++frames > 40 && raw < 400) { slowFrames += raw > 26 ? 1 : -.5; slowFrames = Math.max(0, slowFrames); if (slowFrames > 45 && world.grass?.[0].geometry.instanceCount > 5000) { for (const m of world.grass) m.geometry.instanceCount = Math.round(m.geometry.instanceCount * .6); slowFrames = 0; } else if (slowFrames > 45 && ratio > 1) { ratio = Math.max(1, ratio - .35); gl.setPixelRatio(ratio); size(); slowFrames = 0; } }
   let ease = 1 - Math.exp(-dt * 5); const E = tmp2, T = tmp3, pin = hole.pin;
   if (mode === 'home' || mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y - (W < H ? 1.1 : -.8), pin.z); if (W >= H) { T.x -= Math.cos(a) * 2.1; T.z += Math.sin(a) * 2.1; } }
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
@@ -157,6 +160,7 @@ function move(dt, raw = 16) {
   }
   if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look); world.sky.position.copy(eye);
 
+  world.tick?.(cam, clock, hole.wind);
   const F = world.basket.flag, a = F.geometry.attributes.position, b = F.base, blow = clamp(hole.mph / 12, .15, 1); F.rotation.y = Math.PI / 2 - hole.dir; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = Math.sin(x * 9 - clock * (3 + hole.mph * .7)) * .09 * x; a.setXYZ(i, x * (.45 + .55 * blow), y - x * (1 - blow) * .8, w); } a.needsUpdate = true;
   world.ring = Math.max(0, (world.ring || 0) - dt * .8); world.basket.links.rotation.set(Math.sin(clock * 34) * .06 * world.ring, 0, Math.cos(clock * 29) * .06 * world.ring); for (const w of world.water) w.material.uniforms.t.value = clock;
   if (bits.length) { const p = drops.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const d = bits[i]; if (!d) { p.setXYZ(i, 0, -999, 0); continue; } d.v.y -= 7 * dt; d.p.addScaledVector(d.v, dt); d.t += dt; p.setXYZ(i, d.p.x, d.p.y, d.p.z); } p.needsUpdate = true; drops.material.opacity = clamp(1.4 - bits[0].t, 0, 1); if (bits[0].t > 1.4) bits = [], drops.visible = false; }
