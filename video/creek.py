@@ -525,7 +525,7 @@ class Drops:
             out = rng.uniform(.12, .62, count) * power
             ring = rng.uniform(.008, .026, count)
             self.fish.append((t0, np.c_[x + ring * np.cos(a), y + ring * np.sin(a), np.zeros(count)],
-                              np.c_[out * np.cos(a), out * np.sin(a), rng.uniform(.35, 1.55, count) * power], t0 + rng.uniform(0, .07, count), rng.uniform(.0006, .0024, count)))
+                              np.c_[out * np.cos(a), out * np.sin(a), rng.uniform(.35, 1.55, count) * power], t0 + rng.uniform(0, .07, count), rng.uniform(.0, 1, count) ** 2 * .0017 + .0006))
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
         o = bpy.context.object
         self.iv = np.array([v.co for v in o.data.vertices])
@@ -535,6 +535,9 @@ class Drops:
         path = m("LightPath")
         g = m("MixShader", .28, m("BsdfGlass", (1, 1, 1, 1), 0.0, 1.333), m("MixShader", .5, m("BsdfDiffuse", (.9, .95, .97, 1)), m("BsdfTranslucent", (.95, .98, 1, 1))))
         self.mat = m.out(m("MixShader", path.outputs["Is Shadow Ray"], g, m("BsdfTransparent")))
+        m = Nodes("clear_drops")  # seen from close by, the fish's drops are clear water, not foam
+        g = m("MixShader", .16, m("BsdfGlass", (1, 1, 1, 1), 0.0, 1.333), m("BsdfTranslucent", (.95, .98, 1, 1)))
+        self.clear = m.out(m("MixShader", m("LightPath").outputs["Is Shadow Ray"], g, m("BsdfTransparent")))
         self.o = None
 
     def pose(self, t):
@@ -549,18 +552,21 @@ class Drops:
             pos[:, 2] -= .5 * 9.81 * g ** 2
             ok = (g > 0) & (pos[:, 2] > 0)
             P.append(pos[ok]), V.append((vel - np.array([0, 0, 9.81]) * g[:, None])[ok]), S.append(size[ok])
+        falls = len(self.size)
         P, V, S = np.concatenate(P), np.concatenate(V), np.concatenate(S)
         # a drop smears over a 1/60 s exposure
         sp = np.linalg.norm(V, axis=1, keepdims=True)
         d = V / (sp + 1e-9)
         proj = np.einsum("ij,kj->ki", self.iv, d)[..., None] * d[:, None]
-        pts = P[:, None] + S[:, None, None] * self.iv[None] + proj * np.minimum(sp * .2 / 60, .006)[:, None]
+        pts = P[:, None] + S[:, None, None] * self.iv[None] + proj * np.minimum(sp[:, 0] * .2 / 60, np.where(np.arange(len(P)) < falls, .006, S * .8))[:, None, None]
         k = len(self.iv)
         f = (self.ifc[None] + np.arange(len(P))[:, None, None] * k).reshape(-1, 3)
         me = bpy.data.meshes.new("drops")
         me.from_pydata(pts.reshape(-1, 3), [], f)
         me.polygons.foreach_set("use_smooth", [True] * len(f))
         me.materials.append(self.mat)
+        me.materials.append(self.clear)
+        me.polygons.foreach_set("material_index", np.repeat((np.arange(len(P)) >= falls).astype(np.int32), len(self.ifc)))
         if self.o is None:
             self.o = C.add("drops", me)
         else:

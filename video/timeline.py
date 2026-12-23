@@ -61,6 +61,9 @@ _jump = CubicSpline([DART, 16.88, BREAK, 17.10, 17.22, 17.34, LAND, 17.62, 18.3]
                     [(0, -.115), (.035, -.085), (.075, -.01), (.115, .075), (.150, .110), (.185, .058), (.205, .0), (.225, -.085), (.12, -.12)],
                     bc_type="clamped")
 
+# nose up or down in radians: it tips over steadily through the whole leap, at most about 16 degrees a frame in the air
+_tip = PchipInterpolator([DART, 16.88, 16.98, 17.08, 17.20, 17.32, LAND, 17.52, 17.68, 17.9, 18.3], [0, .95, 1.12, .98, .30, -.48, -.88, -.86, -.42, 0, 0])
+
 
 def fish(t):
     """Position, yaw, pitch, and how hard it is swimming."""
@@ -70,11 +73,9 @@ def fish(t):
     if t >= DART:
         e = min(t, 18.3)
         s, z = _jump(e)
-        # it tips over gradually: the direction of flight, averaged over a fifth of a second
-        ds, dz = _jump(np.clip(e + np.linspace(-.11, .11, 9), DART, 18.3), 1).mean(0)
         p = np.array([FISH[0] + ahead[0] * s, FISH[1] + ahead[1] * s, z]) + hold * (1 - smooth(DART, DART + .15, t) * (1 - smooth(18, 19, t)))
         lean = smooth(DART, DART + .1, t) * (1 - smooth(17.55, 17.9, t))
-        pitch += lean * np.clip(np.arctan2(dz, max(ds, .22)), -.95, 1.2)
+        pitch = pitch * (1 - lean) + float(_tip(e))
         effort = 1 + 2.2 * lean
     return p, yaw, pitch, effort
 
@@ -100,8 +101,8 @@ def dragonfly(t):
     # look where it is going; while hovering, face the direction averaged over a longer time
     v = f(min(t + .22, 21.2)) - f(max(t - .22, 11.2))
     yaw = np.arctan2(v[1], v[0])
-    if 14.6 < t < 17.05:  # hovers side-on to us over the fish
-        w = smooth(14.6, 15.3, t) * (1 - smooth(16.95, 17.05, t))
+    if 14.6 < t < 17.22:  # hovers side-on to us over the fish
+        w = smooth(14.6, 15.3, t) * (1 - smooth(16.92, 17.22, t))
         d = (np.radians(200) - yaw + np.pi) % (2 * np.pi) - np.pi
         yaw += d * w
     pitch = np.clip(np.arctan2(v[2], np.hypot(v[0], v[1]) + .15), -.5, .7)
