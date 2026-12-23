@@ -1,0 +1,87 @@
+name: Render forest creek
+
+# The film's frames are dealt out to 20 machines; one more develops them, mixes the sound and encodes the video.
+# Runs when this file changes on the film's branch: edit QUALITY to choose what to render.
+on:
+  push:
+    branches: [claude/loving-euler-bwdae3]
+    paths: [.github/workflows/render-creek.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-creek
+  cancel-in-progress: true
+
+env:
+  QUALITY: --width 640 --samples 12
+  LIBS: libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
+  PIP: bpy==5.1.2 scipy pillow
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: assets/downloads
+          key: creek-1k-${{ hashFiles('assets/catalog.json') }}-1
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python scripts/download_assets.py --res 1k $(python video/creek.py --list-assets)
+
+  render:
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/cache/restore@v4
+        with:
+          path: assets/downloads
+          key: creek-1k-${{ hashFiles('assets/catalog.json') }}-1
+          fail-on-cache-miss: true
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq $LIBS
+          pip install -q $PIP
+      - run: python -u video/creek.py $QUALITY --part ${{ matrix.k }}/20 --out frames
+        timeout-minutes: 335
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.k }}
+          path: frames/*.exr
+          compression-level: 0
+          retention-days: 5
+
+  film:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: frames-*, path: frames, merge-multiple: true}
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ffmpeg
+          pip install -q scipy OpenEXR opencv-python-headless pyoidn
+          python video/sound.py mix.wav
+          python video/finish.py frames --sound mix.wav --out forest-creek.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forest-creek
+          path: forest-creek.mp4
+          compression-level: 0

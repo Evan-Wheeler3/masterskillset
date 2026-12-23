@@ -95,13 +95,14 @@ def develop(rgb, mist, t):
     dz = np.where(np.abs(d[..., 2]) < 1e-3, 1e-3, d[..., 2])
     depth = thick * np.exp(-max(p[2], 0) / H) * (1 - np.exp(-np.clip(dz * dist / H, -4, 30))) / (dz / H) + .0035 * dist
     veil = 1 - np.exp(-np.clip(depth, 0, 6))
+    rgb = np.where(dist[..., None] > 60, rgb.mean(2, keepdims=True) * np.array([1.08, 1.0, .86]), rgb)
     veil = np.maximum(veil, .72 * T.smooth(45, 80, dist))  # open sky glows through the mist instead of showing blue
     glow = np.array([.105, .150, .125]) + toward[..., None] ** 4 * np.array([.42, .29, .13]) + toward[..., None] ** 40 * np.array([1.3, .85, .36])
     out = rgb * (1 - veil[..., None]) + glow * veil[..., None]
     if sun:
         near = float(np.exp(-(max(0, abs(sun[0] / w - .5) - .5) ** 2 + max(0, abs(sun[1] / h - .5) - .5) ** 2) / .5))
-        sky = np.clip(rgb - .45, 0, 2.2) * T.smooth(9, 26, dist)[..., None].astype(np.float32)
-        out = out + rays(sky.astype(np.float32), sun) * np.array([1.0, .82, .55]) * 1.25 * near
+        sky = np.clip(rgb.mean(2) - .22, 0, 1.6)[..., None] * np.array([1.0, .80, .50]) * T.smooth(9, 26, dist)[..., None]
+        out = out + rays(sky.astype(np.float32), sun) * .95 * near
     out = out.astype(np.float32)
     hot = np.clip(out - 1.1, 0, 6)
     out += .10 * blur(hot, w * .004) + .07 * blur(hot, w * .016) + .05 * blur(hot, w * .05)

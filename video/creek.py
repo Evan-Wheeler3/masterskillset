@@ -168,7 +168,7 @@ def darken_wet(mat, moss=0.0, wet=0.0, dark=1.0, level=.10):
         fine = N("ShaderNodeTexNoise")
         fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value = 90, 4
         link(geo.outputs["Position"], fine.inputs[0])
-        green = mix(fine.outputs[0], (.020, .045, .006, 1), (.135, .20, .030, 1))
+        green = mix(fine.outputs[0], (.020, .045, .006, 1), (.105, .160, .028, 1))
         col = mix(mth("MULTIPLY", k, moss), col, green)
         bump = N("ShaderNodeBump")
         bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = .8, .012
@@ -196,7 +196,7 @@ def terrain():
     for m in set(bpy.data.materials) - before:
         darken_wet(m, moss=.8, wet=1.0, dark=.75)
     before = set(bpy.data.materials)
-    bed = lambda x, y: land(x, y + 2.4) + .04 - .22 * step(-.02, .30, bank(x, y + 2.4))
+    bed = lambda x, y: land(x, y + 2.4) + .04 - .22 * step(-.02, .30, bank(x, y + 2.4)) - 2.5 * step(6.9, 7.3, y + 2.4)
     R.surface("Gravel043", (5, 11.6), .85, 330, .035, bed, matrix=Matrix.Translation((0, 2.4, 0)))
     for m in set(bpy.data.materials) - before:
         darken_wet(m, dark=.85, wet=.35)
@@ -354,7 +354,7 @@ class Water:
         cloud = n("TexNoise", self.shift)
         cloud.inputs["Scale"].default_value, cloud.inputs["Detail"].default_value = 2.2, 3
         thick = n.math("MULTIPLY", n.math("DIVIDE", n("Attribute", attribute_name="depth").outputs["Fac"], under), n("MapRange", cloud.outputs[0], .3, .7, .75, 1.45).outputs[0])
-        murk = n.math("SUBTRACT", 1.0, n.math("EXPONENT", n.math("MULTIPLY", thick, -1.05)))
+        murk = n.math("SUBTRACT", 1.0, n.math("EXPONENT", n.math("MULTIPLY", thick, -.52)))
         glass = n("MixShader", murk, glass, n("BsdfDiffuse", (.105, .150, .095, 1)))
         path = n("LightPath")
         see = n("MixShader", n.math("MAXIMUM", path.outputs["Is Shadow Ray"], path.outputs["Is Diffuse Ray"]), glass, n("BsdfTransparent", tint))
@@ -525,7 +525,7 @@ class Drops:
             out = rng.uniform(.12, .62, count) * power
             ring = rng.uniform(.008, .026, count)
             self.fish.append((t0, np.c_[x + ring * np.cos(a), y + ring * np.sin(a), np.zeros(count)],
-                              np.c_[out * np.cos(a), out * np.sin(a), rng.uniform(.35, 1.55, count) * power], t0 + rng.uniform(0, .07, count), rng.uniform(.0009, .0034, count)))
+                              np.c_[out * np.cos(a), out * np.sin(a), rng.uniform(.35, 1.55, count) * power], t0 + rng.uniform(0, .07, count), rng.uniform(.0006, .0024, count)))
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
         o = bpy.context.object
         self.iv = np.array([v.co for v in o.data.vertices])
@@ -533,7 +533,7 @@ class Drops:
         bpy.data.objects.remove(o)
         m = Nodes("drops")
         path = m("LightPath")
-        g = m("MixShader", .45, m("BsdfGlass", (1, 1, 1, 1), 0.0, 1.333), m("MixShader", .5, m("BsdfDiffuse", (.9, .95, .97, 1)), m("BsdfTranslucent", (.95, .98, 1, 1))))
+        g = m("MixShader", .28, m("BsdfGlass", (1, 1, 1, 1), 0.0, 1.333), m("MixShader", .5, m("BsdfDiffuse", (.9, .95, .97, 1)), m("BsdfTranslucent", (.95, .98, 1, 1))))
         self.mat = m.out(m("MixShader", path.outputs["Is Shadow Ray"], g, m("BsdfTransparent")))
         self.o = None
 
@@ -554,7 +554,7 @@ class Drops:
         sp = np.linalg.norm(V, axis=1, keepdims=True)
         d = V / (sp + 1e-9)
         proj = np.einsum("ij,kj->ki", self.iv, d)[..., None] * d[:, None]
-        pts = P[:, None] + S[:, None, None] * self.iv[None] + proj * np.minimum(sp * .5 / 60, .02)[:, None]
+        pts = P[:, None] + S[:, None, None] * self.iv[None] + proj * np.minimum(sp * .2 / 60, .006)[:, None]
         k = len(self.iv)
         f = (self.ifc[None] + np.arange(len(P))[:, None, None] * k).reshape(-1, 3)
         me = bpy.data.meshes.new("drops")
