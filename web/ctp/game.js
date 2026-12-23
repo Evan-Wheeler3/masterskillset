@@ -48,7 +48,7 @@ function kit() {
 function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
   on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('hush', setting);
-  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').style.bottom = setting && W < H ? `${$('kit').offsetHeight + (H < 640 ? 58 : 12)}px` : ''; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
+  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').style.bottom = setting && W < H ? `${$('kit').offsetHeight + (H < 720 ? 62 : 12)}px` : ''; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
   discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
 }
 const meter = p => { $('power').firstElementChild.style.clipPath = `inset(${(100 - p * 100).toFixed(1)}% 0 0 0)`; };
@@ -72,7 +72,7 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('zone').className = r.zone < 3 ? 'good' : ''; $('share').hidden = !!replay; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
+function finish() { const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
 
 // Leaderboard and score log
 let tab = 'board', why = '';
