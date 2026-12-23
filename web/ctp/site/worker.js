@@ -28,7 +28,7 @@ const json = (body, status = 200, more = {}) => Response.json(body, { status, he
 class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const COOKIE = 'ctp', keyOf = req => (req.headers.get('cookie') || '').match(/(?:^|;\s*)ctp=([\w-]{40,60})(?:;|$)/)?.[1];
-const whoIs = async (req, env) => { const k = keyOf(req); return k ? env.DB.prepare('SELECT id, name, hidden FROM players WHERE key = ?').bind(await hash(k)).first() : null; };
+const whoIs = async (req, env) => { const k = keyOf(req); return k ? env.DB.prepare('SELECT id, name, hidden, owner FROM players WHERE key = ?').bind(await hash(k)).first() : null; };
 async function join(env) {
   const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), id = crypto.randomUUID();
   await env.DB.prepare('INSERT INTO players (id, key, made) VALUES (?, ?, ?)').bind(id, await hash(key), Date.now()).run(); return { me: { id, name: null, hidden: 0 }, key };
@@ -43,7 +43,7 @@ async function state(env, me, day) {   // wind: this player's for the day, or nu
   const [top, all, log, dealt] = await env.DB.batch(ask), mine = log?.results.find(r => r.day === day); let rank = 0;
   const rows = top.results.map((r, i) => { if (!i || r.place !== top.results[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; });
   if (mine && me.name && !me.hidden && !rows.some(r => r.me)) { const { n } = await env.DB.prepare(`SELECT count(*) n ${SHOWN} AND s.place < ?2`).bind(day, mine.place).first(); rows.push({ rank: n + 1, name: me.name, ft: mine.ft, zone: mine.zone, me: true }); }
-  return { day, rows, players: all.results[0].n, name: me?.name ?? null, wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
+  return { day, rows, players: all.results[0].n, name: me?.name ?? null, ...(me?.owner && { owner: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
 }
 
 async function body(req) {
@@ -66,6 +66,15 @@ async function api(req, env, url) {
     const me = await whoIs(req, env), wind = me && await env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day).first(); if (!wind) throw new Refused(409, 'no wind yet');
     const air = change(wind), s = score(day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
     return json(await state(env, me, day));
+  }
+  if (path === 'again') {   // owners only, once their real throw is in: another wind, then another throw. Nothing is saved
+    const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); if (!(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
+    if (!b.throw) return json({ wind: windFor(challenge(day).disc) }); const t = legal(b.throw, day), w = b.wind; if (!t || !num(w?.mph, 0, 20) || !num(w?.deg, 0, 360)) throw new Refused(400, 'throw');
+    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = score(day, { ...t, air }, wind); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
+  }
+  if (path === 'owner') {   // a one-time key turns this browser's player into an owner
+    const b = await body(req); if (typeof b.key !== 'string' || !/^[\w-]{40,60}$/.test(b.key)) throw new Refused(400, 'key'); const used = await env.DB.prepare('DELETE FROM invites WHERE hash = ? RETURNING hash').bind(await hash(b.key)).first(); if (!used) throw new Refused(403, 'used or wrong');
+    let me = await whoIs(req, env), more = {}; if (!me) { const j = await join(env); me = j.me; more = cookie(url, j.key); } await env.DB.prepare('UPDATE players SET owner = 1 WHERE id = ?').bind(me.id).run(); return json({ ok: true }, 200, more);
   }
   if (path === 'name') {
     const b = await body(req), day = whole(b.day), name = tidy(b.name), me = await whoIs(req, env); if (!me) throw new Refused(401, 'throw first'); if (!/[\p{L}\p{N}]/u.test(name)) throw new Refused(400, 'name'); if (rude.hasMatch(name)) throw new Refused(422, 'rude');

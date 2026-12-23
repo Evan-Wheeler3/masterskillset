@@ -86,7 +86,7 @@ h1, h2 { font: 700 46px/1 var(--big); margin: 0; text-wrap: balance; } .sheet p 
   <div class="tabs" role="group" aria-label="Scores"><button id="tabBoard" aria-pressed="true">Leaderboard</button><button id="tabMine" aria-pressed="false">My scores</button></div>
   <form id="join" hidden><label for="nick">Pick a name to join the leaderboard</label><div><input id="nick" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name"><button id="enter">Join</button></div></form>
   <div id="facts" hidden></div><ol id="rows"></ol><p id="status" role="status"></p>
-  <button id="share" class="go">Copy result</button><button id="look" class="alt">Look around</button><p id="soon">Next CTP in <b id="wait"></b></p>
+  <button id="share" class="go">Copy result</button><button id="again" class="alt" hidden>Throw again</button><button id="look" class="alt">Look around</button><p id="soon">Next CTP in <b id="wait"></b></p>
 </section>
 <script type="module" src="game.js"></script>
 </body>
