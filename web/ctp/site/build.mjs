@@ -13,8 +13,8 @@ const say = 'One real hole, one disc and one throw a day. How close to the pin c
 let h = readFileSync(at('../index.html'), 'utf8'); const swap = (a, b) => { if (h.split(a).length !== 2) throw Error(`index.html: ${a}`); h = h.replace(a, b); };
 swap('https://cdn.jsdelivr.net/npm/three@0.180.0/build/', './vendor/'); h = h.replace(/<meta name="claude:search"[^>]*>\n/, '');
 swap('disabled>Loading</button></div></section>', 'disabled>Loading</button><a id="info" href="about">About and credits</a></div></section>');
-swap('</style>', '#info { display: block; text-align: center; color: var(--ink); font-size: 15px; padding: 12px 0 2px; text-shadow: 0 1px 6px rgb(8 24 16 / .8); }\n</style>');
-swap('<title>Daily CTP</title>', `<title>Daily CTP: one hole, one disc, one throw</title>\n<meta name="description" content="${say}">\n<link rel="canonical" href="${SITE}/">\n<link rel="icon" href="icon.svg" type="image/svg+xml">\n<meta name="theme-color" content="#14291f">\n<meta property="og:title" content="Daily CTP">\n<meta property="og:description" content="${say}">\n<meta property="og:url" content="${SITE}/">\n<meta property="og:image" content="${SITE}/courses/crockett-1/poster.jpg">\n<meta name="twitter:card" content="summary_large_image">`);
+swap('</style>', '#info { display: block; text-align: center; color: var(--dim); font-size: 14px; padding: 12px 0 0; }\n</style>');
+swap('<title>Daily CTP</title>', `<title>Daily CTP: one hole, one disc, one throw</title>\n<meta name="description" content="${say}">\n<link rel="canonical" href="${SITE}/">\n<link rel="icon" href="icon.svg" type="image/svg+xml">\n<meta name="theme-color" content="#4b80ab">\n<meta property="og:title" content="Daily CTP">\n<meta property="og:description" content="${say}">\n<meta property="og:url" content="${SITE}/">\n<meta property="og:image" content="${SITE}/courses/crockett-1/poster.jpg">\n<meta name="twitter:card" content="summary_large_image">`);
 writeFileSync(new URL('index.html', D), h);
 const map = h.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1], sum = createHash('sha256').update(map).digest('base64');
 writeFileSync(new URL('_headers', D), `/*

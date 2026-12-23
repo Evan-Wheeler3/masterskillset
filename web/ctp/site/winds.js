@@ -1,9 +1,9 @@
 // The winds a player can be given, and how the wind can change while a disc is in the air. Only the server uses this file.
-import { MPH } from '../flight.js';
+import { DISCS, MPH } from '../flight.js';
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-// 2 to 10 mph from any direction, in steps of 10 degrees: node test.mjs survey found a close throw in all of them for the drivers. The midrange can't reach the pin into the wind, so it only gets winds within 60 degrees of a tailwind
-export const fair = (disc, { deg }) => disc > 1 || Math.min(deg, 360 - deg) <= 60;
+// 2 to 10 mph from any direction, in steps of 10 degrees: node test.mjs survey found a close throw in all of them for the drivers. Slower discs can't reach the pin into the wind, so midranges only get winds within 60 degrees of a tailwind, and the slowest fairway drivers within 130
+export const fair = (disc, { deg }) => Math.min(deg, 360 - deg) <= (DISCS[disc].speed < 25 ? 60 : DISCS[disc].speed < 26 ? 130 : 180);
 export function windFor(disc, r = random) { for (;;) { const w = { mph: 2 + Math.floor(r() * 9), deg: Math.floor(r() * 36) * 10 }; if (fair(disc, w)) return w; } }
 
 // Most throws fly in a steady wind. Some see it shift a little for good, and a few meet a short gust. The page never says so

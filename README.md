@@ -105,15 +105,15 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 `web/ctp/` is a daily disc golf game for phone browsers. Everyone gets the same real hole and disc each day, their own wind, and one throw to land closest to the pin. You set the aim, height and tilt first, then pull back for power and let go.
 The game needs its server, in `site/`, to give out the wind and take the throw. The files:
 
-- `day.js`: picks each day's hole and disc from its number, and names where a throw landed. Changing it changes the days.
-- `flight.js`: how the discs fly, skip and hit the basket, with no graphics, so it can be tested alone. `GROUND` lists how each kind of ground treats a disc. Bumps depend only on the spot, so the same throw always lands in the same place.
+- `day.js`: picks each day's hole and disc from its number, and names where a throw landed. Changing it changes the days, so to change the discs add a new set with a later first day, and check it with `node test.mjs survey`.
+- `flight.js`: the discs, each with a name and flight numbers (speed, glide, turn, fade) that `flies` turns into physics, and how they fly, skip and hit the basket, with no graphics, so it can be tested alone. `GROUND` lists how each kind of ground treats a disc. Bumps depend only on the spot, so the same throw always lands in the same place.
 - `test.mjs`: prints how each disc flies, checks that nothing goes through the basket, then searches for a close throw in 15 winds the server could give. After changing a hole or how discs fly, run `node test.mjs survey <part> <of>` to check every wind, and update `fair` in `site/winds.js`.
 - `game.js`, `sound.js`, `index.html`: the screens, controls, scoring and sounds.
 - `board.js`: the page's side of the server: the wind, the throw and the leaderboard.
 - `site/`: the website. `worker.js` is the server (Cloudflare Workers with a D1 database): it gives each player one wind and one throw a day, and works out where each throw landed itself. `winds.js` picks the winds, and now and then changes the wind during a flight. Nothing on the page may mention or reveal that before the throw is in. For an older database, see the columns in `schema.sql`. To run it here: `cd site && npm install && npx wrangler d1 execute dailyctp --local --file schema.sql && npm run dev`, then `npm test` in another window. An owner can throw again after their real throw, and those throws are never saved. To make one, put the SHA-256 of a random 48-character key in the `invites` table and open `/owner#<key>` once in their browser. Every push to the connected branch is built and put online at dailyctp.com by Cloudflare.
 - `alive.js`: the 3D trees near you, drifting pollen and leaves, sunbeams and birds. Only for show.
 - `real.js`, `photo.js`: turn a measured place into a playable hole, and draw it. The trees, sky and ground come from `look/`.
-- `basket.js`, `disc.js`: the basket, and the four disc shapes with their plastic and stamps.
+- `basket.js`, `disc.js`: the basket, and the discs, shaped by their flight numbers, with their plastic and stamps.
 
 Out of bounds is anything paved, or off the map. That is a stand-in until each hole's real rules are added.
 

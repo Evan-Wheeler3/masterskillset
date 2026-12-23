@@ -2,12 +2,28 @@
 // Metres and seconds. x is right, y is up, and the hole runs along -z.
 export const FT = 3.28084, MPH = 2.23694, STEP = 1 / 120;
 
-// speed: top release speed. turn: how hard it rolls right when fast. fade: how hard it hooks left as it slows.
+// Flight numbers, the four on every real disc. Speed: how fast it must be thrown. Glide: how long it stays up. Turn: how far it drifts right while fast, more when below 0. Fade: how hard it hooks left as it slows.
+// These become the numbers the air uses. speed: top release speed. cd, cl: drag and lift. turn, fade: how hard the air rolls it each way
+const flies = ([s, g, t, f]) => { const n = (x, d) => +x.toFixed(d), v = 20.4 + .74 * s; return { speed: n(v, 2), cd: n(.049 + .045 * Math.exp(-s / 5.5), 4), cl: n(.055 + .017 * g, 4), turn: n((.003 - .0018 * t) * (27 / v) ** 2, 5), fade: n(.05 + .055 * f, 4) }; };
+const disc = (name, numbers, color) => ({ name, kind: numbers[0] < 4 ? 'Putter' : numbers[0] < 7 ? 'Midrange' : numbers[0] < 10 ? 'Fairway Driver' : 'Distance Driver', numbers, color, ...flies(numbers) });   // name: what its stamp says. kind: what the game calls it
+// The first four were used on day 1. Never change or reorder a disc that has had its day: add new ones at the end
 export const DISCS = [
-  { id: 'putter', name: 'Putter', note: 'Slow and straight', speed: 21.5, cd: .078, cl: .16, turn: .006, fade: .11, color: '#ffd23f' },
-  { id: 'mid', name: 'Midrange', note: 'Holds the line you give it', speed: 24, cd: .068, cl: .15, turn: .0045, fade: .09, color: '#3fb8ff' },
-  { id: 'fairway', name: 'Fairway driver', note: 'Drifts right, then comes back', speed: 26.5, cd: .058, cl: .13, turn: .007, fade: .15, color: '#ff5a36' },
-  { id: 'driver', name: 'Distance driver', note: 'Longest, with a big hook', speed: 29, cd: .051, cl: .12, turn: .006, fade: .21, color: '#c86bff' },
+  { name: 'Putter', kind: 'Putter', speed: 21.5, cd: .078, cl: .16, turn: .006, fade: .11, color: '#ffd23f' },
+  { name: 'Midrange', kind: 'Midrange', speed: 24, cd: .068, cl: .15, turn: .0045, fade: .09, color: '#3fb8ff' },
+  { name: 'Fairway driver', kind: 'Fairway Driver', numbers: [9, 5, -1, 2], speed: 26.5, cd: .058, cl: .13, turn: .007, fade: .15, color: '#ff5a36' },
+  { name: 'Distance driver', kind: 'Distance Driver', speed: 29, cd: .051, cl: .12, turn: .006, fade: .21, color: '#c86bff' },
+  disc('Sunday Pond', [5, 5, -1, 1], '#3fb8ff'),
+  disc('Old Fencepost', [6, 5, 0, 2], '#e0a050'),
+  disc('Barn Swallow', [6, 5, -2, 1], '#ffd23f'),
+  disc('Misty Overlook', [7, 5, 0, 2], '#7fe0a0'),
+  disc('Porch Light', [7, 6, -2, 1], '#ffb038'),
+  disc('Forked Trail', [8, 5, -1, 2], '#56d08c'),
+  disc('Red Clay', [9, 4, 0, 3], '#ff7a4a'),
+  disc('Lightning Bug', [9, 5, -3, 1], '#d6f04a'),
+  disc('Night Train', [11, 5, -1, 3], '#8fa8ff'),
+  disc('Hot Chicken', [12, 6, -3, 2], '#ff5a36'),
+  disc('Twister Season', [12, 5, -1, 3], '#c86bff'),
+  disc('Falling Star', [13, 5, -1, 3], '#ff78c8'),
 ];
 
 // How each kind of ground treats a disc. keep: speed left after a skip. up: how high it bounces. slide: how fast it stops, m/s2. rough: how uneven it is, so no two skips match

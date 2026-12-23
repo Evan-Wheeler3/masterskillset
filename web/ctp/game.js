@@ -36,18 +36,20 @@ function setHole(c) {
   const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; line = { ...FRESH, hand: line.hand }; air();
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
-function air() { if (replay || board.wind) Object.assign(hole, blow(replay || board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; sound.breeze(hole.mph); $('deal').innerHTML = [`${hole.feet} ft`, DISCS[hole.day.disc].name, board.wind || done?.wind ? `${hole.mph} mph wind` : 'Your own wind'].map(t => `<span>${t}</span>`).join(''); }
+function air() { document.documentElement.style.setProperty('--disc', DISCS[hole.day.disc].color); if ($('far')) $('far').textContent = `${hole.feet} ft. `; $('today').innerHTML = `<h2>${DISCS[hole.day.disc].kind}</h2><div class="four">${tiles(DISCS[hole.day.disc])}</div>`; if (replay || board.wind) Object.assign(hole, blow(replay || board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; sound.breeze(hole.mph); }
+const num = n => String(n).replace('-', '\u2212');
+const tiles = d => d.numbers ? ['Speed', 'Glide', 'Turn', 'Fade'].map((w, i) => `<span><b>${num(d.numbers[i])}</b>${w}</span>`).join('') : '';
 function clear() { if (lying) scene.remove(lying); lying = null; PRESS[0].set(999, 999, 0); PRESS[1].set(999, 999, 0); trail.visible = tape.visible = false; }
 function mark(r) { clear(); const m = lying = discs[hole.day.disc].clone(); m.visible = true; m.position.set(r.x, r.y, r.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...r.n)); scene.add(m); PRESS[0].set(r.x, r.z, 0); }
 function kit() {
-  const d = DISCS[hole.day.disc], right = line.hand > 0; $('name').textContent = d.name; $('what').textContent = d.note.replace(/left|right/g, w => right ? w : w === 'left' ? 'right' : 'left'); $('hand').textContent = right ? 'Backhand' : 'Forehand'; $('hand').setAttribute('aria-label', `${$('hand').textContent}. Tap to switch`);
+  const d = DISCS[hole.day.disc], right = line.hand > 0; $('name').textContent = d.kind; $('nums').className = d.numbers ? 'four' : ''; $('nums').innerHTML = tiles(d); $('hand').textContent = right ? 'Backhand' : 'Forehand'; $('hand').setAttribute('aria-label', `${$('hand').textContent}. Tap to switch`);
   $('tilt').value = line.tilt; $('loft').value = line.loft; $('tiltL').textContent = right ? 'Hyzer' : 'Anhyzer'; $('tiltR').textContent = right ? 'Anhyzer' : 'Hyzer';
 }
 function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
   on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('hush', setting);
-  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
-  discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; shadow.visible = m === 'fly'; pull = null; meter(0);
+  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').style.bottom = setting && W < H ? `${$('kit').offsetHeight + (H < 640 ? 58 : 12)}px` : ''; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
+  discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
 }
 const meter = p => { $('power').firstElementChild.style.clipPath = `inset(${(100 - p * 100).toFixed(1)}% 0 0 0)`; };
 function tee() { fly = null; clear(); kit(); show('line'); }
@@ -70,7 +72,7 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { const r = done; $('over').textContent = `${dateOf(day)}. Hole ${hole.day.course.hole}, ${hole.day.course.park}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Copy result'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
+function finish() { const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('zone').className = r.zone < 3 ? 'good' : ''; $('share').hidden = !!replay; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
 
 // Leaderboard and score log
 let tab = 'board', why = '';
@@ -99,7 +101,7 @@ setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) s
 $('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
 $('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
-function text() { const url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}, ${hole.mph} mph wind${url}`; }
+function text() { const d = DISCS[hole.day.disc], url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}, ${hole.mph} mph wind\n${d.kind}${d.numbers ? ` ${d.numbers.join('/')}` : ''}${url}`; }
 
 // Controls. Setting the line: drag sideways to aim. Throwing: only how far you pull back counts
 const reach = () => Math.min(innerHeight * .34, 300), power = e => clamp((e.clientY - pull.y - 14) / reach(), 0, 1), orbit = { a: .5, h: 4 };
@@ -134,8 +136,11 @@ $('share').addEventListener('click', async () => {
 });
 
 let W = 0, H = 0;
-function size() { W = innerWidth; H = innerHeight; gl.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 58 : 44; cam.updateProjectionMatrix(); }
-addEventListener('resize', size); size();
+function size() { W = innerWidth; H = innerHeight; gl.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 58 : 44; cam.updateProjectionMatrix(); aimView(); }
+// On the home screen the view is centred on its window, not on the whole page
+const win = { w: 1, h: 1, f: 1 };
+function aimView() { if (mode !== 'home') return cam.clearViewOffset(); const b = $('frame').getBoundingClientRect(); win.w = b.width || W; win.h = b.height || H; win.f = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.setViewOffset(W, H, W / 2 - b.left - win.w / 2, H / 2 - b.top - win.h / 2, W, H); }
+addEventListener('resize', size); size(); document.fonts?.ready.then(aimView);
 
 const q = new THREE.Quaternion(), UP = V(0, 1, 0), tmp = V(0, 0, 0);
 function pose(m, n, spin) { q.setFromUnitVectors(UP, tmp.set(...n)); m.quaternion.setFromAxisAngle(UP, spin).premultiply(q); }
@@ -166,7 +171,9 @@ function move(dt, raw = 16) {
   clock += dt; if (!hole) return;
   frames++; pace(raw);
   let ease = 1 - Math.exp(-dt * 5); const E = tmp2, T = tmp3, pin = hole.pin;
-  if (mode === 'home') { const a = still ? .5 : .5 + clock * .025, d = W < H ? 5.6 : 6.5; E.set(pin.x + Math.sin(a) * d, pin.y + 1.35, pin.z + Math.cos(a) * d); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x, pin.y + (W < H ? 1.45 : 1.6), pin.z); if (W >= H) { T.x -= Math.cos(a) * 1.6; T.z += Math.sin(a) * 1.6; } }
+  if (mode === 'home') {   // the pin on the left of the window and today's disc on the right
+    const a = still ? .5 : .5 + Math.sin(clock * .12) * .2, d = 3.5 * win.f / win.h, s = win.w * .23 * d / win.f, rx = Math.cos(a), rz = -Math.sin(a); E.set(pin.x + Math.sin(a) * d + rx * s, pin.y + 1.5, pin.z + Math.cos(a) * d + rz * s); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x + rx * s, pin.y + 1.38, pin.z + rz * s);
+  }
   else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y - (W < H ? 2.6 : -.8), pin.z); if (W >= H) { T.x -= Math.cos(a) * 2.1; T.z += Math.sin(a) * 2.1; } }
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
   else if (mode === 'line' || mode === 'pull' || mode === 'send') {
@@ -198,7 +205,12 @@ function move(dt, raw = 16) {
     const k = clamp((after - .25) / .8, 0, 1), e = 1 - (1 - k) ** 3; if (tape.visible) layTape(r, pin, n, e);
     $('say').innerHTML = `<b>${after > .9 ? name(r) : ''}</b><span>${r.ace ? '' : len(r.ft * e)}</span>${after > 1.7 ? `<small>Tap to go on</small>` : ''}`;
   }
-  if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look); world.sky.position.copy(eye);
+  if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look);
+  if (mode === 'home' && discs[hole.day.disc]) {
+    const m = discs[hole.day.disc], [x, y, z] = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)].map(v => v.applyQuaternion(cam.quaternion)), far = .211 * win.f / Math.min(win.w * .42, win.h * .62), swing = still ? 0 : 1;
+    m.visible = true; m.position.copy(cam.position).addScaledVector(z, -far).addScaledVector(x, win.w * .22 * far / win.f); m.quaternion.setFromUnitVectors(UP, z.addScaledVector(y, .3 + swing * Math.sin(clock * .9) * .16).addScaledVector(x, swing * Math.sin(clock * .65) * .26 - .12).normalize());
+  }
+  world.sky.position.copy(eye);
 
   world.tick?.(cam, clock, hole.wind);
   const F = world.basket.flag, a = F.geometry.attributes.position, b = F.base, blow = clamp(hole.mph / 12, .15, 1); F.rotation.y = Math.PI / 2 - hole.dir; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = Math.sin(x * 9 - clock * (3 + hole.mph * .7)) * .09 * x; a.setXYZ(i, x * (.45 + .55 * blow), y - x * (1 - blow) * .8, w); } a.needsUpdate = true;
@@ -216,12 +228,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (m
 function warm() { const was = []; scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); gl.render(scene, cam); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } }
 // Start: the picture shows at once, and the hole loads behind it
 async function start() {
-  const c = challenge(day), dir = `courses/${c.course.id}`, go = $('start'); $('intro').textContent = `Based on hole ${c.course.hole} from ${c.course.park}`; $('poster').style.backgroundImage = `url(${dir}/poster.jpg)`; go.disabled = true; go.onclick = null;
+  const c = challenge(day), dir = `courses/${c.course.id}`, go = $('start'); $('intro').innerHTML = `<b id="far"></b>Based on hole ${c.course.hole} from ${c.course.park}`; $('home').style.backgroundImage = `url(${dir}/poster.jpg)`; go.disabled = true; go.onclick = null;
   try {
     real = await fetch(`${dir}/hole.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }); scans = await loadLook(real, dir, p => { go.textContent = `Loading ${Math.round(p * 100)}%`; }); setHole(c);
   } catch (e) { console.error(e); go.textContent = 'Could not load. Tap to retry'; go.disabled = false; go.onclick = () => start().then(() => { if (hole) sync(); }); return; }
   done = save.days[day] || null; air(); if (done) mark(done);
-  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; frames = 0; detail(save.detail || 0); warm(); move(0); gl.render(scene, cam); $('poster').classList.add('gone');
+  go.textContent = done ? 'See your result' : 'Play!'; go.disabled = false; go.onclick = begin; frames = 0; detail(save.detail || 0); warm(); move(0); gl.render(scene, cam); $('home').style.backgroundImage = 'none';
 }
 requestAnimationFrame(frame); start().then(() => { if (hole) sync(); });
 // For the screenshot checks
