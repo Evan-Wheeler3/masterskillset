@@ -66,7 +66,7 @@ function launch() {
 }
 function burst(p, color, n, up, spread) { drops.material.color.set(color); bits = Array.from({ length: n }, () => ({ p: p.clone(), v: V((Math.random() - .5) * spread, Math.random() * up, (Math.random() - .5) * spread), t: 0 })); drops.visible = true; }
 function landed() {
-  const r = fly.r, keepTrail = trail.visible; discs[r.throw.disc].visible = false; mark(r); trail.visible = keepTrail; after = 0; show('rest');
+  const r = fly.r, keepTrail = trail.visible; discs[r.throw.disc].visible = false; mark(r); trail.visible = keepTrail; after = 0; $('say').className = ''; show('rest');
   const n = Math.hypot(r.x - hole.pin.x, r.z - hole.pin.z); if (!r.ace && n > .2) { tape.visible = true; tape.userData.n = n; }
   if (r.ace) sound.play('ace'); else if (r.zone === 1) sound.play('close');
 }
@@ -106,7 +106,7 @@ function text() { const d = DISCS[hole.day.disc], url = /^https?:/.test(location
 // Controls. Setting the line: drag sideways to aim. Throwing: only how far you pull back counts
 const reach = () => Math.min(innerHeight * .34, 300), power = e => clamp((e.clientY - pull.y - 14) / reach(), 0, 1), orbit = { a: .5, h: 4 };
 $('view').addEventListener('pointerdown', e => {
-  sound.wake(); sound.breeze(hole?.mph || 0); if (mode === 'rest' && after > 1) return finish(); if (pull || !['line', 'pull', 'scout', 'free'].includes(mode)) return;
+  sound.wake(); sound.breeze(hole?.mph || 0); if (pull || !['line', 'pull', 'scout', 'free'].includes(mode)) return;
   try { $('view').setPointerCapture(e.pointerId); } catch {} pull = { id: e.pointerId, y: e.clientY, px: e.clientX, py: e.clientY, power: 0 };
 });
 $('view').addEventListener('pointermove', e => {
@@ -119,7 +119,7 @@ const turn = by => { line.aim = clamp(line.aim + by, -30, 30); };
 addEventListener('keydown', e => { if (mode === 'line' && e.target.type !== 'range' && /^Arrow(Left|Right)$/.test(e.key)) turn(e.key === 'ArrowLeft' ? -.5 : .5); });
 $('hand').addEventListener('click', () => { line.hand *= -1; line.tilt *= -1; kit(); });
 $('tilt').addEventListener('input', e => { const v = +e.target.value; line.tilt = Math.abs(v) < 2 ? 0 : v; }); $('loft').addEventListener('input', e => { line.loft = +e.target.value; });
-$('set').addEventListener('click', () => show('pull')); $('back').addEventListener('click', () => show('line'));
+$('next').addEventListener('click', () => mode === 'rest' && finish()); $('set').addEventListener('click', () => show('pull')); $('back').addEventListener('click', () => show('line'));
 const survey = m => { orbit.a = .5; orbit.h = 4; show(m); };
 $('scout').addEventListener('click', () => mode === 'free' ? finish() : mode === 'scout' ? show('line') : survey('scout')); $('look').addEventListener('click', () => survey('free'));
 $('hush').addEventListener('click', e => { const m = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', m); e.target.textContent = m ? 'Unmute' : 'Mute'; sound.mute(m); });
@@ -174,7 +174,7 @@ function move(dt, raw = 16) {
   if (mode === 'home') {   // the pin on the left of the window and today's disc on the right
     const a = still ? .5 : .5 + Math.sin(clock * .12) * .2, d = 3.5 * win.f / win.h, s = win.w * .23 * d / win.f, rx = Math.cos(a), rz = -Math.sin(a); E.set(pin.x + Math.sin(a) * d + rx * s, pin.y + 1.5, pin.z + Math.cos(a) * d + rz * s); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x + rx * s, pin.y + 1.38, pin.z + rz * s);
   }
-  else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y - (W < H ? 2.6 : -.8), pin.z); if (W >= H) { T.x -= Math.cos(a) * 2.1; T.z += Math.sin(a) * 2.1; } }
+  else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y + 1, pin.z); }
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
   else if (mode === 'line' || mode === 'pull' || mode === 'send') {
     if (sent && (sent.age += dt) > 1.5) $('hint').textContent = 'Throwing';
@@ -203,7 +203,7 @@ function move(dt, raw = 16) {
     after += dt; const r = fly.r, x = (r.x + pin.x) / 2, z = (r.z + pin.z) / 2, n = Math.hypot(r.x - pin.x, r.z - pin.z), ux = n > .5 ? (r.x - pin.x) / n : .6, uz = n > .5 ? (r.z - pin.z) / n : .8;
     E.set(...(fly.view ||= vantage(r, n, ux, uz))); E.y = Math.max(E.y, hole.height(E.x, E.z) + 1); T.set(x, (r.y + pin.y) / 2 + .3 + (W < H ? E.distanceTo(tmp.set(x, r.y, z)) * .17 : .2), z); ease = 1 - Math.exp(-dt * 3.2);
     const k = clamp((after - .25) / .8, 0, 1), e = 1 - (1 - k) ** 3; if (tape.visible) layTape(r, pin, n, e);
-    $('say').innerHTML = `<b>${after > .9 ? name(r) : ''}</b><span>${r.ace ? '' : len(r.ft * e)}</span>${after > 1.7 ? `<small>Tap to go on</small>` : ''}`;
+    if (after > 1.5 && !$('say').classList.contains('on')) { $('sayZone').textContent = name(r); $('sayFeet').textContent = r.ace ? '' : len(r.ft); $('say').className = name(r).length > 3 ? 'on long' : 'on'; }   // first a clear look at the lie, then the score
   }
   if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look);
   if (mode === 'home' && discs[hole.day.disc]) {
