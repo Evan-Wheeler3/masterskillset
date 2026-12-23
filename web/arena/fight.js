@@ -22,7 +22,7 @@ const ATTACKS = {
   bash:   { clip: 'Shield_OneShot', tell: .42, reach: 1.8, damage: 6, cost: 26, wear: 5, push: 5, from: 0, shove: true },
 };
 export const MEET = .36; // swing within this time of his blow, along the same line, and the swords meet
-const DODGE = .3, ARENA = 13.2, NEAR = 1.45;
+const DODGE = .3, ARENA = 18.5, NEAR = 1.45;
 const ACTIVE = { Sword_Attack: .85, Sword_Regular_C: 1.3 }; // where he is ready again after a blow
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

@@ -33,7 +33,7 @@ room.OUT, SRC = OUT, HERE.parent.parent / "downloads" / "fighters"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rot = lambda deg, axis: Matrix.Rotation(math.radians(deg), 4, axis)
 BAYS, DA = 20, math.radians(18)
-R = 17.0                       # the arena wall
+R = 24.0                       # the arena wall
 SUN_AZ, SUN_EL = 38.95, 57.0   # degrees; azimuth from +x towards -y, as the page counts it
 SUN = Vector((math.cos(math.radians(SUN_EL)) * math.cos(math.radians(SUN_AZ)), -math.cos(math.radians(SUN_EL)) * math.sin(math.radians(SUN_AZ)), math.sin(math.radians(SUN_EL))))
 COLOUR = {"sand": (.40, .29, .18), "stone": (.52, .42, .30), "marble": (.70, .63, .52), "red": (.36, .055, .03), "dark": (.012, .009, .007), "wood": (.16, .09, .045), "gold": (.75, .5, .15), "cloth": (.42, .025, .02), "purple": (.12, .02, .10), "bronze": (.16, .1, .05), "sail": (.75, .66, .5), "iron": (.05, .045, .04)}
@@ -124,32 +124,34 @@ class Mesh:
 
 
 H = DA / 2; T = DA / 3           # half a bay; a third of one
-P0, IMA_D, IMA_Z = 3.4, 20.3, 4.3  # podium height; where the first tier starts
+P0, IMA_D, IMA_Z = 6.1, R + 3.3, 7.0  # podium height (20 feet); where the first tier starts
+RUN = .70                      # depth of a row of seats; each tier is steeper than the one below
 
 
 def podium(g, a0, a1, lots=3):
-    g.box(a0, a1, R - .14, R + .2, 0, .42, "marble", 6, sides=False)
-    g.front(a0, a1, R + .1, .42, P0 - .5, "red", 6)
+    g.box(a0, a1, R - .3, R + .2, 0, .3, "marble", 6, sides=False); g.box(a0, a1, R - .16, R + .2, .3, 1.15, "marble", 6, sides=False); g.box(a0, a1, R - .22, R + .2, 1.15, 1.3, "marble", 6, sides=False, under=True)
+    g.front(a0, a1, R + .1, 1.3, P0 - .7, "red", 6)
     w = (a1 - a0) / lots
     for i in range(lots + 1):
-        c = a0 + w * i; k = .24 / R; p, q = max(a0, c - k), min(a1, c + k); g.box(p, q, R - .05, R + .1, .42, P0 - .5, "marble", top=False); g.box(p, q, R - .1, R + .1, P0 - .8, P0 - .5, "marble", under=True)
+        c = a0 + w * i; k = .3 / R; p, q = max(a0, c - k), min(a1, c + k); g.box(p, q, R - .07, R + .1, 1.3, P0 - .7, "marble", top=False); g.box(p, q, R - .14, R + .1, P0 - 1.1, P0 - .7, "marble", under=True); g.box(p, q, R - .14, R + .1, 1.3, 1.55, "marble")
     for i in range(lots):  # a raised frame inside each panel
-        p, q = a0 + w * i + .42 / R, a0 + w * (i + 1) - .42 / R
-        for x0, x1, z0, z1 in ((p, q, .62, .7), (p, q, P0 - 1.02, P0 - .94), (p, p + .08 / R, .7, P0 - 1.02), (q - .08 / R, q, .7, P0 - 1.02)): g.box(x0, x1, R + .06, R + .1, z0, z1, "gold")
-    g.box(a0, a1, R - .3, R + .5, P0 - .5, P0 - .2, "marble", 6, sides=False, under=True); g.box(a0, a1, R - .2, R + .34, P0 - .2, P0 + .5, "marble", 6, sides=False, back=True)
-    g.box(a0, a1, R - .24, R + .38, P0 + .5, P0 + .6, "marble", 6, sides=False, under=True, back=True)
+        p, q = a0 + w * i + .5 / R, a0 + w * (i + 1) - .5 / R
+        for x0, x1, z0, z1 in ((p, q, 1.6, 1.7), (p, q, P0 - 1.1, P0 - 1.0), (p, p + .1 / R, 1.7, P0 - 1.1), (q - .1 / R, q, 1.7, P0 - 1.1)): g.box(x0, x1, R + .04, R + .1, z0, z1, "gold")
+    g.box(a0, a1, R - .36, R + .5, P0 - .7, P0 - .3, "marble", 6, sides=False, under=True); g.box(a0, a1, R - .2, R + .34, P0 - .3, P0 + .5, "marble", 6, sides=False, back=True)
+    g.box(a0, a1, R - .26, R + .4, P0 + .5, P0 + .62, "marble", 6, sides=False, under=True, back=True)
 
 
 def low_tier(g, a0, a1, stairs):
-    g.top(a0, a1, R + .34, IMA_D, P0, "marble", 6); g.box(a0, a1, 18.9, 19.45, P0, P0 + .42, "marble", 6); g.box(a0, a1, 19.45, 19.55, P0, P0 + .85, "marble", 6, back=True)
+    g.top(a0, a1, R + .34, IMA_D, P0, "marble", 6); g.box(a0, a1, R + 1.9, R + 2.45, P0, P0 + .42, "marble", 6); g.box(a0, a1, R + 2.45, R + 2.55, P0, P0 + .85, "marble", 6, back=True)
     g.front(a0, a1, IMA_D, P0, IMA_Z, "marble", 6)
-    return g.steps(a0, a1, IMA_D, IMA_Z, 8, .76, .43, "stone", stairs)
+    return g.steps(a0, a1, IMA_D, IMA_Z, 8, RUN, .5, "stone", stairs)
 
 
 # ---- Lower part of a bay: plain, with a gate, and with the emperor's box over the great gate
 plain = Mesh(); podium(plain, -H, H); D1, Z1 = low_tier(plain, -H, H, [-H + .56 / IMA_D])
 
-gate = Mesh(); W = 2.35 / R  # half the width of the gatehouse
+gate = Mesh(); GW, OPEN = 7.0, (4.4, 4.0)  # width of a gatehouse; width of its archway, and the height where the arch springs
+W = GW / 2 / R
 podium(gate, -H, -W, 1); podium(gate, W, H, 1); low_tier(gate, -H, H, [-H + .56 / IMA_D])
 
 
@@ -160,70 +162,87 @@ def gatehouse(g, front, wide, high, top):
     g.top(-w, w, front, R + 3.5, top, "marble", 2); g.front(-w, w, R + 3.5, P0, top, "marble", 2, True)
     g.box(-w * 1.05, w * 1.05, front - .28, front + .3, top, top + .36, "marble", 2, under=True, back=True)
     ow = high[0] / 2 / front; zt = high[1] + high[0] / 2
-    for i in range(-3, 4):  # portcullis
-        x = ow * i / 3.6; e = high[1] + math.sqrt(max(0, 1 - (i / 3.6) ** 2)) * high[0] / 2; g.box(x - .045 / front, x + .045 / front, front + .9, front + 1.0, .05, e, "wood", back=True)
+    for i in range(-5, 6):  # portcullis
+        x = ow * i / 5.6; e = high[1] + math.sqrt(max(0, 1 - (i / 5.6) ** 2)) * high[0] / 2; g.box(x - .045 / front, x + .045 / front, front + .9, front + 1.0, .05, e, "wood", back=True)
     for i in range(int(zt / .55)):
         z = .3 + i * .55; k = math.sqrt(max(0, 1 - ((z - high[1]) / (high[0] / 2)) ** 2)) if z > high[1] else 1; g.box(-ow * k, ow * k, front + .87, front + 1.03, z, z + .09, "wood", under=True, back=True)
 
 
-gatehouse(gate, R - .5, 4.7, (2.7, 2.35), 4.35)
-w = 2.35 / (R - .5)
-for s in (-1, 1): gate.column(s * (w - .4 / R), R - .85, 0, 4.35, .27)
+GT = 7.4; gatehouse(gate, R - .5, GW, OPEN, GT)
+w = GW / 2 / (R - .5)
+for s in (-1, 1): gate.box(s * (w - .55 / R) - .62 / R, s * (w - .55 / R) + .62 / R, R - 1.62, R - .5, 0, .9, "marble"); gate.column(s * (w - .55 / R), R - 1.05, .9, GT, .42, sides=12)
+for s in (-1, 1): gate.box(min(s * w * .66, s * w * 1.05), max(s * w * .66, s * w * 1.05), R - 1.7, R - .5, GT, GT + .5, "marble", under=True)
 for s in (-1, 1):
-    for k, d, z0, z1, m in ((1.05, R - .8, 4.71, 5.75, "marble"), (.78, R - .83, 4.82, 5.52, "red")): gate.quad([(0, d, z0), (s * w * k, d, z0), (0, d, z1)][::s], [(0, 0), (2, 0), (0, 1)][::s], m)
-for s in (-1, 1): gate.quad([(0, R - .95, 5.86), (s * w * 1.1, R - .95, 4.71), (s * w * 1.1, R + .4, 4.71), (0, R + .4, 5.86)][::-s], [(0, 0), (2.5, 0), (2.5, 1.3), (0, 1.3)], "marble")
+    for k, d, z0, z1, m in ((1.05, R - .8, GT + .36, GT + 2.0, "marble"), (.78, R - .84, GT + .56, GT + 1.6, "red")): gate.quad([(0, d, z0), (s * w * k, d, z0), (0, d, z1)][::s], [(0, 0), (3, 0), (0, 1.6)][::s], m)
+for s in (-1, 1): gate.quad([(0, R - 1.0, GT + 2.16), (s * w * 1.1, R - 1.0, GT + .36), (s * w * 1.1, R + .4, GT + .36), (0, R + .4, GT + 2.16)][::-s], [(0, 0), (4, 0), (4, 1.4), (0, 1.4)], "marble")
 
-imp = Mesh(); W2 = 2.62; F = R - 1.3  # front of the emperor's gatehouse
-low_tier(imp, -H, H, [-H + .56 / IMA_D]); podium(imp, -H, -W2 / R, 1) if W2 / R < H else None; podium(imp, W2 / R, H, 1) if W2 / R < H else None
-gatehouse(imp, F, 5.6, (3.2, 2.75), 5.0)
-w = 2.8 / F; FL = 5.36
-imp.top(-w, w, F, IMA_D + 3.4, FL, "marble", 2); imp.box(-w, w, F - .1, F + .12, FL, FL + .85, "marble", 2, back=True); imp.box(-w * 1.03, w * 1.03, F - .18, F + .2, FL + .85, FL + .97, "gold", 2, under=True, back=True)
+imp = Mesh(); W2 = 3.72; F = R - 1.3  # front of the emperor's gatehouse
+low_tier(imp, -H, H, [-H + .56 / IMA_D])
+IT, FL, UPTO = 8.1, 8.5, 15.6  # top of the gatehouse; floor of the box; its ceiling
+gatehouse(imp, F, 7.2, (4.4, 4.2), IT)
+w = 3.6 / F
+imp.top(-w, w, F, IMA_D + 3.4, FL, "marble", 2); imp.box(-w, w, F - .1, F + .12, FL, FL + .22, "marble", 2, back=True); imp.box(-w * 1.02, w * 1.02, F - .16, F + .2, FL + .74, FL + .86, "gold", 2, under=True, back=True)
+for i in range(15): a = w * .97 * (i - 7) / 7; imp.box(a - .07 / F, a + .07 / F, F - .05, F + .08, FL + .22, FL + .74, "marble", top=False, back=True)
 for s in (-1, 1):
     imp.box(min(s * w, s * w * .97), max(s * w, s * w * .97), F, R + 3.4, FL, FL + .85, "marble", back=True)
-    imp.column(s * (w - .28 / F), F - .5, 0, 5.0, .3, head="gold")
-    for d in (F + .35, F + 4.1): imp.column(s * (w - .35 / F) * F / d, d, FL, 10.4, .27, head="gold")
-for i in range(5):  # a red cloth hangs from the rail in deep folds
-    a0, a1 = -w * .62 + w * 1.24 * i / 5, -w * .62 + w * 1.24 * (i + 1) / 5; am = (a0 + a1) / 2
-    for p, q, dp, dq in ((a0, am, .2, .36), (am, a1, .36, .2)): imp.quad([(p, F - dp, FL - .75), (q, F - dq, FL - .75), (q, F - .2, FL + .98), (p, F - .2, FL + .98)], [(p * F, 0), (q * F, 0), (q * F, 1.7), (p * F, 1.7)], "cloth")
-rw = w * 1.12
-imp.box(-rw, rw, F - .05, F + 4.6, 10.4, 11.0, "marble", 2, under=True, back=True); imp.box(-rw * 1.04, rw * 1.04, F - .2, F + 4.7, 11.0, 11.15, "gold", 2, under=True, back=True)
+    imp.box(s * (w - .5 / F) - .55 / F, s * (w - .5 / F) + .55 / F, F - 1.25, F, 0, .9, "marble"); imp.column(s * (w - .5 / F), F - .68, .9, IT, .42, sides=12, head="gold")
+    for d in (F + .5, F + 4.6): imp.column(s * (w - .5 / F) * F / d, d, FL, UPTO, .38, sides=12, head="gold")
+for i in range(7):  # a red cloth hangs from the rail in deep folds
+    a0, a1 = -w * .55 + w * 1.1 * i / 7, -w * .55 + w * 1.1 * (i + 1) / 7; am = (a0 + a1) / 2; e = FL - 1.5 - .5 * (1 - abs(i - 3) / 3)
+    for p, q, dp, dq in ((a0, am, .2, .38), (am, a1, .38, .2)): imp.quad([(p, F - dp, e), (q, F - dq, e), (q, F - .2, FL + .87), (p, F - .2, FL + .87)], [(p * F, 0), (q * F, 0), (q * F, 2.4), (p * F, 2.4)], "cloth")
+rw = w * 1.1; B = F + 5.2
+imp.box(-rw, rw, F - .05, B, UPTO, UPTO + .8, "marble", 2, under=True, back=True); imp.box(-rw * 1.04, rw * 1.04, F - .25, B + .1, UPTO + .8, UPTO + 1.0, "gold", 2, under=True, back=True)
 for s in (-1, 1):
-    for k, d, z0, z1, m in ((1, F - .1, 11.15, 12.7, "marble"), (.8, F - .13, 11.28, 12.42, "red")): imp.quad([(0, d, z0), (s * rw * k, d, z0), (0, d, z1)][::s], [(0, 0), (3, 0), (0, 1.5)][::s], m)
+    for k, d, z0, z1, m in ((1, F - .1, UPTO + 1.0, UPTO + 3.0, "marble"), (.8, F - .14, UPTO + 1.2, UPTO + 2.6, "red")): imp.quad([(0, d, z0), (s * rw * k, d, z0), (0, d, z1)][::s], [(0, 0), (4, 0), (0, 2)][::s], m)
 for s in (-1, 1):
-    k = F + 4.6; imp.quad([(0, F - .3, 12.86), (s * rw * 1.07, F - .3, 11.15), (s * rw * 1.07 * F / k, k, 11.15), (0, k, 12.86)][::-s], [(0, 0), (3.4, 0), (3.4, 4.6), (0, 4.6)], "red")
-    imp.quad([(s * w * .98, F + .75, FL), (s * w * .98 * F / (F + 1.8), F + 1.8, FL), (s * w * .93 * F / (F + 1.8), F + 1.8, 10.4), (s * w * .93, F + .5, 10.4)][::-s], [(0, 0), (1, 0), (1, 5), (0, 5)], "cloth")
-imp.front(-w * F / (F + 4.3), w * F / (F + 4.3), F + 4.3, FL, 10.4, "cloth", 2)
-imp.box(-.75 / F, .75 / F, F + 2.1, F + 4.2, FL, FL + .4, "marble"); imp.box(-.45 / F, .45 / F, F + 2.7, F + 3.4, FL + .4, FL + .85, "purple"); imp.box(-.5 / F, .5 / F, F + 3.4, F + 3.55, FL + .4, FL + 2.1, "gold", back=True)
-for s in (-1, 1): imp.box((s * .52 - .07) / F, (s * .52 + .07) / F, F + 2.65, F + 3.5, FL + .4, FL + 1.12, "gold", back=True)
+    imp.quad([(0, F - .35, UPTO + 3.2), (s * rw * 1.07, F - .35, UPTO + 1.0), (s * rw * 1.07 * F / B, B, UPTO + 1.0), (0, B, UPTO + 3.2)][::-s], [(0, 0), (4.4, 0), (4.4, 5.4), (0, 5.4)], "red")
+    for x0, x1, dd in ((.98, .74, .75), (.74, .8, 1.5)): imp.quad([(s * w * x0, F + .75, FL), (s * w * x1, F + dd + .6, FL), (s * w * (x1 * .9 + .1), F + dd + .3, UPTO), (s * w * x0, F + .6, UPTO)][::-s], [(0, 0), (1, 0), (1, 7), (0, 7)], "cloth")
+for i in range(10):  # the wall behind the throne: a hanging in folds
+    a0, a1 = (-w + 2 * w * i / 10) * F / (F + 4.9), (-w + 2 * w * (i + 1) / 10) * F / (F + 4.9); dd = (F + 4.7, F + 4.95)[:: 1 if i % 2 else -1]; imp.quad([(a0, dd[0], FL), (a1, dd[1], FL), (a1, dd[1], UPTO), (a0, dd[0], UPTO)], [(0, 0), (.7, 0), (.7, 7), (0, 7)], "cloth")
+# The throne stands high on steps, so that it is seen from the sand
+TH = FL + 1.9
+for i in range(5): g = .26 * i; imp.box(-(1.95 - g * .7) / F, (1.95 - g * .7) / F, F + .55 + g, F + 4.4, FL + .38 * i, FL + .38 * (i + 1), "marble", 2, back=True)
+imp.box(-.42 / F, .42 / F, F + 1.62, F + 1.66, TH + .005, TH + .02, "cloth")
+t0 = F + 2.25
+imp.box(-.62 / F, .62 / F, t0, t0 + .95, TH, TH + .12, "gold", back=True); imp.box(-.5 / F, .5 / F, t0 + .08, t0 + .8, TH + .12, TH + .46, "purple"); imp.box(-.56 / F, .56 / F, t0 + .8, t0 + .95, TH + .12, TH + 2.0, "gold", back=True); imp.box(-.44 / F, .44 / F, t0 + .76, t0 + .8, TH + .55, TH + 1.75, "purple")
+for s in (-1, 1): imp.box((s * .56 - .08) / F, (s * .56 + .08) / F, t0, t0 + .9, TH + .12, TH + .74, "gold", back=True); imp.column(s * .56 / F, t0 + .88, TH, TH + 2.35, .085, "gold", 8, "gold")
+for i in range(12):  # a sun behind his head
+    a, b = math.pi * i / 12, math.pi * (i + 1) / 12; P = lambda t, q: (q * math.cos(t) / F, t0 + .84, TH + 2.0 + q * math.sin(t)); m_ = (a + b) / 2
+    imp.quad([P(a, 0), P(a, .56), P(b, .56)][::-1], [(0, 0), (1, 0), (1, 1)], "gold"); imp.quad([P(a, .56), P(m_, .56 + (.42 if i % 2 else .28)), P(b, .56)][::-1], [(0, 0), (1, 0), (1, 1)], "gold")
 
 # ---- Upper part: a wall with doors, the great tier, the colonnade, the attic, masts and awnings
-up = Mesh(); d, z = D1 + 1.05, Z1; WALL = d
-up.top(-H, H, D1, d, z, "stone", 6)
-for i in range(3): up.arch(-H + T * i, -H + T * (i + 1), d, z, z + 2.3, -H + T * (i + .5), 1.15, z + 1.3, .9, "stone", "stone", .16, 8); a = -H + T * (i + .5); up.front(a - .6 / d, a + .6 / d, d + .9, z, z + 2.0, "dark")
-for i in range(3): a = -H + T * i; up.box(a - .2 / d, a + .2 / d, d - .1, d, z, z + 2.0, "marble", top=False)
-up.box(-H, H, d - .22, d + .5, z + 2.0, z + 2.32, "marble", 6, sides=False, under=True)
-z += 2.32; up.top(-H, H, d + .5, d + .55, z, "marble", 6); D2, Z2 = d + .5, z
-d, z = up.steps(-H, H, D2, Z2, 9, .76, .47, "stone", [-H + .56 / D2, .56 / D2]); D3, Z3 = d, z
+def landing(g, d, z, tall):
+    """The wall between two tiers, with the doors that the crowd comes in by. Returns where the next tier starts."""
+    g.top(-H, H, d, d + 1.05, z, "stone", 6); d += 1.05; wide = 1.6
+    for i in range(3): g.arch(-H + T * i, -H + T * (i + 1), d, z, z + tall - .3, -H + T * (i + .5), wide, z + tall - 1.65, 1.1, "stone", "stone", .2, 8); a = -H + T * (i + .5); g.front(a - .85 / d, a + .85 / d, d + 1.1, z, z + tall - .6, "dark")
+    for i in range(3): a = -H + T * i; g.box(a - .26 / d, a + .26 / d, d - .14, d, z, z + tall - .32, "marble", top=False)
+    g.box(-H, H, d - .28, d + .5, z + tall - .32, z + tall, "marble", 6, sides=False, under=True); z += tall; g.top(-H, H, d + .5, d + .55, z, "marble", 6); return d, d + .5, z
+
+
+up, top = Mesh(), Mesh()
+WALL, D2, Z2 = landing(up, D1, Z1, 3.3); D3, Z3 = up.steps(-H, H, D2, Z2, 13, RUN, .68, "stone", [-H + .56 / D2, .56 / D2])
+WALL2, D4, Z4 = landing(top, D3, Z3, 3.6); D5, Z5 = top.steps(-H, H, D4, Z4, 13, RUN, .84, "stone", [-H + .56 / D4, .56 / D4])
+d, z, tier, up = D5, Z5, up, top
 up.top(-H, H, d, d + .7, z, "stone", 6); d += .7
 up.box(-H, H, d, d + 3.6, z, z + 1.05, "marble", 6, sides=False); CZ, CD = z + 1.05, d
 for i in range(3): p, q = -H + T * i + .5 / d, -H + T * (i + 1) - .5 / d; up.box(p, q, d - .03, d, z + .2, z + .85, "red")
-up.front(-H, H, CD + 2.4, CZ, CZ + 5.2, "red", 6)
-for i in range(3): up.column(-H + T * (i + .5), CD + .45, CZ, CZ + 4.6, .32)
-E1 = CZ + 4.6
-up.top(-H, H, CD + .05, CD + 3.5, E1, "stone", 6, True); up.front(-H, H, CD + .05, E1, E1 + .45, "marble", 6); up.box(-H, H, CD - .12, CD + .5, E1 + .45, E1 + .7, "red", 6, sides=False, under=True); up.box(-H, H, CD - .45, CD + 1.3, E1 + .7, E1 + 1.0, "marble", 6, sides=False, under=True)
-AZ, AD = E1 + 1.0, CD + 1.3
-for i in range(3): up.arch(-H + T * i, -H + T * (i + 1), AD, AZ, AZ + 2.7, -H + T * i + T / 2, .8, AZ + 1.35, .5, "stone", "stone", .12, 6); a = -H + T * (i + .5); up.front(a - .42 / AD, a + .42 / AD, AD + .5, AZ, AZ + 1.9, "dark")
-for i in range(3): a = -H + T * i; up.box(a - .3 / AD, a + .3 / AD, AD - .14, AD, AZ, AZ + 2.5, "marble", top=False)
-up.box(-H, H, AD - .32, AD + 1.2, AZ + 2.5, AZ + 2.95, "marble", 6, sides=False, under=True, back=True)
-TZ = AZ + 2.95; up.front(-H, H, AD + 1.2, AZ, TZ, "stone", 6, True)
+up.front(-H, H, CD + 2.6, CZ, CZ + 7, "red", 6)
+for i in range(6): up.column(-H + T / 2 * (i + .5), CD + .5, CZ, CZ + 6.2, .42)
+E1 = CZ + 6.2
+up.top(-H, H, CD + .05, CD + 3.5, E1, "stone", 6, True); up.front(-H, H, CD + .05, E1, E1 + .55, "marble", 6); up.box(-H, H, CD - .12, CD + .5, E1 + .55, E1 + .9, "red", 6, sides=False, under=True); up.box(-H, H, CD - .5, CD + 1.3, E1 + .9, E1 + 1.25, "marble", 6, sides=False, under=True)
+AZ, AD = E1 + 1.25, CD + 1.3
+for i in range(3): up.arch(-H + T * i, -H + T * (i + 1), AD, AZ, AZ + 3.8, -H + T * i + T / 2, 1.5, AZ + 1.9, .6, "stone", "stone", .18, 6); a = -H + T * (i + .5); up.front(a - .8 / AD, a + .8 / AD, AD + .6, AZ, AZ + 2.8, "dark")
+for i in range(3): a = -H + T * i; up.box(a - .4 / AD, a + .4 / AD, AD - .18, AD, AZ, AZ + 3.6, "marble", top=False)
+up.box(-H, H, AD - .4, AD + 1.2, AZ + 3.6, AZ + 4.2, "marble", 6, sides=False, under=True, back=True)
+TZ = AZ + 4.2; up.front(-H, H, AD + 1.2, AZ, TZ, "stone", 6, True)
 for i in range(3):  # masts and the ropes of the awning
-    a = -H + T * i; up.box(a - .09 / AD, a + .09 / AD, AD + .1, AD + .28, AZ + 2.95, TZ + 3.4, "wood", back=True)
-SAIL = dict(out=[AD + .1, TZ + 3.0], into=[29.6, TZ + .5])
+    a = -H + T * i; up.box(a - .14 / AD, a + .14 / AD, AD + .1, AD + .38, TZ, TZ + 4.6, "wood", back=True)
+SAIL = dict(out=[AD + .1, TZ + 4.1], into=[46.5, TZ + .8])
 
 
 # ---- The tunnel behind the west gate, and its door. x runs across, y away from the arena.
-HALL, WEST = dict(w=1.9, spring=2.3, start=R + 3.55, end=R + 17.5), 15
-TORCHES = [(s * 1.62, HALL["start"] + 2.9 * (i + .5) + .25, 1.95) for i in range(4) for s in (-1, 1)] + [(0, HALL["start"] + 1.7, 3.3)]  # the last one hangs from the roof and lights the door
+HALL, WEST, RIB = dict(w=2.9, spring=4.1, start=R + 3.55, end=R + 21.6), 15, 3.6
+TORCHES = [(s * 2.56, HALL["start"] + RIB * (i + .5) + .25, 2.5) for i in range(5) for s in (-1, 1)] + [(0, HALL["start"] + 2.2, 4.9)]  # the last one hangs from the roof and lights the door
 tun, door = Mesh(), Mesh()
 
 
@@ -238,6 +257,12 @@ def vault(p, y0, y1, mat, low=None, parts=1):
             l = math.dist(u, v); tun.quad([(u[0], a, u[1]), (u[0], b, u[1]), (v[0], b, v[1]), (v[0], a, v[1])], [(a, s), (b, s), (b, s + l), (a, s + l)], low if low and i in (0, len(p) - 2) else mat, False); s += l
 
 
+def closing(small, big):
+    """The mouth and the hall have a different number of points: walk round both at once."""
+    P = lambda p, t: (lambda i, f: tuple(p[i][k] + (p[i + 1][k] - p[i][k]) * f for k in (0, 1)))(*(lambda x: (min(int(x), len(p) - 2), x - min(int(x), len(p) - 2)))(t * (len(p) - 1)))
+    n = 24; return [P(small, i / n) for i in range(n + 1)], [P(big, i / n) for i in range(n + 1)]
+
+
 def step(big, small, y, mat, away):
     """The flat face where the tunnel narrows. away: seen from deep in the tunnel."""
     for u, v, U, V in zip(small, small[1:], big, big[1:]): q = [(u[0], y, u[1]), (v[0], y, v[1]), (V[0], y, V[1]), (U[0], y, U[1])]; t = [(a[0], a[2]) for a in q]; tun.quad(q[::-1] if away else q, t[::-1] if away else t, mat, False)
@@ -247,32 +272,32 @@ def block(g, x0, x1, y0, y1, z0, z1, mat):
     for q, f in (([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, 2)), ([(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], (0, 2)), ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (1, 2)), ([(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)], (1, 2)), ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 1)), ([(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], (0, 1))): g.quad(q, [(c[f[0]], c[f[1]]) for c in q], mat, False)
 
 
-mouth, hall, rib = profile(1.35, 2.35), profile(HALL["w"], HALL["spring"]), profile(HALL["w"] - .24, HALL["spring"])
+mouth, hall, rib = profile(OPEN[0] / 2, OPEN[1]), profile(HALL["w"], HALL["spring"], 14), profile(HALL["w"] - .3, HALL["spring"], 14)
 y0, y1 = HALL["start"], HALL["end"]
-vault(mouth, R - .56, y0, "stone", parts=2); step(hall, mouth, y0, "marble", True)
+vault(mouth, R - .56, y0, "stone", parts=2); small, big = closing(mouth, hall); step(big, small, y0, "marble", True)
 vault(hall, y0, y1, "stone", "red", 10)
 for i in range(6):
-    a = y0 + 2.9 * i + (0 if i else .001); b = min(a + .5, y1)
+    a = y0 + RIB * i + (0 if i else .001); b = min(a + .7, y1)
     if a < y1: vault(rib, a, b, "marble"); step(hall, rib, a, "marble", False) if i else None; step(hall, rib, b, "marble", True)
 for s in (-1, 1):
-    for i in range(5): a = y0 + 2.9 * i + .5; b = min(a + 2.4, y1); x = s * HALL["w"]; block(tun, min(x, x - s * .07), max(x, x - s * .07), a, b, 1.0, 1.12, "marble"); block(tun, min(x, x - s * .05), max(x, x - s * .05), a, b, 0, .22, "marble")
-for k in range(9): a, b = R - .56 + (y1 - R + .56) * k / 9, R - .56 + (y1 - R + .56) * (k + 1) / 9; tun.quad([(-1.9, a, .014), (1.9, a, .014), (1.9, b, .014), (-1.9, b, .014)], [(-1.9, a), (1.9, a), (1.9, b), (-1.9, b)], "sand", False)
-tun.quad([(-1.9, y1, 0), (1.9, y1, 0), (1.9, y1, 4.3), (-1.9, y1, 4.3)], [(0, 0), (3.8, 0), (3.8, 4.3), (0, 4.3)], "stone", False)
-for x, y, z in TORCHES[:-1]: s = 1 if x > 0 else -1; block(tun, min(x, s * 1.9), max(x, s * 1.9), y - .02, y + .02, z - .34, z - .29, "iron"); block(tun, x - .035, x + .035, y - .035, y + .035, z - .42, z - .06, "wood"); block(tun, x - .06, x + .06, y - .06, y + .06, z - .12, z - .02, "iron")
+    for i in range(5): a = y0 + RIB * i + .7; b = min(a + RIB - .7, y1); x = s * HALL["w"]; block(tun, min(x, x - s * .07), max(x, x - s * .07), a, b, 1.0, 1.14, "marble"); block(tun, min(x, x - s * .05), max(x, x - s * .05), a, b, 0, .22, "marble")
+for k in range(12): a, b = R - .56 + (y1 - R + .56) * k / 12, R - .56 + (y1 - R + .56) * (k + 1) / 12; x = HALL["w"]; tun.quad([(-x, a, .014), (x, a, .014), (x, b, .014), (-x, b, .014)], [(-x, a), (x, a), (x, b), (-x, b)], "sand", False)
+x, z = HALL["w"], HALL["w"] + HALL["spring"] + .1; tun.quad([(-x, y1, 0), (x, y1, 0), (x, y1, z), (-x, y1, z)], [(0, 0), (2 * x, 0), (2 * x, z), (0, z)], "stone", False)
+for x, y, z in TORCHES[:-1]: s = 1 if x > 0 else -1; block(tun, min(x, s * HALL["w"]), max(x, s * HALL["w"]), y - .02, y + .02, z - .34, z - .29, "iron"); block(tun, x - .035, x + .035, y - .035, y + .035, z - .42, z - .06, "wood"); block(tun, x - .06, x + .06, y - .06, y + .06, z - .12, z - .02, "iron")
 x, y, z = TORCHES[-1]
-for i in range(3): a = 2.1 * i + .5; block(tun, x + .19 * math.cos(a) - .006, x + .19 * math.cos(a) + .006, y + .19 * math.sin(a) - .006, y + .19 * math.sin(a) + .006, z - .02, 4.2, "iron")
+for i in range(3): a = 2.1 * i + .5; block(tun, x + .19 * math.cos(a) - .006, x + .19 * math.cos(a) + .006, y + .19 * math.sin(a) - .006, y + .19 * math.sin(a) + .006, z - .02, 6.95, "iron")
 for i in range(12):
     p, q = math.pi * i / 6, math.pi * (i + 1) / 6
     for ra, za, rb, zb in ((.04, z - .2, .14, z - .16), (.14, z - .16, .2, z - .05), (.2, z - .05, .22, z), (.22, z, .1, z - .06)): tun.quad([(x + ra * math.cos(p), y + ra * math.sin(p), za), (x + ra * math.cos(q), y + ra * math.sin(q), za), (x + rb * math.cos(q), y + rb * math.sin(q), zb), (x + rb * math.cos(p), y + rb * math.sin(p), zb)], [(0, 0), (.1, 0), (.1, .1), (0, .1)], "iron", False)
-Y = R + .4  # the door: oak planks with gaps that let slivers of day through, and iron bands
-for i in range(9): x = -1.45 + 2.9 * i / 9; block(door, x + .007, x + 2.9 / 9 - .007, Y, Y + .1, .015, 3.78, "wood")
-for z in (.35, 1.35, 2.35, 3.2):
-    block(door, -1.45, 1.45, Y + .1, Y + .125, z, z + .15, "iron")
-    for i in range(9): x = -1.45 + 2.9 * (i + .5) / 9; block(door, x - .025, x + .025, Y + .12, Y + .155, z + .05, z + .1, "iron")
-block(door, -1.45, 1.45, Y - .06, Y, .3, .5, "wood"); block(door, -1.45, 1.45, Y - .06, Y, 2.3, 2.5, "wood")
-OBJ = {n: g.object(n) for n, g in (("plain", plain), ("gate", gate), ("imperial", imp), ("high", up), ("tunnel", tun), ("door", door))}
+Y, DW, DT = R + .4, OPEN[0] / 2 + .12, OPEN[0] / 2 + OPEN[1] + .12  # the door: oak planks with gaps that let slivers of day through, and iron bands
+for i in range(13): x = -DW + 2 * DW * i / 13; block(door, x + .008, x + 2 * DW / 13 - .008, Y, Y + .12, .015, DT, "wood")
+for z in (.45, 1.75, 3.05, 4.35, 5.5):
+    block(door, -DW, DW, Y + .12, Y + .15, z, z + .2, "iron")
+    for i in range(13): x = -DW + 2 * DW * (i + .5) / 13; block(door, x - .035, x + .035, Y + .14, Y + .19, z + .065, z + .135, "iron")
+    block(door, -DW, DW, Y - .04, Y, z, z + .2, "iron")
+OBJ = {n: g.object(n) for n, g in (("plain", plain), ("gate", gate), ("imperial", imp), ("high", tier), ("top", top), ("tunnel", tun), ("door", door))}
 LOW = ["imperial"] + ["gate" if i % 5 == 0 else "plain" for i in range(1, BAYS)]
-print("arena wall", R, "tiers", round(D1, 2), round(Z1, 2), "|", round(D2, 2), round(Z2, 2), "->", round(D3, 2), round(Z3, 2), "| colonnade", round(CD, 2), round(CZ, 2), "| top", round(TZ, 2))
+print("arena wall", R, "tiers", round(D1, 2), round(Z1, 2), "|", round(D2, 2), round(Z2, 2), "->", round(D3, 2), round(Z3, 2), "|", round(D4, 2), round(Z4, 2), "->", round(D5, 2), round(Z5, 2), "| colonnade", round(CD, 2), round(CZ, 2), "| top", round(TZ, 2))
 TURN = lambda i: rot(-18 * i, "Z")
 
 # ---- Statues, all of them cut from figures already in the project
@@ -309,8 +334,8 @@ def person(f, clip=None):
 
 R_, L_ = r"upperarm_r_\d+", r"upperarm_l_\d+"; r_, l_ = r"lowerarm_r_\d+", r"lowerarm_l_\d+"
 STANCE = {"roman": {R_: (-.55, -.35, .55), r_: (-.15, -.25, .95), L_: (.35, 0, -.9), l_: (.2, -.75, -.4)}, "murmillo": {R_: (-.4, .05, -.9), r_: (-.25, -.5, -.8), L_: (.4, -.1, -.9), l_: (-.1, -.9, .1)}, "celt": {R_: (-.8, -.1, .5), r_: (-.1, -.2, 1), L_: (.4, .1, -.9), l_: (.3, -.4, -.85)}}
-for n, f in (("roman", "roman_andywoodhead"), ("murmillo", "gladiator_andywoodhead"), ("celt", "celt_andywoodhead")): cut(n, person(f, STANCE[n]), 2.35, 2800, "marble")
-cut("lion", join(list(r.load("lion_head").values())), .95, 1500, "bronze"); cut("horse", join(list(r.load("horse_statue_01").values())), 2.3, 2600, "gold")
+for n, f in (("roman", "roman_andywoodhead"), ("murmillo", "gladiator_andywoodhead"), ("celt", "celt_andywoodhead")): cut(n, person(f, STANCE[n]), 3.3, 2800, "marble")
+cut("lion", join(list(r.load("lion_head").values())), 1.5, 1500, "bronze"); cut("horse", join(list(r.load("horse_statue_01").values())), 2.9, 2600, "gold")
 
 
 def stand(name, a, d, z, turn=0): SPOTS[name].append(Matrix.Translation((d * math.sin(a), d * math.cos(a), z)) @ rot(-math.degrees(a), "Z") @ rot(turn, "Z"))
@@ -320,10 +345,10 @@ for i in range(BAYS):
     b = DA * i
     for k in range(3): stand(("roman", "murmillo", "celt")[(i + k) % 3], b - H + T * (k + .0), CD + .3, AZ)
     if LOW[i] == "plain":
-        for k in range(3): stand("lion", b - H + T * (k + .5), R + .02, 1.15)
+        for k in range(3): stand("lion", b - H + T * (k + .5), R - .04, 2.55)
     elif LOW[i] == "gate":
-        for s in (-1, 1): stand(("roman", "murmillo")[s > 0], b + s * (H + .28 / R), R - .62, 0)
-for s in (-1, 1): stand("horse", s * (w - .35 / F), F + .2, 11.15 + .0, 0)
+        for s in (-1, 1): stand(("roman", "murmillo")[s > 0], b + s * (H + .3 / R), R - .95, 0)
+for s in (-1, 1): stand("horse", s * (w - .35 / F), F + .3, UPTO + 1.0, 0)
 
 # ---- Lay out the light: every bay has one tile in a 5 x 4 sheet
 COLS, ROWS, S = 5, 4, bpy.context.scene
@@ -333,7 +358,7 @@ import bmesh  # noqa: E402
 bm = bmesh.new(); bm.from_mesh(o.data)
 
 def inside(f):
-    c = f.calc_center_median(); return NAMES[f.material_index] in ("dark", "wood") or R - .45 < c.y < R + 3.7 and abs(c.x) < 2.0 and c.z < 4.3
+    c = f.calc_center_median(); return NAMES[f.material_index] in ("dark", "wood") or R - .45 < c.y < R + 3.7 and abs(c.x) < 2.95 and c.z < 7.05
 
 
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if inside(f)], context="FACES"); bm.to_mesh(o.data); bm.free()
@@ -357,7 +382,7 @@ def ring(which, name):
     bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name; return obs[0]
 
 
-low, high = ring(LOW, "low"), ring(["high"] * BAYS, "high_all")
+low, high, crown = ring(LOW, "low"), ring(["high"] * BAYS, "high_all"), ring(["top"] * BAYS, "top_all")
 bpy.ops.mesh.primitive_circle_add(vertices=64, radius=R + .3, fill_type="NGON"); sand = bpy.context.object; sand.name = "sand"; m = bpy.data.materials.new("sandy"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.45, .32, .2, 1); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1; sand.data.materials.append(m)
 sand.data.uv_layers[0].name = "UVMap"; room.planar(sand.data, "LM", lambda c: (c.x / (2 * R + .8) + .5, c.y / (2 * R + .8) + .5))
 extra = []
@@ -376,7 +401,7 @@ S.render.engine = "CYCLES"; S.cycles.max_bounces = S.cycles.diffuse_bounces = 5;
 L = bpy.data.lights.new("sun", "SUN"); L.energy, L.angle, L.color = 4.6, math.radians(.7), (1, .86, .66); lo = bpy.data.objects.new("sun", L); S.collection.objects.link(lo); lo.rotation_euler = SUN.to_track_quat("Z", "Y").to_euler()
 if __name__ == "__main__" and SHAPES:
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); S.collection.objects.link(cam); S.camera = cam; S.cycles.samples = 12; S.cycles.use_denoising = True; S.view_settings.view_transform = "AgX"; S.view_settings.exposure = -.3
-    for i, (at, to, fov, wh) in enumerate((((0, -6, 1.65), (0, 17, 5), 73, (420, 860)), ((9, 11, 9), (-14, 12, 7), 75, (900, 560)), ((-3, 9.5, 2), (0, 17, 5.5), 80, (800, 760)), ((0, -30, 27), (0, 10, 0), 75, (900, 620)), ((2, 25, 21), (-2, 36, 21.5), 42, (900, 420)))):
+    for i, (at, to, fov, wh) in enumerate((((0, -9, 1.65), (0, 24, 9), 78, (420, 860)), ((12, 14, 12), (-20, 16, 12), 80, (900, 560)), ((-4, 8, 1.7), (0, 24, 10), 62, (800, 760)), ((0, -44, 42), (0, 14, 0), 80, (900, 620)), ((0, 26, 1.7), (0, 47, 3.6), 80, (420, 760)), ((-2, 6, 1.7), (0, 25, 11), 22, (600, 700)))):
         cam.location = at; cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.data.angle = math.radians(fov); S.render.resolution_x, S.render.resolution_y = wh; S.render.filepath = str(OUT / f"shape_{i}.png"); bpy.ops.render.render(write_still=True)
     sys.exit()
 
@@ -385,7 +410,7 @@ if __name__ == "__main__" and SHAPES:
 def seat_people():
     # ---- Where people sit, and whether the sun reaches them
     dg = bpy.context.evaluated_depsgraph_get(); trees = []
-    for o in [low, high, *extra]:
+    for o in [low, high, crown, *extra]:
         t = BVHTree.FromObject(o, dg); trees.append((t, o.matrix_world.inverted()))
     rng = random.Random(7); people = []
 
@@ -396,29 +421,30 @@ def seat_people():
         return True
 
 
-    def row(d, z, stand, fill, low_row, shade=1.0, step=.5):
+    def row(d, z, stand, fill, low_row, shade=1.0, step=.56, stairs=None):
         n = int(2 * math.pi * d / step)
         for k in range(n):
             a = 2 * math.pi * (k + rng.uniform(-.18, .18)) / n; bay = round(a / DA) % BAYS; b = (a + H) % DA - H
             if rng.random() > fill: continue
-            s = abs(b + H - .56 / (IMA_D if low_row else D2)) * d
-            if s < .75 or (not low_row and not stand and abs(b - .56 / D2) * d < .75): continue  # the stairs stay clear
-            if low_row and LOW[bay] != "plain" and abs(b) * d < (3.9 if LOW[bay] == "imperial" else 2.9) and (z < 12 if LOW[bay] == "imperial" else z < 5.6): continue
+            stairs = stairs or IMA_D; s = abs(b + H - .56 / stairs) * d
+            if s < .75 or (not low_row and not stand and abs(b - .56 / stairs) * d < .75): continue  # the stairs stay clear
+            if low_row and LOW[bay] != "plain" and abs(b) * d < (4.6 if LOW[bay] == "imperial" else 4.2) and (z < 16 if LOW[bay] == "imperial" else z < 8.6): continue
             x, y = d * math.sin(a), d * math.cos(a); people.append((x, z, -y, 1 if sunny(Vector((x, y, z + 1.0))) else 0, stand, shade))
 
 
-    row(19.05, P0 + .42, 0, .8, True)
-    for i in range(8): row(IMA_D + i * .76 + .3, IMA_Z + (i + 1) * .43, 0, .95, True, .95)
-    for i in range(9): row(D2 + i * .76 + .3, Z2 + (i + 1) * .47, 0, .95, False, .95)
-    row(CD + .95, CZ, 1, .8, False, .5); row(CD + 1.7, CZ, 1, .75, False, .35)
+    row(R + 2.05, P0 + .42, 0, .8, True)
+    for i in range(8): row(IMA_D + i * RUN + .3, IMA_Z + (i + 1) * .5, 0, .95, True, .95)
+    for i in range(13): row(D2 + i * RUN + .3, Z2 + (i + 1) * .68, 0, .95, False, .95, stairs=D2)
+    for i in range(13): row(D4 + i * RUN + .3, Z4 + (i + 1) * .84, 0, .93, False, .95, stairs=D4)
+    row(CD + 1.05, CZ, 1, .8, False, .5); row(CD + 1.9, CZ, 1, .75, False, .35)
     q = np.array(people, np.float32); print("people", len(q), "in the sun", round(float(q[:, 3].mean()), 2))
-    raw = np.empty(len(q), [("p", "<i2", 3), ("s", "u1"), ("k", "u1")]); raw["p"] = (q[:, :3] * 600).round(); raw["s"] = q[:, 3] * 255; raw["k"] = q[:, 4] * 128 + q[:, 5] * 100; raw.tofile(OUT / "crowd.bin")
+    raw = np.empty(len(q), [("p", "<i2", 3), ("s", "u1"), ("k", "u1")]); raw["p"] = (q[:, :3] * 500).round(); raw["s"] = q[:, 3] * 255; raw["k"] = q[:, 4] * 128 + q[:, 5] * 100; raw.tofile(OUT / "crowd.bin")
 
 
 def bake_light():
     # ---- Bake
     light = {}
-    for o, a, b, name in ((low, 4096, 2048, "low"), (high, 4096, 2048, "high")):
+    for o, a, b, name in ((low, 4096, 2048, "low"), (high, 4096, 2048, "high"), (crown, 4096, 2048, "top")):
         if QUICK: a, b = a // 4, b // 4
         p = room.bake(o, a, b, 12 if QUICK else 40); (OUT / f"{o.name}.npy").unlink(missing_ok=True); light[name] = room.encode(room.denoise(p), name); print("baked", name, light[name], flush=True)
     lo.hide_render = True; a = 256 if QUICK else 1024; sky_part = None
@@ -444,13 +470,13 @@ def bake_tunnel():
     def twice(o, w, h):  # all light but the first touch of the sun
         a = grab(o, w, h); S.cycles.max_bounces, w0.default_value, k = 0, 0, w0.default_value; d = grab(o, w, h); S.cycles.max_bounces, w0.default_value = 5, k; return np.maximum(a - d, 0)
     lights = []
-    for x, y, z in TORCHES: q = bpy.data.lights.new("torch", "POINT"); q.energy, q.color, q.shadow_soft_size = 40, (1, .5, .2), .07; o = bpy.data.objects.new("torch", q); S.collection.objects.link(o); o.location = TURN(WEST) @ Vector((x, y, z + .14)); lights.append(o)
+    for x, y, z in TORCHES: q = bpy.data.lights.new("torch", "POINT"); q.energy, q.color, q.shadow_soft_size = 85, (1, .5, .2), .07; o = bpy.data.objects.new("torch", q); S.collection.objects.link(o); o.location = TURN(WEST) @ Vector((x, y, z + .14)); lights.append(o)
     w0.default_value = 0; lo.hide_render = True; out = {}
     out["tunnel_fire"] = room.encode(room.denoise(grab(T, res, res)), "tunnel_fire"); out["door"] = room.encode(room.denoise(grab(OBJ["door"], 512, 512)), "door"); print("baked torches", out, flush=True)
     for o in lights: o.hide_render = True
     OBJ["door"].hide_render = True; w0.default_value = keep; lo.hide_render = False; bpy.context.view_layer.update(); day = twice(T, res, res)
     # A lower sun than outside, so that it reaches far in. The stands must not block it.
-    for o in (around, high, *extra): o.hide_render = True
+    for o in (around, high, crown, *extra): o.hide_render = True
     wall = bpy.data.objects.new("wall", OBJ["open"].data); S.collection.objects.link(wall); wall.matrix_world = TURN(WEST)
     w0.default_value = 0; lo.rotation_euler = (TURN(WEST).to_3x3() @ Vector(BEAM)).to_track_quat("Z", "Y").to_euler(); bpy.context.view_layer.update(); day += twice(T, res, res) * .8
     out["tunnel_day"] = room.encode(room.denoise(day), "tunnel_day"); print("baked day", out, flush=True); T.matrix_world = OBJ["door"].matrix_world = Matrix(); return out
@@ -474,7 +500,7 @@ for o in FIG.values():
 export(shown, "colosseum.glb")
 Y_UP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 flat = lambda m: [round(v, 4) for col in (Y_UP @ m @ Y_UP.inverted()).transposed() for v in col]
-old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [WALL, Z1], "box": [F, FL], "tunnel": {"bay": WEST, "beam": [BEAM[0], BEAM[2], -BEAM[1]], "torches": [[x, z, -y] for x, y, z in TORCHES], "door": -Y, "mouth": -(R - .5), "end": -HALL["end"]}, "people": (OUT / "crowd.bin").stat().st_size // 8}
-names = [*(f for f in ("people_c.webp", "people_n.webp", "crowd_hum.mp3", "crowd_roar.mp3", "crowd_gasp.mp3", "horns.mp3") if (OUT / f).exists()), "colosseum.glb", "crowd.bin", "lm_low.webp", "lm_high.webp", "lm_sand.webp", "lm_tunnel_fire.webp", "lm_tunnel_day.webp", "lm_door.webp", *(f for t in tex.values() for f in t.values())]
+old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [[WALL, Z1, 3.3], [WALL2, Z3, 3.6]], "podium": P0, "box": [F, FL, TH, t0], "tunnel": {"bay": WEST, "across": (WEST + 10) % BAYS, "beam": [BEAM[0], BEAM[2], -BEAM[1]], "torches": [[x, z, -y] for x, y, z in TORCHES], "door": -Y, "mouth": -(R - .5), "end": -HALL["end"], "arch": [OPEN[0] / 2, OPEN[1]], "hall": [HALL["w"], HALL["spring"]], "rib": RIB}, "people": (OUT / "crowd.bin").stat().st_size // 8}
+names = [*(f for f in ("people_c.webp", "people_n.webp", "crowd_hum.mp3", "crowd_roar.mp3", "crowd_gasp.mp3", "horns.mp3") if (OUT / f).exists()), "colosseum.glb", "crowd.bin", "lm_low.webp", "lm_high.webp", "lm_top.webp", "lm_sand.webp", "lm_tunnel_fire.webp", "lm_tunnel_day.webp", "lm_door.webp", *(f for t in tex.values() for f in t.values())]
 old["files"] = list(dict.fromkeys(old["files"] + names)); old["bytes"] = sum((OUT / f).stat().st_size for f in old["files"]); (OUT / "arena.json").write_text(json.dumps(old))
 print("done", {f: (OUT / f).stat().st_size // 1000 for f in names}, round(old["bytes"] / 1e6, 1), "MB")

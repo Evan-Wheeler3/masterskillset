@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arena test fight</title>
-<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a full Colosseum with thousands of cheering spectators, entered down a torch-lit tunnel whose door lifts to let the sun in, playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
+<meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a towering Colosseum with thousands of cheering spectators and an emperor on his throne. You walk out of a high torch-lit hall, look up at the stands, and the emperor raises his arm to open your opponent's gate. The entrance can be skipped. Playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
 :root { color-scheme: dark; --ink: #fbf1df; --dim: #d9c8ab; --blood: #d8402c; --gold: #f0b23e; --steel: #a9c3d6; --bg: #1d140c; }
@@ -24,6 +24,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #me .thin { margin: 0; height: 6px; }
 #say { position: absolute; top: 27%; inset-inline: 16px; text-align: center; pointer-events: none; font: 500 30px/1.2 Alegreya, Georgia, serif; text-shadow: 0 2px 8px #000; opacity: 0; }
 #hint { position: absolute; bottom: calc(84px + env(safe-area-inset-bottom)); inset-inline: 24px; text-align: center; pointer-events: none; font-size: 19px; text-shadow: 0 1px 5px #000, 0 0 14px #000; }
+#skip { position: absolute; z-index: 3; right: calc(18px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); min-width: 96px; min-height: 48px; padding: 10px 22px; border: 1.5px solid rgb(251 241 223 / .6); border-radius: 4px; background: rgb(20 12 6 / .55); color: var(--ink); font: 500 19px/1 "Alegreya Sans", system-ui, sans-serif; touch-action: manipulation; }
+#skip:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 #stick { position: absolute; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2px solid rgb(251 241 223 / .35); pointer-events: none; }
 #stick b { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgb(251 241 223 / .5); }
 #panel { position: absolute; inset: 0; overflow: auto; display: grid; align-content: safe end; gap: 14px; background: linear-gradient(transparent 5%, rgb(29 20 12 / .9) 62%);
@@ -69,7 +71,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
 <div id="fade"></div><div id="pain"></div>
 <div id="foe" hidden><span id="name"></span><div class="bar" style="--c:var(--blood)"><i id="fhp"></i></div><div class="bar thin" style="--c:var(--steel)"><i id="fg"></i></div></div>
 <div id="me" hidden><span>Health</span><div class="bar" style="--c:var(--blood)"><i id="hp"></i></div><span>Shield</span><div class="bar thin" style="--c:var(--steel)"><i id="sh"></i></div><span>Stamina</span><div class="bar thin" style="--c:var(--gold)"><i id="st"></i></div></div>
-<div id="say" role="status"></div><div id="hint" hidden></div><div id="stick" hidden><b></b></div><div id="find" hidden>Your weapon</div><span id="fps"></span>
+<div id="say" role="status"></div><div id="hint" hidden></div><button id="skip" hidden>Skip</button><div id="stick" hidden><b></b></div><div id="find" hidden>Your weapon</div><span id="fps"></span>
 <section id="panel" class="loading">
   <h1 id="title">Arena test fight</h1>
   <p id="text">Arm yourself, then fight. Every round pays gold for better weapons, shields and armor, and every opponent is tougher than the last.</p>
@@ -105,6 +107,7 @@ const { makeArmory } = await import('./armory.js');
 const { makeColiseum } = await import('./coliseum.js');
 const { makeTunnel } = await import('./tunnel.js');
 const { makeArms } = await import('./arms.js');
+const { makeKing } = await import('./king.js');
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- Loading
@@ -173,6 +176,7 @@ for (const [name, maps] of Object.entries(info.fighters)) {
   g.scene.traverse(o => { if (o.isBone) F.bone[o.name] = o; if (o.isSkinnedMesh) { o.material = F.mats[o.material.name]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; F.skins.push(o); } });
   F.mixer = new THREE.AnimationMixer(g.scene);
 }
+const king = await makeKing({ THREE, info, blobs, loader, skin: fighters.murmillo.mats.skin.clone(), scene });
 const metals = {}; for (const [n, maps] of Object.entries(info.armory.stock)) { metals[n] = await paint(maps); if (/helm|armour|scutum|shield/i.test(n)) metals[n].side = THREE.DoubleSide; }
 metals.Sword_Shield.color.set(0xd9a566); // bronze
 wares.scene.traverse(o => { if (o.isMesh) { o.material = metals[o.material.name]; o.castShadow = true; o.geometry.computeBoundingBox(); } });
@@ -450,47 +454,61 @@ function begin(walkIn = false) {
   bowl.petals(false); canvas.focus();
   if (walkIn === true && !calm && !/quick|round/.test(location.hash)) enterTunnel(); else { land(); sing('horns', .5); cheer(.13, 3); }
 }
-// ---- From the armory you walk down a torch-lit tunnel, the door lifts, and you step out into the sun. A touch skips it.
-const INTRO = 11.9, LIFT = [1.8, 3.6], way = new THREE.CatmullRomCurve3([V(-30.5, 0, 0), V(-24, 0, 0), V(-18, 0, 0), V(-14, 0, .12), V(-10, 0, 1.1), V(-6.5, 0, 3)]), S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-let intro = 0, stride = 0, clack = 0, outside = 0; const lit = { sun: 1, env: 1, dir: V(), tone: new THREE.Color() };
+// ---- From the armory you walk down a torch-lit tunnel, the door lifts, and you step out into the sun, look up at the stands and at the emperor.
+// He raises his arm, the gate across from you opens, and your opponent walks out. The button, a touch or a key skips it.
+const INTRO = 22, LIFT = [1.6, 3.2], HIS = [15.9, 2.2], KING = 11.5, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let intro = 0, stride = 0, clack = 0, outside = 0, seen = false, place = 0, gone = 0, lowering = 0; const lit = { sun: 1, env: 1, dir: V(), tone: new THREE.Color() }, gaze = { yaw: 0, pitch: 0, fov: 1 };
 function enterTunnel() {
-  const { me, foe: f } = fight; me.x = -6.5; me.z = 3; f.x = -4.4; f.z = -3; intro = INTRO; stride = clack = outside = 0; tunnel.show(true); tunnel.tick(0, 0, 800);
-  hand.p.set(.24, -.34, -.62); $('fade').style.opacity = 1; $('foe').hidden = $('me').hidden = true; $('hint').textContent = touch ? 'Tap to skip' : 'Click to skip'; $('hint').hidden = true; $('say').style.opacity = 0; sayAt = -9;
+  const { me, foe: f } = fight; me.x = -39; me.z = 0; f.x = 32; f.z = 0; f.vy = 0; intro = INTRO; stride = clack = outside = place = gone = lowering = 0; tunnel.show(true); tunnel.tick(0, 0, 800); king.hail(0); Object.assign(gaze, { yaw: -Math.PI / 2, pitch: -.02, fov: 1 });
+  hand.p.set(.24, -.34, -.62); $('fade').style.opacity = 1; $('foe').hidden = $('me').hidden = $('hint').hidden = true; $('skip').hidden = false; $('say').style.opacity = 0; sayAt = -9;
   if (ac) { const q = muffle.frequency, t = ac.currentTime; q.cancelScheduledValues(t); q.setValueAtTime(210, t); }
 }
 function land() {
-  intro = 0; tunnel.show(false); $('fade').style.opacity = 0; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1]; lessonAt = clock;
+  const { me, foe: f } = fight, early = intro > .1; if (intro) { seen ||= !early; turnTo = Math.atan2(me.x - f.x, me.z - f.z); ahead.x = early ? -.13 : gaze.pitch; }
+  if (early) { me.x = -8; me.z = 1; f.x = 0; f.z = 0; turnTo = -Math.PI / 2 + .12; king.hail(0); }
+  lowering = !early && intro !== 0 ? 1 : 0; intro = 0; if (!lowering) tunnel.show(false); $('skip').hidden = true; $('fade').style.opacity = 0; $('foe').hidden = $('me').hidden = false; $('hint').hidden = lesson >= LESSONS.length; if (lesson < LESSONS.length) $('hint').textContent = LESSONS[lesson][1]; lessonAt = clock;
   if (ac) { muffle.frequency.cancelScheduledValues(ac.currentTime); muffle.frequency.setTargetAtTime(18000, ac.currentTime, .1); } say('Fight!', 1.2);
 }
-const skip = e => { if (!intro) return; e.stopImmediatePropagation(); /* not a jab as well */ if (intro < INTRO - .5) { if (intro > INTRO - 2.6) sing('horns', .4); land(); } };
+$('skip').addEventListener('click', () => { if (intro) land(); });
+const skip = e => { if (!intro) return; e.stopImmediatePropagation(); /* not a jab as well */ if (intro < INTRO - .4) { if (intro > 9) sing('horns', .4); land(); } };
 addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
 function walkOut(dt) {
-  const was = INTRO - intro; intro -= dt; if (intro <= 0) return land(); const t = INTRO - intro, L = way.getLength(), pace = (L - 12.6) / (INTRO - 7.1), slow = Math.max(0, t - (INTRO - 2.2)), u = Math.min(1, (t < 6 ? t * 2.1 : 12.6 + (t - 6) * pace - slow * slow * pace / 4.4) / L),  past = x => was < x && t >= x;
-  const raw = Math.max(0, Math.min(1, (t - LIFT[0]) / LIFT[1])), lift = raw < 1 ? S(0, 1, raw) * .93 + raw * .07 + Math.sin(raw * 60) * .003 * (raw > 0) : 1; tunnel.tick(dt, lift, innerHeight * ratio);
-  const at = way.getPointAt(u), moving = 1 - S(INTRO - 1.6, INTRO - .1, t), v = stride; stride += dt * 1.72 * moving; const beat = stride * Math.PI * 2, sway = moving;
-  camera.position.set(at.x + Math.sin(beat / 2) * 0, 1.62 + Math.cos(beat) * .022 * sway, at.z + Math.sin(beat / 2) * .02 * sway);
-  // Eyes: on the door, up at the crowd, round to the emperor's box, down to the opponent
-  const goal = turnTo, look = S(7.4, INTRO - .9, t), yaw = -Math.PI / 2 + (goal + Math.PI / 2) * look, pitch = -.03 + .07 * S(1.6, 4, t) + .2 * S(6.6, 8.4, t) - (.24 + .13) * S(9.2, INTRO - .3, t); // ends at -.13, as the fight begins
-  const shudder = raw > 0 && raw < 1 ? .0022 : 0; camera.rotation.set(pitch + (Math.random() - .5) * shudder, yaw + Math.sin(beat / 2) * .006 * sway, Math.sin(beat / 2) * .005 * sway, 'YXZ'); camera.updateMatrixWorld(true); eye.copy(camera.position);
+  const { me, foe: f } = fight, was = INTRO - intro; intro -= dt; let t = INTRO - intro; const past = x => was < x && t >= x; if (t >= INTRO - .02) { intro = .05; return land(); }
+  if (seen && past(9)) { intro -= HIS[0] - 1 - t; t = INTRO - intro; } // you have met the emperor: straight on to the fight
+  const lifted = (a, b) => { const raw = Math.max(0, Math.min(1, (t - a) / b)); return [raw, raw < 1 ? S(0, 1, raw) * .93 + raw * .07 + Math.sin(raw * 60) * .003 * (raw > 0) : 1]; };
+  if (!place && t > KING + .7) { place = 1; tunnel.show(true, 1); } // your own gate closes behind you, and the tunnel moves to his
+  const [raw, lift] = place ? lifted(...HIS) : lifted(...LIFT); tunnel.tick(dt, lift, innerHeight * ratio);
+  // Where you walk: briskly in the dark, slower as the light hits you, still before the emperor, and on to meet him
+  const pace = 2.3 - 1.05 * S(6.2, 7.6, t) - 1.25 * S(KING - 1.2, KING, t) + 1.35 * S(HIS[0] + .6, HIS[0] + 2, t); gone += pace * dt; me.x = -39 + gone; me.z = 1.2 * S(-22, -12, me.x);
+  const moving = Math.min(1, pace / 1.2), v = stride; stride += dt * (1.2 + pace * .24) * moving; const beat = stride * Math.PI * 2, sway = moving, at = me;
+  camera.position.set(at.x, 1.62 + Math.cos(beat) * .022 * sway, at.z + Math.sin(beat / 2) * .02 * sway);
+  // Him: he waits in the dark, walks out, and breaks into a run
+  const go = t > HIS[0] + .5 ? 2.1 + 1.6 * S(HIS[0] + 3, HIS[0] + 4.4, t) : 0; f.vy = go; f.vx = 0; f.x -= go * dt; f.z = 0; f.ct %= fight.clips.Idle_Shield_Loop.duration;
+  // Eyes: on the door, up and round the stands, to the emperor, then across to the other gate. Each goal is a direction and a zoom; the eye follows smoothly.
+  const E = -Math.PI / 2, to = (p, z) => [Math.atan2(camera.position.x - p.x, camera.position.z - p.z), Math.atan2(p.y - camera.position.y, Math.hypot(p.x - camera.position.x, p.z - camera.position.z)), z];
+  const [yaw, pitch, fov, quick] = t < 6.4 ? [E, -.03 + .1 * S(1.6, 4, t), 1, 3] : t < 8.6 ? [E - .75, .5, 1, 1.7] : t < KING - .9 ? [E + .55, .6, 1, 1.5] : t < HIS[0] - 1 ? [...to(king.eyes, 1 - .62 * S(KING - .2, KING + 2.4, t)), 2.6] : t < HIS[0] + 4 ? [...to(a1.set(24, 2.6, 0), .46), 3] : [...to(a1.set(f.x, 1.35, f.z), 1), 2.4];
+  { const k = 1 - Math.exp(-dt * quick); for (const [n, w] of [['yaw', yaw], ['pitch', pitch], ['fov', fov]]) { gaze['v' + n] = (gaze['v' + n] ?? 0) + ((w - gaze[n]) * quick * quick - 2 * quick * (gaze['v' + n] ?? 0)) * dt; gaze[n] += gaze['v' + n] * dt; } }
+  king.hail(S(KING + 1.5, KING + 2.5, t) * (1 - S(HIS[0] + 1, HIS[0] + 2, t))); camera.fov = baseFov * gaze.fov; camera.updateProjectionMatrix();
+  const shudder = raw > 0 && raw < 1 && !place ? .0022 : 0; camera.rotation.set(gaze.pitch + (Math.random() - .5) * shudder, gaze.yaw + Math.sin(beat / 2) * .006 * sway, Math.sin(beat / 2) * .005 * sway, 'YXZ'); camera.updateMatrixWorld(true); eye.copy(camera.position);
   // Your eyes are used to the dark: daylight blinds you first, then settles
-  const inside = 1 - S(-19, -15.5, at.x), glare = S(LIFT[0], LIFT[0] + LIFT[1] * .7, t); renderer.toneMappingExposure = EXPOSURE * (1 + inside * 1.0 + glare * (1 - S(5.6, 9, t)) * .55);
-  const sunny = tunnel.sunOn(camera.position), day = Math.max(1 - inside, lift * S(-30, -17, at.x) * .6); lit.sun = sunny; lit.env = .06 + .94 * day;
+  const inside = 1 - S(-27, -22.5, at.x), glare = S(LIFT[0], LIFT[0] + LIFT[1] * .7, t); renderer.toneMappingExposure = EXPOSURE * (1 + inside * 1.0 + glare * (1 - S(6.4, 9.6, t)) * .55);
+  const sunny = tunnel.sunOn(camera.position), day = Math.max(1 - inside, (place ? 1 : lift) * S(-38, -24, at.x) * .6); lit.sun = sunny; lit.env = .06 + .94 * day;
   lit.dir.set(-.35, .8, .5).lerp(tunnel.beam, sunny * inside).lerp(sunDir, 1 - inside).normalize(); lit.tone.setRGB(1, .5, .2).multiplyScalar(1.1 * tunnel.flicker * inside * (1 - sunny)); lit.tone.r += sun.color.r * sunny; lit.tone.g += sun.color.g * sunny; lit.tone.b += sun.color.b * sunny;
-  for (const [o, k] of [[mySword, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway; o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
-  bendArms(dt); $('fade').style.opacity = 1 - S(.05, 1, t); if (past(1)) $('hint').hidden = false; if (past(4.6)) $('hint').hidden = true;
+  for (const [o, k] of [[mySword, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway - .3 * S(7.2, 8.6, t) * (1 - S(INTRO - 2.6, INTRO - .8, t)); o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
+  bendArms(dt); $('fade').style.opacity = 1 - S(.05, 1, t);
   // Sound: steps, chains, stone on stone, and the crowd behind the door
-  if (Math.floor(v * 2 + .25) !== Math.floor(stride * 2 + .25)) { const k = at.x < -16 ? 1 : .45; hiss(260, 90, .1, .22 * k, .8, 'lowpass'); hiss(1700, 700, .05, .035 * k); if (at.x < -16) setTimeout(() => hiss(420, 140, .22, .035), 90); }
-  if (past(LIFT[0])) { tone(58, 34, .5, .5); hiss(300, 90, .4, .5, .7, 'lowpass'); } if (raw > 0 && raw < 1 && t > clack) { clack = t + .17; hiss(1500, 600, .04, .1, 3); tone(105, 62, .1, .13, 'triangle'); hiss(150, 70, .3, .3, .8, 'lowpass'); } if (past(LIFT[0] + LIFT[1])) { tone(80, 36, .3, .5); ring(.05, .5, .3); }
-  if (past(LIFT[0] + .9)) sing('horns', .55); if (ac && raw > 0 && t < 8) muffle.frequency.setTargetAtTime(210 * Math.pow(85, S(0, 1, raw) * .55 + (1 - inside) * .45), ac.currentTime, .08);
-  if (!outside && at.x > -16.5) { outside = 1; cheer(.22, 4); bowl.wave(); } if (past(9.5)) say($('name').textContent, 1.7);
+  if (Math.floor(v * 2 + .25) !== Math.floor(stride * 2 + .25)) { const k = at.x < -23 ? 1 : .45; hiss(260, 90, .1, .22 * k, .8, 'lowpass'); hiss(1700, 700, .05, .035 * k); if (at.x < -23) setTimeout(() => hiss(420, 140, .22, .035), 90); }
+  const far = place ? .55 : 1; if (past(LIFT[0]) || past(HIS[0])) { tone(58, 34, .5, .5 * far); hiss(300, 90, .4, .5, .7, 'lowpass'); } if (raw > 0 && raw < 1 && t > clack) { clack = t + .17; hiss(1500, 600, .04, .1 * far, 3); tone(105, 62, .1, .13 * far, 'triangle'); hiss(150, 70, .3, .3, .8, 'lowpass'); } if (past(LIFT[0] + LIFT[1]) || past(HIS[0] + HIS[1])) { tone(80, 36, .3, .5); ring(.05, .5, .3); }
+  if (past(LIFT[0] + .9) || past(HIS[0] + .3)) sing('horns', .55); if (ac && !place && raw > 0 && t < 9) muffle.frequency.setTargetAtTime(210 * Math.pow(85, S(0, 1, raw) * .55 + (1 - inside) * .45), ac.currentTime, .08);
+  if (!outside && at.x > -23.5) { outside = 1; cheer(.22, 4); bowl.wave(); } if (past(KING + 2.1)) { cheer(.24, 3.4); bowl.wave(); } if (past(HIS[0] + 2.4)) { say(rival(round).name, 1.9); cheer(.16, 3); }
 }
 // While you walk in, your own arms are drawn apart from the rest: they stand in the tunnel's light, the arena in the sun's.
 function draw() {
   if (!intro) return renderer.render(scene, camera);
   const mine = [mySword, myShield, myArm], seen = mine.map(o => o.visible); mine.forEach(o => { o.visible = false; }); renderer.render(scene, camera); mine.forEach((o, i) => { o.visible = seen[i]; });
   const rest = scene.children.filter(o => o.visible && o !== camera && o !== sun && o !== sun.target), full = sun.intensity, tint = sun.color.clone(), from = sun.position.clone(), back = scene.background;
-  for (const o of rest) o.visible = false; scene.background = null; scene.environmentIntensity = lit.env; sun.color.copy(lit.tone); sun.position.copy(sun.target.position).addScaledVector(lit.dir, 11); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera);
-  renderer.autoClear = true; for (const o of rest) o.visible = true; scene.background = back; scene.environmentIntensity = 1; sun.color.copy(tint); sun.position.copy(from); sun.intensity = full;
+  for (const o of rest) o.visible = false; const near = camera.fov; camera.fov = baseFov; camera.updateProjectionMatrix(); scene.background = null; scene.environmentIntensity = lit.env; sun.color.copy(lit.tone); sun.position.copy(sun.target.position).addScaledVector(lit.dir, 11); renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera);
+  camera.fov = near; camera.updateProjectionMatrix(); renderer.autoClear = true; for (const o of rest) o.visible = true; scene.background = back; scene.environmentIntensity = 1; sun.color.copy(tint); sun.position.copy(from); sun.intensity = full;
 }
 function finish() {
   playing = false; const won = fight.over === 'win'; walk = act = null; move.x = move.y = 0; $('stick').hidden = $('hint').hidden = $('find').hidden = true;
@@ -686,7 +704,7 @@ function tick(dt) {
     const A = sword.localToWorld(V(0, -.3, 0)), B = sword.localToWorld(V(0, held.get(sword).top - .08, 0)), n = B.clone().sub(A), u = Math.max(0, Math.min(1, lockPoint.clone().sub(A).dot(n) / n.lengthSq())); camera.worldToLocal(cross.copy(A).addScaledVector(n, u)); }
   if (wFling > .001 && lock.mine && f.state === 'parried') { // thrown out to his sword side and behind him
     const sh = bone.upperarm_r.getWorldPosition(V()), R = V(-fz, 0, fx), up = lock.key === '0' ? .1 : .3; reach(sh.addScaledVector(R, .46).addScaledVector(front, -.16).add(V(0, up, 0)), R.clone().multiplyScalar(.75).addScaledVector(front, -.6).add(V(0, .55, 0)).normalize(), wFling); }
-  sun.target.position.set((me.x + f.x) / 2, .6, (me.z + f.z) / 2); sun.position.copy(sun.target.position).addScaledVector(sunDir, 11);
+  { const far = Math.max(0, Math.min(1, (fight.distance - 3.5) / 2)) * .5 + .5; sun.target.position.set(me.x + (f.x - me.x) * far, .6, me.z + (f.z - me.z) * far); } sun.position.copy(sun.target.position).addScaledVector(sunDir, 11);
 
   const p = V(), q = new THREE.Quaternion(), swinging = !!fight.swings[me.act], port = camera.aspect < 1 ? .62 : 1; bladePose(me.act === 'throw' ? 'down' : me.act, me.act === 'throw' ? .12 + me.t : me.t, p, q);
   if (aiming && !me.act) { p.set(.3, .1, -.44); quat(q, [0, 0, 0, -.05, .42, .9, 0, .9, -.42]); }
@@ -711,7 +729,7 @@ function tick(dt) {
   { const s = me.sword; let side = ''; if (s && playing) { a1.set(s.x, .9, s.z); camera.worldToLocal(a1); const edge = -a1.z * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .92; if (a1.z > 0 || Math.abs(a1.x) > edge) side = a1.x < 0 ? 'l' : 'r'; } $('find').hidden = !side; $('find').className = side; }
   $('fhp').style.transform = `scaleX(${f.hp / f.full})`; $('fg').style.transform = `scaleX(${f.shield / f.shieldFull})`; $('hp').style.transform = `scaleX(${me.hp / 100})`; $('sh').style.transform = `scaleX(${me.shield / me.shieldFull})`; $('st').style.transform = `scaleX(${me.stamina / 100})`;
   $('pain').style.opacity = Math.max(0, 1 - (clock - hurtAt) / .7, me.hp < 30 ? .35 : 0, fallen * .9); $('say').style.opacity = clock - sayAt < sayFor ? 1 : Math.max(0, 1 - (clock - sayAt - sayFor) * 4);
-  if (intro) { f.ct += dt; walkOut(dt); }
+  king.tick(dt); if (intro) { f.ct += dt; walkOut(dt); } else if (lowering) { lowering = Math.max(0, lowering - dt / 1.7); if (lowering) tunnel.tick(dt, S(0, 1, lowering), innerHeight * ratio); else tunnel.show(false); }
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = baseFov = w > h ? 60 : 73; camera.updateProjectionMatrix(); vault.camera.aspect = w / h; vault.camera.updateProjectionMatrix(); if (!$('shop').hidden) { measure(); vault.snap(); } }
 addEventListener('resize', resize); resize();
