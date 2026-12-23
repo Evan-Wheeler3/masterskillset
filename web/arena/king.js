@@ -5,8 +5,8 @@ export async function makeKing({ THREE, info, blobs, loader, skin, scene }) {
   let body; g.traverse(o => { if (!o.isMesh) return; o.material = looks[o.material.name] ?? looks.dress; o.castShadow = o.receiveShadow = false; if (o.morphTargetInfluences?.length) body = o; });
   g.scale.multiplyScalar(SIZE); g.position.set(0, seat + .47, -(deep + .44)); scene.add(g); let time = 0;
   return {
-    root: g, eyes: new THREE.Vector3(0, seat + .47 + .83 * SIZE, -(deep + .3)),
+    root: g, turn: -.2, /* towards the west gate, where you stand */ eyes: new THREE.Vector3(0, seat + .47 + .83 * SIZE, -(deep + .3)),
     hail(u) { const k = body.morphTargetDictionary, w = body.morphTargetInfluences; w[k.lift] = u < .5 ? u * 2 : 2 - u * 2; w[k.hail] = Math.max(0, u * 2 - 1); },
-    tick(dt) { time += dt; g.rotation.y = Math.sin(time * .31) * .05; g.rotation.x = Math.sin(time * .9) * .006; },
+    tick(dt) { time += dt; g.rotation.y = this.turn + Math.sin(time * .31) * .05; g.rotation.x = Math.sin(time * .9) * .006; },
   };
 }

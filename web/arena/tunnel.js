@@ -30,7 +30,7 @@ export async function makeTunnel({ THREE, info, texture, surfaces, scene, bowl }
   })();
   const door = new THREE.Group(), his = new THREE.Group(); root.add(door);
   // His door, seen from the sand: it stands in the shade of the arch
-  his.applyMatrix4(bowl.turn(C.across)); scene.add(his); for (const o of bowl.meshes('door')) { const m = new THREE.Mesh(o.geometry, new THREE.MeshStandardMaterial({ metalness: 0, ...looks[o.material.name], envMapIntensity: .55 })); m.applyMatrix4(o.matrixWorld); his.add(m); }
+  his.applyMatrix4(bowl.turn(C.across)); scene.add(his); for (const o of bowl.meshes('door')) { const m = new THREE.Mesh(o.geometry, new THREE.MeshStandardMaterial({ metalness: 0, ...looks[o.material.name], envMapIntensity: .55, clippingPlanes: [new THREE.Plane(V(0, -1, 0), 7)] /* it slides up inside the wall */ })); m.applyMatrix4(o.matrixWorld); his.add(m); }
   const hisY = his.position.y;
   for (const n of ['tunnel', 'door']) for (const o of bowl.meshes(n)) { const m = new THREE.Mesh(o.geometry, skin(o.material.name, n === 'door' ? 'door' : 'tunnel_fire')); m.applyMatrix4(o.matrixWorld); (n === 'door' ? door : root).add(m); }
 
@@ -58,7 +58,7 @@ export async function makeTunnel({ THREE, info, texture, surfaces, scene, bowl }
     root, UP, at, beam: beam.clone().transformDirection(root.matrixWorld),
     // place 0 is your gate; place 1 the one across the sand, from which he comes. One tunnel serves both.
     show(on, place = 0) {
-      root.visible = on; at_ = place; bowl.open(on && !place); door.visible = !place; his.position.y = hisY; if (!on) return;
+      root.visible = on; at_ = place; bowl.open(on && !place); door.visible = shafts.visible = motes.visible = !place; his.position.y = hisY; if (!on) return;
       root.matrix.copy(bowl.turn(place ? C.across : C.bay)); root.matrix.decompose(root.position, root.quaternion, root.scale); root.updateMatrixWorld(true); at.home.value.copy(root.matrixWorld).invert(); this.beam.copy(beam).transformDirection(root.matrixWorld);
     },
     sunOn(v) { p.copy(v).applyMatrix4(at.home.value); const s = (a, x) => { const t = Math.max(0, Math.min(1, (x + a) / (2 * a))); return t * t * (3 - 2 * t); }; if (p.z > C.mouth) return 1; return s(.3, at.door.value - p.y - beam.y * Math.max(0, C.door - p.z) / beam.z) * s(.3, AW + AH - p.y - beam.y * (C.mouth - p.z) / beam.z); },

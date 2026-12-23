@@ -146,7 +146,7 @@ for (const [n, m] of Object.entries(info.materials)) {
   surfaces[n] = new THREE.MeshStandardMaterial({ map: b, normalMap: nn, roughnessMap: a, metalnessMap: a, aoMap: a, roughness: 1, metalness: 1 });
 }
 const sky = await texture('sky.webp', true, true); sky.mapping = THREE.EquirectangularReflectionMapping;
-const SKY = 1.15; scene.background = sky; scene.backgroundIntensity = SKY; scene.fog = new THREE.Fog(0xd8c6a8, 22, 210);
+const SKY = 1.15; scene.background = sky; scene.backgroundIntensity = SKY; scene.fog = new THREE.Fog(0xd8c6a8, 30, 300);
 
 // ---- The Colosseum
 const loader = new GLTFLoader(), bowl = await makeColiseum({ THREE, info, blobs, loader, renderer, texture, surfaces, scene, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }), sunDir = bowl.sunDir;
@@ -176,7 +176,7 @@ for (const [name, maps] of Object.entries(info.fighters)) {
   g.scene.traverse(o => { if (o.isBone) F.bone[o.name] = o; if (o.isSkinnedMesh) { o.material = F.mats[o.material.name]; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; F.skins.push(o); } });
   F.mixer = new THREE.AnimationMixer(g.scene);
 }
-const king = await makeKing({ THREE, info, blobs, loader, skin: fighters.murmillo.mats.skin.clone(), scene });
+const king = await makeKing({ THREE, info, blobs, loader, skin: fighters.murmillo.mats.skin.clone(), scene }); renderer.localClippingEnabled = true;
 const metals = {}; for (const [n, maps] of Object.entries(info.armory.stock)) { metals[n] = await paint(maps); if (/helm|armour|scutum|shield/i.test(n)) metals[n].side = THREE.DoubleSide; }
 metals.Sword_Shield.color.set(0xd9a566); // bronze
 wares.scene.traverse(o => { if (o.isMesh) { o.material = metals[o.material.name]; o.castShadow = true; o.geometry.computeBoundingBox(); } });
@@ -456,10 +456,10 @@ function begin(walkIn = false) {
 }
 // ---- From the armory you walk down a torch-lit tunnel, the door lifts, and you step out into the sun, look up at the stands and at the emperor.
 // He raises his arm, the gate across from you opens, and your opponent walks out. The button, a touch or a key skips it.
-const INTRO = 22, LIFT = [1.6, 3.2], HIS = [15.9, 2.2], KING = 11.5, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const INTRO = 23, LIFT = [1.6, 3.2], HIS = [17, 2], KING = 12.2, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let intro = 0, stride = 0, clack = 0, outside = 0, seen = false, place = 0, gone = 0, lowering = 0; const lit = { sun: 1, env: 1, dir: V(), tone: new THREE.Color() }, gaze = { yaw: 0, pitch: 0, fov: 1 };
 function enterTunnel() {
-  const { me, foe: f } = fight; me.x = -39; me.z = 0; f.x = 32; f.z = 0; f.vy = 0; intro = INTRO; stride = clack = outside = place = gone = lowering = 0; tunnel.show(true); tunnel.tick(0, 0, 800); king.hail(0); Object.assign(gaze, { yaw: -Math.PI / 2, pitch: -.02, fov: 1 });
+  const { me, foe: f } = fight; me.x = -39; me.z = 0; f.x = 28.5; f.z = 0; f.vy = 0; intro = INTRO; stride = clack = outside = place = gone = lowering = 0; tunnel.show(true); tunnel.tick(0, 0, 800); king.hail(0); Object.assign(gaze, { yaw: -Math.PI / 2, pitch: -.02, fov: 1 });
   hand.p.set(.24, -.34, -.62); $('fade').style.opacity = 1; $('foe').hidden = $('me').hidden = $('hint').hidden = true; $('skip').hidden = false; $('say').style.opacity = 0; sayAt = -9;
   if (ac) { const q = muffle.frequency, t = ac.currentTime; q.cancelScheduledValues(t); q.setValueAtTime(210, t); }
 }
@@ -470,23 +470,23 @@ function land() {
   if (ac) { muffle.frequency.cancelScheduledValues(ac.currentTime); muffle.frequency.setTargetAtTime(18000, ac.currentTime, .1); } say('Fight!', 1.2);
 }
 $('skip').addEventListener('click', () => { if (intro) land(); });
-const skip = e => { if (!intro) return; e.stopImmediatePropagation(); /* not a jab as well */ if (intro < INTRO - .4) { if (intro > 9) sing('horns', .4); land(); } };
+const skip = e => { if (!intro || e.target === $('skip')) return; e.stopImmediatePropagation(); /* not a jab as well */ if (intro < INTRO - .4) { if (intro > 9) sing('horns', .4); land(); } };
 addEventListener('pointerdown', skip, true); addEventListener('keydown', skip, true);
 function walkOut(dt) {
-  const { me, foe: f } = fight, was = INTRO - intro; intro -= dt; let t = INTRO - intro; const past = x => was < x && t >= x; if (t >= INTRO - .02) { intro = .05; return land(); }
+  const { me, foe: f } = fight, was = INTRO - intro; intro -= dt; let t = INTRO - intro; const past = x => was < x && t >= x; if (t >= INTRO - .02) { intro = .05; land(); turnTo = gaze.yaw; camera.rotation.set(gaze.pitch, gaze.yaw, 0, 'YXZ'); return; }
   if (seen && past(9)) { intro -= HIS[0] - 1 - t; t = INTRO - intro; } // you have met the emperor: straight on to the fight
   const lifted = (a, b) => { const raw = Math.max(0, Math.min(1, (t - a) / b)); return [raw, raw < 1 ? S(0, 1, raw) * .93 + raw * .07 + Math.sin(raw * 60) * .003 * (raw > 0) : 1]; };
   if (!place && t > KING + .7) { place = 1; tunnel.show(true, 1); } // your own gate closes behind you, and the tunnel moves to his
   const [raw, lift] = place ? lifted(...HIS) : lifted(...LIFT); tunnel.tick(dt, lift, innerHeight * ratio);
   // Where you walk: briskly in the dark, slower as the light hits you, still before the emperor, and on to meet him
-  const pace = 2.3 - 1.05 * S(6.2, 7.6, t) - 1.25 * S(KING - 1.2, KING, t) + 1.35 * S(HIS[0] + .6, HIS[0] + 2, t); gone += pace * dt; me.x = -39 + gone; me.z = 1.2 * S(-22, -12, me.x);
+  const pace = 2.3 - .3 * S(6.2, 7.6, t) - 2 * S(KING - 1.2, KING + .3, t) + 1.35 * S(HIS[0] + .6, HIS[0] + 2, t); gone += pace * dt; me.x = -39 + gone; me.z = 1.2 * S(-22, -12, me.x);
   const moving = Math.min(1, pace / 1.2), v = stride; stride += dt * (1.2 + pace * .24) * moving; const beat = stride * Math.PI * 2, sway = moving, at = me;
   camera.position.set(at.x, 1.62 + Math.cos(beat) * .022 * sway, at.z + Math.sin(beat / 2) * .02 * sway);
   // Him: he waits in the dark, walks out, and breaks into a run
-  const go = t > HIS[0] + .5 ? 2.1 + 1.6 * S(HIS[0] + 3, HIS[0] + 4.4, t) : 0; f.vy = go; f.vx = 0; f.x -= go * dt; f.z = 0; f.ct %= fight.clips.Idle_Shield_Loop.duration;
+  const go = t > HIS[0] + .4 ? 2.3 + 2.1 * S(HIS[0] + 2.2, HIS[0] + 3.6, t) : 0; f.vy = go; f.vx = 0; f.x -= go * dt; f.z = 0; f.ct %= fight.clips.Idle_Shield_Loop.duration;
   // Eyes: on the door, up and round the stands, to the emperor, then across to the other gate. Each goal is a direction and a zoom; the eye follows smoothly.
   const E = -Math.PI / 2, to = (p, z) => [Math.atan2(camera.position.x - p.x, camera.position.z - p.z), Math.atan2(p.y - camera.position.y, Math.hypot(p.x - camera.position.x, p.z - camera.position.z)), z];
-  const [yaw, pitch, fov, quick] = t < 6.4 ? [E, -.03 + .1 * S(1.6, 4, t), 1, 3] : t < 8.6 ? [E - .75, .5, 1, 1.7] : t < KING - .9 ? [E + .55, .6, 1, 1.5] : t < HIS[0] - 1 ? [...to(king.eyes, 1 - .62 * S(KING - .2, KING + 2.4, t)), 2.6] : t < HIS[0] + 4 ? [...to(a1.set(24, 2.6, 0), .46), 3] : [...to(a1.set(f.x, 1.35, f.z), 1), 2.4];
+  const [yaw, pitch, fov, quick] = t < 6.4 ? [E, -.03 + .1 * S(1.6, 4, t), 1, 3] : t < 8.6 ? [E - .75, .36, 1, 1.7] : t < KING - .9 ? [E + .35, .4, 1, 1.5] : t < HIS[0] - 1 ? [...to(king.eyes, 1 - .75 * S(KING - .2, KING + 2.6, t)), 2.6] : t < HIS[0] + 4 ? [...to(a1.set(24, 2.5, 0), .36), 3] : [...to(a1.set(f.x, 1.35, f.z), 1), 2.4];
   { const k = 1 - Math.exp(-dt * quick); for (const [n, w] of [['yaw', yaw], ['pitch', pitch], ['fov', fov]]) { gaze['v' + n] = (gaze['v' + n] ?? 0) + ((w - gaze[n]) * quick * quick - 2 * quick * (gaze['v' + n] ?? 0)) * dt; gaze[n] += gaze['v' + n] * dt; } }
   king.hail(S(KING + 1.5, KING + 2.5, t) * (1 - S(HIS[0] + 1, HIS[0] + 2, t))); camera.fov = baseFov * gaze.fov; camera.updateProjectionMatrix();
   const shudder = raw > 0 && raw < 1 && !place ? .0022 : 0; camera.rotation.set(gaze.pitch + (Math.random() - .5) * shudder, gaze.yaw + Math.sin(beat / 2) * .006 * sway, Math.sin(beat / 2) * .005 * sway, 'YXZ'); camera.updateMatrixWorld(true); eye.copy(camera.position);
@@ -494,7 +494,7 @@ function walkOut(dt) {
   const inside = 1 - S(-27, -22.5, at.x), glare = S(LIFT[0], LIFT[0] + LIFT[1] * .7, t); renderer.toneMappingExposure = EXPOSURE * (1 + inside * 1.0 + glare * (1 - S(6.4, 9.6, t)) * .55);
   const sunny = tunnel.sunOn(camera.position), day = Math.max(1 - inside, (place ? 1 : lift) * S(-38, -24, at.x) * .6); lit.sun = sunny; lit.env = .06 + .94 * day;
   lit.dir.set(-.35, .8, .5).lerp(tunnel.beam, sunny * inside).lerp(sunDir, 1 - inside).normalize(); lit.tone.setRGB(1, .5, .2).multiplyScalar(1.1 * tunnel.flicker * inside * (1 - sunny)); lit.tone.r += sun.color.r * sunny; lit.tone.g += sun.color.g * sunny; lit.tone.b += sun.color.b * sunny;
-  for (const [o, k] of [[mySword, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway - .3 * S(7.2, 8.6, t) * (1 - S(INTRO - 2.6, INTRO - .8, t)); o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
+  for (const [o, k] of [[mySword, 1], [myShield, .8]]) { o.position.y += Math.cos(beat + k) * .009 * sway - 1.3 * S(7, 9.4, t) * (1 - S(INTRO - 2.6, INTRO - .8, t)); o.position.x += Math.sin(beat / 2 + k) * .008 * sway; }
   bendArms(dt); $('fade').style.opacity = 1 - S(.05, 1, t);
   // Sound: steps, chains, stone on stone, and the crowd behind the door
   if (Math.floor(v * 2 + .25) !== Math.floor(stride * 2 + .25)) { const k = at.x < -23 ? 1 : .45; hiss(260, 90, .1, .22 * k, .8, 'lowpass'); hiss(1700, 700, .05, .035 * k); if (at.x < -23) setTimeout(() => hiss(420, 140, .22, .035), 90); }

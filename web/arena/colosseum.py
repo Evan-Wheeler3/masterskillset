@@ -203,7 +203,7 @@ for i in range(10):  # the wall behind the throne: a hanging in folds
 TH = FL + 1.9
 for i in range(5): g = .26 * i; imp.box(-(1.95 - g * .7) / F, (1.95 - g * .7) / F, F + .55 + g, F + 4.4, FL + .38 * i, FL + .38 * (i + 1), "marble", 2, back=True)
 imp.box(-.42 / F, .42 / F, F + 1.62, F + 1.66, TH + .005, TH + .02, "cloth")
-t0 = F + 2.25
+t0 = F + 2.25; SEAT = [F, FL, TH, t0]
 imp.box(-.62 / F, .62 / F, t0, t0 + .95, TH, TH + .12, "gold", back=True); imp.box(-.5 / F, .5 / F, t0 + .08, t0 + .8, TH + .12, TH + .46, "purple"); imp.box(-.56 / F, .56 / F, t0 + .8, t0 + .95, TH + .12, TH + 2.0, "gold", back=True); imp.box(-.44 / F, .44 / F, t0 + .76, t0 + .8, TH + .55, TH + 1.75, "purple")
 for s in (-1, 1): imp.box((s * .56 - .08) / F, (s * .56 + .08) / F, t0, t0 + .9, TH + .12, TH + .74, "gold", back=True); imp.column(s * .56 / F, t0 + .88, TH, TH + 2.35, .085, "gold", 8, "gold")
 for i in range(12):  # a sun behind his head
@@ -500,7 +500,7 @@ for o in FIG.values():
 export(shown, "colosseum.glb")
 Y_UP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 flat = lambda m: [round(v, 4) for col in (Y_UP @ m @ Y_UP.inverted()).transposed() for v in col]
-old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [[WALL, Z1, 3.3], [WALL2, Z3, 3.6]], "podium": P0, "box": [F, FL, TH, t0], "tunnel": {"bay": WEST, "across": (WEST + 10) % BAYS, "beam": [BEAM[0], BEAM[2], -BEAM[1]], "torches": [[x, z, -y] for x, y, z in TORCHES], "door": -Y, "mouth": -(R - .5), "end": -HALL["end"], "arch": [OPEN[0] / 2, OPEN[1]], "hall": [HALL["w"], HALL["spring"]], "rib": RIB}, "people": (OUT / "crowd.bin").stat().st_size // 8}
+old["ring"] = {"bays": BAYS, "low": LOW, "sheet": [COLS, ROWS], "light": light, "tex": tex, "figures": {n: [flat(m) for m in ms] for n, ms in SPOTS.items()}, "sail": SAIL, "R": R, "sandSpan": 2 * R + .8, "sun": [SUN.x, SUN.z, -SUN.y], "colonnade": [CD, CZ, E1], "top": [AD, TZ], "wall": [[WALL, Z1, 3.3], [WALL2, Z3, 3.6]], "podium": P0, "box": SEAT, "tunnel": {"bay": WEST, "across": (WEST + 10) % BAYS, "beam": [BEAM[0], BEAM[2], -BEAM[1]], "torches": [[x, z, -y] for x, y, z in TORCHES], "door": -Y, "mouth": -(R - .5), "end": -HALL["end"], "arch": [OPEN[0] / 2, OPEN[1]], "hall": [HALL["w"], HALL["spring"]], "rib": RIB}, "people": (OUT / "crowd.bin").stat().st_size // 8}
 names = [*(f for f in ("people_c.webp", "people_n.webp", "crowd_hum.mp3", "crowd_roar.mp3", "crowd_gasp.mp3", "horns.mp3") if (OUT / f).exists()), "colosseum.glb", "crowd.bin", "lm_low.webp", "lm_high.webp", "lm_top.webp", "lm_sand.webp", "lm_tunnel_fire.webp", "lm_tunnel_day.webp", "lm_door.webp", *(f for t in tex.values() for f in t.values())]
 old["files"] = list(dict.fromkeys(old["files"] + names)); old["bytes"] = sum((OUT / f).stat().st_size for f in old["files"]); (OUT / "arena.json").write_text(json.dumps(old))
 print("done", {f: (OUT / f).stat().st_size // 1000 for f in names}, round(old["bytes"] / 1e6, 1), "MB")
