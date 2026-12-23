@@ -72,22 +72,27 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
+function finish() { const r = done; $('over').textContent = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}. ${hole.mph} mph wind${replay ? '. Replay, not counted' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('zone').dataset.z = r.zone; $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; tab = 'mine'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; }
 
 // Leaderboard and score log
-let tab = 'board', why = '';
+let tab = 'mine', why = '';
 // A throw as the server keeps it, with where the disc lies worked out again
 const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
-const item = (cls, ...cells) => { const li = document.createElement('li'); li.className = cls; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
+const item = (cls, z, ...cells) => { const li = document.createElement('li'); li.className = cls; li.dataset.z = z; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
+const local = () => board.state === 'on' && done && !replay && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : '';
 function scores() {
-  if (mode !== 'end') return; $('again').hidden = !board.owner || !board.days[day]; const mine = tab === 'mine'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('facts').hidden = !mine; $('rows').className = mine ? 'days' : ''; $('join').hidden = mine || board.state !== 'on' || !!board.name || !board.days[day];
+  if (mode !== 'end') return; $('again').hidden = !board.owner || !board.days[day]; const mine = tab === 'mine'; $('tabBoard').setAttribute('aria-pressed', !mine); $('tabMine').setAttribute('aria-pressed', mine); $('stats').hidden = !mine; $('rows').hidden = mine; $('log').hidden = !mine; $('join').hidden = board.state !== 'on' || !!board.name || !board.days[day];
   if (mine) {
-    const all = Object.entries(save.days).sort((a, b) => b[0] - a[0]), counted = all.map(e => e[1]).filter(r => !r.ob), feet = counted.map(r => r.ace ? 0 : r.ft), best = Math.min(...feet), fact = (k, v) => `<span>${k} <b>${v}</b></span>`;
-    $('facts').innerHTML = fact('Days played', all.length) + fact('Streak', streak()) + (feet.length ? fact('Average', len(feet.reduce((a, b) => a + b, 0) / feet.length)) + fact('Best', best === 0 ? 'Ace' : len(best)) : ''); $('rows').replaceChildren(...all.slice(0, 60).map(([n, r]) => item('', ['span', dateOf(+n)], ['small', name(r)], ['b', r.ace ? '0"' : len(r.ft)])));
-    $('status').textContent = counted.length < all.length ? 'OB throws are left out of the average.' : ''; return;
+    // Off fairway and OB count as days played, but stay out of the bars and the averages
+    const all = Object.entries(save.days).sort((a, b) => b[0] - a[0]), counted = all.map(e => e[1]).filter(r => r.zone < 5), feet = r => r.ace ? 0 : r.ft, mean = a => a.reduce((s, r) => s + feet(r), 0) / a.length, fact = (k, v) => `<span>${k} <b>${v}</b></span>`;
+    const by = [0, 1, 2, 3, 4].map(z => counted.filter(r => r.zone === z)), most = Math.max(1, ...by.map(a => a.length)), now = save.days[day]?.zone;
+    const bars = '<li class="head"><span>' + (counted.length < all.length ? 'Off fairway and OB not counted' : '') + '</span><span>Average</span></li>' + by.map((a, z) => `<li data-z="${z}" class="${z === now ? 'now' : ''}"><span>${z ? ZONES[z][1] : 'Ace'}</span><i class="${a.length ? 'has' : ''}" style="--w:${Math.round(a.length / most * 100)}%">${a.length}</i><span>${a.length && z ? len(mean(a)) : '\u2013'}</span></li>`).join('');
+    $('facts').innerHTML = fact('Rounds played', all.length) + fact('Day streak', streak()) + fact('Average from pin', counted.length ? len(mean(counted)) : '\u2013'); if ($('bars').drawn !== bars) $('bars').innerHTML = $('bars').drawn = bars;
+    $('log').replaceChildren(...all.slice(0, 60).map(([n, r]) => item('', r.zone, ['span', dateOf(+n)], ['small', name(r)], ['b', r.ace ? '0"' : len(r.ft)])));
+    $('status').textContent = why || local(); return;
   }
-  $('rows').replaceChildren(...board.rows.map(p => item(p.me ? 'me' : '', ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
-  $('status').textContent = why || (board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is safe.' : done && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.');
+  $('rows').replaceChildren(...board.rows.map(p => item(p.me ? 'me' : '', p.zone, ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
+  $('status').textContent = why || (board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is safe.' : local() || (board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.'));
 }
 // Takes in what the server says. It knows best: its throws replace the ones here
 function adopt() {
@@ -98,9 +103,9 @@ function adopt() {
 let busy = false;
 async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); adopt(); } catch {} busy = false; scores(); }
 setInterval(() => { if (mode === 'end' && tab === 'board' && !document.hidden) sync(); }, 45000);
-$('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; scores(); });
+$('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; why = ''; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
-$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
+$('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); tab = 'board'; } catch (x) { why = x.status === 422 || x.status === 400 ? 'Please pick a different name.' : x.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'That did not save. Please try again.'; } $('enter').disabled = false; scores(); });
 function text() { const d = DISCS[hole.day.disc], url = /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? '\n' + location.host : ''; return `Today's CTP, ${dateOf(day)}\n${name(done)}${done.ace ? '' : `, ${how(done)}`}\nHole ${hole.day.course.hole}, ${hole.day.course.park}, ${hole.mph} mph wind\n${d.kind}${d.numbers ? ` ${d.numbers.join('/')}` : ''}${url}`; }
 
 // Controls. Setting the line: drag sideways to aim. Throwing: only how far you pull back counts
