@@ -3,9 +3,8 @@
 const LOOPS = ['roll', 'skid', 'gravel', 'wind', 'sea', 'cloth', 'car'];
 const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall3', 'stones', 'woosh', 'scrape', 'bump1', 'bump2', 'bump3'];
 export const SOUND_FILES = [...LOOPS, ...SHOTS].map(n => `a/${n}.mp3`);
-export const SONGS = [['easy', 'Easy going'], ['rock', 'Guitar rock'], ['dreamy', 'Dreamy guitar'], ['synth', 'Synthwave'], ['off', 'No music']];
 // the length of each loop in seconds, as cut: decoders pad files differently, so the file's own length will not do
-const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333, easy: 90.94735, synth: 76.00000, rock: 104, dreamy: 84 };
+const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333, song: 88.88889 };
 const PASS_PEAK = 2.15; // seconds into the pass-by recording when the car is alongside
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -14,7 +13,7 @@ export async function createAudio(files) {
   const decode = data => new Promise((ok, no) => { const p = new O(1, 1, 44100).decodeAudioData(data, ok, no); p?.catch?.(no); });
   // a sound that will not decode is left out; the game plays on without it
   if (A && O) await Promise.all([...LOOPS, ...SHOTS].map(async n => { try { B[n] = await decode(files[`a/${n}.mp3`]); } catch (e) { console.warn('sound', n, e); } }));
-  let C, master, fx, mus, tone, L = {}, cars = new Map(), muted = false, asleep = false, paused = false, last = {}, bumpAt = 0, tuck = 0, song = 'off', playing = null, ask = 0; const songs = {};
+  let C, master, fx, mus, tone, L = {}, cars = new Map(), muted = false, asleep = false, paused = false, last = {}, bumpAt = 0, tuck = 0, music = true, playing = null, loading = null;
   const to = (p, v, t = .08) => p.setTargetAtTime(v, C.currentTime, t);
   const filter = (type, f, q = .7) => { const n = C.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
   const source = (buf, len) => { const s = C.createBufferSource(); s.buffer = buf; if (len) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + len; } return s; };
@@ -25,17 +24,17 @@ export async function createAudio(files) {
   const vary = (a = .08) => 1 + (Math.random() - .5) * 2 * a;
   // a soft two-note chime for checkpoints, in the same quiet register as the music
   const chime = (notes, gain) => notes.forEach((f, i) => { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), t = C.currentTime + i * .11; o.frequency.value = f; o2.frequency.value = f * 2.001; const h = C.createGain(); h.gain.value = .18; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + .9); o.connect(g); o2.connect(h).connect(g); g.connect(fx); o.start(t); o2.start(t); o.stop(t + 1); o2.stop(t + 1); });
+  // One song in two parts that start together: the band (drums, bass, rhythm guitars) and the lead guitar.
+  // The band always plays; the lead comes in as you pick up speed.
   const play = async () => {
-    const id = ++ask; if (!C) return;
-    if (playing) { const p = playing; playing = null; to(p.g.gain, 0, .35); p.s.stop(C.currentTime + 2); }
-    if (song === 'off') { for (const k in songs) delete songs[k]; return; }
-    let buf = songs[song];
-    if (!buf) { try { const r = await fetch(`a/m_${song}.mp3`); if (!r.ok) throw new Error(r.status); buf = await decode(await r.arrayBuffer()); } catch (e) { console.warn('music', song, e); return; } if (id !== ask) return; for (const k in songs) delete songs[k]; songs[song] = buf; } // one decoded song at a time: they are large
-    const s = source(buf, LEN[song]), g = C.createGain(); g.gain.value = 0; s.connect(g).connect(mus); s.start(0, .1); to(g.gain, 1, .5); playing = { s, g };
+    if (!C || playing || loading) return;
+    loading = Promise.all(['band', 'lead'].map(async n => { const r = await fetch(`a/m_${n}.mp3`); if (!r.ok) throw new Error(r.status); return decode(await r.arrayBuffer()); }));
+    let bufs; try { bufs = await loading; } catch (e) { console.warn('music', e); loading = null; return; }
+    const at = C.currentTime + .1, parts = bufs.map(buf => { const s = source(buf, LEN.song), g = C.createGain(); g.gain.value = 0; s.connect(g).connect(mus); s.start(at, .1); return g; }); playing = { band: parts[0], lead: parts[1] }; to(playing.band.gain, 1, .25);
   };
   const wake = () => { if (C) asleep ? C.suspend() : C.resume(); };
   return {
-    get state() { return { ctx: C?.state, song, playing: !!playing, sounds: Object.keys(B).length, cars: cars.size }; }, get ctx() { return C; }, get master() { return master; },
+    get state() { return { ctx: C?.state, music, playing: !!playing, sounds: Object.keys(B).length, cars: cars.size }; }, get ctx() { return C; }, get master() { return master; },
     // must run inside a tap or key press: browsers only allow sound after one
     start() {
       if (C) { wake(); return; } if (!A) return; C = new A({ latencyHint: 'interactive' });
@@ -48,12 +47,13 @@ export async function createAudio(files) {
     mute(m) { muted = m; if (C) to(master.gain, m ? 0 : .9, .03); },
     pause(p) { paused = p; },
     sleep(v) { asleep = v; wake(); },
-    song(n) { if (song === n && (playing || n === 'off')) return; song = n; play(); },
+    music(v) { music = v; },
     update(g, t, mode) {
       if (!C) return; const v = g.v, crash = g.state === 'crash', on = crash ? 0 : 1, fast = clamp(v / 26, 0, 1), menu = mode === 'menu', quiet = paused || mode === 'over';
       to(fx.gain, paused ? 0 : menu ? .35 : mode === 'over' ? .3 : 1, .12);
       // music: opens up with speed, dives under water when you fall, sits back behind menus
-      to(mus.gain, menu ? .7 : paused ? .3 : mode === 'over' ? .34 : crash ? .26 : .58 + .14 * fast, crash ? .06 : .5);
+      if (playing) to(playing.lead.gain, menu ? .55 : clamp((v - 9) / 9, 0, 1), .5);
+      to(mus.gain, !music ? 0 : menu ? .7 : paused ? .3 : mode === 'over' ? .34 : crash ? .26 : .58 + .14 * fast, !music ? .08 : crash ? .06 : .5);
       to(tone.frequency, crash ? 420 : quiet ? 1100 : menu ? 18000 : 5500 + 12500 * fast, crash ? .05 : .4);
       // wheels: a low hum in the deck and a brighter grain that rises with speed
       const road = on * (g.off ? .25 : 1), lean = Math.abs(g.lean);

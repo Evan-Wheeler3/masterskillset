@@ -12,14 +12,14 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
   void main(){float z=texture2D(tD,u).r;vec4 q=iP*vec4(u*2.-1.,z*2.-1.,1.);vec3 p=q.xyz/q.w,d=p-cP;float L=length(d);d/=L;bool sk=z>.9999999;L=sk?9000.:min(L,9000.);
    float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy+j*5.588,vec2(.06711056,.00583715))));
    float m=max(dot(d,uSun),0.);float ph=.12+.85*pow(m,6.)+1.3*pow(m,30.);
-   vec3 fc=mix(vec3(.33,.385,.45),vec3(.60,.52,.44),pow(m,4.)*.8)*.80;
+   vec3 fc=mix(vec3(.25,.375,.52),vec3(.67,.52,.42),pow(m,4.)*.8)*.78;
    vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))),sy=cross(sx,uSun);vec2 sp=vec2(dot(d,sx),dot(d,sy));float an=atan(sp.x,-sp.y);
    float sh=textureLod(tN,vec2(an*.36+.62,.37),4.).r*.6+textureLod(tN,vec2(an*.75+.15,.71),3.5).g*.4;sh=mix(.45,1.45,smoothstep(.43,.60,sh));float ls=length(sp);sh=mix(1.,sh,smoothstep(.02,.12,ls)*smoothstep(1.1,.35,ls));
    float Tr=1.;vec3 I=vec3(0.);
    for(int i=0;i<16;i++){if(i>=steps)break;float a=float(i)/float(steps),b=float(i+1)/float(steps);float t0=L*pow(a,2.4),t1=L*pow(b,2.4),ds=t1-t0;vec3 x=cP+d*mix(t0,t1,jt);float r=length(x-cP);
     float mist=texture2D(tN,x.xz/1700.+x.y/900.).g*.6+texture2D(tN,x.xz/430.+vec2(0.,x.y/260.)).r*.4;mist=smoothstep(.34,.66,mist);
     float y=max(x.y,0.);float den=.00017*exp(-y/420.)+.00062*exp(-y/60.)*mist*smoothstep(25.,420.,r)+.0011*exp(-pow((y-215.)/90.,2.))*mist*smoothstep(250.,900.,r);if(sk)den*=.38*smoothstep(9000.,1500.,t0);
-    float o=1.-exp(-den*ds);I+=Tr*o*(fc+vec3(1.,.76,.50)*ph*.62*sh*1.9);Tr*=1.-o;}
+    float o=1.-exp(-den*.80*ds);I+=Tr*o*(fc+vec3(1.,.735,.47)*ph*.58*sh*1.9);Tr*=1.-o;}
    gl_FragColor=vec4(I,Tr);}`, U);
   // mist is worked out at half size, then fitted back to the edges of the full-size picture
   const comp = pass(`uniform sampler2D tC,tD,tM;uniform mat4 iP;uniform vec3 cP;uniform vec4 gl[NL];uniform int nl;
@@ -39,7 +39,11 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
     float z=texture2D(tD,w).r;vec4 q=re*vec4(w*2.-1.,z*2.-1.,1.);vec2 v=(w-(q.xy/q.w*.5+.5))*blur*(1.+.7*rush);float vl=length(v);v*=min(1.,(.035+.02*rush)/max(vl,1e-5));v*=smoothstep(.93,.972,z);
     vec2 ca=c*r2*.0016;float jt=h(gl_FragCoord.xy+time*61.)-.5;vec3 a=vec3(0.);for(int i=0;i<8;i++){if(i>=taps)break;vec2 o=w+v*((float(i)+.5+jt)/float(taps)-.5);a+=texture2D(t,o).rgb;}a/=float(taps);if(r2>.12){vec3 m=texture2D(t,w).rgb;a.r=max(0.,a.r+texture2D(t,w+ca).r-m.r);a.b=max(0.,a.b+texture2D(t,w-ca).b-m.b);}
     a+=texture2D(b0,w).rgb*.10+texture2D(b1,w).rgb*.10+texture2D(b2,w).rgb*.07+texture2D(b3,w).rgb*.05;
-    a*=.95*(1.-(.30+.22*rush)*pow(min(r2,1.3),1.5));vec3 x=tm(a);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,.92-.8*hurt);x=pow(max(x,0.),vec3(1./2.2));x+=mix(vec3(-.006,.001,.012),vec3(.012,.004,-.010),l);
+    a*=.95*(1.-(.30+.22*rush)*pow(min(r2,1.3),1.5));vec3 x=pow(max(tm(a*1.16),0.),vec3(1./2.2));
+    // the grade: firmer contrast, quiet colours lifted more than strong ones, cool shadows and golden light
+    x=mix(x,x*x*(3.-2.*x),.42);float l=dot(x,vec3(.3,.59,.11)),s=max(x.r,max(x.g,x.b))-min(x.r,min(x.g,x.b));
+    x=mix(vec3(l),x,(1.+.55*(1.-smoothstep(.0,.55,s)))*(1.-.85*hurt));x+=mix(vec3(-.006,.002,.007),vec3(.020,.006,-.010),smoothstep(.1,.8,l))*(1.-hurt);
+    x*=mix(vec3(1.),vec3(.99,1.055,.90),smoothstep(.015,.07,x.g-x.b)*smoothstep(-.035,.01,x.g-x.r)*(1.-hurt)); // grass and mossx=max(x,0.);
     x+=(h(gl_FragCoord.xy+fract(time)*719.)-.5)*.028*(1.-.5*l);gl_FragColor=vec4(x*fade,1.);}`,
     { t: { value: null }, tD: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, re: { value: new T.Matrix4() }, time: { value: 0 }, blur: { value: .5 }, asp: { value: 1 }, fade: { value: 1 }, hurt: { value: 0 }, rush: { value: 0 }, taps: U.taps });
   const prev = new T.Matrix4(), vp = new T.Matrix4(); let first = true, n = 0;
