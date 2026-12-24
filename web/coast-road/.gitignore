@@ -1,5 +1,8 @@
 a/
 node_modules/
-package*.json
+/package*.json
 *.f32
 final.*
+game/m/
+game/t/
+game/lib/
