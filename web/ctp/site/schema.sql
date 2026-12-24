@@ -14,3 +14,12 @@ CREATE INDEX IF NOT EXISTS log ON scores (player, day);
 CREATE TABLE IF NOT EXISTS boards (day INTEGER PRIMARY KEY, until REAL NOT NULL, data TEXT NOT NULL);
 -- counts: totals for a day, such as how many opened the page. Never who
 CREATE TABLE IF NOT EXISTS counts (day INTEGER NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, what)) WITHOUT ROWID;
+
+-- Accounts. passkeys: the public half of each player's passkeys, which their phone keeps. devices: other browsers signed in to a player, as hashed keys. asks: passkey questions waiting for an answer, for five minutes
+CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, player TEXT NOT NULL, public TEXT NOT NULL, counter INTEGER NOT NULL, made INTEGER NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS owned ON passkeys (player);
+CREATE TABLE IF NOT EXISTS devices (hash TEXT PRIMARY KEY, player TEXT NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS held ON devices (player);
+CREATE TABLE IF NOT EXISTS asks (challenge TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;
+-- verdicts: what an owner thought of a hole after trying it. ok: 1 good, 0 skip
+CREATE TABLE IF NOT EXISTS verdicts (hole TEXT PRIMARY KEY, ok INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL) WITHOUT ROWID;

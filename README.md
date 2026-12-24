@@ -134,6 +134,25 @@ The other 17 holes come from `sh crockett.sh <hole>` (run it in `web/ctp`), whic
 
 From day `ROTATE` (in `day.js`) the holes take turns, each with its own set of discs that can reach the pin in any wind. Holes 4 and 14 are built but left out: no throw in the game reaches them. `HOLE=6 node test.mjs` checks one hole. Owners can play any built hole (`ALL` in `day.js`) from Settings, under Test a hole; the server scores those throws but saves nothing. The server scores from `play.json`, a slim copy of `hole.json` that `site/build.mjs` makes.
 
+### Holes from around the country
+
+`courses/holes.json` lists every short enough US hole mapped in OpenStreetMap. To build more:
+
+```
+cd web/ctp && pip install laspy lazrs pyproj reverse_geocode
+python3 away.py 4 next 20          # the 20 best places not tried yet. survey.py finds the LiDAR survey of each
+node fit.mjs w1085401281 ...       # which discs can finish close in the harshest winds, saved in meta.json
+python3 gather.py                  # lists the good ones in courses.js
+```
+
+`gather.py` leaves out holes with a problem (water at the pin, a building in the way), fewer than 3 fair discs or no home picture. Only owners see the rest, under Test a hole in Settings, where they mark each one good or skip. Those answers are in the `verdicts` table. To put the good ones in the daily game, add a season to `SEASONS` in `day.js` that starts on a day nobody has begun. Never change a season that has started.
+
+Where the aerial photo could not be fetched, `course.py` paints the ground from the map and the survey. Water counts as out of bounds.
+
+### Accounts
+
+Playing needs no account. A player can save theirs with a passkey (`account.js`, and `passkey/` in `site/worker.js`), then sign in on another phone. What that phone had played joins the account, but a day never holds two throws. Passkeys belong to dailyctp.com, so they do not work on another address. To try them here, run `wrangler dev` with a config that has no `routes`.
+
 The home screen shows `courses/<id>/poster.jpg` while the hole loads, if there is one. It is a screenshot of the home screen without the text.
 
 ### The photographic look

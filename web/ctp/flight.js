@@ -29,7 +29,7 @@ export const DISCS = [
 // How each kind of ground treats a disc. keep: speed left after a skip. up: how high it bounces. slide: how fast it stops, m/s2. rough: how uneven it is, so no two skips match
 export const GROUND = [
   { name: 'grass', keep: .62, up: .26, slide: 8.5, rough: .09 }, { name: 'pavement', keep: .8, up: .4, slide: 4, rough: .025 }, { name: 'leaves', keep: .5, up: .16, slide: 10.5, rough: .17 }, { name: 'long grass', keep: .42, up: .1, slide: 14, rough: .15 },
-  { name: 'dry grass', keep: .7, up: .32, slide: 6.8, rough: .09 }, { name: 'dirt', keep: .74, up: .34, slide: 5.6, rough: .07 }, { name: 'gravel', keep: .58, up: .3, slide: 9, rough: .22 },
+  { name: 'dry grass', keep: .7, up: .32, slide: 6.8, rough: .09 }, { name: 'dirt', keep: .74, up: .34, slide: 5.6, rough: .07 }, { name: 'gravel', keep: .58, up: .3, slide: 9, rough: .22 }, { name: 'water', keep: .2, up: 0, slide: 30, rough: 0 },
 ];
 // The lie of each 15 cm of ground. It never changes, so the same throw still lands in the same place
 const bump = (x, z, k) => { let h = Math.imul(Math.floor(x / .15), 374761393) ^ Math.imul(Math.floor(z / .15), 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1; };

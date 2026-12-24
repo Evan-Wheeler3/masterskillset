@@ -1,11 +1,12 @@
 // What everyone plays each day: one hole and one disc, from the day's number. The wind is each player's own, and the server deals it (site/winds.js).
+import { AWAY } from './courses.js';
 import { rng } from './hole.js';
 
 // The holes in the rotation, and the discs each can be given. Only discs that can reach the pin in every wind they are dealt belong: node test.mjs survey. Holes 4 and 14 are longer than any disc here can fly, so they wait
 const PARK = 'Crockett Park', to = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: to(4, 10), 9: [13, 15], 10: to(8, 15), 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: to(12, 15), 18: to(12, 15) }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs }));
 // Every hole that is built, for an owner to test. The two long ones have no discs of their own
-export const ALL = [...COURSES, ...[4, 14].map(hole => ({ id: `crockett-${hole}`, hole, park: PARK, discs: to(12, 15) }))].sort((a, b) => a.hole - b.hole);
+export const ALL = [...COURSES, ...[4, 14].map(hole => ({ id: `crockett-${hole}`, hole, park: PARK, discs: to(12, 15) }))].sort((a, b) => a.hole - b.hole).concat(AWAY);
 // Day 1. Days change at the player's own midnight
 const FIRST = Date.UTC(2026, 11, 23);
 export const today = (d = new Date()) => Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST) / 864e5) + 1);
@@ -14,7 +15,11 @@ export const dateOf = n => new Date(FIRST + (n - 1) * 864e5).toLocaleDateString(
 const shuffle = (list, seed) => { const r = rng(seed), o = [...list]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
 // From day ROTATE every hole comes up once in each run of days, never twice in a row. Days already played must never change, so to change the holes or discs, keep this and add a new rule that starts on a later day
 export const ROTATE = 3;
+// The country: from a season's first day, its holes take turns in a shuffled order, so none comes back until all the others have been played. To add holes, add a season that starts on a day nobody has begun. Never change one that has started
+export const SEASONS = [];   // such as { from: 40, holes: ['w1085401281', 'crockett-3'] }
 export function challenge(n) {
+  const now = SEASONS.findLast(s => n >= s.from);
+  if (now) { const L = shuffle(now.holes, now.from * 37 + 5), course = ALL.find(c => c.id === L[(n - now.from) % L.length]); return { n, course, disc: course.discs[Math.floor(rng(n * 977 + 3)() * course.discs.length)] }; }
   if (n < ROTATE) return { n, course: COURSES[0], disc: n < 2 ? shuffle([1, 2, 3], 5)[1] : shuffle(to(9, 15), 5)[n - 2] };
   const k = COURSES.length, at = m => { const b = Math.floor((m - ROTATE) / k), o = shuffle(COURSES, b * 31 + 11), last = b ? shuffle(COURSES, (b - 1) * 31 + 11)[k - 1] : COURSES[0]; if (o[0] === last) [o[0], o[1]] = [o[1], o[0]]; return o[m - ROTATE - b * k]; };
   const pick = m => { const c = at(m); return c.discs[Math.floor(rng(m * 977 + 3)() * c.discs.length)]; }, course = at(n); let disc = pick(n); if (n > ROTATE && disc === pick(n - 1)) disc = course.discs[(course.discs.indexOf(disc) + 1) % course.discs.length];
