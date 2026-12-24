@@ -162,11 +162,12 @@ export async function createGfx(canvas, files, progress) {
   const shoeT = new T.MeshStandardMaterial({ map: TX.shoe_d, normalMap: TX.shoe_n, roughnessMap: TX.shoe_r, color: 0xb8b6b0, metalness: 0, side: T.DoubleSide });
   const foot = (z, turn, half) => { const w = new T.Group(), sh = new T.Mesh(shoeG, shoeT), so = new T.Mesh(sockG, sockM); sh.scale.x = half; so.scale.set(.040, .022, .060); so.position.set(half * -.004, .094, -.072); sh.castShadow = sh.receiveShadow = true; w.add(sh, so); w.rotation.order = 'YXZ'; rig.add(w); return { w, z, turn }; };
   const front = foot(-.27, 2.30, 1), rear = foot(.27, 1.72, -1), fx = createFx(NT); S.add(rig, fx.mesh);
+  // m = 1 for regular (left foot in front), -1 for goofy: everything about the feet is mirrored
   const poseFeet = (g, wob) => {
-    const t = g.tuck, l = g.slide;
+    const t = g.tuck, l = g.slide, m = api.goofy ? -1 : 1; for (const [f, h] of [[front, 1], [rear, -1]]) { f.w.children[0].scale.x = h * m; f.w.children[1].position.x = h * m * -.004; }
     // tuck: the back foot steps up behind the front one and its heel lifts
-    front.w.position.set(-.01, .112, front.z - .02 * t); front.w.rotation.set(0, front.turn + .25 * t - .25 * l, wob * .1);
-    rear.w.position.set(.01 * t, .112 + .022 * t, rear.z - .15 * t + .02 * l); rear.w.rotation.set(.30 * t, rear.turn + .55 * t - .1 * l, wob * .1);
+    front.w.position.set(-.01 * m, .112, front.z - .02 * t); front.w.rotation.set(0, (front.turn + .25 * t - .25 * l) * m, wob * .1);
+    rear.w.position.set(.01 * t * m, .112 + .022 * t, rear.z - .15 * t + .02 * l); rear.w.rotation.set(.30 * t, (rear.turn + .55 * t - .1 * l) * m, wob * .1);
   };
 
   const post = createPost(R, SKY, CLOUD, { tS: U.tS, uSun: U.uSun, tN: U.tN }, lights);
@@ -183,21 +184,23 @@ export async function createGfx(canvas, files, progress) {
     frame(g, dt, time) {
       uTime.value = time; const [x, z] = place(g.s, g.d), y = roadY(g.s) + .055 * (1 - Math.min(1, (g.d / 4.05) ** 2)), hd = -Math.atan(roadDX(g.s)) - g.yaw, slope = Math.atan(roadY(g.s + 1) - roadY(g.s));
       const crash = g.state === 'crash', B = g.body, W = g.board, wob = (1 - g.balance) * (Math.sin(time * 15) + .6 * Math.sin(time * 23.7)) * (crash ? 0 : 1);
-      const turn = Math.min(1, g.slide * 1.05) * 1.36, side = Math.sin(g.time * 47) * Math.sin(g.time * 19) * .035 * g.slide * Math.min(1, g.v / 6), bt = turn + side + wob * .10;
-      rig.children.forEach((c, i) => c.visible = !(crash && i));
+      const turn = -Math.sign(g.swing || 1) * Math.min(1, g.slide * 1.05) * 1.36, side = Math.sin(g.time * 47) * Math.sin(g.time * 19) * .035 * g.slide * Math.min(1, g.v / 6), bt = turn + side + wob * .10;
+      rig.children.forEach((c, i) => c.visible = !(crash && (i || Math.hypot(W.s - B.s, W.d - B.d, W.h - B.h) < .75)));
       if (crash) { const [bx, bz] = place(W.s, W.d); rig.position.set(bx, roadY(W.s) + W.h - W.r + .05 * Math.abs(Math.sin(W.roll)), bz); rig.rotation.set(slope + W.pitch, -Math.atan(roadDX(W.s)) - W.yaw, W.roll); uMe.value.set(W.d, W.h < .5 ? W.s : -1e4, W.yaw); }
       else { rig.position.set(x, y, z); rig.rotation.set(slope, hd + bt, -g.lean * .38 * (1 - g.slide) + wob * .09); poseFeet(g, wob); uMe.value.set(g.d, g.s, g.yaw - bt); }
       // camera: the rider's own eyes. A tuck drops it to knee height and opens the view up
       const f = Math.min(1, g.v / 27), sm = 1 - Math.exp(-dt * 9), ahead = -Math.atan(roadDX(g.s + 9 + g.v * .5)), want = hd + (ahead - hd) * .45; if (cam.x === null || g !== cam.g) { cam.look = want; cam.g = g; cam.h = 1.42; cam.roll = 0; cam.t = 0; }
       const n = (a, b) => (noise(time * a, b) - .5) * 2, sh = (.0035 + .010 * f * f + .008 * g.tuck * f + .05 * g.shake + .012 * g.slide * f) * (dt ? 1 : 0) * (post.calm ? .15 : 1);
       if (!crash) {
-        cam.look += (want - cam.look) * (1 - Math.exp(-dt * 6)); cam.roll += (-g.lean * .50 - cam.roll) * sm; cam.h += ((1.42 - .62 * g.tuck - .30 * g.slide) - cam.h) * sm; cam.t += (g.tuck - cam.t) * sm; cam.x = 1;
+        cam.look += (want - cam.look) * (1 - Math.exp(-dt * 6)); cam.roll += (-g.lean * .50 - g.swing * g.slide * .07 - cam.roll) * sm; cam.h += ((1.42 - .62 * g.tuck - .30 * g.slide) - cam.h) * sm; cam.t += (g.tuck - cam.t) * sm; cam.x = 1;
         const back = .90 - .16 * cam.t + .06 * g.slide, off = g.lean * .42 - .02;
         C.position.set(x + Math.sin(hd) * back + Math.cos(hd) * off, y + cam.h - Math.abs(g.lean) * .12 + n(11, 3) * sh * .7 + .035, z + Math.cos(hd) * back - Math.sin(hd) * off);
         C.rotation.set(-.35 + .06 * cam.t - .07 * g.slide + slope * .6 + n(7, 9) * sh * .55, cam.look, cam.roll + n(5, 17) * sh * .7 + wob * .05, 'YXZ');
-      } else { // thrown clear: the view tumbles with the body and comes to rest on its side
-        const [bx, bz] = place(B.s, B.d), tame = post.calm ? .25 : .8, k = Math.min(1, g.crashT / .15), T0 = Math.PI * 2, wrap = v => v - Math.round(v / T0) * T0; const gy = roadY(B.s) + ground(B.s, B.d);
-        C.position.set(bx, Math.max(gy + .17, roadY(B.s) + B.h - .08 * k), bz); C.rotation.set(-.2 * (1 - k) + slope * .6 + (post.calm ? wrap(B.pitch) * tame : B.pitch), cam.look - B.yaw * .6, cam.roll * (1 - k) + (post.calm ? wrap(B.roll) * tame : B.roll) + n(9, 1) * .03 * Math.max(0, 1 - g.crashT * 2), 'YXZ');
+      } else { // thrown clear: the view turns with the body and settles on its side
+        if (cam.crash !== B) { cam.crash = B; const [ax, az] = place(B.s, B.d); cam.from = [C.position.x - ax, C.position.y - roadY(B.s) - B.h, C.position.z - az, C.rotation.x, C.rotation.z]; if (Math.hypot(cam.from[0], cam.from[1], cam.from[2]) > 3) cam.from = [0, 0, 0, 0, 0]; }
+        const [bx, bz] = place(B.s, B.d), tame = post.calm ? .25 : 1, T0 = Math.PI * 2, wrap = v => v - Math.round(v / T0) * T0, e = Math.max(0, 1 - g.crashT / .22), k = e * e * (3 - 2 * e), q = cam.from;
+        C.position.set(bx + q[0] * k, roadY(B.s) + B.h + q[1] * k, bz + q[2] * k);
+        C.rotation.set(q[3] * k + (-.12 + slope * .6) * (1 - k) + (post.calm ? wrap(B.pitch) * tame : B.pitch), cam.look - B.yaw * .6, q[4] * k + (post.calm ? wrap(B.roll) * tame : B.roll) + n(9, 1) * .03 * Math.max(0, 1 - g.crashT * 2), 'YXZ');
       }
       C.fov = Math.min(104, 73 + 9 * f + 9 * cam.t * (.35 + .65 * f) + view); C.updateProjectionMatrix(); C.updateMatrixWorld(); uPx.value = 2 * Math.tan(C.fov * .00873) / hPx;
       // smoke, dust and sparks

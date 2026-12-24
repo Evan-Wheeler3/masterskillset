@@ -29,7 +29,7 @@ Not in Git: `game/m` (models), `game/t` (textures, Poly Haven) and `game/lib` (t
 
 More BlenderKit models, Royalty Free licence: Suzuki Alto by Adeel afzal, LongBoard Santa Cruz by Professor Franco Difilippo, Vans Old Skool Classic by Dope Render.
 
-`tools/shoe.py` and `tools/shoe.js` make the textured shoe. `node crashtest.mjs` checks crashes and slides.
+`tools/shoe.py` and `tools/shoe.js` make the textured shoe. `node crashtest.mjs` checks crashes and slides. `node clip.mjs` runs 400 random crashes against the real car shapes and `node menu.js` checks stance, slide direction and menus.
 
 `tools/lod.mjs` then makes the lighter versions used further away.
 
