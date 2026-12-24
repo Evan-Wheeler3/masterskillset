@@ -16,9 +16,9 @@ function best(hole, disc, seed, tries, top) {
 function open(d) {
   const px = 0, pz = -d.L, wide = t => (t.low > 4 ? .75 : .85) * Math.max(t.R, .3 * t.h), spots = a => [-.25, 0, .25].flatMap(o => [2, 4, 6.3].map(q => [px + Math.sin(a + o) * q + Math.cos(a) * q * .2, pz + Math.cos(a + o) * q - Math.sin(a) * q * .2])); let best = -1e9, at = .5, moved = 0;
   for (let i = 0; i < 24; i++) { const a = .5 + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * .26; let room = 1.5; for (const [x, z] of spots(a)) for (const t of d.trees) room = Math.min(room, Math.hypot(x - t.x, z - t.z) - wide(t)); room -= Math.abs(a - .5) * .15; if (room > best + .01) { best = room; at = a; } }
-  if (best > .8) return 0;
-  for (let k = 0; k < 4; k++) for (const [x, z] of spots(at)) for (const t of d.trees) { const dx = t.x - x, dz = t.z - z, r = Math.hypot(dx, dz) || .01, need = wide(t) + 1.3; if (r < need) { t.x = +(t.x + dx / r * (need - r)).toFixed(1); t.z = +(t.z + dz / r * (need - r)).toFixed(1); moved++; } }
-  for (const t of d.trees) { const zz = Math.max(-12, Math.min(3, t.z)), dx = t.x, dz = t.z - zz, r = Math.hypot(dx, dz) || .01, need = 1.05 * Math.max(t.R, .3 * t.h) + 1.2; if (r < need) { t.x = +(t.x + dx / r * (need - r)).toFixed(1); t.z = +(t.z + dz / r * (need - r)).toFixed(1); } }   // but never onto the tee
+  const more = +process.env.MORE || 0; if (best > .8 && !more) return 0;   // MORE=1: clear more room, for a hole whose picture still shows leaves in the way
+  for (let k = 0; k < 4; k++) for (const [x, z] of spots(at)) for (const t of d.trees) { const dx = t.x - x, dz = t.z - z, r = Math.hypot(dx, dz) || .01, need = wide(t) + 1.3 + more; if (r < need) { t.x = +(t.x + dx / r * (need - r)).toFixed(1); t.z = +(t.z + dz / r * (need - r)).toFixed(1); moved++; } }
+  for (const t of d.trees) { const zz = Math.max(-12, Math.min(3, t.z)), dx = t.x, dz = t.z - zz, r = Math.hypot(dx, dz) || .01, need = 1.05 * Math.max(t.R, .3 * t.h) + 1.2 + more; if (r < need) { t.x = +(t.x + dx / r * (need - r)).toFixed(1); t.z = +(t.z + dz / r * (need - r)).toFixed(1); } }   // but never onto the tee
   return moved;
 }
 const WINDS = [180, 130, 230, 60, 300, 0];

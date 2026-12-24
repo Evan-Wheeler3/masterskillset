@@ -335,7 +335,9 @@ function move(dt, raw = 16) {
   if (frames < 3) { eye.copy(E); look.copy(T); } eye.lerp(E, ease); look.lerp(T, ease); cam.position.copy(eye); cam.lookAt(look);
   if (mode === 'home' && discs[hole.day.disc]) {
     const m = discs[hole.day.disc], [x, y, z] = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)].map(v => v.applyQuaternion(cam.quaternion)), far = .211 * win.f / Math.min(win.w * .42, win.h * .62), swing = still ? 0 : 1;
-    m.visible = true; m.position.copy(cam.position).addScaledVector(z, -far).addScaledVector(x, win.w * .22 * far / win.f); m.quaternion.setFromUnitVectors(UP, z.addScaledVector(y, .3 + swing * Math.sin(clock * .9) * .16).addScaledVector(x, swing * Math.sin(clock * .65) * .26 - .12).normalize());
+    m.visible = true; m.position.copy(cam.position).addScaledVector(z, -far).addScaledVector(x, win.w * .22 * far / win.f); const toEye = z.clone(); z.addScaledVector(y, .3 + swing * Math.sin(clock * .9) * .16).addScaledVector(x, swing * Math.sin(clock * .65) * .26 - .12).normalize();
+    const flash = toEye.add(world.sun).normalize(), off = flash.angleTo(z), least = .5; if (off < least) { const turn = V(0, 0, 0).crossVectors(flash, z); if (turn.lengthSq() < 1e-4) turn.copy(y); z.applyAxisAngle(turn.normalize(), least - off); }   // never straight at the sun, which turns the whole disc white
+    m.quaternion.setFromUnitVectors(UP, z);
   }
   world.sky.position.copy(eye); if (mode === 'learn') { cam.updateMatrixWorld(); guide.tick(dt, cam, W, H, still); }
 
