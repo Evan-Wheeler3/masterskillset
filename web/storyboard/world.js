@@ -53,7 +53,7 @@ export function buildWorld(st, S, assets, { light, place }) {
     const tx = new T.CanvasTexture(k), h = own(new T.Mesh(new T.PlaneGeometry(r * 7, r * 7), new T.MeshBasicMaterial({ map: tx, color: c, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))); st.trash.push(tx); h.position.copy(m.position).multiplyScalar(.99); h.quaternion.copy(m.quaternion); h.userData.flat = true; h.castShadow = false; sc.add(h); }
 
   // ---- ground ----
-  const vp = new T.PerspectiveCamera(38, W / H, .05, 3000); vp.position.set(0, S.eye, 0); vp.rotation.x = S.pitch; vp.updateMatrixWorld(); const VP = new T.Matrix4().multiplyMatrices(vp.projectionMatrix, vp.matrixWorldInverse);
+  const vp = new T.PerspectiveCamera(S.fov, W / H, .05, 3000); vp.position.set(0, S.eye, 0); vp.rotation.x = S.pitch; vp.updateMatrixWorld(); const VP = new T.Matrix4().multiplyMatrices(vp.projectionMatrix, vp.matrixWorldInverse);
   const masks = {}, MW = 640, MH = 360; for (const k of new Set(S.regions.map(r => r.k))) {
     const c = document.createElement('canvas'); c.width = MW; c.height = MH; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, MW, MH); x.fillStyle = x.strokeStyle = '#fff'; x.scale(MW / W, MH / H); x.lineWidth = 3;
     for (const r of S.regions) if (r.k === k) { x.beginPath(); r.poly.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.fill('nonzero'); }
@@ -74,7 +74,8 @@ export function buildWorld(st, S, assets, { light, place }) {
       if (wet) f = f.replace('#include <normal_fragment_maps>', `{vec2 g=vec2(0.);float a=${S.sp.rain ? '.34' : '.17'};vec2 p=vW.xz;for(int i=0;i<5;i++){float fi=float(i);vec2 d=vec2(cos(fi*2.4+.6),sin(fi*2.4+.6));float w=.9*pow(1.85,fi);float ph=dot(p,d)*w+uTime*(1.+fi*.45)+ns(p*.45*(1.+fi*.6)+uTime*.15)*5.;g+=d*cos(ph)*a;a*=.72;}float fd=1./(1.+dot(vViewPosition,vViewPosition)*.0008);normal=normalize((viewMatrix*vec4(normalize(vec3(-g.x*fd*.55,1.,-g.y*fd*.55)),0.)).xyz);}`);
       s.fragmentShader = f;
     }; m.customProgramCacheKey = () => k + !!mask + !!t + !!S.sp.rain;
-    const geo = new T.CircleGeometry(1600, 64), p = geo.attributes.position, uv = geo.attributes.uv; for (let j = 0; j < p.count; j++) uv.setXY(j, p.getX(j) / size, p.getY(j) / size);
+    const geo = new T.RingGeometry(0, 1600, 64, 8), p = geo.attributes.position, uv = geo.attributes.uv; for (let j = 0; j < p.count; j++) { const r = p.getZ(j) || Math.hypot(p.getX(j), p.getY(j)), q = r ? [0, 1, 3, 9, 27, 90, 300, 800, 1600][Math.round(r / 200)] / r : 0; p.setXY(j, p.getX(j) * q, p.getY(j) * q); } // rings, small near the camera: one huge triangle loses depth precision through a long lens
+    for (let j = 0; j < p.count; j++) uv.setXY(j, p.getX(j) / size, p.getY(j) / size);
     const g = own(new T.Mesh(geo, m)); g.rotation.x = -Math.PI / 2; g.position.y = i * .0006; g.renderOrder = -20 + i; g.receiveShadow = true; g.userData.ground = true; g.frustumCulled = false; sc.add(g); if (wet) W0.waters.push(g); if (mask) { m.polygonOffset = true; m.polygonOffsetFactor = -i; m.polygonOffsetUnits = -i * 2; }
   };
   plane(place, 0); ORDER.filter(k => masks[k]).forEach((k, i) => plane(k, i + 1, masks[k]));

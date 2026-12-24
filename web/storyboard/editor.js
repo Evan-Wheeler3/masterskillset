@@ -2,6 +2,7 @@
 import { $, S, W, H, h, fill, btn, icon, frame, saveF, uid, toast, ink, mini, gate, ratio, getStage, stageNow, solo, keep, ctx3, cast, save, pick, shotName } from './core.js';
 import { byId, niceName, readLabel, search, POSE_NAMES, wordList, CATALOG } from './catalog.js';
 import { drawings, labelled } from './solve.js';
+import { readPart } from './sense.js';
 import * as store from './store.js';
 import { board, del, duplicate, popup, renderAll, halt } from './board.js';
 
@@ -115,8 +116,8 @@ function name(d, v) { // the label goes on the colour while that colour is one d
   saveF(F); paint(); side(); tools();
 }
 const SP = { horizon: 'Sets the camera', sun: 'Lights the shot', sunset: 'Golden light', moon: 'Moonlit night', night: 'Night sky', cloud: 'Clouds', rain: 'Rain', fog: 'Fog', snowfall: 'Falling snow', sky: 'Open sky', road: 'Road, painted where you drew it', path: 'Path, painted where you drew it', river: 'River, painted where you drew it', grass: 'Grass, painted where you drew it', sand: 'Sand, painted where you drew it', dirt: 'Dirt, painted where you drew it', snow: 'Snow, painted where you drew it', water: 'Water, painted where you drew it', floor: 'Indoors' };
-const explain = (t, n) => {
-  if (!t) return ['Needs a name', 1]; const r = readLabel(t, cast(), S.P.looks || {}); if (r.special) return [SP[r.special] || r.special, 0]; if (!r.id) return ['No match yet. It will show as a plain box.', 1]; const k = /[ck]/.test(byId[r.id].kind);
+const explain = (t, n, d) => { // d: the drawing, once the whole picture has been read
+  if (!t) return ['Needs a name', 1]; if (d?.read?.special === 'part') return [d.read.say, 0]; if (!d && readPart(t)) return ['A part. It joins the thing it belongs to.', 0]; const r = readLabel(t, cast(), S.P.looks || {}); if (r.special) return [SP[r.special] || r.special, 0]; if (!r.id) return ['No match yet. It will show as a plain box.', 1]; const k = /[ck]/.test(byId[r.id].kind);
   return [`${r.crowd ? 'Many: ' : r.many > 1 ? r.many + ' × ' : n > 1 ? n + ' × ' : ''}${niceName(r.id)}${k && r.pose ? ', ' + POSE_NAMES[r.pose].toLowerCase() : ''}${r.hold ? ', holding ' + niceName(r.hold).toLowerCase() : ''}`, 0];
 };
 
@@ -143,14 +144,15 @@ function side() {
   if (tab === 'notes') notes(el); else if (tab === 'labels') labels(el); else if (!stage3() || !$('busy').hidden) fill(el, h('p', {}, 'Placing your drawings…')); else ({ cast: setPanel, cam: camPanel, look: lookPanel })[tab](el, stage3()); el.scrollTop = y;
 }
 function labels(el) {
-  const ds = labelled(F, cast(), S.P.looks || {}), colors = [...new Set(F.strokes.map(s => s.c))], own = ds.filter(d => d.own);
-  const row = (c, val, n, set, id) => {
-    const sm = h('small'), auto = ds.some(d => d.color === c && d.read?.auto), up = v => { const [t, bad] = !v && auto ? ['Looks like the horizon', 0] : explain(v, n); sm.textContent = t; sm.className = bad ? 'no' : ''; }; up(val);
-    return h('div', { className: 'lab' }, h('i', { style: '--c:' + c }), h('input', { value: val, id, list: 'names', placeholder: 'car, tired cop running, horizon…', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Name for color ' + c, onfocus: remember, oninput: e => { set(e.target.value.trim()); up(e.target.value.trim()); saveF(F); paint(); } }), sm);
+  const ups = [], ds = labelled(F, cast(), S.P.looks || {}), colors = [...new Set(F.strokes.map(s => s.c))], own = ds.filter(d => d.own);
+  const row = (c, val, n, set, id, key) => {
+    const find = () => labelled(F, cast(), S.P.looks || {}).find(d => key ? d.key === key : d.color === c && !d.own) || {};
+    const sm = h('small'), auto = ds.some(d => d.color === c && d.read?.auto), up = v => { const [t, bad] = !v && auto ? ['Looks like the horizon', 0] : explain(v, n, find()); sm.textContent = t; sm.className = bad ? 'no' : ''; }, now = () => up(key ? ds.find(d => d.key === key)?.strokes[0]?.l || '' : F.labels[c] || ''); ups.push(now); up(val); // one name can change what the others mean
+    return h('div', { className: 'lab' }, h('i', { style: '--c:' + c }), h('input', { value: val, id, list: 'names', placeholder: 'car, tired cop running, horizon…', autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Name for color ' + c, onfocus: remember, oninput: e => { set(e.target.value.trim()); for (const f of ups) f(); saveF(F); paint(); } }), sm);
   };
   fill(el, h('p', {}, colors.length ? 'Name each color. When a color is used for two things, tap the tag on each drawing.' : 'Pick a color and draw. Then say what it is: “man”, “red car”, “river”. Use a new color for each thing.'),
     colors.filter(c => ds.some(d => d.color === c && !d.own)).map(c => row(c, F.labels[c] || '', ds.filter(d => d.color === c && !d.own).length, v => { F.labels[c] = v; }, 'lab' + c.slice(1))),
-    own.map(d => row(d.color, d.own, 1, v => { d.strokes.forEach(s => v ? s.l = v : delete s.l); }, 'own' + d.key)), F.strokes.length > 0 && h('button', { className: 'go', onclick: () => setMode('3d') }, icon('cube'), 'Make the 3D shot'));
+    own.map(d => row(d.color, d.own, 1, v => { d.strokes.forEach(s => v ? s.l = v : delete s.l); }, 'own' + d.key, d.key)), F.strokes.length > 0 && h('button', { className: 'go', onclick: () => setMode('3d') }, icon('cube'), 'Make the 3D shot'));
 }
 function notes(el) {
   const sc = S.script.scenes.find(s => s.head === F.scene), heads = [...new Set(S.script.scenes.map(s => s.head))];

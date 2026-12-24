@@ -629,7 +629,7 @@ generator,machine|site-generator
 scaffolding|scaffold-bay
 railroad track,train tracks,tracks,rails|straight-track
 crossing|level-crossing`;
-const BUILT = [['x_mountain', 'Mountain', 'n', 180, 90, 90], ['x_wall', 'Wall', 'b', 6, 3, .3], ['x_window', 'Window', 'b', 1.3, 1.5, .2], ['x_fire', 'Fire', 'n', 1, 1.2, 1], ['x_umbrella', 'Umbrella', 'p', 1.1, 1.1, 1.1], ['x_balloon', 'Balloon', 'p', .4, 1.6, .4], ['x_rod', 'Fishing rod', 'p', .1, 2.4, .1]];
+const BUILT = [['x_mountain', 'Mountain', 'n', 180, 90, 90], ['x_wall', 'Wall', 'b', 6, 3, .3], ['x_window', 'Window', 'b', 1.3, 1.5, .2], ['x_fire', 'Fire', 'n', 1, 1.2, 1], ['x_umbrella', 'Umbrella', 'p', 1.1, 1.1, 1.1], ['x_balloon', 'Balloon', 'p', .4, 1.6, .4], ['x_rod', 'Fishing rod', 'p', .1, 2.4, .1], ['x_human', 'Lifelike person', 'c', .6, 1.68, .35]];
 
 export const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const DICT = {};

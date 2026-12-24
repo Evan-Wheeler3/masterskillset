@@ -21,11 +21,15 @@ const file = async id => (await load(id)).scene;
 const boxOf = o => { o.updateWorldMatrix(true, false); o.updateMatrixWorld(true); return new T.Box3().setFromObject(o, true); };
 
 const COSTUME = /police|officer|nurse|doctor|surgeon|fire|sheriff|santa|chef|cook|soldier|knight|samurai|pirate|priest|preacher|monk|guard|paramedic|patient|bellhop|waiter|commuter|security|magician|mage|witch|astronaut|worker|diver|cultist/;
+// A lifelike person from the words and the drawing: pen colours give the irises and hair, drawn shapes the expression
+async function person(o) {
+  const { human, describe } = await import('./human.js'), f = o.face || {}, d = describe(o.words || '', o.seed || 'lead'); if (f.iris) d.iris = new T.Color(f.iris); if (f.hair) d.hair = new T.Color(f.hair).multiplyScalar(.8); if (o.tint) d.top = o.tint; d.units = f.units; d.gaze = f.gaze; return human(d);
+}
 // A model at life size, standing on y = 0, centred. People come posed, with what they hold.
 async function make(id, o) {
   let obj, clips = [], isRig = false, base = byId[id];
   try {
-    if (!id) throw 0; if (id === 'x_rod') obj = rod(V(0, .1), V(.5, 2.3), V(1.1, .4)); else if (id.startsWith('x_')) obj = build(id, o);
+    if (!id) throw 0; if (id === 'x_rod') obj = rod(V(0, .1), V(.5, 2.3), V(1.1, .4)); else if (id === 'x_human') obj = await person(o); else if (id.startsWith('x_')) obj = build(id, o);
     else { const g = await load(id); obj = new T.Group(); const c = clone(g.scene); obj.add(c); clips = g.animations; isRig = !!rig.rig(c); obj.userData.model = c; }
   } catch (e) { if (id) console.warn('model', id, e); obj = placeholder(o.label || base?.name, o.color); base = null; }
   const m = obj.userData.model; let up = 0;
@@ -35,10 +39,11 @@ async function make(id, o) {
     if (isRig) { up = rig.pose(m, o.pose, o.fig, o.yaw); }
     else if (clips.length) { const a = clips.find(a => (o.pose === 'run' ? /run|gallop/i : o.pose === 'walk' ? /walk/i : /idle|^fly|swim/i).test(a.name)) || clips[0], x = new T.AnimationMixer(m); x.clipAction(a).play(); x.setTime(a.duration * .3); }
   }
-  obj.updateMatrixWorld(true); const b = boxOf(obj), s = b.getSize(V()), g = new T.Group(), k = base && !m && base.h && id !== 'x_rod' ? base.h / s.y : id && /_/.test(id) && m ? 1 : 1; obj.scale.multiplyScalar(k); g.add(obj);
+  obj.updateMatrixWorld(true); const b = boxOf(obj), s = b.getSize(V()), g = new T.Group(), k = base && !m && base.h && id !== 'x_rod' && id !== 'x_human' ? base.h / s.y : id && /_/.test(id) && m ? 1 : 1; obj.scale.multiplyScalar(k); g.add(obj);
   obj.position.set(isRig && o.pose !== 'lie' ? 0 : -(b.min.x + b.max.x) / 2 * k, (-b.min.y + up) * k, isRig && o.pose !== 'lie' ? 0 : -(b.min.z + b.max.z) / 2 * k);
-  Object.assign(g.userData, { size: { w: s.x * k, h: s.y * k, d: s.z * k }, clips, rig: isRig ? m : null, model: m, light: obj.userData.light, id });
-  g.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mat = q.material; } }); return g;
+  if (id === 'x_human') obj.position.set(0, 0, 0);
+  Object.assign(g.userData, { size: { w: s.x * k, h: s.y * k, d: s.z * k, marks: obj.userData.marks }, clips, rig: isRig ? m : null, model: m, light: obj.userData.light, id });
+  g.traverse(q => { if (q.isMesh) { q.castShadow = !/^(lash|hair|brow)$/.test(q.name); q.receiveShadow = true; q.frustumCulled = false; q.userData.mat = q.material; } }); return g;
 }
 // Which end of a lying figure has the head: the end with the tallest, roundest part
 const headX = o => { let best = 0, x = o.x0; for (const s of o.strokes) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < s.p.length; i += 2) { a = Math.min(a, s.p[i]); b = Math.max(b, s.p[i]); c = Math.min(c, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); } const q = Math.min(b - a, d - c); if (q > best) { best = q; x = (a + b) / 2; } } return x; };
@@ -83,7 +88,7 @@ export class Stage {
     for (const v of Object.values(th.over)) if (v.id) v.id = known(v.id);
     const swap = k => th.over[k]?.id, pre = solve(frame, cast, id => ({ w: byId[id]?.w || 1, h: byId[id]?.h || 1, d: byId[id]?.d || 1 }), { looks, swap }), models = new Map();
     const role = o => { const n = Object.entries(roles).find(([n]) => (' ' + o.read.words + ' ').includes(' ' + n.toLowerCase() + ' ')); return n ? n[1] : ''; };
-    const opts = o => { const v = th.over[o.key] || {}, p = v.pose || o.read.pose || (o.lie ? 'lie' : o.seat ? 'sit' : o.fig && !o.behind ? 'drawn' : (o.holds?.some(h => h.read.id === 'x_rod') ? 'fish' : 'stand')); o.pose = p; o.yaw = yawFrom(o, o.read.face); return { pose: p, fig: o.fig, yaw: o.yaw, color: o.color, tint: v.tint || o.read.tint, words: o.read.words + ' ' + role(o), label: o.label, fixed: !!v.id || !!looks[o.read.who] }; };
+    const opts = o => { const v = th.over[o.key] || {}, p = v.pose || o.read.pose || (o.lie ? 'lie' : o.seat ? 'sit' : o.fig && !o.behind ? 'drawn' : (o.holds?.some(h => h.read.id === 'x_rod') ? 'fish' : 'stand')); o.pose = p; o.yaw = yawFrom(o, o.read.face); return { pose: p, fig: o.fig, yaw: o.yaw, color: o.color, tint: v.tint || o.read.tint, words: o.read.words + ' ' + role(o), label: o.label, face: o.face, seed: o.read.who || o.label, fixed: !!v.id || !!looks[o.read.who] }; };
     // Load each model first: the layout needs real sizes, poses included
     await Promise.all(pre.objs.map(async o => {
       if (o.held) return; const p = opts(o); if (!swap(o.key) && role(o) && !o.read.used) { const id = castLook(role(o)); if (id && o.read.who && !looks[o.read.who]) o.read.id = id; }
@@ -107,7 +112,8 @@ export class Stage {
       if (o.held) continue; let g = models.get(o.key); const v = th.over[o.key] || {}, sz = g.userData.size; let ry;
       if (o.read.id === 'x_mountain') { g = ridge(o, S, this.place === 'snow'); g.userData = { key: o.key, size: sz, base: { x: 0, y: 0, z: 0, r: 0, s: V(1, 1, 1) } }; g.traverse(m => { if (m.isMesh) { m.userData.mat = m.material; m.receiveShadow = true; } }); this.apply(g, v); this.scene.add(g); this.items.set(o.key, g); continue; }
       const front = Math.atan2(-o.x, o.depth), person = /[ck]/.test(o.kind);
-      if (o.pose === 'drawn') ry = o.yaw;
+      if (o.ry != null) ry = o.ry;
+      else if (o.pose === 'drawn') ry = o.yaw;
       else if (o.read.face) ry = yawFrom(o, o.read.face);
       else if (person) { // the way they were drawn, else look at the closest other person, else three-quarters to camera
         const p = S.objs.filter(q => q !== o && /[ck]/.test(q.kind) && Math.abs(q.depth - o.depth) < 14).sort((a, b) => Math.abs(a.x - o.x) - Math.abs(b.x - o.x))[0], lk = Math.abs(o.look) > .3 ? o.look : 0;
@@ -142,6 +148,7 @@ export class Stage {
       else if (WALL.test(o.read.id || '')) { const d = this.place === 'floor' ? this.wallAt(S) - .06 : o.depth, a = S.at((o.x0 + o.x1) / 2, o.y1, d), b2 = S.at(o.x1, o.y0, d), c2 = S.at(o.x0, o.y1, d); g.position.set(a.x, Math.max(0, a.y), -d); g.rotation.y = 0; g.scale.set((b2.x - c2.x) / sz.w, Math.max(.2, b2.y - a.y) / sz.h, 1); }
       g.userData.base = { x: g.position.x, y: g.position.y, z: g.position.z, r: g.rotation.y, s: g.scale.clone() };
       this.apply(g, v); this.scene.add(g); this.items.set(o.key, g);
+      if (o.face) { const l = new T.PointLight(0xfff1e4, night ? .35 : .9, 5, 1.6); l.position.set(.35, (sz.marks?.eyeY ?? sz.h * .9) + .15, .95); g.add(l); } // a soft fill, as on any close-up
       if (night || this.light === 'dusk') this.glow(g, o, S);
       if (/x_fire|campfire/.test(o.read.id)) { const l = new T.PointLight(0xff9a3c, night ? 30 : 6, 24, 1.8); l.position.set(0, .7, 0); g.add(l); }
     }
@@ -178,7 +185,7 @@ export class Stage {
     const p = this.items.get(o.held), body = p?.userData.rig; if (!body) return; p.updateMatrixWorld(true); const po = S.objs.find(q => q.key === o.held), d = po.depth, G = o.grip, id = o.read.id, how = rig.holdOf(id), at = q => { const a = S.at(q[0], q[1], d); return V(a.x, a.y, a.z); };
     const front = Math.cos(p.rotation.y) > -.1, side = (G.side ? 0 : 1) ^ (front ? 0 : 1); let want = at(G.hand); const hand = rig.reach(body, side, want), dir = at(G.far).sub(at(how.m === 'aim' ? G.hand : G.butt)), len = at(G.far).distanceTo(at(G.butt)); dir.normalize(); const shift = hand.clone().sub(want);
     if (id === 'x_rod') { const hook = G.hook ? at(G.hook).add(shift) : at(G.far).add(shift).setY(.03); hook.y = Math.max(.03, hook.y); m = new T.Group(); m.add(rod(at(G.butt).add(shift), at(G.far).add(shift), hook, Math.max(1, Math.min(1.8, d / 5)))); m.userData.size = { h: len, w: .1, d: .1 }; m.traverse(q => { if (q.isMesh) { q.castShadow = true; q.userData.mat = q.material; } }); rig.reach(body, 1 - side, at(G.butt).add(shift).lerp(at(G.far).add(shift), .06)); }
-    else { const sz = m.userData.size, L = how.a === 'z' ? sz.d : sz.h, k = G.long ? Math.max(.85, Math.min(1.5, len / L)) : Math.max(.85, Math.min(1.35, (Math.max(o.w, o.h) / H * 2 * TAN * d) / Math.max(sz.w, sz.h))); m.scale.multiplyScalar(k); this.grip(m, how, hand, G.long && how.m !== 'cup' ? dir : how.m === 'aim' ? rig.foreArm(body, side) : V(0, 1, 0), p.rotation.y); if (how.m === 'aim' && L > .5) rig.reach(body, 1 - side, hand.clone().addScaledVector(dir, .32)); }
+    else { const sz = m.userData.size, L = how.a === 'z' ? sz.d : sz.h, k = G.long ? Math.max(.85, Math.min(1.5, len / L)) : Math.max(.85, Math.min(1.35, (Math.max(o.w, o.h) / H * 2 * Math.tan(S.fov * RAD / 2) * d) / Math.max(sz.w, sz.h))); m.scale.multiplyScalar(k); this.grip(m, how, hand, G.long && how.m !== 'cup' ? dir : how.m === 'aim' ? rig.foreArm(body, side) : V(0, 1, 0), p.rotation.y); if (how.m === 'aim' && L > .5) rig.reach(body, 1 - side, hand.clone().addScaledVector(dir, .32)); }
     m.userData.key = o.key; this.scene.add(m); rig.handBone(body, side).attach(m); m.userData.base = { x: m.position.x, y: m.position.y, z: m.position.z, r: m.rotation.y, s: m.scale.clone(), hand: true }; m.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); if (v.size) m.scale.multiplyScalar(v.size); this.items.set(o.key, m);
   }
   carry(p, m, id, pose) { // held because the label says so ("man with a gun")
