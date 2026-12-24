@@ -33,7 +33,7 @@ More BlenderKit models, Royalty Free licence: Suzuki Alto by Adeel afzal, LongBo
 
 `tools/lod.mjs` then makes the lighter versions used further away.
 
-`tools/pack.mjs` packs the models from `game/m` into `game/p` without losing anything (`js/unpack.js` opens them) and `node qtest.js same` compares the picture with the raw models. `node qtest.js levels` checks automatic quality going down and back up. `game/lib` also needs `meshopt_decoder.js` (meshoptimizer's `meshopt_decoder.mjs`) and `meshopt_plain.js` (its `meshopt_decoder_reference.js`).
+`tools/pack.mjs` packs the models from `game/m` into `game/p` without losing anything (`js/unpack.js` opens them) and `node qtest.js same` compares the picture with the raw models. `node qtest.js levels` checks automatic quality going down and back up. `node black.js` looks for black frames while the quality changes, `node cmp.js <old js folder>` compares pictures with an older version and `node tri.js` lists what is being drawn. `game/lib` also needs `meshopt_decoder.js` (meshoptimizer's `meshopt_decoder.mjs`) and `meshopt_plain.js` (its `meshopt_decoder_reference.js`).
 
 The tools expect to sit next to `game/`. `node simtest.mjs` runs 60 rides with an autopilot.
 

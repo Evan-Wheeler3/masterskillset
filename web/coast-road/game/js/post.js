@@ -1,11 +1,14 @@
 // Mist, sun rays, bloom, motion blur and the camera look.
 import * as T from '../lib/three.module.js';
 const quad = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+// Spots a broken number (infinite or not a number) by its bits. Phones may skip the usual comparisons, and one broken
+// pixel would spread through the glow into a black patch.
+const SAFE = 'const uint XB=0x7f800000u;bool bad(vec3 c){uvec3 b=floatBitsToUint(c)&XB;return b.x==XB||b.y==XB||b.z==XB;}\n';
 export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new T.Scene(), mesh = new T.Mesh(new T.PlaneGeometry(2, 2)); mesh.frustumCulled = false; scene.add(mesh);
   const hf = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false, ...o });
   let main, mist, air, blooms = [], W = 0, H = 0, N = -1;
-  const pass = (fs, u, defines = {}) => new T.ShaderMaterial({ uniforms: u, defines, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: quad, fragmentShader: 'varying vec2 u;\n' + fs });
+  const pass = (fs, u, defines = {}) => new T.ShaderMaterial({ uniforms: u, defines, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: quad, fragmentShader: SAFE + 'varying vec2 u;\n' + fs });
   const draw = (m, t) => { mesh.material = m; R.setRenderTarget(t); R.render(scene, cam); };
   const U = { tC: { value: null }, tD: { value: null }, iP: { value: new T.Matrix4() }, cP: { value: new T.Vector3() }, j: { value: 0 }, steps: { value: 12 }, taps: { value: 7 }, tM: { value: null }, nl: { value: 0 }, gl: lights, ...uni };
   const fog = pass(`uniform sampler2D tD;uniform mat4 iP;uniform vec3 cP;uniform float j;uniform int steps;${skyGLSL}${cloudGLSL}
@@ -13,24 +16,24 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
    float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy+j*5.588,vec2(.06711056,.00583715))));
    float m=max(dot(d,uSun),0.);float ph=.12+.85*pow(m,6.)+1.3*pow(m,30.);
    vec3 fc=mix(vec3(.25,.375,.52),vec3(.67,.52,.42),pow(m,4.)*.8)*.78;
-   vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))),sy=cross(sx,uSun);vec2 sp=vec2(dot(d,sx),dot(d,sy));float an=atan(sp.x,-sp.y);
+   vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))),sy=cross(sx,uSun);vec2 sp=vec2(dot(d,sx),dot(d,sy));float an=atan(sp.x,-sp.y+1e-6);
    float sh=textureLod(tN,vec2(an*.36+.62,.37),4.).r*.6+textureLod(tN,vec2(an*.75+.15,.71),3.5).g*.4;sh=mix(.45,1.45,smoothstep(.43,.60,sh));float ls=length(sp);sh=mix(1.,sh,smoothstep(.02,.12,ls)*smoothstep(1.1,.35,ls));
    float Tr=1.;vec3 I=vec3(0.);
    for(int i=0;i<16;i++){if(i>=steps)break;float a=float(i)/float(steps),b=float(i+1)/float(steps);float t0=L*pow(a,2.4),t1=L*pow(b,2.4),ds=t1-t0;vec3 x=cP+d*mix(t0,t1,jt);float r=length(x-cP);
     float mist=texture2D(tN,x.xz/1700.+x.y/900.).g*.6+texture2D(tN,x.xz/430.+vec2(0.,x.y/260.)).r*.4;mist=smoothstep(.34,.66,mist);
     float y=max(x.y,0.);float den=.00017*exp(-y/420.)+.00062*exp(-y/60.)*mist*smoothstep(25.,420.,r)+.0011*exp(-pow((y-215.)/90.,2.))*mist*smoothstep(250.,900.,r);if(sk)den*=.38*smoothstep(9000.,1500.,t0);
     float o=1.-exp(-den*.80*ds);I+=Tr*o*(fc+vec3(1.,.735,.47)*ph*.58*sh*1.9);Tr*=1.-o;}
-   gl_FragColor=vec4(I,Tr);}`, U);
+   if(bad(I)||bad(vec3(Tr))){I=vec3(0.);Tr=1.;}gl_FragColor=vec4(I,Tr);}`, U);
   // mist is worked out at half size, then fitted back to the edges of the full-size picture
   const comp = pass(`uniform sampler2D tC,tD,tM;uniform mat4 iP;uniform vec3 cP;uniform vec4 gl[NL];uniform int nl;
   float ln(float z){return .15/(1.-z+5e-6);}
-  void main(){vec3 c=texture2D(tC,u).rgb;if(!(dot(c,vec3(1.))>=0.&&dot(c,vec3(1.))<1e4))c=vec3(.05);c=min(c,vec3(30.));float z=texture2D(tD,u).r,lz=ln(z);
+  void main(){vec3 c=texture2D(tC,u).rgb;if(bad(c))c=vec3(.5);c=clamp(c,vec3(0.),vec3(30.));float z=texture2D(tD,u).r,lz=ln(z);
    ivec2 ms=textureSize(tM,0);vec2 q0=u*vec2(ms)-.5,f=fract(q0);ivec2 b=ivec2(floor(q0));vec4 M=vec4(0.);float W=0.,mr=9.,al=0.;for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1),t=clamp(b+o,ivec2(0),ms-1);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;float sl=ln(texture2D(tD,(vec2(t)+.5)/vec2(ms)).r),rd=abs(sl-lz)/lz;mr=min(mr,rd);al+=sl*.25;w/=.02+rd;M+=texelFetch(tM,t,0)*w;W+=w;}M/=W;
    // wires and grass tips can slip between the half-size samples: give those the thinner mist they should have
    if(lz<al)M=mix(M,mix(vec4(0.,0.,0.,1.),M,clamp(lz/al,0.,1.)),smoothstep(.15,.6,mr));c=c*M.a+M.rgb;
    vec4 q=iP*vec4(u*2.-1.,z*2.-1.,1.);vec3 d=q.xyz/q.w-cP;float L=length(d);d/=L;
    for(int i=0;i<NL;i++){if(i>=nl)break;vec4 g=gl[i];vec3 e=g.xyz-cP;float l=length(e);if(l>L+2.5)continue;float a=length(e/l-d);float k=(.00009/(a*a+.00005)+.0016/(a+.02))*abs(g.w);c+=(g.w>0.?vec3(1.,.84,.62):vec3(1.,.05,.02)*.35)*k*.75;}
-   gl_FragColor=vec4(c,1.);}`, U, { NL: lights.value.length });
+   if(bad(c))c=vec3(.2);gl_FragColor=vec4(c,1.);}`, U, { NL: lights.value.length });
   const down = pass(`uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 s=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 c=texture2D(t,u+vec2(float(x),float(y))*px*1.3).rgb;s+=min(max(c-th,0.),vec3(14.))*(x==0&&y==0?4.:(x==0||y==0?2.:1.));}gl_FragColor=vec4(s/16.,1.);}`, { t: { value: null }, px: { value: new T.Vector2() }, th: { value: 0 } });
   const fin = pass(`uniform sampler2D t,tD,b0,b1,b2,b3;uniform mat4 re;uniform int taps;uniform float time,blur,asp,fade,hurt,rush;
    vec3 tm(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
@@ -43,7 +46,8 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
     // the grade: firmer contrast, quiet colours lifted more than strong ones, cool shadows and golden light
     x=mix(x,x*x*(3.-2.*x),.42);float l=dot(x,vec3(.3,.59,.11)),s=max(x.r,max(x.g,x.b))-min(x.r,min(x.g,x.b));
     x=mix(vec3(l),x,(1.+.55*(1.-smoothstep(.0,.55,s)))*(1.-.85*hurt));x+=mix(vec3(-.006,.002,.007),vec3(.020,.006,-.010),smoothstep(.1,.8,l))*(1.-hurt);
-    x*=mix(vec3(1.),vec3(.99,1.055,.90),smoothstep(.015,.07,x.g-x.b)*smoothstep(-.035,.01,x.g-x.r)*(1.-hurt)); // grass and mossx=max(x,0.);
+    x*=mix(vec3(1.),vec3(.99,1.055,.90),smoothstep(.015,.07,x.g-x.b)*smoothstep(-.035,.01,x.g-x.r)*(1.-hurt)); // grass and moss
+    x=max(x,0.);
     x+=(h(gl_FragCoord.xy+fract(time)*719.)-.5)*.028*(1.-.5*l);gl_FragColor=vec4(x*fade,1.);}`,
     { t: { value: null }, tD: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, re: { value: new T.Matrix4() }, time: { value: 0 }, blur: { value: .5 }, asp: { value: 1 }, fade: { value: 1 }, hurt: { value: 0 }, rush: { value: 0 }, taps: U.taps });
   const prev = new T.Matrix4(), vp = new T.Matrix4(); let first = true, n = 0;
