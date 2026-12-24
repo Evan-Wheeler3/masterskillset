@@ -9,7 +9,7 @@ const ask = (path, body) => queue = queue.catch(() => {}).then(async () => {   /
   Object.assign(board, { state: 'on', name: d.name, owner: !!d.owner, wind: d.wind, rows: d.rows, days: d.days, players: d.players });
 });
 // Owners only: another wind, then another throw. The server saves neither
-export async function again(day, wind, t) { const r = await fetch('api/again', { signal: AbortSignal.timeout(12000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day, wind, throw: t }) }); if (!r.ok) throw Object.assign(Error(r.status), { status: r.status }); return r.json(); }
+export async function again(day, wind, t, hole) { const r = await fetch('api/again', { signal: AbortSignal.timeout(12000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day, wind, throw: t, hole }) }); if (!r.ok) throw Object.assign(Error(r.status), { status: r.status }); return r.json(); }
 // Adds one to today's totals, such as how many opened the page. Nothing about who
 export const count = (day, ...what) => { if (board.state === 'on' && !board.owner) fetch('api/count', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day, what }) }).catch(() => {}); };
 export const refresh = day => ask(`state?day=${day}`), deal = day => ask('deal', { day }), send = (day, t) => ask('throw', { day, throw: t }), join = (day, name) => ask('name', { day, name });

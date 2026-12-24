@@ -1,7 +1,7 @@
 // The Daily CTP server. It gives each player one wind and one throw a day, and works out where it landed itself: a score sent by a browser is never used.
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
-import { challenge, dayAt, zone } from '../day.js';
-import { play } from '../flight.js';
+import { ALL, challenge, dayAt, zone } from '../day.js';
+import { DISCS, play } from '../flight.js';
 import { place } from '../real.js';
 import { change, windFor } from './winds.js';
 
@@ -10,14 +10,14 @@ const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommende
 const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
 // Each hole's land is read when it is first needed, then kept
 const land = (env, id) => LAND[id] ||= env.ASSETS.fetch(`https://assets/courses/${id}/play.json`).then(r => { if (!r.ok) throw Error(`land ${id} ${r.status}`); return r.json(); }).catch(e => { delete LAND[id]; throw e; });
-export async function score(env, day, t, wind) {
-  const c = challenge(day), hole = place(await land(env, c.course.id), wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
+export async function score(env, day, t, wind, course = challenge(day).course) {
+  const hole = place(await land(env, course.id), wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
   return { lie: [...o.s.p, ...o.s.n].map(v => +v.toFixed(3)), ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
 }
 
 // Only a throw the game itself could make: today's disc, sliders within range, and rounded the way the game rounds them
-function legal(t, day) {
-  if (!t || t.disc !== challenge(day).disc || (t.hand !== 1 && t.hand !== -1) || !num(t.power, .06, 1) || !num(t.aim, -30, 30) || !num(t.tilt, -35, 35) || !num(t.loft, 0, 12)) return null;
+function legal(t, day, any = false) {   // any: an owner's test, with whichever disc
+  if (!t || (any ? !(Number.isInteger(t.disc) && t.disc > 3 && DISCS[t.disc]) : t.disc !== challenge(day).disc) || (t.hand !== 1 && t.hand !== -1) || !num(t.power, .06, 1) || !num(t.aim, -30, 30) || !num(t.tilt, -35, 35) || !num(t.loft, 0, 12)) return null;
   return { disc: t.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) };
 }
 // Days turn over at each player's own midnight, so a day is open while it is that date somewhere on Earth
@@ -88,10 +88,11 @@ async function api(req, env, url) {
     const air = change(wind), s = await score(env, day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
     return json(await state(env, me, day, !!me.name));
   }
-  if (path === 'again') {   // owners only, once their real throw is in: another wind, then another throw. Nothing is saved
-    const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); if (!(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
-    if (!b.throw) return json({ wind: windFor(challenge(day).disc) }); const t = legal(b.throw, day), w = b.wind; if (!t || !num(w?.mph, 0, 20) || !num(w?.deg, 0, 360)) throw new Refused(400, 'throw');
-    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = await score(env, day, { ...t, air }, wind); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
+  if (path === 'again') {   // owners only, once their real throw is in: another wind, then another throw. Nothing is saved. With a hole number, a test of that hole with any disc, which needs no real throw unless it is today's hole
+    const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); const test = b.hole === undefined ? null : ALL.find(c => c.hole === b.hole); if (test === undefined) throw new Refused(400, 'hole');
+    if ((!test || test.hole === challenge(day).course.hole) && !(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
+    if (!b.throw) return json({ wind: windFor(challenge(day).disc) }); const t = legal(b.throw, day, !!test), w = b.wind; if (!t || !num(w?.mph, 0, 20) || !num(w?.deg, 0, 360)) throw new Refused(400, 'throw');
+    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = await score(env, day, { ...t, air }, wind, test?.id ? test : undefined); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
   }
   if (path === 'owner') {   // a one-time key turns this browser's player into an owner
     const b = await body(req); if (typeof b.key !== 'string' || !/^[\w-]{40,60}$/.test(b.key)) throw new Refused(400, 'key'); const used = await env.DB.prepare('DELETE FROM invites WHERE hash = ? RETURNING hash').bind(await hash(b.key)).first(); if (!used) throw new Refused(403, 'used or wrong');

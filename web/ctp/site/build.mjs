@@ -1,14 +1,14 @@
 // Gathers what the website serves into dist/. Run before wrangler.
 import { createHash } from 'crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
-import { COURSES } from '../day.js';
+import { ALL } from '../day.js';
 const at = p => new URL(p, import.meta.url), D = at('dist/'), SITE = 'https://dailyctp.com';
 rmSync(D, { recursive: true, force: true }); mkdirSync(new URL('vendor/', D), { recursive: true });
 for (const f of ['alive.js', 'basket.js', 'board.js', 'day.js', 'disc.js', 'flight.js', 'game.js', 'hole.js', 'learn.js', 'photo.js', 'real.js', 'sound.js']) cpSync(at(`../${f}`), new URL(f, D));
 // The pictures are kept by browsers for a day, so their folder is named after what is in them: a new look never mixes with an old one
 const hash = createHash('sha256'); for (const f of readdirSync(at('../look')).sort()) hash.update(f).update(readFileSync(at(`../look/${f}`))); const LOOK = `look-${hash.digest('hex').slice(0, 8)}`;
 for (const f of ['photo.js']) writeFileSync(new URL(f, D), readFileSync(new URL(f, D), 'utf8').replaceAll('look/', `${LOOK}/`));
-cpSync(at('../look'), new URL(LOOK, D), { recursive: true }); cpSync(at('../sounds'), new URL('sounds', D), { recursive: true }); for (const { id } of COURSES) { cpSync(at(`../courses/${id}`), new URL(`courses/${id}`, D), { recursive: true }); const { far, buildings, pads, ...play } = JSON.parse(readFileSync(at(`../courses/${id}/hole.json`))); writeFileSync(new URL(`courses/${id}/play.json`, D), JSON.stringify(play)); }   // play.json: only what the server needs to score a throw
+cpSync(at('../look'), new URL(LOOK, D), { recursive: true }); cpSync(at('../sounds'), new URL('sounds', D), { recursive: true }); for (const { id } of ALL) { cpSync(at(`../courses/${id}`), new URL(`courses/${id}`, D), { recursive: true }); const { far, buildings, pads, ...play } = JSON.parse(readFileSync(at(`../courses/${id}/hole.json`))); writeFileSync(new URL(`courses/${id}/play.json`, D), JSON.stringify(play)); }   // play.json: only what the server needs to score a throw
  cpSync(at('about.html'), new URL('about.html', D)); cpSync(at('about.js'), new URL('about.js', D)); for (const f of ['owner.html', 'owner.js']) cpSync(at(f), new URL(f, D)); for (const f of ['icon.svg', 'icon.png', 'share.jpg']) cpSync(at(f), new URL(f, D));
 for (const f of ['three.module.min.js', 'three.core.min.js']) cpSync(at(`node_modules/three/build/${f}`), new URL(`vendor/${f}`, D));
 const say = 'One Hole. One Throw. Every Day. Closest To The Pin!';
