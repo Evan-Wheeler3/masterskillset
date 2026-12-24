@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sketch to shot</title>
+<meta name="claude:search" content="A storyboard tool for films. Draw a frame on a white canvas, label each color or drawing, and turn it into an adjustable 3D shot. Frames are pinned to a corkboard, grouped by scenes from an attached script, and can be played back in order. Also known as a storyboarder, previs or shot planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./build/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="board">
+  <header>
+    <input id="pname" aria-label="Project name" spellcheck="false" maxlength="80">
+    <nav>
+      <button id="bprojects">Projects</button><button id="bscript">Script</button><button id="bplay">Play</button>
+      <span class="seg" role="group" aria-label="Show cards as"><button id="vsketch" aria-pressed="true">Sketches</button><button id="v3d" aria-pressed="false">3D shots</button></span>
+      <button id="bnew" class="go">New frame</button>
+    </nav>
+  </header>
+  <p id="hint"></p>
+  <div id="cork"></div>
+  <footer><span id="state"></span></footer>
+</main>
+<main id="editor" hidden>
+  <header>
+    <button id="back">Back to board</button>
+    <h1 id="ftitle"></h1>
+    <span class="seg" role="group" aria-label="View"><button id="tsketch" aria-pressed="true">Sketch</button><button id="t3d" aria-pressed="false">3D shot</button></span>
+    <span class="pair"><button id="prev" aria-label="Previous frame">←</button><button id="next" aria-label="Next frame">→</button></span>
+  </header>
+  <div id="work">
+    <section id="stagewrap">
+      <div id="stage"><canvas id="pad" width="1600" height="900" aria-label="Drawing canvas"></canvas><div id="gl" hidden></div><img id="ghost" alt="" hidden><div id="busy" hidden>Building the shot…</div>
+        <form id="tag" hidden><label for="tagin">What is this?</label><input id="tagin" list="names" autocomplete="off"><button class="go">OK</button></form></div>
+      <div id="tools"></div>
+      <div id="tools3" hidden></div>
+    </section>
+    <aside id="side"></aside>
+  </div>
+</main>
+<div id="sheet" hidden></div>
+<datalist id="names"></datalist>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

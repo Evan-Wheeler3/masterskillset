@@ -10,6 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
+| [web/storyboard/](web/storyboard) | Sketch to shot: draw a storyboard frame, label it, get an adjustable 3D shot |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -99,3 +100,14 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet, plate and your own arms and bracers are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The emperor and the Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
 Add `#quick` to the page's address to skip the walk through the tunnel.
+
+## Sketch to shot
+
+`web/storyboard/` is a storyboard tool. Draw on a white canvas, label each color or single drawing ("tired cop running left"),
+and it builds a 3D shot with the same framing. No AI and no server: labels are looked up in a dictionary and the camera comes
+from geometry. Frames hang on a corkboard, grouped by the scenes of an attached script.
+
+- `catalog.js`: every label it understands and the model it stands for. Add words here.
+- `solve.js`: works out camera height, tilt, distance and scale from the drawing. `node test.mjs` checks it.
+- `models.js`: the posable person and the props built in code. `scene.js`: the 3D stage. `store.js`: saving.
+- `build.mjs`: fetch instructions at the top; prepares `build/` (about 20 MB, not in Git). All models are CC0.
