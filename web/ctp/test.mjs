@@ -1,6 +1,6 @@
 // node test.mjs                      Prints how the discs fly, then looks for a close throw in 15 winds the server could give.
 // node test.mjs survey <part> <of>   The same for every disc and every wind it can get. Run the parts side by side after changing a hole or how discs fly.
-// Needs courses/, which course.py makes.
+// HOLE=7 before either picks another hole. Needs courses/, which course.py makes.
 import { readFileSync } from 'fs';
 import { DISCS, FT, play, release, step } from './flight.js';
 import { rng } from './hole.js';
@@ -25,7 +25,7 @@ function solid(n = 6000) {
     hits += hit; aces += !!s.ace;
   } return { through, hits, aces, n };
 }
-const c = COURSES[0], set = c.discs.at(-1)[1], d = JSON.parse(readFileSync(new URL(`./courses/${c.id}/hole.json`, import.meta.url)));
+const c = COURSES.find(c => c.hole === +(process.env.HOLE || 1)), set = c.discs, d = JSON.parse(readFileSync(new URL(`./courses/${c.id}/hole.json`, import.meta.url)));
 if (process.argv[2] === 'survey') {   // a short search proves most winds fair, and a full one looks again when it does not. One line per wind: disc, mph, deg, closest, with thumb error, untouched line
   const [part, parts] = process.argv.slice(3).map(Number); let i = 0;
   for (const disc of set) for (let mph = 2; mph <= 10; mph++) for (let deg = 0; deg < 360; deg += 10) if (fair(disc, { deg }) && i++ % parts === part) { const h = place(d, { mph, deg }), quick = best(h, disc, i, 200, 2), b = quick.f <= 4 && quick.mid <= 9 ? quick : best(h, disc, i), lazy = play({ disc, power: .9, aim: 0, tilt: 0, loft: 4, hand: 1 }, h); console.log(disc, mph, deg, b.f.toFixed(1), b.mid.toFixed(1), lazy.ft.toFixed(0), JSON.stringify(b.t)); }

@@ -130,6 +130,10 @@ node test.mjs 14 1
 
 The ground, trees and road are measured. So are the kinds of ground: thick, dry and bare patches come from the photo's colour, unmown edges from the survey, gravel only where the map says so (none near this hole). Windows, doors and roof shingles are made up. The tee and basket come from the course map, lined up with the photo. Tree species, bushes in the woods, wall colours and the hills beyond 420 m are guesses.
 
+The other 17 holes come from `sh crockett.sh <hole>` (run it in `web/ctp`), which holds each tee and pin. `CTP=draft` builds without the photo into `courses/cache/draft`, and `CTP=park` uses one saved photo of the park (`courses/cache/park.png`, corners in `park.json`) when the photo server is down. In the woods the fairway is found from how little the survey sees growing under the leaves, and trees beside the tee step back so their branches do not hang over it.
+
+From day `ROTATE` (in `day.js`) the holes take turns, each with its own set of discs that can reach the pin in any wind. Holes 4 and 14 are built but left out: no throw in the game reaches them. `HOLE=6 node test.mjs` checks one hole. The server scores from `play.json`, a slim copy of `hole.json` that `site/build.mjs` makes.
+
 The home screen shows `courses/<id>/poster.jpg` while the hole loads, if there is one. It is a screenshot of the home screen without the text.
 
 ### The photographic look

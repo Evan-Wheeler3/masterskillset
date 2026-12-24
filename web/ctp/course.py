@@ -2,7 +2,7 @@
 # (colours) and OpenStreetMap (buildings, roads). Needs: pip install numpy scipy scikit-image pillow laspy lazrs pyproj
 #   python3 course.py id "Name" teeLat teeLon pinLat pinLon [mound height in m] [other pads as lat,lon,bearing ...]
 # Writes courses/<id>/. Downloads are kept in courses/cache. Git ignores all of courses/.
-import base64, concurrent.futures as cf, hashlib, io, json, math, os, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import base64, concurrent.futures as cf, hashlib, io, json, math, os, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 import laspy, numpy as np
 from PIL import Image, ImageDraw
 from pyproj import Transformer
@@ -13,7 +13,8 @@ ID, NAME = sys.argv[1:3]; TEE, PIN = [tuple(map(float, sys.argv[i:i + 2])) for i
 EPT = 'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TN_Middle_B2_2018_LAS_2019/'
 PHOTO = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?'   # only its USDA photos are used: the service also holds state ones with other terms
 SIDE, BACK, PAST, FAR, CELL = 85, 60, 75, 420, 4   # metres kept in detail to each side, behind the tee and past the pin; then the wider view and its grid
-OUT = f'courses/{ID}'; os.makedirs(OUT, exist_ok=True)
+DRAFT = os.environ.get('CTP') == 'draft'   # no photo: enough to test how a hole plays
+OUT = f'courses/cache/draft/{ID}' if DRAFT else f'courses/{ID}'; os.makedirs(OUT, exist_ok=True)
 T = Transformer.from_crs(4326, 3857, always_xy=True); K = math.cos(math.radians(TEE[0]))   # Web Mercator stretches by 1/K
 tx, ty = T.transform(TEE[1], TEE[0]); east = lambda la, lo: ((T.transform(lo, la)[0] - tx) * K, (T.transform(lo, la)[1] - ty) * K)
 pe, pn = east(*PIN); L = math.hypot(pe, pn); fe, fn = pe / L, pn / L
@@ -24,8 +25,8 @@ def get(url):
     f = 'courses/cache/' + url.split('//')[1].replace('/', '_').replace('?', '_'); f = f if len(f) < 200 else f[:60] + hashlib.sha1(url.encode()).hexdigest()
     if os.path.exists(f): return open(f, 'rb').read()
     for k in range(4):
-        try: b = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'ctp-prototype'}), timeout=60).read(); open(f, 'wb').write(b); return b
-        except Exception as e: err = e
+        try: b = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'ctp-prototype'}), timeout=45).read(); open(f, 'wb').write(b); return b
+        except Exception as e: err = e; time.sleep(3 * k + 2)
     raise err
 
 class Area:   # a rectangle in game metres
@@ -48,7 +49,7 @@ def lidar(a, gap=0):   # gap: how far apart the points may be, 0 for all of them
     x, z = to((P[:, 0] - tx) * K, (P[:, 1] - ty) * K); m = (x > a.x0) & (x < a.x1) & (z > a.z0) & (z < a.z1) & (P[:, 3] != 7); return x[m], z[m], P[m, 2], P[m, 3]
 
 def ground(a, x, z, y, c, blur):
-    i, j = ((z - a.z0) / a.cell).round().astype(int), ((x - a.x0) / a.cell).round().astype(int); g = c == 2; s, n = np.zeros((a.nz, a.nx)), np.zeros((a.nz, a.nx)); np.add.at(s, (i[g], j[g]), y[g]); np.add.at(n, (i[g], j[g]), 1)
+    i, j = np.minimum(((z - a.z0) / a.cell).round().astype(int), a.nz - 1), np.minimum(((x - a.x0) / a.cell).round().astype(int), a.nx - 1); g = c == 2; s, n = np.zeros((a.nz, a.nx)), np.zeros((a.nz, a.nx)); np.add.at(s, (i[g], j[g]), y[g]); np.add.at(n, (i[g], j[g]), 1)
     G = np.where(n > 0, s / np.maximum(n, 1), np.nan); G = G[tuple(nd.distance_transform_edt(np.isnan(G), return_distances=False, return_indices=True))]; return nd.gaussian_filter(G, blur)
 
 def forest(a, x, z, h, c, inside, res, blur):   # finds each crown: position, height, radius and where the leaves start
@@ -90,19 +91,60 @@ def core(k):
 pick = lambda M, a, x, z: M[np.clip((z - a.z0).astype(int), 0, M.shape[0] - 1), np.clip((x - a.x0).astype(int), 0, M.shape[1] - 1)]
 nb, fb = nd.binary_dilation(paint(near, 1, houses), iterations=2), nd.binary_dilation(paint(far, 1, houses), iterations=2)
 trees, F = forest(near, x, z, h, c, pick(nb, near, x, z), 2, .9); more, FF = forest(far, X, Z, H, C, pick(fb, far, X, Z), 1, 1.2)
+
+# Wires and pylons look like a row of small trees to the survey. The land under a big line is kept clear, so nothing within reach of one is a tree
+def wires(t, reach=11): return any(abs((b - q) * (t['x'] - p) - (a - p) * (t['z'] - q)) / (math.hypot(a - p, b - q) or 1) < reach and -8 < ((t['x'] - p) * (a - p) + (t['z'] - q) * (b - q)) / (math.hypot(a - p, b - q) or 1) < math.hypot(a - p, b - q) + 8 for w, l in WAYS if w.get('power') == 'line' for (p, q), (a, b) in zip(l, l[1:]))
+was = len(trees); trees = [t for t in trees if not wires(t)]; more = [t for t in more if not wires(t)]; print(was - len(trees), 'bits of power line left out')
+def lanes():   # The survey sees under the leaves. Where little grows between knee and head height beneath the trees, near the line of play, is the real fairway
+    b = np.zeros((near.nz, near.nx)); n = b.copy(); i, j = (z - near.z0).astype(int), (x - near.x0).astype(int); m = (h > .4) & (h < 4) & (c != 2) & (c != 6); np.add.at(b, (i[m], j[m]), 1); m = h < 4; np.add.at(n, (i[m], j[m]), 1)
+    v, u = np.mgrid[:near.nz, :near.nx]; u = u + near.x0 + .5; v = v + near.z0 + .5; brush = nd.gaussian_filter(b, 1) / (nd.gaussian_filter(n, 1) + .3); under = F[:near.nz, :near.nx] > 1.5; under = np.pad(under, [(0, near.nz - under.shape[0]), (0, near.nx - under.shape[1])]); along = (v < 4) & (v > -L - 9)
+    open_ = nd.binary_opening((brush < .2) & under & (np.abs(u) < 12) & along, iterations=1) | under & (np.abs(u) < 2.2) & along | (np.hypot(u, v) < 4) & under | (np.hypot(u, v + L) < 5) & under   # and always enough room to throw, at the tee and at the basket
+    lab, k = nd.label(open_); size = nd.sum(open_, lab, range(k + 1)); return np.isin(lab, [q for q in range(1, k + 1) if size[q] > 25])
+lane = lanes(); edge, (li, lj) = nd.distance_transform_edt(lane, return_indices=True); veg = (h > 2) & (h < 38) & (c != 6); vi, vj = (z - near.z0).astype(int), (x - near.x0).astype(int); over = veg & lane[vi, vj]; keep, moved = [], 0
+for t in trees:
+    i, j = min(near.nz - 1, max(0, int(t['z'] - near.z0))), min(near.nx - 1, max(0, int(t['x'] - near.x0)))
+    if lane[i, j]:   # a trunk is only guessed from its crown, so one standing in the lane really stands beside it
+        a, b = li[i, j] - i, lj[i, j] - j; r = math.hypot(a, b); moved += 1
+        if r > 5.5: continue
+        t['x'] += b * (r + .6) / r; t['z'] += a * (r + .6) / r
+    near_by = over & (np.abs(x - t['x']) < t['R']) & (np.abs(z - t['z']) < t['R'])
+    if near_by.sum() > 5: t['low'] = max(t['low'], min(t['h'] * .72, float(np.percentile(h[near_by], 12))))
+    keep.append(t)
+back_off = 0
+for t in keep:   # nobody plays from inside a bush: a tree whose branches would hang over the tee, or the first 12 m of the throw, steps back
+    zz = max(-12, min(3, t['z'])); dx, dz = t['x'], t['z'] - zz; r = math.hypot(dx, dz) or .01; room = 1.05 * max(t['R'], .3 * t['h']) + 1.2
+    if r < room: t['x'] += (dx / r if r > .1 else 1) * (room - r); t['z'] += dz / r * (room - r); back_off += 1
+print(back_off, 'trees moved back from the tee')
+print('fairway found under the trees:', int(lane.sum()), 'square metres;', moved, 'trunks moved,', len(trees) - len(keep), 'of them dropped'); trees = keep
 more = [t for t in more if not (abs(t['x']) < SIDE and near.z0 < t['z'] < near.z1) and math.hypot(t['x'], t['z'] + L / 2) < FAR - 5]
 
+K0 = math.cos(math.radians(round(TEE[0], 1)))   # one scale for the whole park
+def edge(q, b):   # a square partly or wholly outside the park photo: what it has, and plain grass beyond. CTP=park uses this, for when the photo server is down
+    I = Image.open('courses/cache/park.png').convert('RGB'); w, h = I.size; x, y = [np.linspace(q[k], q[k + 2], 513)[:-1] + (q[k + 2] - q[k]) / 1024 for k in (0, 1)]; u = (x - b[0]) / (b[2] - b[0]) * w - .5; v = (b[3] - y[::-1]) / (b[3] - b[1]) * h - .5; V, U = np.meshgrid(v, u, indexing='ij'); A = np.asarray(I).astype(float)
+    out = np.stack([nd.map_coordinates(A[..., k], [V, U], order=1, mode='nearest') for k in range(3)], -1); far_ = np.clip(np.maximum.reduce([-U, U - w, -V, V - h]) / 25, 0, 1)[..., None]; return out + (np.array([92, 98, 76.]) - out) * far_
+def tile(i, j, m):
+    if os.path.exists('courses/cache/park.png'):   # one photo of the whole park, if it was fetched: park.json holds its corners
+        b = json.load(open('courses/cache/park.json'))['b']; q = [k * 512 * m for k in (i, j, i + 1, j + 1)]
+        if q[0] > b[0] and q[1] > b[1] and q[2] < b[2] and q[3] < b[3]: I = Image.open('courses/cache/park.png').convert('RGB'); w, h = I.size; return np.asarray(I.resize((512, 512), Image.BICUBIC, ((q[0] - b[0]) / (b[2] - b[0]) * w, (b[3] - q[3]) / (b[3] - b[1]) * h, (q[2] - b[0]) / (b[2] - b[0]) * w, (b[3] - q[1]) / (b[3] - b[1]) * h))).astype(float)
+    if os.environ.get('CTP') == 'park': return edge(q, b)
+    ask = {'bbox': ','.join('%.3f' % (q * 512 * m) for q in (i, j, i + 1, j + 1)), 'bboxSR': 3857, 'imageSR': 3857, 'size': '512,512', 'format': 'png', 'bandIds': '0,1,2', 'interpolation': 'RSP_CubicConvolution', 'mosaicRule': json.dumps({'mosaicMethod': 'esriMosaicAttribute', 'sortField': 'Year', 'sortValue': 3000, 'where': "agency = 'USDA' AND Category = 1"}), 'f': 'image'}
+    return np.asarray(Image.open(io.BytesIO(get(PHOTO + urllib.parse.urlencode(ask)))).convert('RGB')).astype(float)
 def photo(a, res, px):   # the aerial photo, turned to face the hole. res: metres per pixel to ask for
-    u, v = np.meshgrid((np.arange(int((a.x1 - a.x0) * px)) + .5) / px + a.x0, (np.arange(int((a.z1 - a.z0) * px)) + .5) / px + a.z0); e, n = back(u, v); b = a.box(); w, h = [round((b[i + 2] - b[i]) * K / res) for i in (0, 1)]
-    ask = {'bbox': ','.join('%.2f' % q for q in b), 'bboxSR': 3857, 'imageSR': 3857, 'size': f'{w},{h}', 'format': 'png', 'bandIds': '0,1,2', 'interpolation': 'RSP_CubicConvolution', 'mosaicRule': json.dumps({'mosaicMethod': 'esriMosaicAttribute', 'sortField': 'Year', 'sortValue': 3000, 'where': "agency = 'USDA' AND Category = 1"}), 'f': 'image'}
-    A = np.asarray(Image.open(io.BytesIO(get(PHOTO + urllib.parse.urlencode(ask)))).convert('RGB')).astype(float); U = (e / K + tx - b[0]) / (b[2] - b[0]) * w - .5; V = (b[3] - n / K - ty) / (b[3] - b[1]) * h - .5
+    u, v = np.meshgrid((np.arange(int((a.x1 - a.x0) * px)) + .5) / px + a.x0, (np.arange(int((a.z1 - a.z0) * px)) + .5) / px + a.z0); e, n = back(u, v)
+    if DRAFT: return np.full((*u.shape, 3), (110, 120, 95.)), u, v
+    # Asked for in small squares on a fixed grid, so holes near each other share them and the public server is asked once
+    m = res / K0; b = a.box(); i0, j0, i1, j1 = [math.floor(q / m / 512) for q in b]; A = np.zeros(((j1 - j0 + 1) * 512, (i1 - i0 + 1) * 512, 3)); jobs = [(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)]
+    for (i, j), q in zip(jobs, map(lambda t: tile(*t, m), jobs)): A[(j1 - j) * 512:(j1 - j + 1) * 512, (i - i0) * 512:(i - i0 + 1) * 512] = q
+    U = (e / K + tx) / m - i0 * 512 - .5; V = (j1 + 1) * 512 - (n / K + ty) / m - .5
     return np.stack([nd.map_coordinates(A[..., k], [V, U], order=1, mode='nearest') for k in range(3)], -1), u, v
 
 pads = []
 for q in sys.argv[8:]: la, lo, b = map(float, q.split(',')); px_, pz_ = to(*east(la, lo)); pads.append({'x': round(px_, 1), 'z': round(pz_, 1), 'a': round(math.radians(b) - math.atan2(fe, fn), 2)})
 
-def balance(A, a, px):   # evens out the photo's colour and brightness, so a road looks the same grey in any photo
-    m = nd.binary_erosion(paint(a, px, core(.6)), iterations=1) & (A.mean(-1) > 95); return np.clip(A * (ROAD / np.median(A[m], 0)), 0, 255)
+def gain(A, a, px):
+    m = nd.binary_erosion(paint(a, px, core(.6)), iterations=1) & (A.mean(-1) > 95); return ROAD / np.median(A[m], 0) if m.sum() > 300 else None
+def balance(A, a, px, spare=None):   # evens out the photo's colour and brightness, so a road looks the same grey in any photo
+    g = gain(A, a, px); g = spare if g is None else g; return np.clip(A * g, 0, 255)
 def summer(A, u, v, wood, a, px):
     # Winter grass made green, keeping where it is thin, worn or lush. Second result: how much pavement (red), woodland floor (green) and bare soil (blue)
     lum = A.mean(-1); s = px / 4; g = lambda M, k: nd.gaussian_filter(M, k * s); grey = g(A[..., 2] - A[..., 0], 1.5); pale = g(lum, 1.2)
@@ -114,9 +156,10 @@ def summer(A, u, v, wood, a, px):
     base = lush + (dry - lush) * t; base = base + (floor - base) * (wood * .9)[..., None]; road = np.clip(100 + (lum - np.median(lum[hard]) if hard.any() else lum) * .6, 92, 150)[..., None] * np.array([1, .985, .95]); img = base * light[..., None] * (1 - hs[..., None]) + road * hs[..., None]
     return np.clip(img, 0, 255).astype('u1'), np.stack([hs, wood, np.clip(warm * 1.5 - .75, 0, 1)], -1), thin
 
-ROAD, WARM = np.array([124, 129, 138.]), 0; A, u, v = photo(near, .3, 4); A = balance(A, near, 4); Image.fromarray(A.astype('u1')).save('courses/cache/turned.png'); wood = np.clip((near.at(F, u, v) - 1.5) / 3, 0, 1); img, kinds, thin = summer(A, u, v, wood, near, 4); rub = lambda x, z, rx, rz: np.exp(-((u - x) / rx) ** 2 - ((v - z) / rz) ** 2); kinds[..., 2] = np.maximum(kinds[..., 2], np.clip(rub(0, -2.6, 1.2, 1.5) * .95 + rub(0, 3.2, 1.3, 1.1) * .8 + rub(0, -L, 1.3, 1.3) * 1.05, 0, 1))   # feet wear out the ends of the tee and the ground round the basket
+ROAD, WARM = np.array([124, 129, 138.]), 0; B, U, V = photo(far, .6, 1); usual = gain(B, far, 1)   # a hole with no road close by takes its colours from the wider photo
+A, u, v = photo(near, .3, 4); A = balance(A, near, 4, usual); Image.fromarray(A.astype('u1')).save('courses/cache/turned.png'); wood = np.clip((near.at(F, u, v) - 1.5) / 3, 0, 1); img, kinds, thin = summer(A, u, v, wood, near, 4); rub = lambda x, z, rx, rz: np.exp(-((u - x) / rx) ** 2 - ((v - z) / rz) ** 2); kinds[..., 2] = np.maximum(kinds[..., 2], np.clip(rub(0, -2.6, 1.2, 1.5) * .95 + rub(0, 3.2, 1.3, 1.1) * .8 + rub(0, -L, 1.3, 1.3) * 1.05, 0, 1))   # feet wear out the ends of the tee and the ground round the basket
 Image.fromarray(img).save(f'{OUT}/near.jpg', quality=88); Image.fromarray((kinds * 255).astype('u1')).save(f'{OUT}/kinds.jpg', quality=88)
-B, U, V = photo(far, .6, 1); B = balance(B, far, 1); fimg, fk, _ = summer(B, U, V, np.clip((far.at(FF, U, V) - 1.5) / 3, 0, 1), far, 1); Image.fromarray(fimg).save(f'{OUT}/far.jpg', quality=85); Image.fromarray((fk * 255).astype('u1')).save(f'{OUT}/farkinds.jpg', quality=85)
+B = balance(B, far, 1); fimg, fk, _ = summer(B, U, V, np.clip((far.at(FF, U, V) - 1.5) / 3, 0, 1), far, 1); Image.fromarray(fimg).save(f'{OUT}/far.jpg', quality=85); Image.fromarray((fk * 255).astype('u1')).save(f'{OUT}/farkinds.jpg', quality=85)
 
 def evergreen(t, A, a, px):   # still green in a photo taken in December, when the hardwoods are bare
     i, j = int((t['z'] - a.z0) * px), int((t['x'] - a.x0) * px); r = max(1, int(t['R'] * .55 * px)); q = A[max(0, i - r):i + r + 1, max(0, j - r):j + r + 1].reshape(-1, 3)
@@ -147,6 +190,6 @@ b64 = lambda M: base64.b64encode((M * 100).round().astype('<i2').tobytes()).deco
 low = (h < 1.3) & (h > -.4) & (c != 6); i, j = (z[low] - near.z0).astype(int), (x[low] - near.x0).astype(int); many, tall = np.zeros((near.nz, near.nx)), np.zeros((near.nz, near.nx)); np.add.at(many, (i, j), 1); np.add.at(tall, (i, j), h[low]); tall = nd.gaussian_filter(tall, 1.6) / (nd.gaussian_filter(many, 1.6) + 1e-6)
 blob, nb_ = nd.label(kg == 2); woods = np.isin(blob, 1 + np.flatnonzero(nd.sum(kg == 2, blob, range(1, nb_ + 1)) > 250)); by = nd.distance_transform_edt(~woods); thin = nd.gaussian_filter(thin, 4)[::4, ::4][:near.nz, :near.nx]; fit = lambda M: np.pad(M, [(0, near.nz - M.shape[0]), (0, near.nx - M.shape[1])], mode='edge')
 stones = lambda D, t, q, res: t.get('surface') in ('gravel', 'fine_gravel', 'pebblestone') and ('highway' in t and D.line(q, fill=1, width=round(wide(t) * res)) or len(q) > 2 and 'highway' not in t and D.polygon(q, fill=1))
-grass = kg == 0; kg[grass & (fit(thin) > .55)] = 4; kg[grass & (fit(s4[:near.nz, :near.nx, 2]) > .3)] = 5; kg[grass & ((by < 3.5) | (by < 9) & (tall > .05))] = 3; kg[(kg == 1) & fit(paint(near, 1, stones))[:near.nz, :near.nx]] = 6; print('ground', dict(zip(*np.unique(kg, return_counts=True))))
+grass = kg == 0; kg[grass & (fit(thin) > .55)] = 4; kg[grass & (fit(s4[:near.nz, :near.nx, 2]) > .3)] = 5; kg[grass & ((by < 3.5) | (by < 9) & (tall > .05))] = 3; kg[lane & (kg != 1)] = 5; kg[(kg == 1) & fit(paint(near, 1, stones))[:near.nz, :near.nx]] = 6; print('ground', dict(zip(*np.unique(kg, return_counts=True))))
 json.dump({'id': ID, 'name': NAME, 'L': round(L, 2), 'side': SIDE, 'z0': round(near.z0, 2), 'nx': near.nx, 'nz': near.nz, 'mound': MOUND, 'ground': b64(G), 'kind': base64.b64encode(kg.tobytes()).decode(), 'trees': trees, 'buildings': build, 'pads': pads, 'north': round(math.atan2(fe, fn), 3), 'far': {'r': FAR, 'cell': CELL, 'z0': round(far.z0, 2), 'n': far.nx, 'ground': b64(W), 'trees': [[t[k] for k in ('x', 'z', 'h', 'low', 'R', 'e')] for t in more]}}, open(f'{OUT}/hole.json', 'w'))
 print(len(trees), 'trees close by,', sum(t['e'] for t in trees), 'evergreen;', len(more), 'further out,', sum(t['e'] for t in more), 'evergreen;', len(build), 'buildings'); print('%.0f ft, pin %.1f ft from the tee' % (L * 3.2808, (float(near.at(G, [0], [-L])[0]) + MOUND) * 3.2808), {f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in os.listdir(OUT)}, 'KB')

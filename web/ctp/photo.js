@@ -8,14 +8,17 @@ import { DITHER, FADE, NEAR, air, trees as nearTrees } from './alive.js';
 const V = (...a) => new THREE.Vector3(...a), box = new THREE.Object3D(), TILE = 4;
 async function bytes(url, seen) { const r = await fetch(url); if (!r.ok) throw Error(url); const b = await r.blob(); seen(b.size); return b; }
 // Everything is read through fetch, because a sandboxed page may not hand plain images to the graphics card
-export async function loadLook(d, folder, progress = () => {}) {
+// have: a look already loaded for another hole. Everything but the ground pictures is shared
+export async function loadLook(d, folder, progress = () => {}, have) {
   let got = 0; const seen = n => progress(Math.min(1, (got += n) / 9e6)), tex = async (url, o = {}) => {
     const t = new THREE.Texture(await createImageBitmap(await bytes(url, seen), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.colorSpace = o.data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = o.tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = o.fine || 1; if (o.flat) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; return t; };
+  const ground = (put, look) => { put(look, 'near', tex(`${folder}/near.jpg`, { fine: 8 })); put(look, 'far', tex(`${folder}/far.jpg`, { fine: 8 })); put(look, 'kinds', tex(`${folder}/kinds.jpg`, { data: 1, fine: 4 })); put(look, 'farKinds', tex(`${folder}/farkinds.jpg`, { data: 1, fine: 4 })); };
+  if (have) { const look = { ...have }, all = []; ground((o, k, p) => all.push(p.then(t => { o[k] = t; })), look); await Promise.all(all); return look; }
   const info = JSON.parse(await (await bytes('look/look.json', seen)).text()), look = { info, trees: {} }, all = [], put = (o, k, p) => all.push(p.then(t => { o[k] = t; }));
   for (const n in info.trees) put(look.trees, n, tex(`look/${n}.webp`, { fine: 4 }));
   for (const k of ['grass', 'road', 'floor', 'pad']) { put(look, k, tex(`look/${k}.jpg`, { tile: 1, fine: 8 })); put(look, k + 'N', tex(`look/${k}_n.jpg`, { tile: 1, data: 1, fine: 4 })); }
   look.leaves = {}; for (const k of ['oak', 'ash', 'pine']) put(look.leaves, k, tex(`look/leaf_${k}.webp`, { fine: 2 })); put(look, 'bark', tex('look/bark.jpg', { tile: 1 })); all.push(bytes('look/near.bin', seen).then(async b => { look.nearTrees = await b.arrayBuffer(); }));
-  put(look, 'shade', tex('look/shade.png', { data: 1 })); put(look, 'sky', tex('look/sky.jpg', { flat: 1 })); put(look, 'near', tex(`${folder}/near.jpg`, { fine: 8 })); put(look, 'far', tex(`${folder}/far.jpg`, { fine: 8 })); put(look, 'kinds', tex(`${folder}/kinds.jpg`, { data: 1, fine: 4 })); put(look, 'farKinds', tex(`${folder}/farkinds.jpg`, { data: 1, fine: 4 }));
+  put(look, 'shade', tex('look/shade.png', { data: 1 })); put(look, 'sky', tex('look/sky.jpg', { flat: 1 })); ground(put, look);
   all.push(bytes('look/light.json', seen).then(async b => { const raw = Uint8Array.from(atob(JSON.parse(await b.text())), c => c.charCodeAt(0)), t = look.light = new THREE.DataTexture(new Uint16Array(raw.buffer), 256, 128, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }));
   all.push(document.fonts.load('700 62px "Barlow Condensed"').catch(() => {}));   // for the disc stamps
   await Promise.all(all); progress(1); return look;

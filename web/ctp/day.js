@@ -1,18 +1,22 @@
 // What everyone plays each day: one hole and one disc, from the day's number. The wind is each player's own, and the server deals it (site/winds.js).
 import { rng } from './hole.js';
 
-// discs: the first day of each set and what is in it. To change the discs, add a set that starts on a later day, so days already played stay as they were. Only discs that can reach the pin in every wind belong: node test.mjs survey
-export const COURSES = [{ id: 'crockett-1', hole: 1, park: 'Crockett Park', discs: [[1, [1, 2, 3]], [2, [9, 10, 11, 12, 13, 14, 15]]] }];
+// The holes in the rotation, and the discs each can be given. Only discs that can reach the pin in every wind they are dealt belong: node test.mjs survey. Holes 4 and 14 are longer than any disc here can fly, so they wait
+const PARK = 'Crockett Park', to = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: to(4, 10), 9: [13, 15], 10: to(8, 15), 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: to(12, 15), 18: to(12, 15) }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs }));
 // Day 1. Days change at the player's own midnight
 const FIRST = Date.UTC(2026, 11, 23);
 export const today = (d = new Date()) => Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST) / 864e5) + 1);
 export const dayAt = ms => Math.max(1, Math.floor((ms - FIRST) / 864e5) + 1);   // the day in UTC, for the server
 export const dateOf = n => new Date(FIRST + (n - 1) * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const shuffle = (list, seed) => { const r = rng(seed), o = [...list]; for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+// From day ROTATE every hole comes up once in each run of days, never twice in a row. Days already played must never change, so to change the holes or discs, keep this and add a new rule that starts on a later day
+export const ROTATE = 3;
 export function challenge(n) {
-  const c = COURSES[((n % COURSES.length) + COURSES.length) % COURSES.length], [from, set] = c.discs.findLast(([d]) => n >= d) || c.discs[0], first = from === 1 ? 0 : from, k = set.length, block = Math.floor((n - first) / k);
-  const mix = b => { const r = rng(b * 31 + 5), o = [...set]; for (let i = k - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }, order = mix(block);   // every disc comes up once in each run of days
-  if (block > 0 && k > 2 && first && order[0] === mix(block - 1)[k - 1]) [order[0], order[1]] = [order[1], order[0]];   // and never two days in a row
-  return { n, course: c, disc: order[n - first - block * k] };
+  if (n < ROTATE) return { n, course: COURSES[0], disc: n < 2 ? shuffle([1, 2, 3], 5)[1] : shuffle(to(9, 15), 5)[n - 2] };
+  const k = COURSES.length, at = m => { const b = Math.floor((m - ROTATE) / k), o = shuffle(COURSES, b * 31 + 11), last = b ? shuffle(COURSES, (b - 1) * 31 + 11)[k - 1] : COURSES[0]; if (o[0] === last) [o[0], o[1]] = [o[1], o[0]]; return o[m - ROTATE - b * k]; };
+  const pick = m => { const c = at(m); return c.discs[Math.floor(rng(m * 977 + 3)() * c.discs.length)]; }, course = at(n); let disc = pick(n); if (n > ROTATE && disc === pick(n - 1)) disc = course.discs[(course.discs.indexOf(disc) + 1) % course.discs.length];
+  return { n, course, disc };
 }
 
 // Where a throw finished, best first. Inside 10, 33 and 66 ft, then by the ground it stopped on

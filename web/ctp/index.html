@@ -20,6 +20,7 @@ h1, h2, p { margin: 0; }
 /* Panels are frosted glass over the park. Only screens without a flying disc have them, as the blur is work for the phone */
 #home > div:last-child, #kit, .sheet { -webkit-backdrop-filter: blur(3px) brightness(1.16); backdrop-filter: blur(3px) brightness(1.16); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .6); }
 #kit { -webkit-backdrop-filter: blur(1.5px) brightness(.88) saturate(1.3); backdrop-filter: blur(1.5px) brightness(.88) saturate(1.3); }   /* the pale tee pad is behind this one */
+.shade { --paper: rgb(232 246 222 / .4); --chip: rgb(244 251 238 / .6); } .shade #home > div:last-child { -webkit-backdrop-filter: blur(3px) brightness(1.5); backdrop-filter: blur(3px) brightness(1.5); } .shade #kit { background: rgb(206 226 186 / .5); -webkit-backdrop-filter: blur(5px) brightness(.85) saturate(1.3); backdrop-filter: blur(5px) brightness(.85) saturate(1.3); }   /* holes in the woods are dark, so the panels are a little lighter */
 /* Buttons: one big sunny button on a screen, which sinks when pressed */
 .go { background: var(--pin); color: var(--ink); font: 700 28px/1 var(--big); min-height: 56px; border-radius: 18px; box-shadow: 0 5px 0 var(--edge); margin-bottom: 5px; transition: transform .08s, box-shadow .08s; } .go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); } .go:disabled { background: #ffe58f; box-shadow: 0 5px 0 #e8c04a; }
 .alt { background: rgb(255 255 255 / .22); border: 2px solid rgb(255 255 255 / .7); font-weight: 600; min-height: 48px; border-radius: 16px; }

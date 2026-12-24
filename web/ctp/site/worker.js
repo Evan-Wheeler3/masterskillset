@@ -4,16 +4,16 @@ import { challenge, dayAt, zone } from '../day.js';
 import { play } from '../flight.js';
 import { place } from '../real.js';
 import { change, windFor } from './winds.js';
-import crockett1 from '../courses/crockett-1/hole.json';
 
-const LAND = { 'crockett-1': crockett1 }, OB = 1e6, TOP = 50;
+const LAND = {}, OB = 1e6, TOP = 50;
 const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
-export function score(day, t, wind) {
-  const c = challenge(day), hole = place(LAND[c.course.id], wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
+// Each hole's land is read when it is first needed, then kept
+const land = (env, id) => LAND[id] ||= env.ASSETS.fetch(`https://assets/courses/${id}/play.json`).then(r => { if (!r.ok) throw Error(`land ${id} ${r.status}`); return r.json(); }).catch(e => { delete LAND[id]; throw e; });
+export async function score(env, day, t, wind) {
+  const c = challenge(day), hole = place(await land(env, c.course.id), wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
   return { lie: [...o.s.p, ...o.s.n].map(v => +v.toFixed(3)), ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
 }
-score(1, { disc: 2, hand: 1, power: .9, aim: 0, tilt: 0, loft: 4 }, { mph: 5, deg: 0 });   // reads the land as the server starts, so no player waits for it
 
 // Only a throw the game itself could make: today's disc, sliders within range, and rounded the way the game rounds them
 function legal(t, day) {
@@ -85,13 +85,13 @@ async function api(req, env, url) {
   if (path === 'throw') {
     const b = await body(req), day = whole(b.day); if (day < oldest(now)) throw new Refused(409, 'day over'); const t = legal(b.throw, day); if (!t) throw new Refused(400, 'throw');
     const me = await whoIs(req, env), wind = me && await env.DB.prepare('SELECT mph, deg FROM deals WHERE player = ? AND day = ?').bind(me.id, day).first(); if (!wind) throw new Refused(409, 'no wind yet');
-    const air = change(wind), s = score(day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
+    const air = change(wind), s = await score(env, day, { ...t, air }, wind); await env.DB.prepare('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(day, me.id, JSON.stringify(t), s.ft, s.zone, s.place, now, air && JSON.stringify(air), JSON.stringify(s.lie)).run();
     return json(await state(env, me, day, !!me.name));
   }
   if (path === 'again') {   // owners only, once their real throw is in: another wind, then another throw. Nothing is saved
     const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); if (!(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
     if (!b.throw) return json({ wind: windFor(challenge(day).disc) }); const t = legal(b.throw, day), w = b.wind; if (!t || !num(w?.mph, 0, 20) || !num(w?.deg, 0, 360)) throw new Refused(400, 'throw');
-    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = score(day, { ...t, air }, wind); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
+    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = await score(env, day, { ...t, air }, wind); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
   }
   if (path === 'owner') {   // a one-time key turns this browser's player into an owner
     const b = await body(req); if (typeof b.key !== 'string' || !/^[\w-]{40,60}$/.test(b.key)) throw new Refused(400, 'key'); const used = await env.DB.prepare('DELETE FROM invites WHERE hash = ? RETURNING hash').bind(await hash(b.key)).first(); if (!used) throw new Refused(403, 'used or wrong');

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js';
-import { ZONES, challenge, dateOf, today, zone } from './day.js';
+import { COURSES, ZONES, challenge, dateOf, today, zone } from './day.js';
 import { blow, place } from './real.js';
 import { proDisc } from './disc.js';
 import { PRESS, build as buildPhoto, loadLook } from './photo.js';
@@ -34,13 +34,14 @@ let hole, world, day = today(), mode = 'home', done = null, lying = null, line =
 
 // How to play. page: the one showing. practice: true while throwing at the short hole
 let page = 0, practice = false; const guide = lesson(scene, $('tags'));
+const drop = w => { scene.remove(w); w.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); };
 function setHole(c) {
-  if (world) { scene.remove(world); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); }
+  if (world) drop(world);
   clear(); hole = place(real, board.wind || undefined); hole.day = c; world = buildPhoto(hole, scans); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
-  const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; line = { ...FRESH, hand: line.hand }; air();
+  say(); line = { ...FRESH, hand: line.hand }; air();
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
-function air() { if (practice) return; document.documentElement.style.setProperty('--disc', DISCS[hole.day.disc].color); if ($('far')) $('far').textContent = `${hole.feet} ft. `; $('today').innerHTML = `<h2>${DISCS[hole.day.disc].kind}</h2><div class="four">${tiles(DISCS[hole.day.disc])}</div>`; if (replay || board.wind) Object.assign(hole, blow(replay || board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; }
+function air() { if (practice || aside) return; document.documentElement.style.setProperty('--disc', DISCS[hole.day.disc].color); if ($('far')) $('far').textContent = `${hole.feet} ft. `; $('today').innerHTML = `<h2>${DISCS[hole.day.disc].kind}</h2><div class="four">${tiles(DISCS[hole.day.disc])}</div>`; if (replay || board.wind) Object.assign(hole, blow(replay || board.wind)); else if (done?.wind) Object.assign(hole, blow(done.wind)); $('mph').textContent = hole.mph; }
 const num = n => String(n).replace('-', '\u2212');
 const tiles = d => d.numbers ? ['Speed', 'Glide', 'Turn', 'Fade'].map((w, i) => `<span><b>${num(d.numbers[i])}</b>${w}</span>`).join('') : '';
 function clear() { if (lying) scene.remove(lying); lying = null; PRESS[0].set(999, 999, 0); PRESS[1].set(999, 999, 0); trail.visible = tape.visible = false; }
@@ -106,7 +107,7 @@ function scores() {
 }
 // Takes in what the server says. It knows best: its throws replace the ones here
 function adopt() {
-  if (board.state !== 'on' || !real || practice) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind || e.lie && save.days[n].x !== e.lie[0]) save.days[n] = lands(e); keep(); if (replay) return;
+  if (board.state !== 'on' || !real || practice || aside) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind || e.lie && save.days[n].x !== e.lie[0]) save.days[n] = lands(e); keep(); if (replay) return;
   const was = done; done = save.days[day] || null; if (hole) air(); if (!done || done === was || !hole) return;
   if (mode === 'home') { $('start').textContent = 'See your result'; mark(done); } else if (['line', 'pull', 'scout', 'end'].includes(mode)) { mark(done); finish(); }
 }
@@ -190,15 +191,25 @@ function learn(i) {
   page = i; const p = PAGES[i], d = DISCS[hole.day.disc]; $('step').textContent = `${i + 1} of ${PAGES.length}`; $('lessonTitle').textContent = p.title; $('lesson').className = p.view === 'tee' ? 'pad' : ''; $('lessonText').innerHTML = p.numbers ? `<ul id="four">${numbers(d.numbers || [9, 5, -1, 2], p.numbers)}</ul>` : p.html || `<p>${p.text}</p>`;
   $('prev').disabled = !i; $('more').textContent = p.last ? 'Done' : 'Next'; $('try').hidden = !p.last; $('skip').hidden = !!p.last; $('more').className = p.last ? 'alt' : 'go'; clear(); show('learn'); guide.open(p, hole); frames = Math.min(frames, 2);
 }
-function unlearn() { guide.close(); show('home'); if (done) mark(done); }
-$('how').addEventListener('click', () => { if (!hole) return; sound.wake(); count(day, 'learn'); learn(0); }); $('prev').addEventListener('click', () => page && learn(page - 1)); $('more').addEventListener('click', () => page < PAGES.length - 1 ? learn(page + 1) : unlearn()); $('skip').addEventListener('click', unlearn);
+// How to play is shown on hole 1, which is open enough to see every flight. aside: the day's own hole, kept meanwhile
+let aside = null;
+function swap(to) { scene.remove(world); ({ hole, world, real, scans } = to); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMappingExposure = world.exposure; gl.shadowMap.needsUpdate = true; frames = 0; }
+async function open() {
+  const c = COURSES[0]; if (hole.real.id === c.id) return learn(0); const b = $('how'), was = { hole, world, real, scans }; b.disabled = $('start').disabled = true; b.textContent = 'Loading';
+  try { const dir = `courses/${c.id}`, d = await fetch(`${dir}/hole.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }), look = await loadLook(d, dir, undefined, scans), h = place(d); h.day = { ...hole.day, course: c }; aside = was; clear(); swap({ hole: h, world: buildPhoto(h, look), real: d, scans: look }); say(); learn(0); b.textContent = 'How to play'; } catch (e) { console.error(e); if (aside) { swap(aside); aside = null; } b.textContent = 'Could not load. Tap to retry'; }
+  b.disabled = $('start').disabled = false;
+}
+function unlearn() { guide.close(); if (aside) { const w = world, s = scans; clear(); swap(aside); aside = null; drop(w); for (const k of ['near', 'far', 'kinds', 'farKinds']) s[k].dispose(); say(); air(); } show('home'); if (done) mark(done); adopt(); }
+$('how').addEventListener('click', () => { if (!hole) return; sound.wake(); count(day, 'learn'); open(); }); $('prev').addEventListener('click', () => page && learn(page - 1)); $('more').addEventListener('click', () => page < PAGES.length - 1 ? learn(page + 1) : unlearn()); $('skip').addEventListener('click', unlearn);
 // The practice hole: the same field with the pin brought close, an easy disc and no wind
 let full = null;
 $('try').addEventListener('click', () => {
   sound.wake(); full ||= { hole, line }; const z = -46, x = 0; practice = true; done = null; hole = { ...full.hole, ...blow({ mph: 0, deg: 0 }), day: { ...full.hole.day, disc: 4 }, L: -z, feet: Math.round(-z * 3.28084), pin: { x, z, y: full.hole.ground(x, z) } }; hole.drop = hole.pin.y; discs[4] ||= stow(proDisc(4, DISCS[4].name)); pinAt(); line = { ...FRESH, hand: line.hand };
   document.documentElement.style.setProperty('--disc', DISCS[4].color); $('mph').textContent = 0; tee();
 });
-function pinAt() { const p = hole.pin, down = Math.round(hole.drop * 3.28); world.basket.position.set(p.x, p.y, p.z); gl.shadowMap.needsUpdate = true; $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; }
+const dim = () => [[0, 0], [hole.pin.x, hole.pin.z]].some(([x, z]) => { let n = 0; for (let i = 0; i < 16; i++) n += [2, 5].includes(hole.real.kind && hole.surface(x + Math.sin(i * .39) * 4, z + Math.cos(i * .39) * 4)); return n > 8; });   // the tee or the pin is under trees
+function say() { document.body.classList.toggle('shade', dim()); const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; }
+function pinAt() { const p = hole.pin; world.basket.position.set(p.x, p.y, p.z); gl.shadowMap.needsUpdate = true; say(); }
 function leave() { clear(); discs.forEach(d => d.visible = false); practice = false; fly = sent = null; ({ hole, line } = full); full = null; done = save.days[day] || null; pinAt(); air(); $('try').textContent = 'Practice again'; learn(PAGES.length - 1); adopt(); }
 $('quit').addEventListener('click', leave);
 
@@ -235,13 +246,23 @@ function pace(raw) {
   trial = 0; if (mid > 20 && n < LEVELS.length - 1) { trial = mid; detail(n + 1); }
 }
 let aimed = null, last = performance.now(), frames = 0;
+// Which side of the pin the home screen looks from: the usual one, unless a tree stands in the way there
+function side() {
+  if (hole.side !== undefined) return hole.side; const p = hole.pin; let best = -1e9;
+  for (let i = 0; i < 24; i++) {
+    const a = .5 + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * .26; let room = 1.5;
+    for (const o of [-.25, 0, .25]) for (const d of [2, 4, 6.3]) { const x = p.x + Math.sin(a + o) * d + Math.cos(a) * d * .2, z = p.z + Math.cos(a + o) * d - Math.sin(a) * d * .2; for (const t of hole.trees) room = Math.min(room, Math.hypot(x - t.x, z - t.z) - (t.low > 4 ? .75 : .85) * Math.max(t.R, .3 * t.h)); }
+    room -= Math.abs(a - .5) * .15; if (room > best + .01) { best = room; hole.side = a; }
+  }
+  return hole.side;
+}
 function frame(now) { requestAnimationFrame(frame); const raw = now - last; last = now; if (!self.ctp.hold) { move(Math.min(.05, raw / 1000), raw); gl.render(scene, cam); } }
 function move(dt, raw = 16) {
   clock += dt; if (!hole) return;
   frames++; pace(raw);
   let ease = 1 - Math.exp(-dt * 5); const E = tmp2, T = tmp3, pin = hole.pin;
   if (mode === 'home') {   // the pin on the left of the window and today's disc on the right
-    const a = still ? .5 : .5 + Math.sin(clock * .12) * .2, d = 3.5 * win.f / win.h, s = win.w * .23 * d / win.f, rx = Math.cos(a), rz = -Math.sin(a); E.set(pin.x + Math.sin(a) * d + rx * s, pin.y + 1.5, pin.z + Math.cos(a) * d + rz * s); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x + rx * s, pin.y + 1.38, pin.z + rz * s);
+    const a = side() + (still ? 0 : Math.sin(clock * .12) * .2), d = 3.5 * win.f / win.h, s = win.w * .23 * d / win.f, rx = Math.cos(a), rz = -Math.sin(a); E.set(pin.x + Math.sin(a) * d + rx * s, pin.y + 1.5, pin.z + Math.cos(a) * d + rz * s); E.y = Math.max(E.y, hole.height(E.x, E.z) + .9); T.set(pin.x + rx * s, pin.y + 1.38, pin.z + rz * s);
   }
   else if (mode === 'end') { const a = still ? .6 : .6 + clock * .06; E.set(pin.x + Math.sin(a) * 7, pin.y + 3.4, pin.z + Math.cos(a) * 7); T.set(pin.x, pin.y + 1, pin.z); }
   else if (mode === 'scout' || mode === 'free') { E.set(pin.x + Math.sin(orbit.a) * 12, pin.y + orbit.h, pin.z + Math.cos(orbit.a) * 12); E.y = Math.max(E.y, hole.height(E.x, E.z) + .7); T.set(pin.x, pin.y + .8, pin.z); }
