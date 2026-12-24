@@ -1,7 +1,7 @@
 // The Daily CTP server. It gives each player one wind and one throw a day, and works out where it landed itself: a score sent by a browser is never used.
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'obscenity';
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
-import { ALL, challenge, dayAt, zone } from '../day.js';
+import { ALL, SOLID, challenge, dayAt, zone } from '../day.js';
 import { DISCS, play } from '../flight.js';
 import { place } from '../real.js';
 import { change, windFor } from './winds.js';
@@ -11,8 +11,8 @@ const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommende
 const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
 // Each hole's land is read when it is first needed, then kept
 const land = (env, id) => LAND[id] ||= env.ASSETS.fetch(`https://assets/courses/${id}/play.json`).then(r => { if (!r.ok) throw Error(`land ${id} ${r.status}`); return r.json(); }).catch(e => { delete LAND[id]; throw e; });
-export async function score(env, day, t, wind, course = challenge(day).course) {
-  const hole = place(await land(env, course.id), wind), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
+export async function score(env, day, t, wind, course) {
+  const hole = place(await land(env, (course || challenge(day).course).id), wind, !course && day < SOLID), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
   return { lie: [...o.s.p, ...o.s.n].map(v => +v.toFixed(3)), ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
 }
 

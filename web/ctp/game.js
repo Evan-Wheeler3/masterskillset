@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js';
-import { ALL, COURSES, ZONES, challenge, dateOf, today, zone } from './day.js';
+import { ALL, COURSES, SOLID, ZONES, challenge, dateOf, today, zone } from './day.js';
 import { blow, place } from './real.js';
+import { SEE } from './alive.js';
+import { blocked } from './stand.js';
 import { proDisc } from './disc.js';
 import { PRESS, build as buildPhoto, loadLook } from './photo.js';
 import { able, create, enter } from './account.js';
@@ -17,7 +19,7 @@ const how = r => r.ace ? 'In the basket' : len(r.ft), name = r => ZONES[r.zone][
 
 const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false; gl.toneMapping = THREE.NoToneMapping;
 let ratio = Math.min(2, devicePixelRatio || 1); gl.setPixelRatio(ratio);
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .05, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .1, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.105, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const stow = m => { m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; }; let discs = [];
 const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
@@ -26,7 +28,8 @@ trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Arr
 const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07, 60), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; tape.frustumCulled = false; scene.add(tape); const tapeBase = tape.geometry.attributes.position.array.slice();
 // Lay the tape from the disc toward the pin, following the ground so a rise never hides it
 function layTape(r, pin, n, e) { const p = tape.geometry.attributes.position, ax = (pin.x - r.x) / n, az = (pin.z - r.z) / n, L = Math.max(.01, n * e); for (let i = 0; i < p.count; i++) { const t = (tapeBase[i * 3] + .5) * L, w = tapeBase[i * 3 + 2], x = r.x + ax * t, z = r.z + az * t; p.setXYZ(i, x - az * w, Math.max(hole.ground(x, z), r.y + (pin.y - r.y) * t / n) + .07 + tapeBase[i * 3 + 1], z + ax * w); } p.needsUpdate = true; }
-const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ size: .16, transparent: true })); drops.frustumCulled = false; drops.visible = false; scene.add(drops); let bits = [];
+const speck = document.createElement('canvas'); speck.width = speck.height = 32; { const c = speck.getContext('2d'); c.fillStyle = '#fff'; c.translate(16, 16); c.rotate(.7); c.beginPath(); c.ellipse(0, 0, 14, 7, 0, 0, 7); c.fill(); }   // torn leaves and drops of water
+const drops = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ size: .075, map: new THREE.CanvasTexture(speck), alphaTest: .1, transparent: true })); drops.frustumCulled = false; drops.visible = false; scene.add(drops); let bits = [];
 
 // line: how the throw is set up. aim, tilt and height are chosen first, then the pull only decides power
 const FRESH = { aim: 0, tilt: 0, loft: 4 };
@@ -41,7 +44,7 @@ let page = 0, practice = false; const guide = lesson(scene, $('tags'));
 const drop = w => { scene.remove(w); w.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); };
 function setHole(c) {
   if (world) drop(world);
-  clear(); hole = place(real, board.wind || undefined); hole.day = c; world = buildPhoto(hole, scans); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
+  clear(); hole = place(real, board.wind || undefined, !TEST && day < SOLID); hole.day = c; world = buildPhoto(hole, scans); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
   say(); line = { ...FRESH, hand: line.hand }; air();
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
@@ -57,7 +60,7 @@ function kit() {
 function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
   on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end' && m !== 'learn'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('leave', m === 'line' && !practice); on('gear', setting); on('learn', m === 'learn'); on('tags', m === 'learn'); on('quit', practice && (setting || ready));
-  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? '' : 'low'; $('hint').style.bottom = setting && W < H ? `${$('kit').offsetHeight + (H < 720 ? 62 : 12)}px` : ''; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? 'Drag left or right to aim' : 'Pull back for power, let go to throw';
+  $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? 'aim' : 'low'; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? save.aimed ? '' : 'Drag to aim' : 'Pull back for power, let go to throw';
   discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; if (m !== 'learn') guide.close(); shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
 }
 const meter = p => { $('power').firstElementChild.style.clipPath = `inset(${(100 - p * 100).toFixed(1)}% 0 0 0)`; };
@@ -92,7 +95,7 @@ function finish() { if (practice) return leave(); const r = done; $('over').inne
 // Leaderboard and score log
 let tab = 'mine', why = '';
 // A throw as the server keeps it, with where the disc lies worked out again
-const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
+const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind, hole?.old)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
 const item = (cls, z, ...cells) => { const li = document.createElement('li'); li.className = cls; li.dataset.z = z; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 const local = () => board.state === 'on' && done && !replay && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : '';
 function scores() {
@@ -148,14 +151,14 @@ async function picture() {
 const reach = () => Math.min(innerHeight * .34, 300), power = e => clamp((e.clientY - pull.y - 14) / reach(), 0, 1), orbit = { a: .5, h: 4 };
 $('view').addEventListener('pointerdown', e => {
   sound.wake(); if (pull || !['line', 'pull', 'scout', 'free'].includes(mode)) return;
-  try { $('view').setPointerCapture(e.pointerId); } catch {} pull = { id: e.pointerId, y: e.clientY, px: e.clientX, py: e.clientY, power: 0 };
+  try { $('view').setPointerCapture(e.pointerId); } catch {} pull = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, power: 0 };
 });
 $('view').addEventListener('pointermove', e => {
   if (!pull || e.pointerId !== pull.id) return; const dx = e.clientX - pull.px, dy = e.clientY - pull.py; pull.px = e.clientX; pull.py = e.clientY;
-  if (mode === 'line') turn(dx * .06); else if (mode === 'pull') meter(pull.power = power(e)); else { orbit.a -= dx * .006; orbit.h = clamp(orbit.h + dy * .03, 1.2, 14); }
+  if (mode === 'line') { turn(dx * .06); if (!save.aimed && Math.abs(e.clientX - pull.x) > 30) { save.aimed = 1; keep(); $('hint').classList.add('off'); } } else if (mode === 'pull') { meter(pull.power = power(e)); $('hint').classList.toggle('off', pull.power > .02); } else { orbit.a -= dx * .006; orbit.h = clamp(orbit.h + dy * .03, 1.2, 14); }
 });
-$('view').addEventListener('pointerup', e => { if (!pull || e.pointerId !== pull.id) return; const p = mode === 'pull' ? power(e) : 0; pull = null; meter(0); if (p > .06) thrown({ ...line, power: p }); });
-$('view').addEventListener('pointercancel', () => { pull = null; meter(0); });
+$('view').addEventListener('pointerup', e => { if (!pull || e.pointerId !== pull.id) return; const p = mode === 'pull' ? power(e) : 0; pull = null; meter(0); if (mode === 'pull') $('hint').classList.remove('off'); if (p > .06) thrown({ ...line, power: p }); });
+$('view').addEventListener('pointercancel', () => { pull = null; meter(0); if (mode === 'pull') $('hint').classList.remove('off'); });
 const turn = by => { line.aim = clamp(line.aim + by, -30, 30); };
 addEventListener('keydown', e => { if (mode === 'line' && e.target.type !== 'range' && /^Arrow(Left|Right)$/.test(e.key)) turn(e.key === 'ArrowLeft' ? -.5 : .5); });
 $('hand').addEventListener('click', () => { line.hand *= -1; line.tilt *= -1; kit(); });
@@ -245,8 +248,9 @@ $('quit').addEventListener('click', leave);
 let W = 0, H = 0;
 function size() { W = innerWidth; H = innerHeight; gl.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 58 : 44; cam.updateProjectionMatrix(); aimView(); }
 // On the home screen the view is centred on its window, not on the whole page
-const win = { w: 1, h: 1, f: 1 };
+const win = { w: 1, h: 1, f: 1, seat: 0 };
 function aimView() {
+  win.seat = W >= H ? 0 : mode === 'line' ? H - $('kit').offsetHeight - 40 : mode === 'pull' || mode === 'send' ? H * .64 : 0;   // how far down the screen the disc sits on the tee: just above the panel, whatever the phone or hole
   if (mode === 'learn' && (W > H || PAGES[page].view !== 'tee')) { const wide = W > H, b = $('lesson').getBoundingClientRect(); return wide ? cam.setViewOffset(W, H, (W - b.left) / 2, 0, W, H) : cam.setViewOffset(W, H, 0, H / 2 - (b.top + 50) / 2, W, H); }   // the middle of what the page leaves clear
   if (mode !== 'home') return cam.clearViewOffset(); const b = $('frame').getBoundingClientRect(); win.w = b.width || W; win.h = b.height || H; win.f = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.setViewOffset(W, H, W / 2 - b.left - win.w / 2, H / 2 - b.top - win.h / 2, W, H); }
 addEventListener('resize', size); size(); document.fonts?.ready.then(aimView);
@@ -261,7 +265,7 @@ function aimArrow(a) {
 function vantage(r, n, ux, uz) {
   let at; for (const k of [1, .8, .6, .45, .3, .16, .07]) for (const e of [1, -1]) {
     const back = (2.6 + Math.min(n, 40) * .3) * k, side = (.16 * n + .5) * k * e; at = [r.x + ux * back - uz * side, Math.max(r.y, hole.pin.y) + 1.6 + (.7 + Math.min(n, 45) * .42) * k, r.z + uz * back + ux * side]; let clear = true;
-    for (let i = 0; i <= 14 && clear; i++) { const q = i / 14, x = at[0] + (r.x - at[0]) * q, y = at[1] + (r.y - at[1]) * q, z = at[2] + (r.z - at[2]) * q; clear = !hole.near(x, z).some(t => { const d = Math.hypot(x - t.x, z - t.z), h = y - t.y; return d < t.r + .25 || (t.pine ? h > t.low - .4 && d < t.R * (1 - (h - t.low) / (t.h - t.low)) + .4 : Math.hypot(d, (h - t.mid) * t.R / (t.v || t.R)) < t.R + .5); }); }
+    for (let i = 0; i <= 14 && clear; i++) { const q = i / 14, x = at[0] + (r.x - at[0]) * q, y = at[1] + (r.y - at[1]) * q, z = at[2] + (r.z - at[2]) * q; clear = !blocked(hole.wood.near, x, y, z, .25); }
     if (clear) return at;
   } return at;
 }
@@ -306,14 +310,14 @@ function move(dt, raw = 16) {
     const demo = mode === 'learn', line = demo ? guide.pose(PAGES[page].demo, clock) : lineNow();
     if (sent && (sent.age += dt) > 1.5) $('hint').textContent = 'Throwing';
     const p = demo ? line.power : sent ? sent.power + .3 * (1 - Math.exp(-sent.age * 6)) : pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 1.95 : 1.8;
-    E.set(-f[0] * back, g0 + 1.86, -f[1] * back); T.set(f[0] * 30, g0 + 1.86 - (W < H ? mode === 'pull' ? 4.6 : demo ? 9 : 7.6 : 4) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); ease = 1 - Math.exp(-dt * 9);
+    E.set(-f[0] * back, g0 + 1.86, -f[1] * back); T.set(f[0] * 30, g0 + 1.86 - (W < H ? mode === 'pull' ? 4.6 : demo ? 9 : 7.6 : 4) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); if (win.seat && !demo) T.y = E.y - 30 * Math.tan(Math.atan(.61 / back) - Math.atan((win.seat - H / 2) / (H / 2 / Math.tan(cam.fov * Math.PI / 360)))); ease = 1 - Math.exp(-dt * 9);
     const m = discs[hole.day.disc], t = line.tilt * Math.PI / 180, b = p * .5, n = Math.cos(t) * Math.cos(l); m.position.set(-f[0] * b + Math.cos(a) * -p * .16 * line.hand, g0 + 1.25 + (still ? 0 : Math.sin(clock * 1.7) * .012), -f[1] * b + Math.sin(a) * -p * .16 * line.hand); pose(m, [Math.sin(t) * Math.cos(a) - f[0] * Math.sin(l), n, Math.sin(t) * Math.sin(a) - f[1] * Math.sin(l)], .4);
     if (demo) { m.visible = arrow.visible = true; const pull = PAGES[page].demo === 'pull'; $('power').hidden = !pull; if (pull) meter(p); } if (aimed !== a) { aimArrow(a); aimed = a; } if (sent?.ready && sent.age > .3) launch();
   }
   if (mode === 'fly') {
     const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
     while (fly.acc >= STEP && alive) {
-      fly.acc -= STEP; fly.p = [...s.p]; fly.tn = [...s.n]; alive = step(s, t, hole, (what, v) => { hears(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#8fae45', 36, 2.5, 5); if (what === 'chains') fly.ring = world.ring = 1; });
+      fly.acc -= STEP; fly.p = [...s.p]; fly.tn = [...s.n]; alive = step(s, t, hole, (what, v) => { hears(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#6f8c34', what === 'tree' ? 8 : 16, 2.2, 4); if (what === 'chains') fly.ring = world.ring = 1; });
       if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); fly.tip = i; }
       fly.n++;
     }
@@ -341,13 +345,16 @@ function move(dt, raw = 16) {
   }
   world.sky.position.copy(eye); if (mode === 'learn') { cam.updateMatrixWorld(); guide.tick(dt, cam, W, H, still); }
 
+  {   // trees never hide what you are watching
+    const it = mode === 'fly' ? discs[fly.t.disc].position : mode === 'rest' ? tmp.set(fly.r.x, fly.r.y + .2, fly.r.z) : ['home', 'scout', 'free', 'end'].includes(mode) || mode === 'learn' && PAGES[page].view === 'pin' ? tmp.set(pin.x, pin.y + 1, pin.z) : null; SEE.set(...(it || tmp.set(0, 0, 0)), it ? mode === 'fly' ? 1.1 : 1.5 : 0);
+  }
   world.tick?.(cam, clock, hole.wind);
   const F = world.basket.flag, a = F.geometry.attributes.position, b = F.base, blow = clamp(hole.mph / 12, .15, 1); F.rotation.y = Math.PI / 2 - hole.dir; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = Math.sin(x * 9 - clock * (3 + hole.mph * .7)) * .09 * x; a.setXYZ(i, x * (.45 + .55 * blow), y - x * (1 - blow) * .8, w); } a.needsUpdate = true;
   world.ring = Math.max(0, (world.ring || 0) - dt * .8); world.basket.links.rotation.set(Math.sin(clock * 34) * .06 * world.ring, 0, Math.cos(clock * 29) * .06 * world.ring);
   if (bits.length) { const p = drops.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const d = bits[i]; if (!d) { p.setXYZ(i, 0, -999, 0); continue; } d.v.y -= 7 * dt; d.p.addScaledVector(d.v, dt); d.t += dt; p.setXYZ(i, d.p.x, d.p.y, d.p.z); } p.needsUpdate = true; drops.material.opacity = clamp(1.4 - bits[0].t, 0, 1); if (bits[0].t > 1.4) bits = [], drops.visible = false; }
   // The wind arrow turns with the view: up means it blows away from you
   cam.getWorldDirection(tmp); $('arrow').setAttribute('transform', `rotate(${((hole.dir - Math.atan2(tmp.x, -tmp.z)) * 180 / Math.PI).toFixed(1)})`);
-  const tag = $('tag'), P = tmp.set(pin.x, pin.y + 2.85, pin.z).project(cam), seen = (mode === 'line' || mode === 'pull' || mode === 'fly') && P.z < 1 && Math.abs(P.x) < 1.1; tag.hidden = !seen; if (seen) { tag.textContent = mode !== 'fly' ? 'Pin' : `${Math.round(Math.hypot(fly.s.p[0] - pin.x, fly.s.p[2] - pin.z) * 3.28)} ft`; tag.style.transform = `translate(${(P.x * .5 + .5) * W}px, ${(-P.y * .5 + .5) * H}px) translate(-50%, calc(-100% - 7px))`; }
+  const tag = $('tag'), P = tmp.set(pin.x, pin.y + 2.85, pin.z).project(cam), seen = (mode === 'line' || mode === 'pull' || mode === 'fly') && P.z < 1 && Math.abs(P.x) < 1.1; tag.hidden = !seen; if (seen) { tag.textContent = mode !== 'fly' ? 'Pin' : `${Math.round(Math.hypot(fly.s.p[0] - pin.x, fly.s.p[2] - pin.z) * 3.28)} ft`; tag.style.transform = `translate(${(P.x * .5 + .5) * W}px, ${Math.max(48, (-P.y * .5 + .5) * H)}px) translate(-50%, calc(-100% - 7px))`; }
 }
 const tmp2 = V(0, 0, 0), tmp3 = V(0, 0, 0);
 setInterval(() => { const w = $('wait'); if (w) { const d = new Date(), s = Math.max(0, Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 1000)); w.textContent = today() !== day ? 'ready, reopen to play' : [s / 3600, s / 60 % 60, s % 60].map(x => String(Math.floor(x)).padStart(2, '0')).join(':'); } }, 500);

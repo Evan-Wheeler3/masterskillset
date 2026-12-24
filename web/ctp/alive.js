@@ -2,34 +2,36 @@
 import * as THREE from 'three';
 import { rng } from './hole.js';
 export const NEAR = 22, FADE = 5;   // metres: closer than this a tree is 3D, further than NEAR + FADE it is a picture
-export const DITHER = 'float dither(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}';
+// Trees thin out when they come between you and what you are watching (see: where it is, and how wide a view to keep), or right in front of your eyes
+export const VEIL = 'float veil(vec3 p,vec3 eye,vec4 see){float k=1.-smoothstep(1.5,3.6,distance(p,eye));if(see.w>0.){vec3 l=see.xyz-eye;float L=max(.01,length(l)),s=dot(p-eye,l)/L,r=distance(p,eye+l/L*s);k=max(k,(1.-smoothstep(see.w*.7,see.w*1.5,r))*step(0.,s)*(1.-smoothstep(L-.7,L+.1,s)));}return k;}';
+export const SEE = new THREE.Vector4(0, 0, 0, 0);
 const TINT = { oak1: [.82, .68, .6], oak2: [.88, .72, .62], oak3: [1.02, .74, .58], ash1: [1.15, .86, .8], ash2: [1.2, .9, .8], pine: [.55, .5, .56] };
 
-function treeMaterial(leaf, bark, kind, sun, power, haze) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { leafT: { value: leaf }, barkT: { value: bark }, sun: { value: sun }, power: { value: new THREE.Vector3(...power) }, tone: { value: new THREE.Vector3(...TINT[kind]) }, eye: { value: new THREE.Vector3() }, fogC: { value: haze }, time: { value: 0 }, blow: { value: new THREE.Vector2() } },
-    vertexShader: `attribute vec4 at4;attribute vec3 nor;attribute vec2 pic,lit;attribute vec3 tint;uniform vec3 eye;uniform float time;uniform vec2 blow;varying vec2 vU,vL;varying vec3 vN,vT,vP;varying float vW,vK,vD;
+function treeMaterial(leaf, bark, kind, sun, power, haze, woods) {
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { leafT: { value: leaf }, barkT: { value: bark }, sun: { value: sun }, power: { value: new THREE.Vector3(...power) }, tone: { value: new THREE.Vector3(...TINT[kind]) }, eye: { value: new THREE.Vector3() }, see: { value: SEE }, bark: { value: woods }, fogC: { value: haze }, time: { value: 0 }, blow: { value: new THREE.Vector2() } },
+    vertexShader: `attribute vec4 at4;attribute vec3 nor;attribute vec2 pic,lit;attribute vec3 tint;attribute float trim;uniform vec3 eye;uniform float time;uniform vec2 blow;varying vec2 vU,vL;varying vec3 vN,vT,vP;varying float vW,vD,vC,vR,vH,vV;uniform vec4 see;uniform float bark;${VEIL}
 void main(){vec3 p=at4.xyz*.01;vec4 w=instanceMatrix*vec4(p,1.);vec3 o=instanceMatrix[3].xyz;float up=max(0.,w.y-o.y),k=up*up*.0011;w.xz+=blow*k*(.6+.4*sin(time*1.1+o.x))+(1.-at4.w)*blow*.012*sin(time*(3.+.7*sin(p.x))+p.x*3.+p.y*2.+p.z*4.);
-vU=pic;vL=lit;vW=at4.w;vT=tint;vN=normalize(mat3(instanceMatrix)*nor);vP=w.xyz;vD=distance(w.xyz,eye);vK=distance(o.xz,eye.xz);gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform sampler2D leafT,barkT;uniform vec3 sun,power,tone,eye,fogC;varying vec2 vU,vL;varying vec3 vN,vT,vP;varying float vW,vK,vD;${DITHER}
-void main(){if(dither()<smoothstep(${NEAR.toFixed(1)},${(NEAR + FADE).toFixed(1)},vK))discard;vec3 V=normalize(eye-vP),n=normalize(vN);vec3 a,l;float al=1.;
+vC=(instanceMatrix*vec4(p,1.)).y-o.y-trim;vR=length(p.xz);vU=pic;vL=lit;vW=at4.w;vT=tint;vN=normalize(mat3(instanceMatrix)*nor);vP=w.xyz;vV=max(veil(w.xyz,eye,see),smoothstep(${(NEAR + FADE * .4).toFixed(1)},${(NEAR + FADE).toFixed(1)},distance(o.xz,eye.xz)));vH=at4.w>.5?1.1:.02+.97*fract(sin(floor((float(gl_VertexID)-bark)*.25+.01)*12.9898)*43758.5);vD=distance(w.xyz,eye);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform sampler2D leafT,barkT;uniform vec3 sun,power,tone,eye,fogC;varying vec2 vU,vL;varying vec3 vN,vT,vP;varying float vW,vD,vC,vR,vH,vV;
+void main(){if(vW>.5?vC<.7&&vR>${/oak[23]/.test(kind) ? '.27' : '.37'}:vC<vH*1.3)discard;if(vV>vH)discard;vec3 V=normalize(eye-vP),n=normalize(vN);vec3 a,l;float al=1.;
 if(vW>.5){a=texture2D(barkT,vU).rgb*.8;l=power*vL.x*max(0.,dot(n,sun))*.32+vec3(.62,.74,.9)*(.12+vL.y);}
 else{vec4 t=texture2D(leafT,vU);al=smoothstep(.3,.6,t.a*(1.+min(1.4,vD*.03)));if(al<.05)discard;a=t.rgb;a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,.86)*tone*vT*vec3(.66,.78,.66);if(dot(n,V)<0.&&vL.y<.5)n=-n;float f=dot(n,sun),through=max(0.,-f)*.55+pow(max(0.,dot(-V,sun)),4.)*.8;
 l=power*pow(vL.x,.8)*(max(0.,f)*.088+.04)+power*vec3(1.1,1.15,.4)*vL.x*through*.15+vec3(.72,.76,.86)*(.035+vL.y*.62);l+=power*vL.x*pow(max(0.,dot(reflect(-sun,n),V)),14.)*.05;}
-vec3 c=mix(a*l,fogC,1.-exp(-vD*.0005));gl_FragColor=vec4(c,al);
+vec3 c=mix(a*l,fogC,1.-exp(-vD*.0005));if(vW>.5)al*=1.-smoothstep(.1,.7,vV);if(al<.04)discard;gl_FragColor=vec4(c,al);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
 }
-// close: [kind, x, y, z, across, up, flip, tint] for each tree that may be seen in 3D
+// close: [kind, x, y, z, across, up, flip, tint, how high it is trimmed] for each tree that may be seen in 3D
 export function trees(look, close, sun, haze) {
   const g = new THREE.Group(), phi = Math.atan2(sun.x, sun.z), M = new THREE.Matrix4(), turn = new THREE.Matrix4().set(-Math.cos(2 * phi), 0, Math.sin(2 * phi), 0, 0, 1, 0, 0, Math.sin(2 * phi), 0, Math.cos(2 * phi), 0, 0, 0, 0, 1), size = new THREE.Matrix4(), kinds = [];
   for (const [n, i] of Object.entries(look.info.near)) {
     const all = close.filter(t => t[0] === n); if (!all.length) continue; const b = look.nearTrees, geo = new THREE.InstancedBufferGeometry(), at = i.at, i16 = new THREE.InterleavedBuffer(new Int16Array(b, at, i.v * 8), 8), i8 = new THREE.InterleavedBuffer(new Int8Array(b, at, i.v * 16), 16), u8 = new THREE.InterleavedBuffer(new Uint8Array(b, at, i.v * 16), 16);
     geo.setAttribute('at4', new THREE.InterleavedBufferAttribute(i16, 4, 0)); geo.setAttribute('nor', new THREE.InterleavedBufferAttribute(i8, 3, 8, true)); geo.setAttribute('pic', new THREE.InterleavedBufferAttribute(u8, 2, 12, true)); geo.setAttribute('lit', new THREE.InterleavedBufferAttribute(u8, 2, 14, true)); geo.setIndex(new THREE.BufferAttribute(new Uint16Array(b, at + i.v * 16, i.i), 1));
-    const m = new THREE.InstancedMesh(geo, treeMaterial(look.leaves[i.leaf], look.bark, n, sun, look.info.power, haze), all.length), tint = new Float32Array(all.length * 3); m.frustumCulled = false; m.count = 0; geo.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3)); const mats = all.map(t => { M.makeTranslation(t[1], t[2], t[3]).multiply(size.makeScale(t[4], t[5], t[4])); if (t[6] > 0) M.multiply(turn); return M.clone(); }); g.add(m); kinds.push({ m, all, mats, tint, was: '' });
+    const m = new THREE.InstancedMesh(geo, treeMaterial(look.leaves[i.leaf], look.bark, n, sun, look.info.power, haze, i16.array.reduce((n, v, k) => n + (k % 8 === 3 && v === 1), 0)), all.length), tint = new Float32Array(all.length * 3), trim = new Float32Array(all.length); geo.setAttribute('trim', new THREE.InstancedBufferAttribute(trim, 1)); m.frustumCulled = false; m.count = 0; geo.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3)); const mats = all.map(t => { M.makeTranslation(t[1], t[2], t[3]).multiply(size.makeScale(t[4], t[5], t[4])); if (t[6] > 0) M.multiply(turn); return M.clone(); }); g.add(m); kinds.push({ m, all, mats, tint, trim, was: '' });
   }
   const f = new THREE.Vector3();
-  g.tick = (cam, time, wind) => { cam.getWorldDirection(f); for (const k of kinds) { const u = k.m.material.uniforms; u.eye.value.copy(cam.position); u.time.value = time; u.blow.value.set(wind[0], wind[1]); let ids = ''; const on = []; k.all.forEach((t, i) => { const x = t[1] - cam.position.x, z = t[3] - cam.position.z; if (Math.hypot(x, z) < NEAR + FADE && x * f.x + z * f.z > -9) { on.push(i); ids += i + ','; } }); if (ids === k.was) continue; k.was = ids; on.forEach((i, j) => { k.m.setMatrixAt(j, k.mats[i]); k.tint.set(k.all[i][7], j * 3); }); k.m.count = on.length; k.m.geometry.instanceCount = on.length; k.m.instanceMatrix.needsUpdate = true; k.m.geometry.attributes.tint.needsUpdate = true; } };
+  g.tick = (cam, time, wind) => { cam.getWorldDirection(f); for (const k of kinds) { const u = k.m.material.uniforms; u.eye.value.copy(cam.position); u.time.value = time; u.blow.value.set(wind[0], wind[1]); let ids = ''; const on = []; k.all.forEach((t, i) => { const x = t[1] - cam.position.x, z = t[3] - cam.position.z; if (Math.hypot(x, z) < NEAR + FADE && x * f.x + z * f.z > -9) { on.push(i); ids += i + ','; } }); if (ids === k.was) continue; k.was = ids; on.forEach((i, j) => { k.m.setMatrixAt(j, k.mats[i]); k.tint.set(k.all[i][7], j * 3); k.trim[j] = k.all[i][8] || -9; }); k.m.count = on.length; k.m.geometry.instanceCount = on.length; k.m.instanceMatrix.needsUpdate = true; k.m.geometry.attributes.tint.needsUpdate = k.m.geometry.attributes.trim.needsUpdate = true; } };
   return g;
 }
 

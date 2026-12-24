@@ -1,13 +1,15 @@
 // Turns the measurements course.py saves for a real place into a hole the game can play. No graphics here.
 import { FT, MPH } from './flight.js';
 import { byPlace, rng } from './hole.js';
+import { stand } from './stand.js';
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), K = d => bytes(d.kind), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Wind is { mph, deg }: whole miles an hour, and the way it blows, 0 toward the pin and 90 to the right
 export const blow = ({ mph, deg }) => { const dir = deg * Math.PI / 180; return { mph, deg, dir, wind: [Math.sin(dir) * mph / MPH, -Math.cos(dir) * mph / MPH] }; };
 // The land is worked out once per place and shared. Only the wind differs
 const lands = new WeakMap();
-export function place(d, wind = { mph: 5, deg: 0 }) { if (!lands.has(d)) lands.set(d, land(d)); return { ...lands.get(d), ...blow(wind) }; }
+// old: the first days were played with simpler trees, and keep them so every throw of a day is judged alike
+export function place(d, wind = { mph: 5, deg: 0 }, old = false) { if (!lands.has(d)) lands.set(d, land(d)); return { ...lands.get(d), ...blow(wind), old }; }
 function land(d) {
   const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer);
   const ground = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x + side)), v = Math.max(0, Math.min(nz - 1.001, z - z0)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return ((G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + nx] * (1 - a) + G[k + nx + 1] * a) * b) / 100; };
@@ -17,5 +19,5 @@ function land(d) {
   const height = (x, z) => ground(x, z) + d.mound * (1 - smooth(.55, 1.7, Math.hypot(x, z + L)));
   const looks = rng(7), trees = d.trees.map(t => ({ ...t, y: ground(t.x, t.z) - .1, hue: looks() }));
   const pin = { x: 0, z: -L, y: height(0, -L) };
-  return { real: d, kind: 0, feet: Math.round(L * FT), L, W: 14, bend: 0, drop: pin.y, centre: () => 0, water: [], wet: (x, z) => surface(x, z) === 7, shore: () => 99, ground, wide, surface, out, height, pin, trees, near: byPlace(trees, 7.5), about: d.name, light: 0 };
+  return { real: d, kind: 0, feet: Math.round(L * FT), L, W: 14, bend: 0, drop: pin.y, centre: () => 0, water: [], wet: (x, z) => surface(x, z) === 7, shore: () => 99, ground, wide, surface, out, height, pin, trees, near: byPlace(trees, 7.5), about: d.name, light: 0, wood: stand(d, ground) };
 }

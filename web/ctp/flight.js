@@ -1,5 +1,8 @@
 // How a disc flies. No graphics, and no randomness: the same throw on the same hole always lands in the same place.
 // Metres and seconds. x is right, y is up, and the hole runs along -z.
+import { rng } from './hole.js';
+import { touch, trunk } from './stand.js';
+
 export const FT = 3.28084, MPH = 2.23694, STEP = 1 / 120;
 
 // Flight numbers, the four on every real disc. Speed: how fast it must be thrown. Glide: how long it stays up. Turn: how far it drifts right while fast, more when below 0. Fade: how hard it hooks left as it slows.
@@ -88,6 +91,25 @@ function basket(s, was, pin, hear) {
   }
 }
 
+// Real trees: the trunk is round and solid, branches knock the disc down, and leaves slow it, more where they are thick
+const LEAF = [0, 2.2, 6, 6];
+function woods(s, was, wood, speed, hear) {
+  let [x, y, z] = s.p, thick = 0;
+  for (const t of wood.near(x, z)) {
+    const b = trunk(t, y); if (b) {   // checked along the whole step, so a fast disc never passes through
+      const vx = x - was[0], vz = z - was[2], l = Math.hypot(vx, vz) || 1e-6, ax = was[0] - b[0], az = was[2] - b[1], along = -(ax * vx + az * vz) / l, miss2 = ax * ax + az * az - along * along, wall = b[2] + DISC;
+      if (miss2 < wall * wall) {
+        const e = Math.max(0, along - Math.sqrt(wall * wall - miss2)); if (e <= l && along > 0) {   // where the rim first touches the bark
+          const dx = ax + vx / l * e, dz = az + vz / l * e, r = Math.hypot(dx, dz) || .001; x = s.p[0] = b[0] + dx / r * wall; z = s.p[2] = b[1] + dz / r * wall; if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); }
+        }
+      }
+    }
+    if (!s.air) continue; const c = touch(t, x, y, z); if (c > thick) thick = c;
+    if (c === 3) { const spot = t.id * 4096 + Math.floor((x - t.x) / t.sx * 2) * 97 + Math.floor((y - t.y) / t.sy * 2) * 31 + Math.floor((z - t.z) / t.sx * 2) * 7; if (spot !== s.twig) { s.twig = spot; const a = rng(spot >>> 0)(); if (a < .6) { const l = Math.hypot(s.v[0], s.v[2]) || 1, side = (a - .3) * 1.6, nx = -s.v[0] / l - s.v[2] / l * side, nz = -s.v[2] / l + s.v[0] / l * side, m = Math.hypot(nx, nz); if (bounce(s, nx / m, nz / m, a < .3 ? .3 : .45)) { s.tree = true; hear('tree', speed); } } } }   // not every branch in a clump is in the way
+  }
+  if (thick) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-LEAF[thick] * STEP); for (let i = 0; i < 3; i++) s.v[i] *= k; }
+}
+
 // Advances one step. Calls hear(what, speed, ground) for each thing it touches. Returns false once the disc is at rest.
 export function step(s, t, hole, hear = () => {}) {
   if (s.done) return false;
@@ -99,7 +121,8 @@ export function step(s, t, hole, hear = () => {}) {
   if (Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) < 1) { basket(s, was, hole.pin, hear); if (s.done) return false; }
   const [x, y, z] = s.p;
 
-  for (const b of hole.near(x, z)) {
+  if (hole.wood && !hole.old) woods(s, was, hole.wood, speed, hear);
+  else for (const b of hole.near(x, z)) {
     const dx = x - b.x, dz = z - b.z, r = Math.hypot(dx, dz), h = y - b.y;
     if (h > b.h || h < 0) continue;
     if (r < b.r + .1) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
