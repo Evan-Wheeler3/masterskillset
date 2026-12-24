@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sketch to shot</title>
-<meta name="claude:search" content="A storyboard tool for films. Draw a frame on a white canvas, label each color or drawing, and turn it into an adjustable 3D shot. Frames are pinned to a corkboard, grouped by scenes from an attached script, and can be played back in order. Also known as a storyboarder, previs or shot planner.">
+<meta name="claude:search" content="A storyboard and previs studio for films. Draw a frame on a white canvas, name each drawing, and it becomes a posed, lit 3D shot built from 2,500 models. Direct it with shot sizes, lenses, camera moves, blocking and a plan view, then play the film and export video, a PDF board or a shot list. Frames hang on a corkboard by script scene. Also known as a storyboarder, animatic maker or shot planner.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,35 +12,34 @@
 <body>
 <main id="board">
   <header>
-    <input id="pname" aria-label="Project name" spellcheck="false" maxlength="80">
-    <nav>
-      <button id="bprojects">Projects</button><button id="bscript">Script</button><button id="bplay">Play</button>
-      <span class="seg" role="group" aria-label="Show cards as"><button id="vsketch" aria-pressed="true">Sketches</button><button id="v3d" aria-pressed="false">3D shots</button></span>
-      <button id="bnew" class="go">New frame</button>
-    </nav>
+    <div class="name"><input id="pname" aria-label="Film name" spellcheck="false" maxlength="80"><span id="count"></span></div>
+    <nav><button id="bfilms" data-i="folder">Films</button><button id="bscript" data-i="script">Script</button><button id="bcast" data-i="cast">Cast</button><button id="bplay" data-i="play">Play</button><button id="bexport" data-i="out">Export</button></nav>
+    <span class="seg" role="group" aria-label="Show cards as"><button id="vsketch" aria-pressed="true">Sketches</button><button id="v3d" aria-pressed="false">3D shots</button></span>
+    <button id="bnew" class="go" data-i="plus">New frame</button>
   </header>
   <p id="hint"></p>
   <div id="cork"></div>
-  <footer><span id="state"></span></footer>
+  <footer><span id="state" role="status"></span><button id="credits">Credits</button></footer>
 </main>
 <main id="editor" hidden>
   <header>
-    <button id="back">Back to board</button>
-    <h1 id="ftitle"></h1>
-    <span class="seg" role="group" aria-label="View"><button id="tsketch" aria-pressed="true">Sketch</button><button id="t3d" aria-pressed="false">3D shot</button></span>
-    <span class="pair"><button id="prev" aria-label="Previous frame">←</button><button id="next" aria-label="Next frame">→</button></span>
+    <button id="back" class="ic" data-i="back" aria-label="Back to the board" title="Back to the board"></button>
+    <button id="fmenu" class="name" title="Frame options"><h1 id="ftitle"></h1><span id="fsub"></span></button>
+    <button id="undo" class="ic" data-i="undo" aria-label="Undo" title="Undo"></button><button id="redo" class="ic" data-i="redo" aria-label="Redo" title="Redo"></button>
+    <span class="seg" role="group" aria-label="View"><button id="tsketch" aria-pressed="true">Sketch</button><button id="t3d" aria-pressed="false">3D</button></span>
+    <button id="prev" class="ic wide" data-i="prev" aria-label="Previous frame" title="Previous frame"></button><button id="next" class="ic wide" data-i="next" aria-label="Next frame" title="Next frame"></button>
   </header>
   <div id="work">
     <section id="stagewrap">
-      <div id="stage"><canvas id="pad" width="1600" height="900" aria-label="Drawing canvas"></canvas><div id="gl" hidden></div><img id="ghost" alt="" hidden><div id="busy" hidden>Building the shot…</div>
-        <form id="tag" hidden><label for="tagin">What is this?</label><input id="tagin" list="names" autocomplete="off"><button class="go">OK</button></form></div>
+      <div id="room"><div id="stage"><canvas id="pad" width="1600" height="900" aria-label="Drawing canvas"></canvas><div id="gl" hidden></div><img id="ghost" alt="" hidden><div id="busy" role="status" hidden></div><button id="unzoom" hidden>Whole frame</button></div></div>
+      <form id="tag" hidden></form>
       <div id="tools"></div>
-      <div id="tools3" hidden></div>
     </section>
-    <aside id="side"></aside>
+    <aside><div id="tabs" role="tablist"></div><div id="side"></div></aside>
   </div>
 </main>
 <div id="sheet" hidden></div>
+<div id="pop" role="menu" hidden></div>
 <datalist id="names"></datalist>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>

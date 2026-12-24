@@ -10,7 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
-| [web/storyboard/](web/storyboard) | Sketch to shot: draw a storyboard frame, label it, get an adjustable 3D shot |
+| [web/storyboard/](web/storyboard) | Sketch to shot: draw a storyboard frame, label it, direct it as a 3D shot, export video and PDF |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -103,11 +103,19 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 
 ## Sketch to shot
 
-`web/storyboard/` is a storyboard tool. Draw on a white canvas, label each color or single drawing ("tired cop running left"),
-and it builds a 3D shot with the same framing. No AI and no server: labels are looked up in a dictionary and the camera comes
-from geometry. Frames hang on a corkboard, grouped by the scenes of an attached script.
+`web/storyboard/` is a storyboard and previs tool. Draw on a white canvas, label each color or single drawing ("tired cop
+running left"), and it builds a 3D shot with the same framing from about 2,500 models. Then direct it: shot sizes, angles,
+lenses, camera moves, focus, blocking in plan view, light, and a pen-and-ink look. Frames hang on a corkboard, grouped by the
+scenes of an attached script. Play the film, or export MP4, a PDF board and a shot list. No AI and no server: labels are
+looked up in a dictionary and the camera comes from geometry.
 
 - `catalog.js`: every label it understands and the model it stands for. Add words here.
-- `solve.js`: works out camera height, tilt, distance and scale from the drawing. `node test.mjs` checks it.
-- `models.js`: the posable person and the props built in code. `scene.js`: the 3D stage. `store.js`: saving.
-- `build.mjs`: fetch instructions at the top; prepares `build/` (about 20 MB, not in Git). All models are CC0.
+- `solve.js`: camera height, tilt, distance and scale from the drawing. `pose.js`: a stick figure's pose. `node test.mjs` checks them.
+- `scene.js`: the 3D stage, camera, moves and looks. `world.js`: sky, ground, water, weather, rooms. `rig.js`: posing people. `models.js`: props made in code.
+- `app.js`: startup. `board.js`: corkboard. `editor.js`: drawing and directing. `out.js`: playback, exports, dialogs. `core.js`: shared state. `store.js`: saving.
+- `build.mjs`: prepares `build/` (about 185 MB, not in Git). Install commands are at its top, and this fetches the skies and grounds:
+
+    python3 scripts/download_assets.py --res 2k --id kloofendal_48d_partly_cloudy_puresky --id belfast_sunset_puresky --id overcast_soil_puresky --id dikhololo_night --id qwantani_dusk_2_puresky
+    python3 scripts/download_assets.py --res 1k --id aerial_grass_rock --id forrest_ground_01 --id gravelly_sand --id snow_02 --id brown_mud_dry --id asphalt_02 --id concrete_floor_worn_001 --id wood_floor_worn
+
+Models: Polyfork (CC BY 4.0, credited in the app), Quaternius and Kenney (CC0). Skies and grounds: Poly Haven (CC0).
