@@ -5,8 +5,8 @@ const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall
 export const SOUND_FILES = [...LOOPS, ...SHOTS].map(n => `a/${n}.mp3`);
 // the length of each loop in seconds, as cut: decoders pad files differently, so the file's own length will not do
 const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333 };
-// "Skyhawk Beach" by Blue Wave Theory: the intro plays once, then the rest goes round
-const SONG = { intro: 22.7327, loop: 83.23927 };
+// "The Bright Lights of Summer" by Nihilore: a lead-in plays once, then 64 bars go round
+const SONG = { intro: 32, loop: 128 };
 const PASS_PEAK = 2.15; // seconds into the pass-by recording when the car is alongside
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 

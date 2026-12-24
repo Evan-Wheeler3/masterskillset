@@ -39,7 +39,7 @@ The tools expect to sit next to `game/`. `node simtest.mjs` runs 60 rides with a
 
 ## Sound and music
 
-The song is “Skyhawk Beach” by Blue Wave Theory, an instrumental surf rock band from New Jersey, from [these game edits](https://opengameart.org/content/blue-wave-theory-surf-rock-edited-for-games), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). `game/a/m_song.mp3` joins the intro and loop and lifts the treble a little, and stays under the same licence. The credit on the menu and pause screens is required.
+The song is “The Bright Lights of Summer” by Nihilore, from [this collection](https://opengameart.org/content/nihilore-collection-2), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened to a lead-in and a 64 bar loop with the quiet stretches lifted a little. `findloop.py` finds where a recording can loop. The credit on the menu and pause screens is required.
 
 All the sound effects are from Freesound, all CC0. `tools/sound/` cuts, levels and loops them: `info.py` downloads (it needs an API token), `more.py` makes the effects, `song.py` prepares the song and `len.py` prints the loop lengths that `audio.js` needs. `hear.js` records a scripted ride and `hear2.js` checks the sound controls.
 
