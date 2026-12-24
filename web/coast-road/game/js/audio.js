@@ -4,7 +4,9 @@ const LOOPS = ['roll', 'skid', 'gravel', 'wind', 'sea', 'cloth', 'car'];
 const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall3', 'stones', 'woosh', 'scrape', 'bump1', 'bump2', 'bump3'];
 export const SOUND_FILES = [...LOOPS, ...SHOTS].map(n => `a/${n}.mp3`);
 // the length of each loop in seconds, as cut: decoders pad files differently, so the file's own length will not do
-const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333, song: 88.88889 };
+const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333 };
+// "Skyhawk Beach" by Blue Wave Theory: the intro plays once, then the rest goes round
+const SONG = { intro: 22.7327, loop: 83.23927 };
 const PASS_PEAK = 2.15; // seconds into the pass-by recording when the car is alongside
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -24,13 +26,12 @@ export async function createAudio(files) {
   const vary = (a = .08) => 1 + (Math.random() - .5) * 2 * a;
   // a soft two-note chime for checkpoints, in the same quiet register as the music
   const chime = (notes, gain) => notes.forEach((f, i) => { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), t = C.currentTime + i * .11; o.frequency.value = f; o2.frequency.value = f * 2.001; const h = C.createGain(); h.gain.value = .18; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + .9); o.connect(g); o2.connect(h).connect(g); g.connect(fx); o.start(t); o2.start(t); o.stop(t + 1); o2.stop(t + 1); });
-  // One song in two parts that start together: the band (drums, bass, rhythm guitars) and the lead guitar.
-  // The band always plays; the lead comes in as you pick up speed.
   const play = async () => {
     if (!C || playing || loading) return;
-    loading = Promise.all(['band', 'lead'].map(async n => { const r = await fetch(`a/m_${n}.mp3`); if (!r.ok) throw new Error(r.status); return decode(await r.arrayBuffer()); }));
-    let bufs; try { bufs = await loading; } catch (e) { console.warn('music', e); loading = null; return; }
-    const at = C.currentTime + .1, parts = bufs.map(buf => { const s = source(buf, LEN.song), g = C.createGain(); g.gain.value = 0; s.connect(g).connect(mus); s.start(at, .1); return g; }); playing = { band: parts[0], lead: parts[1] }; to(playing.band.gain, 1, .25);
+    loading = fetch('a/m_song.mp3').then(async q => { if (!q.ok) throw new Error(q.status); return decode(await q.arrayBuffer()); });
+    let buf; try { buf = await loading; } catch (e) { console.warn('music', e); loading = null; return; }
+    // the file carries the first .15 s of the loop again at its end, so the jump back lands on the very same sound
+    const n = C.createBufferSource(); n.buffer = buf; n.loop = true; n.loopStart = SONG.intro + .05; n.loopEnd = n.loopStart + SONG.loop; n.connect(mus); n.start(); playing = n;
   };
   const wake = () => { if (C) asleep ? C.suspend() : C.resume(); };
   return {
@@ -52,9 +53,8 @@ export async function createAudio(files) {
       if (!C) return; const v = g.v, crash = g.state === 'crash', on = crash ? 0 : 1, fast = clamp(v / 26, 0, 1), menu = mode === 'menu', quiet = paused || mode === 'over';
       to(fx.gain, paused ? 0 : menu ? .35 : mode === 'over' ? .3 : 1, .12);
       // music: opens up with speed, dives under water when you fall, sits back behind menus
-      if (playing) to(playing.lead.gain, menu ? .55 : clamp((v - 9) / 9, 0, 1), .5);
       to(mus.gain, !music ? 0 : menu ? .7 : paused ? .3 : mode === 'over' ? .34 : crash ? .26 : .58 + .14 * fast, !music ? .08 : crash ? .06 : .5);
-      to(tone.frequency, crash ? 420 : quiet ? 1100 : menu ? 18000 : 5500 + 12500 * fast, crash ? .05 : .4);
+      to(tone.frequency, crash ? 420 : quiet ? 1100 : menu ? 18000 : 9000 + 9000 * fast, crash ? .05 : .4);
       // wheels: a low hum in the deck and a brighter grain that rises with speed
       const road = on * (g.off ? .25 : 1), lean = Math.abs(g.lean);
       set(L.roll, road * clamp(v * .032, 0, .56) * (1 - .55 * g.slide), .62 + v * .024, 500 + v * 190 + lean * 900);

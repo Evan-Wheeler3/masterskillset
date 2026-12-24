@@ -39,7 +39,9 @@ The tools expect to sit next to `game/`. `node simtest.mjs` runs 60 rides with a
 
 ## Sound and music
 
-All from Freesound, all CC0. `tools/sound/` cuts, levels and loops them: `info.py` downloads (it needs an API token), `more.py` makes the effects, `mix.py` mixes the song from its separate instruments, `chk.py` checks its loop and `len.py` prints the loop lengths that `audio.js` needs. `hear.js` records a scripted ride and `hear2.js` checks the sound controls.
+The song is “Skyhawk Beach” by Blue Wave Theory, an instrumental surf rock band from New Jersey, from [these game edits](https://opengameart.org/content/blue-wave-theory-surf-rock-edited-for-games), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). `game/a/m_song.mp3` joins the intro and loop and lifts the treble a little, and stays under the same licence. The credit on the menu and pause screens is required.
+
+All the sound effects are from Freesound, all CC0. `tools/sound/` cuts, levels and loops them: `info.py` downloads (it needs an API token), `more.py` makes the effects, `song.py` prepares the song and `len.py` prints the loop lengths that `audio.js` needs. `hear.js` records a scripted ride and `hear2.js` checks the sound controls.
 
 | Used for | Recording | By |
 |---|---|---|
@@ -62,8 +64,3 @@ All from Freesound, all CC0. `tools/sound/` cuts, levels and loops them: `info.p
 | whoosh | [Woosh](https://freesound.org/s/683096/) | florianreichelt |
 | metal scrape | [MetalScrape_4.wav](https://freesound.org/s/534853/) | deerlord |
 | road bumps | [Rolling Wheels](https://freesound.org/s/849492/) | WolfpackBrickfilms |
-| song: drums | [Rock Keeper, 135 bpm](https://freesound.org/s/621796/) | WelvynZPorterSamples |
-| song: bass | [Rock Keeper, 135 bpm](https://freesound.org/s/621795/) | WelvynZPorterSamples |
-| song: rhythm guitar, left | [Rock Keeper, 135 bpm](https://freesound.org/s/621797/) | WelvynZPorterSamples |
-| song: rhythm guitar, right | [Rock Keeper, 135 bpm](https://freesound.org/s/621811/) | WelvynZPorterSamples |
-| song: lead guitar | [Rock Keeper, 135 bpm](https://freesound.org/s/621794/) | WelvynZPorterSamples |

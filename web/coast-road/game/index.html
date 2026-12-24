@@ -38,6 +38,7 @@ body:not(.riding) :is(#speed,#pause,#pop,#go){display:none}
 @media(pointer:coarse){#go{bottom:44%;padding:0 24px}.riding #touch{display:block}.desk{display:none!important}#pad{position:fixed;left:0;top:70px;bottom:0;width:55%;pointer-events:auto;touch-action:none}#touch button{position:fixed;right:max(18px,env(safe-area-inset-right));width:104px;height:88px;pointer-events:auto;background:rgba(20,24,26,.42);border:2px solid rgba(243,239,230,.5);touch-action:none}#touch button.down{background:var(--line);color:#1b1503}#btuck{bottom:max(124px,calc(env(safe-area-inset-bottom) + 112px))}#bslide{bottom:max(22px,env(safe-area-inset-bottom))}}
 @media(pointer:fine){.mob{display:none!important}}
 @media(prefers-reduced-motion:reduce){#pop.on,#go.on{animation-timing-function:step-end}}
+.credit{font-size:13px;margin:14px 0 0;opacity:.8}.credit a{color:inherit}
 </style>
 </head>
 <body>
@@ -60,9 +61,10 @@ body:not(.riding) :is(#speed,#pause,#pop,#go){display:none}
     <p class="mob">Drag on the left side to lean. Hold Tuck for speed, Slide to brake. Steer to choose which way you slide.</p>
     <div id="stance" class="seg" role="radiogroup" aria-label="Stance" style="margin-top:20px"><button id="regular" role="radio">Regular<small>Left foot in front</small></button><button id="goofy" role="radio">Goofy<small>Right foot in front</small></button></div>
     <div class="row" style="margin-top:20px"><button id="start" class="main">Drop in</button><button id="song1">Music</button><button id="sound">Sound on</button><span id="best"></span></div>
+    <p class="credit">Music: “Skyhawk Beach” by <a href="https://opengameart.org/content/blue-wave-theory-surf-rock-edited-for-games" target="_blank" rel="noopener">Blue Wave Theory</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, trimmed and brightened</p>
   </div>
 </section>
-<section id="paused" class="panel" hidden><h2>Paused</h2><div class="row"><button id="resume" class="main">Keep riding</button><button id="quit">Start over</button><button id="song2">Music</button><button id="home1">Menu</button></div><p id="perf"></p></section>
+<section id="paused" class="panel" hidden><h2>Paused</h2><div class="row"><button id="resume" class="main">Keep riding</button><button id="quit">Start over</button><button id="song2">Music</button><button id="home1">Menu</button></div><p id="perf"></p><p class="credit">Music: “Skyhawk Beach” by <a href="https://opengameart.org/content/blue-wave-theory-surf-rock-edited-for-games" target="_blank" rel="noopener">Blue Wave Theory</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, trimmed and brightened</p></section>
 <section id="over" class="panel" hidden><h2 id="otitle"></h2><dl id="stats"></dl><div class="row"><button id="again" class="main">Retry</button><button id="restart">Start from the top</button><button id="home2">Menu</button></div></section>
 <script type="module" src="js/main.js"></script>
 </body>
