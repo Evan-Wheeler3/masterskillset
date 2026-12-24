@@ -29,4 +29,6 @@ Not in Git: `game/m` (models), `game/t` (textures, Poly Haven) and `game/lib` (t
 
 More BlenderKit models, Royalty Free licence: Suzuki Alto by Adeel afzal, LongBoard Santa Cruz by Professor Franco Difilippo, Vans Old Skool Classic by Dope Render.
 
+`tools/lod.mjs` then makes the lighter versions used further away.
+
 The tools expect to sit next to `game/`. `node simtest.mjs` runs 60 rides with an autopilot.
