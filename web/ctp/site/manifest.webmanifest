@@ -1,0 +1,1 @@
+{ "name": "Daily CTP", "short_name": "Daily CTP", "description": "One Hole. One Throw. Every Day. Closest To The Pin!", "id": "/", "start_url": "/", "display": "standalone", "background_color": "#7fa3b8", "theme_color": "#4b80ab", "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

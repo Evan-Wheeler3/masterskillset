@@ -23,3 +23,12 @@ CREATE INDEX IF NOT EXISTS held ON devices (player);
 CREATE TABLE IF NOT EXISTS asks (challenge TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID;
 -- verdicts: what an owner thought of a hole after trying it. ok: 1 good, 0 skip
 CREATE TABLE IF NOT EXISTS verdicts (hole TEXT PRIMARY KEY, ok INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL) WITHOUT ROWID;
+-- crews: groups of friends, each joined by its code. members: who is in which
+CREATE TABLE IF NOT EXISTS crews (code TEXT PRIMARY KEY, name TEXT NOT NULL, made INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS members (crew TEXT NOT NULL, player TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (crew, player)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS joined ON members (player);
+-- reminders: where to send a browser's daily reminder, at which hour there, and when that next is. secrets: the key that signs them, made by the server
+CREATE TABLE IF NOT EXISTS reminders (endpoint TEXT PRIMARY KEY, player TEXT NOT NULL, zone TEXT NOT NULL, hour INTEGER NOT NULL, due INTEGER NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS due ON reminders (due);
+CREATE INDEX IF NOT EXISTS reminded ON reminders (player);
+CREATE TABLE IF NOT EXISTS secrets (name TEXT PRIMARY KEY, data TEXT NOT NULL) WITHOUT ROWID;

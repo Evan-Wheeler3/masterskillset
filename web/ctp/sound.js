@@ -1,6 +1,6 @@
 // Recorded sounds, in sounds/. sounds.py makes them, and the about page credits them. The chains are a real disc golf basket.
 const FILES = ['throw', 'ace', 'chains', 'band', 'tray', 'pole', 'ground1', 'ground2', 'ground3', 'slide', 'tree', 'leaves', 'splash'], EDGE = .1;   // the loops repeat this much of themselves at each end, so the join is never heard
-let ac, out, tune, skid, last = 0; const got = {}, raw = {}, on = { sound: 1, music: 0, buzz: true };
+let ac, feed, calm, out, tune, skid, last = 0; const got = {}, raw = {}, on = { sound: 1, music: 0, buzz: true };
 // Fetched early and quietly, so the first throw already has its sound. The music waits for a tap
 const pull = n => raw[n] ||= fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(() => { delete raw[n]; });
 export const load = () => { FILES.forEach(pull); };
@@ -8,7 +8,7 @@ const open = async n => { const b = await pull(n); if (b && !got[n]) got[n] = aw
 export function wake() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
   const A = self.AudioContext || self.webkitAudioContext; if (!A) return; ac = new A(); if (ac.state !== 'running') ac.resume().catch(() => {});
-  const calm = ac.createDynamicsCompressor(); calm.threshold.value = -10; calm.ratio.value = 6; calm.attack.value = .002; calm.release.value = .15; calm.connect(ac.destination);   // several hits at once stay clean
+  calm = ac.createDynamicsCompressor(); calm.threshold.value = -10; calm.ratio.value = 6; calm.attack.value = .002; calm.release.value = .15; calm.connect(ac.destination);   // several hits at once stay clean
   out = ac.createGain(); out.gain.value = on.sound ** 2; out.connect(calm); tune = ac.createGain(); tune.gain.value = 0; tune.connect(ac.destination);
   for (const n of FILES) open(n).then(b => { if (n === 'slide' && b) { skid = ac.createGain(); skid.gain.value = 0; skid.connect(out); loop(b, skid, 1.25); } }).catch(() => {});
   tuned();
@@ -17,6 +17,8 @@ function loop(b, to, long) { const s = ac.createBufferSource(); s.buffer = b; s.
 let playing = null;
 // Both from 0 to 1. The music is never loud: half way is a quiet background
 function tuned() { if (!ac) return; if (on.music && !playing) playing = open('music').then(b => { if (b) loop(b, tune, 64); else playing = null; }).catch(() => { playing = null; }); tune.gain.setTargetAtTime(on.music ** 2 * .36, ac.currentTime, .25); out.gain.setTargetAtTime(on.sound ** 2, ac.currentTime, .02); }
+// What is being heard, for a replay's video
+export function voice() { if (!ac || !on.sound && !on.music) return null; try { if (!feed) { feed = ac.createMediaStreamDestination(); calm.connect(feed); tune.connect(feed); } return feed.stream.getAudioTracks()[0].clone(); } catch { return null; } }
 export function volume(sound, music) { on.sound = sound; on.music = music; tuned(); }
 export const buzz = yes => { on.buzz = yes; };
 function hit(n, vol = 1, rate = 1) { const b = got[n]; if (!b || vol < .01) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start(); }

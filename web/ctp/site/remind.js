@@ -1,0 +1,24 @@
+// The daily reminder. A browser that asks for one gives an address at its own maker's push service. Nothing is written in the message: push.js in the browser holds the words
+import { dayAt } from '../day.js';
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), text = s => new TextEncoder().encode(s), EC = { name: 'ECDSA', namedCurve: 'P-256' };
+const HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /(^|\.)notify\.windows\.com$/], LOT = 45, LATE = 3 * 36e5;
+export const fits = s => { try { const u = new URL(s); return s.length < 900 && u.protocol === 'https:' && !u.port && !u.username && HOSTS.some(h => h.test(u.hostname)); } catch { return false; } };   // only real push services, so this can never be used to call anywhere else
+export const zoned = z => { try { return typeof z === 'string' && z.length < 60 && !!new Intl.DateTimeFormat('en-US', { timeZone: z }); } catch { return false; } };
+const ahead = (ms, zone) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(ms).map(x => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
+// The next time it is that hour there, also when the clocks change in between
+export function next(now, zone, hour) { const off = ahead(now, zone), local = now + off; let t = Math.floor(local / 864e5) * 864e5 + hour * 36e5; if (t <= local) t += 864e5; return t - ahead(t - off, zone); }
+// The key that signs reminders is made here the first time it is needed, and never leaves the database
+export async function key(env) {
+  let r = await env.DB.prepare("SELECT data FROM secrets WHERE name = 'push'").first(); if (!r) { const k = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(EC, true, ['sign', 'verify'])).privateKey); await env.DB.prepare("INSERT INTO secrets (name, data) VALUES ('push', ?) ON CONFLICT DO NOTHING").bind(JSON.stringify(k)).run(); r = await env.DB.prepare("SELECT data FROM secrets WHERE name = 'push'").first(); }
+  const j = JSON.parse(r.data), un = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return { jwk: j, open: b64(Uint8Array.from([4, ...un(j.x), ...un(j.y)])) };
+}
+export const ask = (env, me, b, now) => env.DB.prepare('INSERT INTO reminders (endpoint, player, zone, hour, due) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (endpoint) DO UPDATE SET player = ?2, zone = ?3, hour = ?4, due = ?5').bind(b.endpoint, me.id, b.zone, b.hour, next(now, b.zone, b.hour)).run();
+export const stop = (env, endpoint) => env.DB.prepare('DELETE FROM reminders WHERE endpoint = ?').bind(String(endpoint)).run();
+// Every five minutes: whoever's hour has come and has not thrown today gets one. Each is moved to tomorrow first, so a failure can never send twice
+export async function rounds(env, now, site, post = fetch) {
+  const all = (await env.DB.prepare(`SELECT endpoint, player, zone, hour, due FROM reminders WHERE due <= ? ORDER BY due LIMIT ${LOT}`).bind(now).all()).results; if (!all.length) return 0;
+  const S = (q, ...a) => env.DB.prepare(q).bind(...a), played = await env.DB.batch(all.map(r => S('SELECT 1 x FROM scores WHERE player = ? AND day = ?', r.player, dayAt(now + ahead(now, r.zone))))); await env.DB.batch(all.map(r => S('UPDATE reminders SET due = ? WHERE endpoint = ?', next(now, r.zone, r.hour), r.endpoint)));
+  const k = await key(env), sign = await crypto.subtle.importKey('jwk', k.jwk, EC, false, ['sign']), passes = {}, pass = to => passes[to] ||= (async () => { const t = `${b64(text('{"typ":"JWT","alg":"ES256"}'))}.${b64(text(JSON.stringify({ aud: to, exp: Math.floor(now / 1000) + 12 * 3600, sub: site })))}`; return `${t}.${b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, sign, text(t)))}`; })();
+  const gone = [], went = await Promise.all(all.map(async (r, i) => { if (played[i].results.length || now - r.due > LATE) return 0; try { const a = await post(r.endpoint, { method: 'POST', headers: { authorization: `vapid t=${await pass(new URL(r.endpoint).origin)}, k=${k.open}`, ttl: '21600', urgency: 'normal' } }); await a.body?.cancel(); if (a.status === 404 || a.status === 410) gone.push(r.endpoint); else if (!a.ok) console.error(JSON.stringify({ reminder: a.status, host: new URL(r.endpoint).hostname })); return +a.ok; } catch (e) { console.error(JSON.stringify({ reminder: String(e) })); return 0; } }));
+  if (gone.length) await env.DB.batch(gone.map(e => S('DELETE FROM reminders WHERE endpoint = ?', e))); return went.reduce((a, b) => a + b, 0);
+}
