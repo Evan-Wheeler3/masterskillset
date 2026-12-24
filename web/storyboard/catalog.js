@@ -4,7 +4,188 @@ export let CATALOG = []; export let byId = {};
 
 // words | models to choose from (people get one each, so two men in a shot differ)
 const WORDS = `
-man,guy,person,character,figure,somebody,someone,stranger,hero,husband,friend,brother,dude,male,boyfriend,father,dad,uncle|suburban-resident,player-in-flannel,game-master,standing-worker-on-a,poker-pro
+vital signs monitor,heartbeat monitor,heart monitor,heart rate monitor,ekg,ecg,ekg monitor,ecg monitor,ekg machine,hospital monitor,medical monitor,patient monitor,life support,heart machine|vital-signs-monitor
+iv,iv stand,iv drip,iv bag,iv pole,drip,drip stand|iv-drip-stand
+ventilator,anesthesia machine,breathing machine|anaesthesia-machine
+oxygen tank,gas cylinder,oxygen|medical-gas-cylinder
+operating table,surgery table,exam table,examination table,examination bed|examination-couch
+surgical light,operating light|surgical-light
+stretcher,gurney,trolley|patient-trolley
+x ray machine,mri,mri machine,ct scanner,scanner|ct-scanner-gantry
+crash cart,medical cart|crash-cart
+medicine cabinet|medicine-cabinet
+incubator|neonatal-incubator
+hospital curtain,privacy curtain|privacy-curtain-panel
+clipboard,chart,medical chart|patient-chart-tablet
+ceiling light,pendant light,hanging lamp,light bulb,lightbulb|ceiling-pendant
+bunk bed,cot,mattress|bed
+king bed,double bed,hotel bed|hotel-king-bed
+pillow,cushion|cushion
+body,dead body,corpse,victim,hostage|suburban-resident,player-in-a-cardigan,poker-pro
+actor,partner,neighbor,neighbour,coworker,colleague,roommate,customer,tourist guy,guest,passenger|cafe-customer,poker-pro,visitor-with-badge
+prisoner,inmate,convict|poker-pro,player-in-flannel
+taxi,cab,taxi cab,yellow cab|yellow-cab
+director,film crew,cameraman,crew,photographer,reporter,journalist|visitor-with-badge,graduate-student
+bouncer|uniformed-floor-guard
+hitman,sniper|salaryman-commuter,outlaw
+hitchhiker|backpacker
+trucker,biker|player-in-flannel,tradesman
+masked man,man in mask|hooded-cultist
+boxer,fighter|teen-player
+couple|suburban-resident,player-in-a-cardigan
+family|parent-chaperone,player-in-a-cardigan,schoolkid
+twins|kid-with-a-flashlight
+army,troops|spear-soldier,ashigaru-foot-soldier
+mummy,ghoul|shambling-ghoul
+widow|mourning-widow
+angel|cathedral-angel
+monitor,computer monitor,computer screen,screen,desktop,desktop computer,pc|desk-monitor
+keyboard|desk-keyboard
+projector screen,whiteboard|whiteboard
+blackboard,chalkboard|chalkboard-menu-board
+flipchart,easel|flipchart-easel
+radio,boombox,speaker,stereo|boombox
+record player,turntable|turntable
+hourglass|an-hourglass-with-sand
+rope|rope-coil
+handcuffs,manacles,shackles|wall-manacle-fitting
+prison bars,jail bars,bars,cell,jail cell,prison cell,cell door,jail door,prison door|barred-cell-door
+cage|barred-portcullis
+police tape,crime scene tape,caution tape,rope barrier,velvet rope|velvet-rope-stanchion
+flashlight|miner-lantern
+road barrier,crash barrier,guard rail|crash-barrier-run
+control tower|control-tower
+train platform,platform,station platform|platform-run
+subway train,subway car|railbus
+airport,terminal|transit-station-module
+metal detector|walk-through-security-arch
+x ray scanner,baggage scanner,conveyor belt,conveyor|x-ray-baggage-conveyor
+shopping cart,luggage cart|brass-luggage-cart
+cash register,register,till|pos-terminal
+checkout,checkout counter|service-counter-module
+shelves of food,grocery shelf,grocery aisle,aisle,supermarket shelf|supply-shelving-rack
+frying pan,pan|cazuela-pot
+pot,cooking pot|cazuela-pot
+altar|stone-altar
+church bench,pew,pews,church pew|wooden-bench
+cross,crucifix|grave-cross
+cemetery,graveyard|carved-headstone
+open grave|grave-plot
+control panel,cockpit,console,dashboard|arcade-console
+toll booth,booth|passport-control-booth
+tunnel|tunnel-portal
+overpass|road-overbridge
+fire escape|fire-escape-section
+storefront,shop front|one-storey-shop-row
+market,market stall|market-stall
+protest sign|yard-sign
+podium,lectern|pit-podium
+stage lights,stage light|follow-spot
+drum kit,drums|war-drum-on-stand
+dance floor|showroom-stage-deck
+slot machine|video-slot-machine
+pile of money,money pile,stacks of money|banded-cash-bundle
+gold bars,gold bar|ingot-stack
+gold pile|gold-hoard-mound
+safe door,vault door|vault-strongroom
+spiral staircase|spiral-stair-shaft
+porch swing|backyard-swing-set
+treehouse|lookout-watchtower
+lockers,locker|locker-bank
+stadium,bleachers|amphitheatre-bench-row
+diving board|pier-access-stair
+beach chair,lounge chair,deck chair,pool chair|striped-deck-chair
+sun lounger|sun-lounger
+shipwreck,wreck|wooden-wreck-stern-section
+fishing net|net-pile
+torch on wall,wall torch|wall-torch-bracket
+dungeon|dungeon-wall-module
+drawbridge|castle-gatehouse
+fridge full of beer,drinks fridge|glass-door-drinks-fridge
+smokestack,chimney|chimney-roof-passage
+pallet|material-pallet
+garbage bags,garbage bag,trash bag,trash bags|cargo-sack
+trash,garbage|metal-trash-can
+stroller,baby carriage,pram|wooden-hand-cart
+mine shaft|mine-headframe
+missile,torpedo|toy-rocket
+mast|tower-crane-mast
+pirate flag|jolly-roger-pole
+coral,reef|coral-bommie
+seaweed,kelp|seagrass-tuft
+spider web,cobweb,web|cobweb-drape
+bird in sky|herring-gull
+vulture,falcon|crow
+sled,sleigh,toboggan|wooden-toboggan
+christmas tree|cut-fir-in-a
+photo,photo frame,photograph|framed-wall-art
+vase,urn|funerary-urn
+key,keys|chest-key
+cubicle|demountable-partition-run
+water cooler|water-carafe
+printer,copy machine,copier,photocopier|multifunction-printer
+elevator doors,elevator door|lift-landing-door
+sewer,manhole|manhole-cover
+robot arm|liquid-handling-robot
+time machine,machine,generator|portal-generator
+portal|portal
+crystal ball|divination-orb
+cauldron|bubbling-tripod-cauldron
+potion|potion-bottle
+nest|brood-nest
+lava|lava-rock-pile
+vines,vine|hanging-vine-run
+bones,bone|bone-scatter
+gravestone angel,angel statue|stone-grave-angel
+column,pillar,pillars,columns|structural-column-casing
+arch,archway|arched-passage
+fire extinguisher|fire-extinguisher
+hat,wizard hat|wizard-hat
+crown|crown
+backpack,duffel bag,handbag,purse,shopping bag,bags|cargo-sack
+steering wheel|ship-s-wheel
+lawn mower,mower|push-lawn-mower
+punching bag|cargo-sack
+security camera,cctv|eye-in-the-sky
+beer|bottle
+whiskey|whiskey-bottle-and-glass
+candles|candle-spike-cluster
+sushi,food,meal,dinner|serving-tray
+satellite,drone|service-drone-bot
+smoke machine|yard-fog-machine
+fishbowl,aquarium,fish tank|rimless-display-tank
+swing|backyard-swing-set
+wheel|tire
+tire,tyre|tire
+tree swing|lakeside-swing-tree
+wheelbarrow|wheelbarrow
+harp|gilded-harp
+microwave|microwave-oven
+horse and carriage,carriage|stagecoach
+bed frame|bed
+back seat,driver seat,car seat,love seat,loveseat|sofa
+tv stand,television stand|low-media-unit
+boxing ring|raised-pit-platform
+truck stop,rest stop|convenience-store
+playground|playground-slide
+hammock|hammock-on-posts
+marshmallow|marshmallow-stick
+rooftop,roof|gable-roof-section
+porch|front-porch-bay-module
+rv,motorhome,motor home|camper-van
+band|street-vendor
+poker chips,chips|casino-chip
+evidence marker|sandwich-board-sign
+forklift|telehandler
+shelf,shelves,shelving|supply-shelving-rack
+lamp post,streetlamp|street-lamp
+nurse|ward-nurse,hospital-nurse
+trampoline|backyard-trampoline
+seesaw|teeter-totter
+bbq,barbecue,grill|backyard-barbecue-grill
+ship deck|dock-platform-section
+hospital building|multi-storey-ward-block
+man,guy,person,character,figure,somebody,someone,stranger,hero,husband,friend,brother,dude,male,boyfriend,father,dad,uncle|suburban-resident,player-in-flannel,poker-pro,cafe-customer
 woman,lady,wife,girlfriend,sister,female,actress,heroine,mother,mom,mum,aunt|player-in-a-cardigan,teen-audience-member,opera-soprano
 people,crowd,audience,mob,onlookers,passengers,bystanders|suburban-resident,player-in-a-cardigan,player-in-flannel,game-master,poker-pro,cafe-customer,standing-worker-on-a,graduate-student,teen-player,passenger,villager,hiker-visitor,visitor-with-badge,arriving-hotel-guest
 kid,child,boy,son|neighborhood-child,schoolkid,waving-child
@@ -464,11 +645,15 @@ export const niceName = id => byId[id]?.name || id;
 
 // Labels that shape the set instead of adding a model. GROUND ones are painted where they are drawn.
 const SPECIAL = {
-  horizon: 'horizon,horizon line,eye line', sun: 'sun,sunlight', sunset: 'sunset,sunrise,dusk,dawn,golden hour', moon: 'moon,full moon', night: 'night,night sky,stars,star,dark sky',
-  cloud: 'cloud,clouds', fog: 'fog,mist,smoke,haze,foggy', rain: 'rain,storm,raining', snowfall: 'snowing,snowfall,blizzard,snow falling,falling snow,snowflakes,snowstorm,snow storm', sky: 'sky,blue sky',
-  road: 'road,street,highway,parking lot,runway,asphalt', path: 'path,trail,sidewalk,driveway,pavement,alley,plaza', river: 'river,stream,creek,canal',
-  grass: 'grass,field,lawn,meadow,park,ground,bank,riverbank,island,land', sand: 'sand,beach,desert,dunes,shore', dirt: 'dirt,mud,soil', snow: 'snow,ice', water: 'water,sea,ocean,lake,waves,pool,pond',
-  floor: 'floor,room,indoors,interior,wood floor',
+  horizon: 'horizon,horizon line,eye line', sun: 'sun,sunlight', sunset: 'sunset,sunrise,dusk,dawn,golden hour', moon: 'moon,full moon', night: 'night,night sky,stars,star,dark sky,shooting star,planet,earth,space,outer space',
+  cloud: 'cloud,clouds', fog: 'fog,mist,smoke,haze,foggy,steam,dust,dust cloud,smoke from chimney', rain: 'rain,storm,raining', snowfall: 'snowing,snowfall,blizzard,snow falling,falling snow,snowflakes,snowstorm,snow storm', sky: 'sky,blue sky',
+  road: 'road,street,highway,parking lot,runway,asphalt,freeway,intersection,crosswalk,city street,desert road', path: 'path,trail,sidewalk,driveway,pavement,alley,alleyway,plaza', river: 'river,stream,creek,canal',
+  grass: 'grass,field,wheat field,football field,lawn,meadow,park,ground,bank,riverbank,island,land', sand: 'sand,moon surface,mars surface,crater,beach,desert,dunes,shore', dirt: 'dirt,mud,soil', snow: 'snow,ice', water: 'water,sea,ocean,lake,wave,big wave,waves,pool,swimming pool,pond,swamp,rapids',
+  floor: 'floor,indoors,interior,wood floor,floorboards,tile floor',
+  room: 'room,wall,walls,back wall,side wall,room corner,corner,corner of room,corner of the room,wall corner,walls and floor,wall and floor,wall and door,wall and doorway,wall with door,wall with doorway,walls and door,wall and window,wall with window,wall line,doorway,hallway,corridor,hospital room,bedroom,living room,kitchen,bathroom,classroom,office,cell walls,room walls,interior walls,ceiling,doorframe,door frame,attic,basement,gym',
+  rays: 'light,lights,light ray,light rays,ray of light,rays of light,light beam,light beams,beam,beams,beam of light,sunbeam,sunbeams,sun beam,sun rays,sunrays,sunray,god rays,shaft of light,light shaft,light from door,light from window,light from doorway,moonlight,moonbeam,flashlight beam,headlight beam,headlights,spotlight beam,ufo beam,streaming light,laser,lasers',
+  blood: 'blood,blood pool,pool of blood,puddle of blood,blood stain,blood splatter', puddle: 'puddle,puddles,spill',
+  skip: 'shadow,shadows,shade,arrow,camera move,movement,motion lines,action lines,note,notes,text,border,darkness,dark',
 };
 export const GROUND = new Set(['road', 'path', 'river', 'grass', 'sand', 'dirt', 'snow', 'water', 'floor']);
 
@@ -489,13 +674,18 @@ export const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c
 
 function lookup(s) { // longest phrase wins, the last one if there are several
   const w = s.split(' ');
-  for (let n = Math.min(4, w.length); n; n--) for (let i = w.length - n; i >= 0; i--) for (const q of one(w.slice(i, i + n).join(' '))) if (Object.hasOwn(DICT, q)) return { ...DICT[q], used: n, plural: q !== w.slice(i, i + n).join(' ') };
+  for (let n = Math.min(4, w.length); n; n--) for (let i = w.length - n; i >= 0; i--) for (const q of one(w.slice(i, i + n).join(' '))) if (Object.hasOwn(DICT, q)) return { ...DICT[q], used: n, end: i + n, plural: q !== w.slice(i, i + n).join(' ') };
 }
 const STOP = new Set('a an the of and with in on at to his her its my our their big small little old new very some tall short red blue green black white yellow brown grey gray pink purple orange dark light left right'.split(' '));
-function byName(s) { // the library's own names: every word of the label should appear
-  const w = s.split(' ').filter(x => x && !STOP.has(x)); if (!w.length) return null; let best = null, score = 0; const last = w.at(-1);
-  for (const c of CATALOG) { const t = ' ' + c.words + ' ', hit = w.filter(x => one(x).some(q => q.length > 2 && t.includes(' ' + q + ' '))).length; if (!hit || !one(last).some(q => t.includes(' ' + q + ' '))) continue; const v = hit / w.length + hit / (new Set(c.words.split(' ')).size * 4); if (v > score) { score = v; best = c; } }
-  return best && { ids: [best.id], used: Math.round((score | 0) * w.length) || 1, score };
+// Words after the thing itself that say how it is, not what it is: "car crash", "woman sleeping", "door open"
+const LOOSE = new Set([...STOP, ...'crash crashed wreck open closed up down away close closeup cu ecu silhouette here there far near background foreground back front inside outside alone together asleep dead angry sad happy scared tired drunk hurt injured upside overhead side left right row line pair group left'.split(' ')]);
+const loose = w => LOOSE.has(w) || /(ing|ed|ly)$/.test(w) || /^\d+$/.test(w);
+const sure = (h, s) => { if (!h) return null; const w = s.split(' '); let n = w.length; while (n > h.end && loose(w[n - 1])) n--; return n <= h.end ? h : null; }; // "police tape" is not police
+const TAIL = /(-run|-module|-\d|-unit|-bay|-in-a|-on-a|-crop|-2|-3)$/;
+function byName(s) { // the library's own names: every word of the label must appear, and the thing itself must be the last word
+  const w = s.split(' ').filter(x => x && !STOP.has(x)); if (!w.length) return null; let best = null, score = 0; const last = one(w.at(-1)).filter(q => q.length > 2);
+  for (const c of CATALOG) { const t = c.words.split(' '), end = c.id.replace(TAIL, '').split(/[-_]/).at(-1); if (!w.every(x => one(x).some(q => q.length > 2 && t.includes(q)))) continue; if (!last.includes(end) && w.length < 2) continue; const v = 1 + w.length / (new Set(t).size * 4) + (last.includes(end) ? .2 : 0); if (v > score) { score = v; best = c; } }
+  return best && { ids: [best.id], used: w.length, score };
 }
 
 // "tired cop running left" -> { id, pose:'run', face:'left', tint, many, words }
@@ -509,14 +699,14 @@ export function readLabel(label, cast = [], looks = {}) {
   if (/pistol|rifle/.test(out.hold || '')) out.pose ??= 'aim'; if (out.pose === 'aim') out.hold ??= 'pistol'; if (out.pose === 'phone') out.hold ??= 'smartphone'; if (out.pose === 'drink') out.hold ??= 'coffee-cup'; if (out.pose === 'fish') out.hold ??= 'x_rod';
   if (/\b(close ?up|closeup|cu|ecu)\b/.test(t)) out.close = true;
   const col = t.match(new RegExp('\\b(?:dark |light |bright )?(' + Object.keys(COLORS).join('|') + ')\\b')); if (col) out.tint = COLORS[col[1]];
-  const head = t.split(/ (?:with|in|on|by|near|holding|carrying|at|next|behind|from|and|under|of|who|has|wearing|to|towards|over|reading|playing|flying|swinging) /)[0];
+  const head = t.split(/ (?:with|in|on|by|near|against|beside|inside|through|along|across|leaning|holding|carrying|at|next|behind|from|and|under|of|who|has|wearing|to|towards|over|reading|playing|flying|swinging) /)[0];
   const n = head.match(new RegExp('\\b(' + Object.keys(NUM).join('|') + '|\\d{1,2})\\b')); if (n) out.many = Math.min(24, NUM[n[1]] || +n[1]);
   // Script names win over loose words: "Rose" is a person when the script has a ROSE
   const who = cast.concat(Object.keys(looks)).filter(c => (' ' + head + ' ').includes(' ' + norm(c) + ' ')).sort((a, b) => b.length - a.length)[0];
   if (who) { out.who = who.toUpperCase(); if (looks[out.who]) return { ...out, id: looks[out.who], seed: out.who }; }
   if (/\b(suit|tuxedo|tie)\b/.test(t) && /\b(man|guy|men)\b/.test(head)) { const d = DICT.businessman; return { ...out, tint: undefined, id: d.ids[0], ids: d.ids }; }
   const pick = (h, seed) => h.special ? { special: h.special } : { id: h.ids[hash(seed) % h.ids.length], ids: h.ids };
-  const a = lookup(head), b = byName(head), hit = b && b.score >= 1 && b.used > (a?.used || 0) ? b : a || (b?.score > .6 ? b : null) || (head === t ? null : lookup(t.replace(out.hold ? held?.[1] || '' : '', ' ').trim()));
+  const bare = head.split(' ').filter(w => !STOP.has(w)).join(' ') || head, a = sure(lookup(head), head), b = byName(head), whole = head !== t && sure(lookup(t), t), hit = whole && whole.end === whole.used && whole.used > (a?.used || 0) && !out.pose ? whole : b && b.used > (a?.used || 0) && a?.used !== bare.split(' ').length ? b : a || b || (head === t ? null : sure(lookup(t.replace(out.hold ? held?.[1] || '' : '', ' ').trim()), t));
   if (who && !(hit?.ids && /[cka]/.test(byId[hit.ids[0]]?.kind))) return { ...out, ...pick(DICT.man, out.who), seed: out.who };
   if (hit) {
     if (/\b(crowd|audience|mob|onlookers|forest|woods|cornfield|skyline|city|cityscape|buildings)\b/.test(head) && !hit.special) out.crowd = true; else if (hit.plural && !hit.special && /[ckanv]/.test(byId[hit.ids[0]].kind) || /\bpeople\b/.test(head)) out.some = true;

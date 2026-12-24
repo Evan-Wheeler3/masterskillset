@@ -1,5 +1,5 @@
 // node test.mjs (after build.mjs) : a drawing made from a known camera gives that camera and those positions back; labels; old saves.
-import assert from 'assert'; import fs from 'fs'; import { solve, drawings, W, H } from './solve.js'; import { byId, readLabel, setLibrary, known, castLook } from './catalog.js'; import { sample } from './sample.js';
+import assert from 'assert'; import fs from 'fs'; import { solve, drawings, W, H } from './solve.js'; import { byId, readLabel, setLibrary, known, castLook } from './catalog.js'; import { sample } from './sample.js'; import { project, shape } from './view.js';
 setLibrary(JSON.parse(fs.readFileSync(new URL('build/lib.json', import.meta.url))));
 const T = Math.tan(19 * Math.PI / 180), rect = (id, c, x0, y0, x1, y1) => ({ id, c, w: 6, p: [x0, y0, x1, y0, x1, y1, x0, y1, x0, y0] });
 for (const [eye, pitch, near] of [[1.6, 0, 9], [3, -.12, 11], [.6, .1, 9], [12, -.3, 32]]) {
@@ -19,4 +19,22 @@ assert.equal(castLook('zzz'), null);
 const dim = id => ({ w: byId[id]?.w || 1, h: byId[id]?.h || 1, d: byId[id]?.d || 1 });
 for (const f of sample().frames) { const s = solve(f, ['RAY', 'MAE'], dim); assert(Number.isFinite(s.eye) && s.objs.every(o => Number.isFinite(o.depth) && Number.isFinite(o.x)), f.id); }
 const cu = solve(sample().frames[3], ['RAY'], dim).objs[0]; assert(cu.cut && cu.seen < .8, 'a drawn close-up stays a close-up');
+// Drawn in perspective: a car seen from a known camera, then a real sketch of a hospital room from above
+for (const [eye, pitch, yaw] of [[1.7, -.12, .7], [5, -.35, .4], [2.6, -.25, 2.2]]) {
+  const cam = { eye, pitch }, z = -8, size = dim('muscle-car-60s'), out = shape(cam, size, yaw, .5, z), foot = project(cam, 3, 0, z), top = project(cam, 3, 1.75, z), id = readLabel('man').id, h = dim(id).h, head = project(cam, 3, h, z);
+  const s = solve({ strokes: [{ id: 'c', c: '#aa0000', w: 6, p: [...out, out[0]].flat() }, rect('m', '#000000', foot[0] - 25, head[1], foot[0] + 25, foot[1])], labels: { '#aa0000': 'muscle car', '#000000': 'man' } }, [], i => (/muscle/.test(i) ? size : dim(i))), c = s.objs.find(o => o.key === 'c'), off = Math.abs(((c.fit.yaw - yaw) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2);
+  assert(top && off < .3, `car turned ${c.fit.yaw} should be ${yaw}`); assert(Math.abs(s.pitch - pitch) < .1 && Math.abs(Math.log(s.eye / eye)) < .3, `camera ${s.eye},${s.pitch} should be ${eye},${pitch}`);
+}
+const K=1600/920,q=(id,c,...p)=>({id,c,w:7,p:p.map((v,i)=>Math.round(i%2?(v-398)*K:v*K))});
+const bed={strokes:[
+q('w1','#8a5a32',32,732,72,725,105,702,135,690,176,675,175,600,165,550,150,530,138,520,138,500,155,498,285,461,291,465,293,520,298,580,303,640,310,643,350,628,450,590,500,570,555,558,543,520,540,430,550,408,550,398),
+q('w2','#8a5a32',540,548,590,550,625,572,680,603,740,607,780,625,850,642,875,655,890,668,898,682),
+q('b1','#d9342b',525,608,505,620,580,580,650,581,690,592,744,635,700,655,696,672,650,692,610,715,540,775,480,812,430,838,400,866,382,870,362,825,330,790,291,763,291,752,330,730,380,700,440,655,480,630,505,612,528,606),
+q('m1','#1a1a1a',664,604,640,596,605,602,591,620,592,642,625,655,664,662,685,635,686,615,650,597),
+q('m2','#1a1a1a',610,660,585,658,540,685,500,712,445,737),q('m3','#1a1a1a',499,684,520,705,545,718,573,724),q('m4','#1a1a1a',450,738,376,741,376,746,460,750,461,780,452,795,448,806),
+q('h1','#1b96a5',762,574,831,574,824,530,817,483,699,485,703,560,720,570,770,584,773,700,780,706,786,700,788,574),q('h2','#1b96a5',786,697,819,702,819,731,800,731,765,718,741,712,741,698,775,698),
+q('l1','#d9a400',188,646,230,675,265,700,290,735,345,755,390,805,430,853,434,880,445,905,475,916),q('l2','#d9a400',298,640,330,662,380,712,440,735,452,755,455,785,480,815,515,855,545,868,570,902)],
+labels:{'#8a5a32':'wall and doorway','#d9342b':'hospital bed','#1a1a1a':'man','#1b96a5':'heartbeat monitor','#d9a400':'light rays'}};
+{ const s = solve({ ...bed, three: { over: {} } }, [], dim), o = k => s.objs.find(o => o.key === k); assert.deepEqual(s.missing, []); assert(s.sp.rays && s.room.kind === 'corner' && s.room.walls.some(w => w.doors.length), 'a room corner with a doorway and light rays'); assert(s.pitch < -.3 && s.eye > 2, 'seen from above'); assert(o('b1').fit && Math.abs(Math.sin(2 * o('b1').fit.yaw)) > .7, 'the bed is on the diagonal'); assert(o('m1').lie, 'the man lies down'); assert(o('h1').read.id === 'vital-signs-monitor' && o('h1').x > 1); }
+for (const [k, want] of Object.entries({ 'heart monitor': 'vital-signs-monitor', 'iv stand': 'iv-drip-stand', 'light rays': '*rays', 'wall and doorway': '*room', 'pool of blood': '*blood', 'man against wall': 'c', 'fire truck': 'v', 'xylophone gremlin': null })) { const r = readLabel(k), got = r.special ? '*' + r.special : r.id; assert(got === want || byId[got]?.kind === want, `${k} gave ${got}`); }
 console.log('ok');

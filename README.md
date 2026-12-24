@@ -110,6 +110,7 @@ scenes of an attached script. Play the film, or export MP4, a PDF board and a sh
 looked up in a dictionary and the camera comes from geometry.
 
 - `catalog.js`: every label it understands and the model it stands for. Add words here.
+- `view.js`: perspective. One camera, room corner, doorway and turn for each object that explain the drawn outlines together.
 - `solve.js`: camera height, tilt, distance and scale from the drawing. `pose.js`: a stick figure's pose. `node test.mjs` checks them.
 - `scene.js`: the 3D stage, camera, moves and looks. `world.js`: sky, ground, water, weather, rooms. `rig.js`: posing people. `models.js`: props made in code.
 - `app.js`: startup. `board.js`: corkboard. `editor.js`: drawing and directing. `out.js`: playback, exports, dialogs. `core.js`: shared state. `store.js`: saving.

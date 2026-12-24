@@ -35,7 +35,7 @@ float mk(vec3 w){if(uHas<.5)return 1.;vec4 c=uVP*vec4(w.x,0.,w.z,1.);vec2 u=c.w>
 export function buildWorld(st, S, assets, { light, place }) {
   const sc = st.scene, own = st.own.bind(st), l = lightOf(light), inside = place === 'floor', night = light === 'night', W0 = { waters: [], tick: [] };
   const src = (S.sp.sun || S.sp.sunset || S.sp.moon || [])[0], at = src ? S.dir((src.x0 + src.x1) / 2, (src.y0 + src.y1) / 2) : null;
-  const dir = at ? V(at.x, Math.max(l.el * .5, at.y), -1).normalize() : V(-.62, l.el, light === 'golden' || light === 'dusk' ? .45 : .5).normalize();
+  const dir = at ? V(at.x, Math.max(l.el * .5, at.y), -1).normalize() : S.room ? V(...S.room.walls.reduce((a, w) => [a[0] + w.n[0], 0, a[2] + w.n[1]], [0, 0, 0])).setY(0).normalize().setY(1.4).normalize() : V(-.62, l.el, light === 'golden' || light === 'dusk' ? .45 : .5).normalize();
   if (S.sp.fog || S.sp.rain || S.sp.snowfall) W0.haze = S.sp.fog ? .1 : .4;
   const fogC = new T.Color(S.sp.fog ? (night ? 0x2a3346 : 0xc9cfd2) : l.fog); sc.fog = inside || place === 'studio' ? null : new T.Fog(fogC, S.sp.fog ? 3 : l.far * .1, (S.sp.fog ? 70 : l.far * 2.6) * (S.sp.snowfall ? 1.1 : S.sp.rain ? .5 : 1));
   sc.background = place === 'studio' ? new T.Color(night ? 0x23262e : 0xd9d6cf) : S.sp.fog || S.sp.snowfall ? fogC.clone().multiplyScalar(S.sp.snowfall ? .92 : 1) : assets.sky; sc.environment = assets.sky; sc.environmentIntensity = l.env * (inside ? .5 : 1);
@@ -63,7 +63,7 @@ export function buildWorld(st, S, assets, { light, place }) {
   }
   const kindAt = st.kindAt = (x, z) => { const v = V(x, 0, z).applyMatrix4(vp.matrixWorldInverse); if (v.z > -.1) return place; v.applyMatrix4(vp.projectionMatrix); const px = Math.max(0, Math.min(MW - 1, (v.x * .5 + .5) * MW | 0)), py = Math.max(0, Math.min(MH - 1, (.5 - v.y * .5) * MH | 0)); for (const k of ORDER.toReversed()) if (masks[k] && masks[k].a[py * MW + px] > 118) return k; return place; };
   const plane = (k, i, mask) => {
-    const [name, size, color, show] = G[k] || G.studio, t = name && assets.tex[name], wet = k === 'water' || k === 'river', m = new T.MeshStandardMaterial({ color: t ? 0xffffff : color, roughness: wet ? .07 : place === 'studio' ? .9 : .95, metalness: 0, map: t?.[0] || null, normalMap: t?.[1] || null, transparent: !!mask, depthWrite: !mask });
+    const [name, size, color, show] = (k === 'floor' && paint(S)[0] === 0xdde6e4 ? [null, 1, 0xb9c6c4, .9] : k === 'floor' && paint(S)[0] === 0x8f8d86 ? G.concrete : G[k]) || G.studio, t = name && assets.tex[name], wet = k === 'water' || k === 'river', m = new T.MeshStandardMaterial({ color: t ? 0xffffff : color, roughness: wet ? .07 : place === 'studio' ? .9 : .95, metalness: 0, map: t?.[0] || null, normalMap: t?.[1] || null, transparent: !!mask, depthWrite: !mask });
     if (wet) m.envMapIntensity = 1.6; m.normalScale.set(.7, -.7); const u = { uMask: { value: mask?.t || null }, uVP: { value: VP }, uHas: { value: mask ? 1 : 0 }, uTime: st.time, uTint: { value: new T.Color(color) }, uShow: { value: show } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -132,10 +132,55 @@ export async function scatter(st, S, model, place, back) {
   await Promise.all(jobs);
 }
 export function room(st, S, night) {
+  if (S.room) return walled(st, S, night);
   let far = st.wallAt(S), wide = 3; for (const o of st.items.values()) { const b = st.boxOf(o); if (b.min.z > -40) { wide = Math.max(wide, Math.abs(b.min.x), Math.abs(b.max.x)); } }
   wide = Math.max(wide + .6, far * .5); const h = Math.max(3, S.eye + 1.2), m = new T.MeshStandardMaterial({ color: 0xd3c6b2, roughness: 1 }), low = new T.MeshStandardMaterial({ color: 0x7f8f86, roughness: .9 }), trim = new T.MeshStandardMaterial({ color: 0xefe9dd, roughness: .8 }), sc = st.scene;
   const wall = (w, x, z, r) => { const o = st.own(new T.Mesh(new T.PlaneGeometry(w, h), m)); o.position.set(x, h / 2, z); o.rotation.y = r; o.receiveShadow = true; o.userData.wall = true; sc.add(o); const d = st.own(new T.Mesh(new T.PlaneGeometry(w, .95), low)); d.position.set(x + Math.sin(r) * .012, .475, z + Math.cos(r) * .012); d.rotation.y = r; d.receiveShadow = true; d.userData.wall = true; sc.add(d); for (const [y, t] of [[.07, .14], [.95, .06], [h - .05, .1]]) { const s = st.own(new T.Mesh(new T.BoxGeometry(w, t, .04), trim)); s.position.set(x, y, z); s.rotation.y = r; s.userData.wall = true; sc.add(s); } };
   wall(wide * 2, 0, -far, 0); wall(far + 4, -wide, -far / 2 + 2, Math.PI / 2); wall(far + 4, wide, -far / 2 + 2, -Math.PI / 2);
   const c = st.own(new T.Mesh(new T.PlaneGeometry(wide * 2, far + 8), new T.MeshStandardMaterial({ color: 0xe9e2d4, roughness: 1 }))); c.rotation.x = Math.PI / 2; c.position.set(0, h, -far / 2 + 4); c.userData.wall = c.userData.ceiling = true; sc.add(c);
   for (const [x, z] of [[-wide * .4, -far * .35], [wide * .4, -far * .7]]) { const l = new T.PointLight(0xffd9a0, night ? 7 : 8, 0, 1.7); l.position.set(x, h * .74, z); sc.add(l); }
+}
+
+const words = S => ' ' + [...(S.sp.room || []), ...(S.sp.floor || [])].map(d => d.read.words).join(' ') + ' ';
+const paint = S => (/ (cell|prison|jail|dungeon|basement|warehouse|garage|alley|bunker) /.test(words(S)) ? [0x8f8d86, 0x7c7a74, 0x9a9890] : / (hospital|clinic|lab|ward|bathroom) /.test(words(S)) || S.objs.some(o => /hospital|patient-|ward-nurse|surgical|vital|iv-drip|examination|doctor|nurse/.test(o.read.id || '')) ? [0xdde6e4, 0x9dbab8, 0xf1f4f3] : S.objs.some(o => /cell|manacle|torture/.test(o.read.id || '')) ? [0x8f8d86, 0x6f6d68, 0x9a9890] : [0xd3c6b2, 0x7f8f86, 0xefe9dd]);
+// A room built from the walls that were drawn, with real openings where the doorways are
+function walled(st, S, night) {
+  const [c1, c2, c3] = paint(S), sc = st.scene, rays = !!S.sp.rays, ws = S.room.walls, std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .95, ...o }), m = std(c1, { shadowSide: T.DoubleSide }), low = std(c2), trim = std(c3), low0 = rays ? .35 : 1;
+  const see = [150, 450, 800, 1150, 1450].map(x => S.room.at(x, 4)).filter(Boolean).map(p => p.y), h = S.room.tall && S.eye < S.room.tall - .2 ? S.room.tall : Math.max(2.8, Math.min(9, Math.max(0, ...see) + .4)), open = !(S.room.tall && h === S.room.tall) && (h > 3.4 || S.eye > 2.6);
+  for (const w of ws) {
+    const sg = -w.u[1] * w.n[0] + w.u[0] * w.n[1] > 0 ? 1 : -1, g = new T.Group(), a = sg > 0 ? w.a : -w.b, b = sg > 0 ? w.b : -w.a, gaps = w.doors.map(d => (sg > 0 ? [d.t0, d.t1, d.h] : [-d.t1, -d.t0, d.h])).sort((p, q) => p[0] - q[0]);
+    const add = (geo, mt, x, y, z, solid) => { const o = st.own(new T.Mesh(geo, mt)); o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = !!solid; o.userData.wall = true; g.add(o); return o; };
+    const sh = new T.Shape(); sh.moveTo(a, 0); for (const [x0, x1, t] of gaps) { sh.lineTo(x0, 0); sh.lineTo(x0, t); sh.lineTo(x1, t); sh.lineTo(x1, 0); } sh.lineTo(b, 0); sh.lineTo(b, h); sh.lineTo(a, h); add(new T.ShapeGeometry(sh), m, 0, 0, 0, true);
+    let x = a; for (const [x0, x1] of [...gaps, [b, b]]) { const l = x0 - x; if (l > .05) { add(new T.PlaneGeometry(l, .95), low, x + l / 2, .475, .012); for (const [y, t] of [[.07, .14], [.95, .06]]) add(new T.BoxGeometry(l, t, .04), trim, x + l / 2, y, 0); } x = x1; } if (!open) add(new T.BoxGeometry(b - a, .1, .04), trim, (a + b) / 2, h - .05, 0);
+    for (const [x0, x1, t] of gaps) { const c = (x0 + x1) / 2; for (const q of [x0 - .04, x1 + .04]) add(new T.BoxGeometry(.1, t + .1, .16), trim, q, (t + .1) / 2, 0, true); add(new T.BoxGeometry(x1 - x0 + .18, .1, .16), trim, c, t + .05, 0, true); // frame, then what is beyond the doorway
+      const far = add(new T.PlaneGeometry(14, 5), rays ? new T.MeshBasicMaterial({ color: new T.Color(0xfff0cc).multiplyScalar(2.6) }) : std(new T.Color(c1).multiplyScalar(.8)), c, 2.5, -2.6); far.userData.flat = rays; if (!rays) { const l = new T.PointLight(0xffe2b8, 9, 9, 1.7); l.position.set(c, 2.1, -1.3); g.add(l); } }
+    g.position.set(w.p[0], 0, w.p[1]); g.rotation.y = Math.atan2(w.n[0], w.n[1]); sc.add(g);
+  }
+  const k = ws[0], c = ws.length > 1 ? [k.p[0] + (ws[0].n[0] + ws[1].n[0]) * 2.6, k.p[1] + (ws[0].n[1] + ws[1].n[1]) * 2.6] : [k.p[0] + k.n[0] * 3, k.p[1] + k.n[1] * 3]; for (const [dx, dz] of [[-1.6, .8], [1.8, 1.6]]) { const l = new T.PointLight(c1 === 0xdde6e4 ? 0xf1f7ff : 0xffdfb0, (night ? 8 : 11) * low0, 0, 1.7); l.position.set(c[0] + dx, 2.5, c[1] + dz); sc.add(l); }
+  if (!open) { const q = st.own(new T.Mesh(new T.PlaneGeometry(40, 40), std(c3))); q.rotation.x = Math.PI / 2; q.position.set(0, h, k.p[1]); q.userData.wall = true; sc.add(q); }
+  if (rays) { st.ambient *= .5; st.hemi.intensity = st.ambient; st.sun.intensity *= .3; sc.environmentIntensity *= .6; }
+}
+
+// Shafts of light. From a doorway they light the room and throw shadows; anywhere else they hang in the air where they were drawn
+export function beams(st, S) {
+  const sc = st.scene, tone = new T.Color(S.sp.rays.some(d => /moon|cold|blue/.test(d.read.words)) ? 0xbfd4ff : 0xffe3a6), doors = (S.room?.walls || []).flatMap(w => w.doors.map(d => { const t = (d.t0 + d.t1) / 2; return { w, d, x: w.p[0] + w.u[0] * t, z: w.p[1] + w.u[1] * t }; }));
+  const sheet = (pts, al, ix, k) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3)); g.setAttribute('color', new T.Float32BufferAttribute(al.flatMap(a => [tone.r * a, tone.g * a, tone.b * a]), 3)); g.setIndex(ix); const m = st.own(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }))); m.userData.flat = true; m.renderOrder = 30; m.frustumCulled = false; m.castShadow = false; sc.add(m); };
+  const all = S.sp.rays.flatMap(d => d.strokes.map(s => { const p = []; for (let i = 0; i < s.p.length; i += 2) p.push([s.p[i], s.p[i + 1]]); return p; })).filter(p => p.length > 1), floor = all.flat().filter(p => p[1] > S.hy + 40).map(([x, y]) => S.ground(x, y));
+  const door = doors.map(d => [Math.min(...floor.map(p => Math.hypot(p.x - d.x, p.z - d.z))), d]).sort((a, b) => a[0] - b[0])[0];
+  if (door && door[0] < 3) {
+    const { w, d, x, z } = door[1], end = floor.toSorted((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z)).slice(0, 5), ex = end.reduce((s, p) => s + p.x / end.length, 0) - x, ez = end.reduce((s, p) => s + p.z / end.length, 0) - z, L = Math.max(2, Math.min(9, Math.hypot(ex, ez))), ux = ex / Math.hypot(ex, ez), uz = ez / Math.hypot(ex, ez), k = 6;
+    const l = new T.SpotLight(tone, 900, 0, .5, .25, 1.9); l.position.set(x - ux * k, d.h * (1 + k / L), z - uz * k); l.target.position.set(x + ux * L * .3, 0, z + uz * L * .3); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.camera.near = 1; l.shadow.camera.far = 40; l.shadow.bias = -.0006; l.shadow.normalBias = .02; sc.add(l, l.target);
+    const N = 18; for (let i = 0; i < N; i++) { const t = d.t0 + (d.t1 - d.t0) * (i + .5) / N, px = w.p[0] + w.u[0] * t, pz = w.p[1] + w.u[1] * t; sheet([[px, .02, pz], [px, d.h, pz], [px + ux * L * .5, .02, pz + uz * L * .5], [px + ux * L * .5, d.h * .5, pz + uz * L * .5], [px + ux * L, .02, pz + uz * L]], [.8, 1, .35, .45, 0], [0, 1, 2, 2, 1, 3, 2, 3, 4], .075); }
+    return;
+  }
+  const lines = all.filter(p => Math.hypot(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) > 60).map(p => (p[0][1] < p.at(-1)[1] ? [p[0], p.at(-1)] : [p.at(-1), p[0]])).sort((a, b) => a[1][0] - b[1][0]); if (!lines.length) return;
+  const depth = Math.max(1.5, st.mid * .95), at = ([x, y]) => { const p = S.at(x, y, depth); return [p.x, p.y, p.z]; }, pairs = lines.length > 1 ? lines.slice(1).map((l, i) => [lines[i], l]) : [[lines[0].map(([x, y]) => [x - 26, y]), lines[0].map(([x, y]) => [x + 26, y])]];
+  for (const [a, b] of pairs) { const n = 9; for (let j = 0; j < 3; j++) { const off = (j - 1) * .25, pts = [], al = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n, mix = (p, q) => p.map((v, m) => v + (q[m] - v) * t), p = at(mix(a[0], b[0])), q = at(mix(a[1], b[1])), e = Math.sin(Math.PI * t); p[2] += off; q[2] += off; pts.push(p, q); al.push(e, e * .12); if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); } sheet(pts, al, ix, .22); } }
+}
+
+// Blood, spills and puddles: a flat pool on the floor under the lines that were drawn
+export function pools(st, S) {
+  for (const k of ['blood', 'puddle']) for (const d of S.sp[k] || []) { const p = []; for (const s of d.strokes) for (let i = 0; i < s.p.length; i += 8) if (s.p[i + 1] > S.hy + 12) { const g = S.ground(s.p[i], s.p[i + 1]); p.push([g.x, g.z]); } if (p.length < 3) continue;
+    const c = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length], [0, 0]), n = 40, r = Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832; return Math.max(.12, ...p.map(q => (q[0] - c[0]) * Math.cos(a) + (q[1] - c[1]) * Math.sin(a))); }), sh = new T.Shape(r.map((v, i) => { const a = i / n * 6.2832, w = v * (.88 + .1 * Math.sin(i * 2.1) * Math.sin(i * .7)); return new T.Vector2(c[0] + Math.cos(a) * w, -(c[1] + Math.sin(a) * w)); }));
+    const m = st.own(new T.Mesh(new T.ShapeGeometry(sh), new T.MeshStandardMaterial({ color: k === 'blood' ? 0x5c0508 : 0x4a565c, roughness: .08, metalness: k === 'blood' ? 0 : .35, polygonOffset: true, polygonOffsetFactor: -4 }))); m.rotation.x = -Math.PI / 2; m.position.y = .006; m.receiveShadow = true; m.userData.flat = true; st.scene.add(m); }
 }

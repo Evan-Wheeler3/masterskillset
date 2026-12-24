@@ -7,7 +7,7 @@ import { solve, W, H } from './solve.js';
 import { byId, setLibrary, known, hash, castLook, CATALOG } from './catalog.js';
 import { build, placeholder, rod, mat } from './models.js';
 import * as rig from './rig.js';
-import { buildWorld, preload, scatter, room, ridge, lightOf, LIGHTS, PLACES, BACKS } from './world.js';
+import { buildWorld, preload, scatter, room, beams, pools, ridge, lightOf, LIGHTS, PLACES, BACKS } from './world.js';
 export { LIGHTS, PLACES, BACKS };
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), RAD = Math.PI / 180, TAN = Math.tan(19 * RAD);
@@ -46,6 +46,7 @@ const headX = o => { let best = 0, x = o.x0; for (const s of o.strokes) { let a 
 export const SHOTS = { ECU: ['Extreme close-up', .3, .93, .42], CU: ['Close-up', .55, .885, .74], MCU: ['Medium close-up', .85, .83, 1.02], MS: ['Medium shot', 1.2, .74, 1.45], MWS: ['Cowboy shot', 1.65, .63, 1.98], FS: ['Full shot', 2.3, .5, 3.3], WS: ['Wide shot', 5, .62, 9], EWS: ['Extreme wide', 15, 1.3, 1e9] };
 export const ANGLES = { eye: 'Eye level', low: 'Low angle', high: 'High angle', top: 'Overhead' };
 export const MOVES = { static: 'Locked off', push: 'Push in', pull: 'Pull out', panL: 'Pan left', panR: 'Pan right', tiltU: 'Tilt up', tiltD: 'Tilt down', trackL: 'Track left', trackR: 'Track right', craneU: 'Crane up', craneD: 'Crane down', orbitL: 'Orbit left', orbitR: 'Orbit right', zoomI: 'Zoom in', zoomO: 'Zoom out', dolly: 'Dolly zoom', hand: 'Handheld', custom: 'To my end frame' };
+const LIEON = /bed|trolley|examination/, ONWALL = /door-set|door-leaf|barred-cell|television|curtain|bookcase|bookshelf|clock|sconce|sign$/;
 const WALL = /framed-wall-art|wall-clock|x_window|wanted-poster|wall-mirror|chalkboard|whiteboard/;
 const yawFrom = (o, face) => (face ? { left: -1.25, right: 1.25, back: Math.PI, front: 0 }[face] : (o.look || 0) * 1.25);
 
@@ -82,7 +83,7 @@ export class Stage {
     for (const v of Object.values(th.over)) if (v.id) v.id = known(v.id);
     const swap = k => th.over[k]?.id, pre = solve(frame, cast, id => ({ w: byId[id]?.w || 1, h: byId[id]?.h || 1, d: byId[id]?.d || 1 }), { looks, swap }), models = new Map();
     const role = o => { const n = Object.entries(roles).find(([n]) => (' ' + o.read.words + ' ').includes(' ' + n.toLowerCase() + ' ')); return n ? n[1] : ''; };
-    const opts = o => { const v = th.over[o.key] || {}, p = v.pose || o.read.pose || (o.seat ? 'sit' : o.fig && !o.behind ? 'drawn' : (o.holds?.some(h => h.read.id === 'x_rod') ? 'fish' : 'stand')); o.pose = p; o.yaw = yawFrom(o, o.read.face); return { pose: p, fig: o.fig, yaw: o.yaw, color: o.color, tint: v.tint || o.read.tint, words: o.read.words + ' ' + role(o), label: o.label, fixed: !!v.id || !!looks[o.read.who] }; };
+    const opts = o => { const v = th.over[o.key] || {}, p = v.pose || o.read.pose || (o.lie ? 'lie' : o.seat ? 'sit' : o.fig && !o.behind ? 'drawn' : (o.holds?.some(h => h.read.id === 'x_rod') ? 'fish' : 'stand')); o.pose = p; o.yaw = yawFrom(o, o.read.face); return { pose: p, fig: o.fig, yaw: o.yaw, color: o.color, tint: v.tint || o.read.tint, words: o.read.words + ' ' + role(o), label: o.label, fixed: !!v.id || !!looks[o.read.who] }; };
     // Load each model first: the layout needs real sizes, poses included
     await Promise.all(pre.objs.map(async o => {
       if (o.held) return; const p = opts(o); if (!swap(o.key) && role(o) && !o.read.used) { const id = castLook(role(o)); if (id && o.read.who && !looks[o.read.who]) o.read.id = id; }
@@ -96,8 +97,8 @@ export class Stage {
     S.objs.forEach(o => { const q = pre.objs.find(p => p.key === o.key); o.pose = q.pose; o.yaw = q.yaw; });
     const w = Object.keys(S.sp), ids = S.objs.map(o => o.read.id || ''), land = S.regions.filter(r => !/water|river|road|path/.test(r.k)).map(r => r.k), some = k => w.includes(k);
     const light = some('night') || some('moon') ? 'night' : some('sunset') ? 'golden' : some('rain') || some('fog') || some('snowfall') ? 'overcast' : at(/NIGHT|MIDNIGHT/) ? 'night' : at(/SUNSET|SUNRISE|MAGIC HOUR|GOLDEN/) ? 'golden' : at(/DUSK|DAWN|EVENING|TWILIGHT/) ? 'dusk' : 'day';
-    const all = S.everywhere.map(k => ({ sand: 'desert', road: 'street', path: 'concrete', river: 'water' }[k] || k)), place = all.find(k => k !== 'water') || (land.length ? { sand: 'desert' }[land[0]] || land[0] : null) || all[0] || (S.regions.length ? (at(/BEACH|DESERT|DUNE/) ? 'desert' : at(/STREET|CITY|PARKING/) && !S.regions.some(r => /water|river/.test(r.k)) ? 'concrete' : at(/SNOW|ARCTIC/) ? 'snow' : 'grass') : null) ||
-      (at(/DESERT|BEACH|DUNE/) || ids.some(i => /cactus/.test(i)) ? 'desert' : at(/SNOW|ARCTIC/) || some('snowfall') ? 'snow' : at(/PARKING|STREET|CITY|ALLEY|ROOF|GARAGE/) ? 'street' : indoor || (S.objs.some(o => o.kind === 's') && !S.sp.horizon) ? 'floor' : ids.some(i => /boat|canoe|kayak|galleon|freighter|dolphin|shark/.test(i)) ? 'water' : ids.some(i => /tower|traffic|police-cruiser|cab$|taxi/.test(i)) ? 'street' : ids.some(i => /tree|barn|house|mountain|horse|deer|flower|tent|cabin|cow|sheep|oak|pine/.test(i)) || S.objs.some(o => o.kind === 'n') || at(/PARK|FIELD|FOREST|WOODS|FARM|GARDEN|YARD|RIVER|LAKE|COUNTRY|SUBURB/) ? 'grass' : at(/^EXT/) ? 'concrete' : 'studio');
+    const all = S.everywhere.map(k => ({ sand: 'desert', road: 'street', path: 'concrete', river: 'water' }[k] || k)), place = S.room ? 'floor' : all.find(k => k !== 'water') || (land.length ? { sand: 'desert' }[land[0]] || land[0] : null) || all[0] || (S.regions.length ? (at(/BEACH|DESERT|DUNE/) ? 'desert' : at(/STREET|CITY|PARKING/) && !S.regions.some(r => /water|river/.test(r.k)) ? 'concrete' : at(/SNOW|ARCTIC/) ? 'snow' : 'grass') : null) ||
+      (at(/DESERT|BEACH|DUNE/) || ids.some(i => /cactus/.test(i)) ? 'desert' : at(/SNOW|ARCTIC/) || some('snowfall') ? 'snow' : at(/PARKING|STREET|CITY|ALLEY|ROOF|GARAGE/) ? 'street' : indoor || (S.objs.some(o => o.kind === 's') && !S.sp.horizon) || S.room ? 'floor' : ids.some(i => /boat|canoe|kayak|galleon|freighter|dolphin|shark/.test(i)) ? 'water' : ids.some(i => /tower|traffic|police-cruiser|cab$|taxi/.test(i)) ? 'street' : ids.some(i => /tree|barn|house|mountain|horse|deer|flower|tent|cabin|cow|sheep|oak|pine/.test(i)) || S.objs.some(o => o.kind === 'n') || at(/PARK|FIELD|FOREST|WOODS|FARM|GARDEN|YARD|RIVER|LAKE|COUNTRY|SUBURB/) ? 'grass' : at(/^EXT/) ? 'concrete' : 'studio');
     this.auto = { light, place, back: 'none' }; this.light = th.light || light; this.place = PLACES[th.place] ? th.place : th.place === 'plain' ? 'studio' : place; this.back = th.back || 'none';
     const assets = await preload(this.light, this.place, S); if (tk !== this.token) return null;
     this.solved = S; this.frame = frame; this.clear(); this.ratio = ratio; this.world = buildWorld(this, S, assets, { light: this.light, place: this.place }); const night = this.light === 'night';
@@ -113,7 +114,10 @@ export class Stage {
         ry = lk ? lk * 1.2 + front * .5 : p ? T.MathUtils.lerp(front, Math.atan2(p.x - o.x, o.depth - p.depth), .62) : front + (o.x > 0 ? -.35 : .35);
       } else if (sz.d > sz.w * 1.25 && o.kind !== 'b') { const a = o.w / Math.max(1, o.h), side = sz.d / sz.h, fr = sz.w / sz.h, t = Math.max(0, Math.min(1, (a - fr) / (side - fr))); ry = (o.x > 0 ? -1 : 1) * (t > .55 ? Math.PI / 2 - .2 : .35 + t * .6); }
       else ry = front * (o.kind === 'b' ? .55 : 1);
-      if (/bed/.test(o.read.id || '') && Math.abs(ry) > .8) { const p = S.objs.find(q => q.seat === o); if (p) ry = Math.abs(ry) * (headX(p) < (p.x0 + p.x1) / 2 ? 1 : -1); }
+      if (o.fit) { // drawn at an angle: the turn that matches the outline, front end toward us or to the drawn head
+        ry = o.fit.yaw; const face = o.read.face ? yawFrom(o, o.read.face) : front; if (o.head ? o.head > 0 : LIEON.test(o.read.id) ? (sz.w > sz.d ? Math.sin(ry) > 0 : Math.cos(ry) < 0) : Math.cos(ry - face) < 0) ry += Math.PI;
+      }
+      else if (/bed/.test(o.read.id || '') && Math.abs(ry) > .8) { const p = S.objs.find(q => q.seat === o); if (p) ry = Math.abs(ry) * (headX(p) < (p.x0 + p.x1) / 2 ? 1 : -1); }
       if (o.behind && !o.read.face) ry = front;
       if (o.seat) { const s = this.items.get(o.seat.key), long = /horse|donkey|camel|mule|elephant|bicycle|bmx|bike|moped|scooter|snowmobile/.test(o.seat.read.id); if (s) ry = long || Math.abs(o.look) < .3 ? s.rotation.y : ry; }
       const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), seenW = sz.w * c + sz.d * s, kh = o.want.h / sz.h, kw = o.want.w / Math.max(.02, seenW); let sx, sy, s2;
@@ -122,15 +126,20 @@ export class Stage {
       else if (o.kind === 'b') { const r = Math.max(.72, Math.min(1.5, kw / kh)); sy = kh; sx = kh * r; s2 = kh * Math.min(r, 1.25); }
       else if (person) sx = sy = s2 = o.fly ? kh : Math.max(.82, Math.min(1.28, kh));
       else { const k = o.kind === 'n' ? kh * Math.max(.8, Math.min(1.3, Math.sqrt(kw / kh))) : Math.sqrt(kh * Math.max(kh * .5, Math.min(kh * 2, kw))); sx = sy = s2 = o.kind === 'v' || o.kind === 's' ? Math.max(.4, k) : k; }
+      if (o.fit) sx = sy = s2 = o.fit.k;
       if (o.many) g = this.crowd(o, g.userData.crew, ry, S); g.userData.key = o.key; g.scale.set(sx, sy, s2);
-      const back = o.kind === 'b' || o.kind === 'v' ? (sz.d * s2 * c + sz.w * sx * s) / 2 : 0;
+      const back = o.fit ? 0 : o.kind === 'b' || o.kind === 'v' ? (sz.d * s2 * c + sz.w * sx * s) / 2 : 0;
       g.position.set(o.x * (o.depth + back) / o.depth, o.y, -o.depth - back); g.rotation.y = o.many ? 0 : ry;
       if (/boat|canoe|kayak|galleon|sloop|freighter|barge|raft|dinghy|swan|duck$/.test(o.read.id || '') && /water|river/.test(this.kindAt(g.position.x, g.position.z))) g.position.y = -sz.h * sy * (/galleon|freighter|sloop|brigantine/.test(o.read.id) ? .1 : .16);
       else if (/swimmer|shark|dolphin/.test(o.read.id || '') && /water|river/.test(this.kindAt(g.position.x, g.position.z))) g.position.y = -sz.h * sy * .55;
       if (o.on) { const t = this.items.get(o.on); if (t) g.position.y = boxOf(t).max.y; }
       if (o.stand) { const t = this.items.get(o.stand.key); if (t) { g.position.x *= -t.position.z / Math.max(.1, -g.position.z); g.position.z = t.position.z; g.position.y = this.surface(t, g.position.x, g.position.z, sz.h * sy); } }
-      if (o.seat) { const t = this.items.get(o.seat.key), id = o.seat.read.id, th2 = t.userData.size.h * t.scale.y, hip = rig.hipHeight(g.userData.rig) * sy, y = /horse|donkey|camel|mule|elephant/.test(id) ? th2 * .76 : /bicycle|bmx|bike/.test(id) ? th2 * .84 : /moped|scooter|snowmobile/.test(id) ? th2 * .66 : /stool/.test(id) ? th2 * (th2 > .9 && /bar/.test(id) ? .95 : .9) : /bed/.test(id) ? .55 : .46 * t.scale.y; if (o.pose !== 'lie') { g.position.set(t.position.x, t.position.y + Math.max(0, y - hip + .1), t.position.z); g.position.add(V(0, 0, /sofa|chair|bench|booth/.test(id) ? .06 : 0).applyEuler(t.rotation)); } else { const dz = t.userData.size.d * t.scale.z; if (/bed/.test(id)) { g.rotation.y = t.rotation.y; g.position.copy(V(0, 0, -dz / 2 + .22 + sz.h * 0 + 1.62 * sy * .5 + .1).applyEuler(t.rotation)).add(t.position); g.scale.setScalar(Math.min(sy, dz / 2.1)); } else { g.rotation.y = t.rotation.y + Math.PI / 2; g.position.copy(t.position); } const o2 = V(0, 0, 0); g.position.y = this.surface(t, g.position.x, g.position.z, .5) - .1; g.position.add(o2); } }
-      if (WALL.test(o.read.id || '')) { const d = this.place === 'floor' ? this.wallAt(S) - .06 : o.depth, a = S.at((o.x0 + o.x1) / 2, o.y1, d), b2 = S.at(o.x1, o.y0, d), c2 = S.at(o.x0, o.y1, d); g.position.set(a.x, Math.max(0, a.y), -d); g.rotation.y = 0; g.scale.set((b2.x - c2.x) / sz.w, Math.max(.2, b2.y - a.y) / sz.h, 1); }
+      if (o.seat) { const t = this.items.get(o.seat.key), id = o.seat.read.id, th2 = t.userData.size.h * t.scale.y, hip = rig.hipHeight(g.userData.rig) * sy, y = /horse|donkey|camel|mule|elephant/.test(id) ? th2 * .76 : /bicycle|bmx|bike/.test(id) ? th2 * .84 : /moped|scooter|snowmobile/.test(id) ? th2 * .66 : /stool/.test(id) ? th2 * (th2 > .9 && /bar/.test(id) ? .95 : .9) : /bed/.test(id) ? .55 : .46 * t.scale.y; if (o.pose !== 'lie') { g.position.set(t.position.x, t.position.y + Math.max(0, y - hip + .1), t.position.z); g.position.add(V(0, 0, /sofa|chair|bench|booth/.test(id) ? .06 : 0).applyEuler(t.rotation)); } else { const wide = t.userData.size.w > t.userData.size.d, dz = Math.max(t.userData.size.d * t.scale.z, t.userData.size.w * t.scale.x); if (LIEON.test(id)) { g.rotation.y = t.rotation.y + (wide ? Math.PI / 2 : 0); const k = Math.min(1.1 * t.scale.y, dz * .9 / Math.max(.6, sz.d)); g.scale.setScalar(k); g.position.copy(V(0, 0, -(dz - sz.d * k) * .2).applyEuler(g.rotation)).add(t.position); } else { g.rotation.y = t.rotation.y + Math.PI / 2; g.position.copy(t.position); } g.position.y = 0; g.updateMatrixWorld(true); const hips = rig.rig(g.userData.rig)?.Hips?.getWorldPosition(V()).y; const mid = this.bedTop(t); g.position.y = mid + (hips ? .09 * g.scale.y - hips : -.04);
+        const B2 = LIEON.test(id) && rig.rig(g.userData.rig); if (B2?.Spine) { g.updateMatrixWorld(true); const back = Math.max(0, Math.min(.9, Math.atan2(this.bedTop(t, -.3) - this.bedTop(t, -.04), dz * .22))); if (back > .12) { const q = new T.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(g.quaternion), back), w = new T.Quaternion(), pq = new T.Quaternion(); B2.Spine.getWorldQuaternion(w); B2.Spine.parent.getWorldQuaternion(pq); B2.Spine.quaternion.copy(pq.invert().multiply(q.multiply(w))); g.updateMatrixWorld(true); } } } }
+      const hang = S.room && (WALL.test(o.read.id || '') || (ONWALL.test(o.read.id || '') && !o.fit)) && S.room.at((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2);
+      if (hang) { const w = hang.wall, door = /door|curtain|bookcase|bookshelf/.test(o.read.id), l = S.room.at(o.x0, (o.y0 + o.y1) / 2), r = S.room.at(o.x1, (o.y0 + o.y1) / 2), t = S.room.at((o.x0 + o.x1) / 2, o.y0), b = S.room.at((o.x0 + o.x1) / 2, o.y1), wide = l?.wall === w && r?.wall === w ? Math.abs(l.u - r.u) : sz.w, tall = t && b ? Math.abs(t.y - b.y) : sz.h, kw = Math.max(.6, Math.min(3, wide / sz.w)), kh = door ? Math.max(.9, Math.min(1.25, tall / sz.h)) : Math.max(.5, Math.min(3, tall / sz.h)), off = /door|x_window/.test(o.read.id) ? .02 : sz.d / 2 + .02;
+        g.position.set(w.p[0] + w.u[0] * hang.u + w.n[0] * off, door ? 0 : Math.max(.2, hang.y - sz.h * kh / 2), w.p[1] + w.u[1] * hang.u + w.n[1] * off); g.rotation.y = Math.atan2(w.n[0], w.n[1]); g.scale.set(kw, kh, 1); }
+      else if (WALL.test(o.read.id || '')) { const d = this.place === 'floor' ? this.wallAt(S) - .06 : o.depth, a = S.at((o.x0 + o.x1) / 2, o.y1, d), b2 = S.at(o.x1, o.y0, d), c2 = S.at(o.x0, o.y1, d); g.position.set(a.x, Math.max(0, a.y), -d); g.rotation.y = 0; g.scale.set((b2.x - c2.x) / sz.w, Math.max(.2, b2.y - a.y) / sz.h, 1); }
       g.userData.base = { x: g.position.x, y: g.position.y, z: g.position.z, r: g.rotation.y, s: g.scale.clone() };
       this.apply(g, v); this.scene.add(g); this.items.set(o.key, g);
       if (night || this.light === 'dusk') this.glow(g, o, S);
@@ -138,11 +147,15 @@ export class Stage {
     }
     for (const o of S.objs) if (o.held) this.hold(o, heldM.get(o.key), S, th.over[o.key] || {});
     for (const [k, m, id] of extra) this.carry(this.items.get(k), m, id, S.objs.find(o => o.key === k).pose);
-    if (this.place === 'floor') room(this, S, night);
+    if (this.place === 'floor') room(this, S, night); if (S.sp.rays) { beams(this, S); for (const o of S.objs) if (o.read.id === 'x_window') this.items.get(o.key)?.traverse(m => { if (m.isMesh && m.material.metalness > 0) m.material = m.userData.mat = this.own(new T.Mesh(m.geometry, new T.MeshBasicMaterial({ color: new T.Color(/moon/.test(S.sp.rays[0].read.words) ? 0xa9c2ee : 0xfff0c8).multiplyScalar(2) }))).material; }); } pools(this, S);
     if (th.dress !== 'none') await scatter(this, S, file, this.place, this.back); if (tk !== this.token) return null;
     this.look(th.look || 'color'); this.aperture = th.dof ?? 0; this.resetCam(th.cam); this.select(null); this.drawPath(); return S;
   }
   wallAt(S) { let far = 4; for (const o of S.objs) if (!WALL.test(o.read.id || '') && o.depth < 40 && !o.held) { const g = this.items.get(o.key); far = Math.max(far, g ? -boxOf(g).min.z : o.depth + .8); } return far + .5; }
+  bedTop(t, at = 0) { // how high the mattress or seat is: the usual height near the middle, seen from above
+    t.updateMatrixWorld(true); const s = t.userData.size, r = new T.Raycaster(), ys = []; for (const a of [-.18, 0, .18]) for (const b of at ? [at - .04, at, at + .04] : [-.2, 0, .2]) { const p = t.localToWorld(s.w > s.d ? V(b * s.w, s.h + 1, a * s.d) : V(a * s.w, s.h + 1, b * s.d)); r.set(p, V(0, -1, 0)); const h = r.intersectObject(t, true).find(q => !q.object.userData.flat); if (h) ys.push(h.point.y); }
+    return ys.sort((a, b) => a - b)[ys.length >> 1] ?? t.position.y + .5;
+  }
   surface(t, x, z, tall) { // the floor of a boat, stage or roof at this spot: the lowest place with headroom
     t.updateMatrixWorld(true); this.ray.set(V(x, 400, z), V(0, -1, 0)); const y = this.ray.intersectObject(t, true).map(h => h.point.y); if (!y.length) return t.position.y; for (let i = y.length - 1; i > 0; i--) if (y[i] > .04 && y[i - 1] - y[i] > tall) return y[i]; return y[0];
   }

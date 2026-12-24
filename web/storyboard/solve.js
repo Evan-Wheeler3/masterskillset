@@ -2,6 +2,7 @@
 // Drawing space is 1600 x 900.
 import { readLabel, byId, GROUND } from './catalog.js';
 import { readPose, facing } from './pose.js';
+import * as view from './view.js';
 export const W = 1600, H = 900;
 const FOV = 38 * Math.PI / 180, TAN = Math.tan(FOV / 2);
 const kindId = id => byId[id]?.kind || 'p';
@@ -49,6 +50,7 @@ export function labelled(frame, cast = [], looks = {}) {
 }
 
 // natural(id, d) -> {w, h, d} real size in metres of the model for a drawing (after posing)
+const PERSON = /[ck]/, RIDE = { wheelchair: .35, horse: .3, bicycle: .4, bike: .4, motorcycle: .4, chair: .45, armchair: .4, bench: .5, sofa: .45, couch: .45, throne: .2, stool: .5, scooter: .4 };
 export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
   const all = labelled(frame, cast, looks), sp = {}, objs = [], missing = [];
   for (const d of all) {
@@ -56,6 +58,11 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     else if (d.read.special) (sp[d.read.special] ??= []).push(d);
     else { const id = swap?.(d.key); if (id && byId[id]) { d.read.id = id; } objs.push(d); }
   }
+  // "man in a wheelchair" with no wheelchair drawn apart: it needs one all the same
+  for (const o of [...objs]) { const m = o.read.words.match(new RegExp('\\b(?:in|on|riding|riding on) (?:a |an |the |his |her )?(' + Object.keys(RIDE).join('|') + ')\\b')); if (!m || !PERSON.test(kindId(o.read.id)) || objs.some(q => q !== o && (' ' + q.read.words + ' ').includes(' ' + m[1]))) continue; const y0 = o.y0 + o.h * RIDE[m[1]]; objs.push({ ...o, key: o.key + '~', own: m[1], label: m[1], ghost: true, y0, h: o.y1 - y0, read: { ...readLabel(m[1]) } }); }
+  // A wall drawn as a plain slab outdoors is a wall to place; lines that meet a floor are a room
+  let room = sp.room ? view.roomOf(sp.room.flatMap(d => d.strokes)) : null;
+  if (sp.room && (!room || (room.kind === 'line' && sp.horizon))) { room = null; for (const d of sp.room) if (/wall/.test(d.read.words) && d.h > 60) objs.push({ ...d, read: { ...d.read, special: undefined, id: 'x_wall' } }); else (sp.floor ??= []).push({ ...d, strokes: [] }); }
   for (const o of objs) { o.kind = o.read.id ? kindId(o.read.id) : 'p'; o.fig = /[ck]/.test(o.kind) && !o.read.some && !o.read.crowd && !o.read.close && o.y1 < H - 14 ? readPose(o) : null; o.look = facing(o.fig); }
   hands(objs);
   for (const o of objs) {
@@ -78,7 +85,8 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
       const e = kn.map(o => Math.log(o.size.h * -tan(h, o.y1) / (tan(h, o.y0) - tan(h, o.y1)))), m = e.reduce((a, b) => a + b) / e.length, v = e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length + ((h - h0) / 420) ** 2 * .05; if (v < best) { best = v; hy = h; }
     }
   }
-  hy = Math.max(-H * 1.4, Math.min(H * 1.3, hy));
+  const cam = sighted(objs, room, hz ? -Math.atan((1 - 2 * hy / H) * TAN) : null, high, stand, flies); if (cam) hy = H / 2 * (1 + Math.tan(cam.pitch) / TAN);
+  hy = Math.max(-H * 2.4, Math.min(H * 1.3, hy));
   const ndc = y => 1 - 2 * y / H, pitch = -Math.atan(ndc(hy) * TAN), tE = y => Math.tan(pitch + Math.atan(ndc(y) * TAN));
   const xAt = (x, y, d) => { const vx = (2 * x / W - 1) * TAN * W / H, vy = ndc(y) * TAN; return vx * d / (Math.cos(pitch) - vy * Math.sin(pitch)); }; // sideways metres at forward distance d
   for (const o of objs) {
@@ -92,7 +100,7 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     const cx = (o.x0 + o.x1) / 2;
     o.behind = objs.find(s => /counter|desk|table|wall|fence|barrier|barricade|bar-|podium/.test(s.read.id || '') && cx > s.x0 && cx < s.x1 && o.y1 > s.y0 - 26 && o.y1 < s.y0 + s.h * .35);
     if (o.behind) o.fig = null;
-    if (!o.behind) o.seat = objs.find(s => s !== o && ((/(^|-)(chair|sofa|bench|stool|throne|armchair|booth|seat|log|bed)(-|$)/.test(s.read.id || '') && (!o.read.pose || /sit|lie/.test(o.read.pose))) || /horse|donkey|camel|mule|elephant|bicycle|bmx|trail-bike|moped|scooter|snowmobile/.test(s.read.id || '')) && cx > s.x0 - s.w * .1 && cx < s.x1 + s.w * .1 && (o.y0 + o.h * .55) > s.y0 - s.h * .25 && o.y0 < s.y0 + s.h * .3 && o.y1 < s.y1 + s.h * .25);
+    if (!o.behind) o.seat = objs.find(s => s !== o && ((/(^|-)(chair|wheelchair|sofa|bench|stool|throne|armchair|booth|seat|log|bed|trolley|examination-couch)(-|$)/.test(s.read.id || '') && (!o.read.pose || /sit|lie/.test(o.read.pose))) || /horse|donkey|camel|mule|elephant|bicycle|bmx|trail-bike|moped|scooter|snowmobile/.test(s.read.id || '')) && cx > s.x0 - s.w * .1 && cx < s.x1 + s.w * .1 && (o.y0 + o.h * .55) > s.y0 - s.h * .25 && o.y0 < s.y0 + s.h * .3 && o.y1 < s.y1 + s.h * .25);
   }
   for (const o of objs) if (o.kind === 'c' && !o.cut && !o.many && !o.seat && !o.behind) { // up on a stage, roof, boat or truck
     const cx = (o.x0 + o.x1) / 2; o.stand = objs.find(s => s !== o && /stage|platform|pier|dock|boat|canoe|raft|roof|podium|galleon|sloop|truck|crate|balcony|stairs|steps|scaffold|tank$/.test(s.read.id || '') && cx > s.x0 && cx < s.x1 && o.y1 > s.y0 - 30 && o.y1 < s.y0 + s.h * .75);
@@ -112,7 +120,7 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
   let eye = 1.6;
   if (est.length) { const best = Math.max(...est.map(e => e[0])), v = est.filter(e => e[0] === best).map(e => e[1]).sort((a, b) => a - b); eye = v[v.length >> 1]; }
   else { const b = objs.find(o => o.kind === 'b' || o.kind === 'n'); if (b && -tE(b.y1) > .01) eye = Math.max(1.6, b.size.h * -tE(b.y1) / Math.max(.02, tE(b.y0) - tE(b.y1)) * .6); else if (high) eye = 12; }
-  eye = Math.max(.35, Math.min(45, eye));
+  eye = cam ? cam.eye : Math.max(.35, Math.min(45, eye));
 
   for (const o of objs) {
     const cx = (o.x0 + o.x1) / 2, bot = -tE(o.y1), top = tE(o.y0), span = Math.max(.004, top + bot); let y = 0, d;
@@ -129,6 +137,13 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     o.want = { w: Math.max(.02, wM), h: hM };
   }
   for (const o of objs) if (o.behind) { const d = o.behind.depth + .75; Object.assign(o, { depth: d, y: 0, x: xAt((o.x0 + o.x1) / 2, o.y0, d), want: { w: o.size.w, h: o.size.h } }); }
+  for (const o of objs) if (o.fit) Object.assign(o, { x: o.fit.x, depth: -o.fit.z, y: 0, want: { w: o.size.w * o.fit.k, h: o.size.h * o.fit.k } });
+  for (const o of objs) if (o.seat && LIE.test(o.seat.read.id) && !(o.read.pose && o.read.pose !== 'lie')) { // on a bed: lying along it unless drawn upright
+    const a = axis(o), s = o.seat; if (!a) continue; const [hx, hy2, bx, by] = a, dx = hx - bx, dy = hy2 - by, f = s.fit; let ends = null;
+    if (f) { const wide = s.size.w > s.size.d, l = Math.max(s.size.w, s.size.d) * f.k * .4, ux = wide ? Math.cos(f.yaw) : Math.sin(f.yaw), uz = wide ? -Math.sin(f.yaw) : Math.cos(f.yaw), e = q => view.project({ eye, pitch }, f.x + q * l * ux, .5, f.z + q * l * uz); ends = [e(1), e(-1)]; }
+    const along = ends?.[0] && ends[1] ? Math.abs((ends[0][0] - ends[1][0]) * dx + (ends[0][1] - ends[1][1]) * dy) / (Math.hypot(ends[0][0] - ends[1][0], ends[0][1] - ends[1][1]) * Math.hypot(dx, dy) || 1) : 0;
+    if (Math.abs(dx) > Math.abs(dy) * .5 || along > .8 || o.read.pose === 'lie') { o.lie = true; s.head = ends?.[0] && ends[1] ? (Math.hypot(ends[0][0] - hx, ends[0][1] - hy2) < Math.hypot(ends[1][0] - hx, ends[1][1] - hy2) ? 1 : -1) : 0; if (/hospital|trolley|examination/.test(s.read.id) && o.read.ids?.length > 2 && !o.read.who && !swap?.(o.key)) o.read = { ...o.read, id: byId['patient-in-gown'] ? 'patient-in-gown' : o.read.id, ids: null }; }
+  }
   const top0 = o => tE(o.y0);
   for (const o of objs) if (o.stand) { const s = o.stand, d = s.depth + Math.min(1.2, s.size.d * .25) * (/stage|dock|pier|platform/.test(s.read.id) ? 1 : 0); Object.assign(o, { depth: d, y: 0, x: xAt((o.x0 + o.x1) / 2, o.y0, d), want: { ...o.want, h: Math.max(.02, d * (top0(o) - tE(o.y1))) } }); }
   for (const o of objs) if (o.seat) Object.assign(o, { depth: o.seat.depth, x: xAt((o.x0 + o.x1) / 2, o.y0, o.seat.depth), want: { ...o.want, h: o.size.h } });
@@ -143,7 +158,25 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
   const at = (x, y, d) => ({ x: xAt(x, y, d), y: eye + d * tE(y), z: -d }); // a drawn point, d metres in front of the camera
   const screen = (x, z) => { const u = Math.atan2(-eye, -z) - pitch, y = H / 2 * (1 - Math.tan(u) / TAN), vy = ndc(y) * TAN; return [W / 2 * (1 + x / -z * (Math.cos(pitch) - vy * Math.sin(pitch)) / (TAN * W / H)), y]; };
   const G = grounds(sp, hy, ground, screen);
-  return { objs, sp, missing, eye, pitch, fov: 38, hy, high, ground, at, all, ...G, dir: (x, y) => ({ x: xAt(x, y, 1), y: tE(y), z: -1 }) };
+  const C = { eye, pitch }, ws = room && view.walls(C, room);
+  return { room: ws && { kind: room.kind, tall: room.posts && view.groundAt(C, ...room.posts[0].foot) ? Math.max(2.3, Math.min(8, eye - view.groundAt(C, ...room.posts[0].foot)[1] * view.slope(C, room.posts[0].top[1]))) : null, walls: ws, at: (x, y) => view.onWall(ws, C, x, y) }, sighted: !!cam, objs, sp, missing, eye, pitch, fov: 38, hy, high, ground, at, all, ...G, dir: (x, y) => ({ x: xAt(x, y, 1), y: tE(y), z: -1 }) };
+}
+const LIE = /bed$|trolley$|examination-couch|sofa|cot$/;
+function axis(o) { // head and middle of a drawn body, whichever way up
+  const m = Math.max(o.w, o.h); let head = null; for (const s of o.strokes) { const b = bounds([s]), n = s.p.length; if (n > 10 && Math.max(b.w, b.h) < m * .6 && Math.min(b.w, b.h) > m * .07 && Math.hypot(s.p[0] - s.p[n - 2], s.p[1] - s.p[n - 1]) < Math.max(b.w, b.h) * .4) { head = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, s]; break; } }
+  if (!head) return o.fig ? [...o.fig.j.head, ...o.fig.j.hip] : null; let x = 0, y = 0, n = 0; for (const s of o.strokes) if (s !== head[2]) for (let i = 0; i < s.p.length; i += 2) { x += s.p[i]; y += s.p[i + 1]; n++; } return n ? [head[0], head[1], x / n, y / n] : null;
+}
+// Something drawn at an angle, or the corner of a room, says where the camera is
+const BOXY = /^(s|v|b)$/, LOW = /bed$|couch|sofa|trolley|bath|rowboat|canoe|raft/;
+function sighted(objs, room, pitch, high, stand, flies) {
+  const boxy = objs.filter(o => BOXY.test(o.kind) && o.read.id && !/^x_/.test(o.read.id) && !o.held && !o.many && !o.ghost && !flies(o) && o.w > 90 && o.h > 60 && Math.max(o.size.w, o.size.d) > .5 && !(o.y1 > H - 8 && o.y0 < 8));
+  for (const o of boxy) { o.t = view.target(o.strokes, o.size, LOW.test(o.read.id) ? .55 : 0); o.skew = (o.t.area / (o.w * o.h) < .66 || (o.t.area / (o.w * o.h) < .9 && view.corner(o.t.hull, o.t.box))) && o.w > 150 && o.h > 110 && o.kind !== 'b'; }
+  if (!boxy.some(o => o.skew) && !room?.sure) return null;
+  const doors = (room?.doors || []).flatMap(d => [d.a, d.b]).map(v => ({ ...v, h: 2.05, w: .2 })), list = boxy.filter(o => o.skew || room?.sure).sort((a, b) => b.t.area - a.t.area).slice(0, 5); for (const o of list) o.t.w = o.skew ? 1.2 : .5;
+  const known = [...doors, ...(room?.posts || []).map(v => ({ ...v, h: 2.7, w: .08 })), ...objs.filter(o => !list.includes(o) && stand(o) && o.h > 60 && !(PERSON.test(o.kind) && list.some(s => LOW.test(s.read.id) && (o.x0 + o.x1) / 2 > s.x0 && (o.x0 + o.x1) / 2 < s.x1 && o.y0 < s.y1 && o.y1 > s.y0))).map(o => ({ foot: [(o.x0 + o.x1) / 2, o.y1], top: [(o.x0 + o.x1) / 2, o.y0], h: o.size.h, w: PERSON.test(o.kind) ? .4 : .2 }))];
+  const cam = view.findCamera({ boxes: list.map(o => o.t), known, room, pitch, guess: high || boxy.some(o => o.skew) ? -.32 : -.16 });
+  for (const o of list) { const a = view.fitBox(cam, o.t), f = a && view.fitBox(cam, o.t, .05, a.yaw); if (!f || f.iou < .42) continue; o.fit = { ...f, k: Math.max(.8, Math.min(1.25, Math.sqrt(o.t.area / f.A))) }; }
+  return cam;
 }
 function headLoop(o) { for (const s of o.strokes) { const b = bounds([s]), n = s.p.length; if (n > 12 && b.y0 < o.y0 + o.h * .15 && b.h < o.h * .75 && Math.hypot(s.p[0] - s.p[n - 2], s.p[1] - s.p[n - 1]) < b.h * .35) return b.h; } const f = readPose({ ...o, h: o.h }); return f && f.r > o.w * .05 ? f.r * 2 : 0; }
 
