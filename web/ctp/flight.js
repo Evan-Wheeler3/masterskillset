@@ -91,8 +91,8 @@ function basket(s, was, pin, hear) {
   }
 }
 
-// Real trees: the trunk is round and solid, branches knock the disc down, and leaves slow it, more where they are thick
-const LEAF = [0, 2.2, 6, 6];
+// Real trees: the trunk is round and solid, branches clip the disc, which turns it a little and costs speed, and leaves slow it, more where they are thick. It cuts through what it can: only the trunk stops it
+const LEAF = [0, .9, 2.1, 2.1];
 function woods(s, was, wood, speed, hear) {
   let [x, y, z] = s.p, thick = 0;
   for (const t of wood.near(x, z)) {
@@ -105,9 +105,9 @@ function woods(s, was, wood, speed, hear) {
       }
     }
     if (!s.air) continue; const c = touch(t, x, y, z); if (c > thick) thick = c;
-    if (c === 3) { const spot = t.id * 4096 + Math.floor((x - t.x) / t.sx * 2) * 97 + Math.floor((y - t.y) / t.sy * 2) * 31 + Math.floor((z - t.z) / t.sx * 2) * 7; if (spot !== s.twig) { s.twig = spot; const a = rng(spot >>> 0)(); if (a < .6) { const l = Math.hypot(s.v[0], s.v[2]) || 1, side = (a - .3) * 1.6, nx = -s.v[0] / l - s.v[2] / l * side, nz = -s.v[2] / l + s.v[0] / l * side, m = Math.hypot(nx, nz); if (bounce(s, nx / m, nz / m, a < .3 ? .3 : .45)) { s.tree = true; hear('tree', speed); } } } }   // not every branch in a clump is in the way
+    if (c === 3) { const spot = t.id * 4096 + Math.floor((x - t.x) / t.sx * 2) * 97 + Math.floor((y - t.y) / t.sy * 2) * 31 + Math.floor((z - t.z) / t.sx * 2) * 7; if (spot !== s.twig) { s.twig = spot; const a = rng(spot >>> 0)(); if (a < .45 && s.t - (s.clip || -1) > .08) { const g = (a / .45 - .5) * .7, k = .66 + a * .3, [vx, , vz] = s.v; s.v[0] = (vx - vz * g) * k; s.v[2] = (vz + vx * g) * k; s.v[1] = s.v[1] * k - .4; s.n = unit([s.n[0] - vz / 60 * g, s.n[1], s.n[2] + vx / 60 * g]); s.clip = s.t; s.tree = true; hear('tree', speed * .6); } } }   // not every branch in a clump is in the way
   }
-  if (thick) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-LEAF[thick] * STEP); for (let i = 0; i < 3; i++) s.v[i] *= k; }
+  if (thick) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-LEAF[thick] * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= Math.sqrt(k); }
 }
 
 // Advances one step. Calls hear(what, speed, ground) for each thing it touches. Returns false once the disc is at rest.

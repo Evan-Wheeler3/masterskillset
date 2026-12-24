@@ -4,7 +4,7 @@ import { rng } from './hole.js';
 
 // The holes in the rotation, and the discs each can be given. Only discs that can reach the pin in every wind they are dealt belong: node test.mjs survey. Holes 4 and 14 are longer than any disc here can fly, so they wait
 const PARK = 'Crockett Park', to = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: [4, ...to(6, 10)], 9: [13, 15], 10: to(8, 15), 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: [12, 14, 15], 18: [12, 14, 15] }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs }));
+export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: [4, ...to(6, 10)], 9: [13, 15], 10: [...to(8, 12), 14, 15], 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: [12, 14, 15], 18: [12, 14, 15] }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs }));
 // Every hole that is built, for an owner to test. The two long ones have no discs of their own
 export const ALL = [...COURSES, ...[4, 14].map(hole => ({ id: `crockett-${hole}`, hole, park: PARK, discs: to(12, 15) }))].sort((a, b) => a.hole - b.hole).concat(AWAY);
 // Day 1. Days change at the player's own midnight
