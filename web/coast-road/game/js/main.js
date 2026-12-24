@@ -1,17 +1,17 @@
 import { createGfx } from './gfx.js';
 import { createRide, autopilot } from './sim.js';
-import { createAudio } from './audio.js';
+import { createAudio, SONGS } from './audio.js';
 import { FINISH } from './world.js';
 const $ = id => document.getElementById(id), MPH = 2.23694, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
-const FILES = { 't/road_d.jpg': 1812, 't/road_n.jpg': 1485, 't/road_r.jpg': 410, 't/sand_d.jpg': 357, 't/sand_n.jpg': 504, 't/grass_d.jpg': 310, 't/rock_d.jpg': 286, 't/rock_n.jpg': 382, 't/trail_d.jpg': 371, 't/sky.jpg': 270, 'm/suv0.bin': 5479, 'm/suv2.bin': 2943, 'm/sedan0.bin': 3443, 'm/sedan2.bin': 1561, 'm/hatch0.bin': 4909, 'm/hatch2.bin': 2674, 'm/board1.bin': 2215, 'm/suv3.bin': 467, 'm/sedan3.bin': 441, 'm/hatch3.bin': 547, 'm/rock0l.bin': 2, 'm/rock2l.bin': 2, 'm/boulderl.bin': 25, 'm/cliffl.bin': 78, 'm/shoe.bin': 324, 't/shoe_d.jpg': 138, 't/shoe_n.jpg': 243, 't/shoe_r.jpg': 9, 'm/rock0m.bin': 8, 'm/rock2m.bin': 5, 'm/boulder.bin': 174, 'm/cliff.bin': 461 };
+const FILES = { 't/road_d.jpg': 1812, 't/road_n.jpg': 1485, 't/road_r.jpg': 410, 't/sand_d.jpg': 357, 't/sand_n.jpg': 504, 't/grass_d.jpg': 310, 't/rock_d.jpg': 286, 't/rock_n.jpg': 382, 't/trail_d.jpg': 371, 't/sky.jpg': 270, 'm/suv0.bin': 5479, 'm/suv2.bin': 2943, 'm/sedan0.bin': 3443, 'm/sedan2.bin': 1561, 'm/hatch0.bin': 4909, 'm/hatch2.bin': 2674, 'm/board1.bin': 2215, 'm/suv3.bin': 467, 'm/sedan3.bin': 441, 'm/hatch3.bin': 547, 'm/rock0l.bin': 2, 'm/rock2l.bin': 2, 'm/boulderl.bin': 25, 'm/cliffl.bin': 78, 'm/shoe.bin': 324, 't/shoe_d.jpg': 138, 't/shoe_n.jpg': 243, 't/shoe_r.jpg': 9, 'm/rock0m.bin': 8, 'm/rock2m.bin': 5, 'm/boulder.bin': 174, 'm/cliff.bin': 461, 'a/roll.mp3': 140, 'a/skid.mp3': 51, 'a/gravel.mp3': 50, 'a/wind.mp3': 288, 'a/sea.mp3': 804, 'a/cloth.mp3': 114, 'a/car.mp3': 42, 'a/pass.mp3': 48, 'a/horn.mp3': 11, 'a/crash.mp3': 40, 'a/rail.mp3': 17, 'a/board.mp3': 31, 'a/fall1.mp3': 13, 'a/fall2.mp3': 12, 'a/fall3.mp3': 8, 'a/stones.mp3': 19, 'a/woosh.mp3': 17, 'a/scrape.mp3': 16, 'a/bump1.mp3': 2, 'a/bump2.mp3': 2, 'a/bump3.mp3': 2 };
 const total = Object.values(FILES).reduce((a, b) => a + b, 0) * 1000; let got = 0;
 const show = (p, t) => { $('bar').style.width = (p * 100).toFixed(1) + '%'; $('stage').textContent = t; };
 async function get(p) { const r = await fetch(p); if (!r.ok) throw new Error('Could not load ' + p); const out = []; const rd = r.body.getReader(); for (; ;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; show(Math.min(.7, got / total * .7), 'Loading the road, ' + Math.min(99, got / total * 100 | 0) + '%'); } const b = new Blob(out); return p.endsWith('.jpg') ? b : await b.arrayBuffer(); }
 
 async function boot() {
   const names = Object.keys(FILES), files = {}; await Promise.all(names.map(async n => files[n] = await get(n)));
-  const gfx = await createGfx($('c'), files, show), audio = createAudio();
+  const gfx = await createGfx($('c'), files, show), audio = await createAudio(files);
   const phone = matchMedia('(pointer: coarse)').matches, test = /test/.test(location.search);
   // quality levels: detail, and how many million pixels to draw. The lowest one still looks sharp on a phone.
   const LEVELS = [[2, 3.6], [2, 2.6], [2, 1.9], [2, 1.5], [1, 1.2], [1, .95], [1, .75], [0, .6]]; let level = 0, scale = 1, cost = 0;
@@ -35,10 +35,15 @@ async function boot() {
   // stance: which foot rides in front
   let goofy = store.get('coastroad.goofy') === true; const stance = v => { goofy = gfx.goofy = v; store.set('coastroad.goofy', v); $('regular').setAttribute('aria-checked', !v); $('goofy').setAttribute('aria-checked', v); $('regular').tabIndex = v ? -1 : 0; $('goofy').tabIndex = v ? 0 : -1; }; stance(goofy);
   $('regular').onclick = () => stance(false); $('goofy').onclick = () => stance(true); $('stance').onkeydown = e => { if (/Arrow/.test(e.code)) { stance(!goofy); $(goofy ? 'goofy' : 'regular').focus(); e.preventDefault(); e.stopPropagation(); } };
-  const home = () => { audio.pause(true); ride = createRide(3 + (time | 0)); mode = 'menu'; panel('menu'); $('start').focus({ preventScroll: true }); }; $('home1').onclick = $('home2').onclick = home;
+  const home = () => { audio.pause(false); ride = createRide(3 + (time | 0)); mode = 'menu'; panel('menu'); $('start').focus({ preventScroll: true }); }; $('home1').onclick = $('home2').onclick = home;
+  // music: one button steps through the songs, on the menu and while paused
+  let song = SONGS.some(s => s[0] === store.get('coastroad.song')) ? store.get('coastroad.song') : 'easy'; const pick = n => { song = n; audio.song(n); store.set('coastroad.song', n); for (const b of ['song1', 'song2']) $(b).textContent = n === 'off' ? 'No music' : 'Music: ' + SONGS.find(s => s[0] === n)[1]; }; pick(song);
+  $('song1').onclick = $('song2').onclick = () => { pick(SONGS[(SONGS.findIndex(s => s[0] === song) + 1) % SONGS.length][0]); };
+  for (const ev of ['click', 'keydown', 'touchend']) addEventListener(ev, () => audio.start(), { capture: true, passive: true });
+  addEventListener('click', e => { if (e.target.closest?.('.panel button')) audio.hit('tap'); });
   let muted = store.get('coastroad.mute') || false; const snd = () => { audio.mute(muted); $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !muted); }; snd(); $('sound').onclick = () => { muted = !muted; store.set('coastroad.mute', muted); snd(); };
   addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; key[e.code] = 1; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') $('sound').click(); if (e.code === 'KeyR' && mode !== 'menu') go(cp.s > 0); if (mode === 'menu' && (e.code === 'Space' || e.code === 'Enter')) go(false); });
-  addEventListener('keyup', e => key[e.code] = 0); addEventListener('blur', () => { for (const k in key) key[k] = 0; if (mode === 'ride') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'ride') pause(); });
+  addEventListener('keyup', e => key[e.code] = 0); addEventListener('blur', () => { for (const k in key) key[k] = 0; if (mode === 'ride') pause(); }); document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden && mode === 'ride') pause(); });
   // touch: drag anywhere on the left to lean, hold the buttons on the right
   const pad = $('pad'); let pid = null, px = 0; pad.addEventListener('pointerdown', e => { pid = e.pointerId; px = e.clientX; try { pad.setPointerCapture(pid); } catch { } }); pad.addEventListener('pointermove', e => { if (e.pointerId === pid) touch.steer = Math.max(-1, Math.min(1, (e.clientX - px) / 62)); }); for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, e => { if (e.pointerId === pid) { pid = null; touch.steer = 0; } });
   for (const b of ['tuck', 'slide']) { const el = $('b' + b), s = v => e => { e.preventDefault(); touch[b] = v; el.classList.toggle('down', !!v); }; el.addEventListener('pointerdown', s(1)); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, s(0)); }
@@ -48,17 +53,17 @@ async function boot() {
   function tick(dt) {
     time += dt; if (mode !== 'paused') { const n = Math.max(1, Math.round(dt * 120)); if (dt > 0) for (let i = 0; i < n; i++) ride.step(dt / n, mode === 'menu' ? { ...autopilot(ride), goofy } : input()); }
     if (mode === 'menu' && (ride.state === 'done' || ride.state === 'crash' || ride.s > 1100)) ride = createRide(3 + (time | 0));
-    for (const e of ride.events.splice(0)) { if (mode === 'menu') continue; if (e.t === 'pass') { pop('+' + e.pts, (e.tight ? 'Inches away' : 'Close pass') + (e.combo > 1 ? ' ×' + e.combo : '')); audio.hit('pass'); } if (e.t === 'crash') { audio.hit('crash', e.f); $('go').classList.remove('on'); } if (e.t === 'thud') { audio.hit('thud', e.f); (ride.fxq ||= []).push(e); } if (e.t === 'scrape') { audio.hit('scrape', e.f); (ride.fxq ||= []).push(e); } }
-    if (mode === 'ride' && ride.off && ride.balance < .8 && !ride.warned) { ride.warned = 1; pop('Gravel', 'Steer back before you lose it'); } if (!ride.off) ride.warned = 0;
-    if (mode === 'ride') { const c = Math.floor(ride.s / 300) * 300; if (ride.state === 'ride' && c > cp.s && c < FINISH) { cp = { s: c, score: ride.score, time: ride.time }; pop('Checkpoint', Math.round(c / FINISH * 100) + '% down'); } if ((ride.state === 'crash' && (ride.body.still > .5 || ride.crashT > 4.5 || ride.body.h < -9)) || (ride.state === 'done' && (ride.v < 6 || ride.s > FINISH + 14))) end(); }
+    for (const e of ride.events.splice(0)) { if (mode === 'menu') continue; if (e.t === 'pass') { pop('+' + e.pts, (e.tight ? 'Inches away' : 'Close pass') + (e.combo > 1 ? ' ×' + e.combo : '')); audio.hit('pass', 5, e); } if (e.t === 'horn') audio.hit('horn', 5, e); if (e.t === 'done') audio.hit('done'); if (e.t === 'crash') { audio.hit('crash', e.f, e); $('go').classList.remove('on'); } if (e.t === 'thud') { audio.hit('thud', e.f, e); (ride.fxq ||= []).push(e); } if (e.t === 'scrape') { audio.hit('scrape', e.f); (ride.fxq ||= []).push(e); } }
+    if (mode === 'ride' && ride.off && ride.balance < .8 && !ride.warned) { ride.warned = 1; pop('Gravel', 'Steer back before you lose it'); audio.hit('warn'); } if (!ride.off) ride.warned = 0;
+    if (mode === 'ride') { const c = Math.floor(ride.s / 300) * 300; if (ride.state === 'ride' && c > cp.s && c < FINISH) { cp = { s: c, score: ride.score, time: ride.time }; audio.hit('check'); pop('Checkpoint', Math.round(c / FINISH * 100) + '% down'); } if ((ride.state === 'crash' && (ride.body.still > .5 || ride.crashT > 4.5 || ride.body.h < -9)) || (ride.state === 'done' && (ride.v < 6 || ride.s > FINISH + 14))) end(); }
     fin.rush.value = ride.state === 'ride' ? ride.tuck * Math.min(1, ride.v / 24) : 0;
     fin.hurt.value += ((ride.state === 'crash' && mode !== 'menu' ? Math.min(1, .25 + ride.crashT * .25) : 0) - fin.hurt.value) * Math.min(1, dt * 4);
-    gfx.frame(ride, mode === 'paused' ? 0 : dt, time); audio.update(ride, time);
+    gfx.frame(ride, mode === 'paused' ? 0 : dt, time); audio.update(ride, time, mode);
     $('mph').textContent = Math.round(ride.v * MPH); $('score').textContent = Math.round(ride.score).toLocaleString(); $('prog').style.width = Math.min(100, ride.s / FINISH * 100) + '%'; $('combo').textContent = ride.combo > 1 ? '×' + ride.combo : '';
   }
   // if frames run late for a while, check the graphics chip is really the cause (not battery saver) and ease off one level
   function adapt(dt) { if (document.hidden || dt > .5) return; avg += (dt - avg) * .04; slow = avg > 1 / 45 ? slow + 1 : 0; if (slow > 120) { slow = 0; if (level < LEVELS.length - 1 && (cost = measure(ride, 3)) > 16) setLevel(level + 1); } }
-  window.game = { gfx, tick, go, get ride() { return ride; }, set ride(r) { ride = r; }, get mode() { return mode; }, setLevel, get info() { return { level, scale: +scale.toFixed(2), tier: gfx.tier, fps: 1 / avg, tris: gfx.R.info.render.triangles, calls: gfx.R.info.render.calls }; }, input, key };
+  window.game = { gfx, audio, tick, go, get ride() { return ride; }, set ride(r) { ride = r; }, get mode() { return mode; }, setLevel, get info() { return { level, scale: +scale.toFixed(2), tier: gfx.tier, fps: 1 / avg, tris: gfx.R.info.render.triangles, calls: gfx.R.info.render.calls }; }, input, key };
   panel('menu'); $('load').hidden = true; $('ready').hidden = false; $('start').focus({ preventScroll: true });
   last = performance.now(); if (!test) requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); let dt = Math.max(0, (t - last) / 1000); last = t; adapt(dt); for (const h of [1 / 60, 1 / 120, 1 / 30]) if (Math.abs(dt - h) < h * .22) { dt = h; break; } tick(Math.min(.1, dt)); });
 }

@@ -1,24 +1,98 @@
-// Every sound is made in code: wheels, wind, sea, tyres and passing cars.
-export function createAudio() {
-  let C, out, wheel, wind, sea, skid, hum, cars = new Map(), muted = false;
-  const noiseBuf = () => { const b = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = .97 * l + .03 * w; d[i] = w * .35 + l * 2.2; } return b; };
-  const layer = (buf, type, f, q) => { const s = C.createBufferSource(); s.buffer = buf; s.loop = true; const fl = C.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = C.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(out); s.start(0, Math.random()); return { s, f: fl, g }; };
+// Real recordings, mixed live. Loops follow speed, slide, ground and place; one-shots answer what happens.
+// Every loop file carries .15 s of itself at each end, so its loop points sit .1 s in and the join is silent.
+const LOOPS = ['roll', 'skid', 'gravel', 'wind', 'sea', 'cloth', 'car'];
+const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall3', 'stones', 'woosh', 'scrape', 'bump1', 'bump2', 'bump3'];
+export const SOUND_FILES = [...LOOPS, ...SHOTS].map(n => `a/${n}.mp3`);
+export const SONGS = [['easy', 'Easy going'], ['rock', 'Guitar rock'], ['dreamy', 'Dreamy guitar'], ['synth', 'Synthwave'], ['off', 'No music']];
+// the length of each loop in seconds, as cut: decoders pad files differently, so the file's own length will not do
+const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333, easy: 90.94735, synth: 76.00000, rock: 104, dreamy: 84 };
+const PASS_PEAK = 2.15; // seconds into the pass-by recording when the car is alongside
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export async function createAudio(files) {
+  const A = window.AudioContext || window.webkitAudioContext, O = window.OfflineAudioContext || window.webkitOfflineAudioContext, B = {};
+  const decode = data => new Promise((ok, no) => { const p = new O(1, 1, 44100).decodeAudioData(data, ok, no); p?.catch?.(no); });
+  // a sound that will not decode is left out; the game plays on without it
+  if (A && O) await Promise.all([...LOOPS, ...SHOTS].map(async n => { try { B[n] = await decode(files[`a/${n}.mp3`]); } catch (e) { console.warn('sound', n, e); } }));
+  let C, master, fx, mus, tone, L = {}, cars = new Map(), muted = false, asleep = false, paused = false, last = {}, bumpAt = 0, tuck = 0, song = 'off', playing = null, ask = 0; const songs = {};
   const to = (p, v, t = .08) => p.setTargetAtTime(v, C.currentTime, t);
+  const filter = (type, f, q = .7) => { const n = C.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  const source = (buf, len) => { const s = C.createBufferSource(); s.buffer = buf; if (len) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + len; } return s; };
+  const pan = () => C.createStereoPanner ? C.createStereoPanner() : null;
+  const layer = (n, type, f) => { if (!B[n]) return null; const s = source(B[n], LEN[n]), fl = filter(type, f), g = C.createGain(), p = n === 'car' ? pan() : null; g.gain.value = 0; s.connect(fl).connect(g); p ? g.connect(p).connect(fx) : g.connect(fx); s.start(0, .1 + Math.random() * (LEN[n] - .2)); return { s, f: fl, g, p }; };
+  const set = (l, gain, rate, freq, t = .08) => { if (!l) return; to(l.g.gain, gain, t); if (rate) to(l.s.playbackRate, rate, t); if (freq) to(l.f.frequency, freq, t); };
+  const shot = (n, { gain = 1, rate = 1, side = 0, at = 0, low = 0, wait = 0 } = {}) => { if (!C || !B[n]) return null; const s = source(B[n]), g = C.createGain(), p = pan(); s.playbackRate.value = rate; g.gain.value = gain; let e = s; if (low) e = e.connect(filter('lowpass', low)); e = e.connect(g); if (p) { p.pan.value = clamp(side, -1, 1); e = e.connect(p); } e.connect(fx); s.start(C.currentTime + wait, at); s.onended = () => { (p || g).disconnect(); }; return { s, g, p }; };
+  const vary = (a = .08) => 1 + (Math.random() - .5) * 2 * a;
+  // a soft two-note chime for checkpoints, in the same quiet register as the music
+  const chime = (notes, gain) => notes.forEach((f, i) => { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), t = C.currentTime + i * .11; o.frequency.value = f; o2.frequency.value = f * 2.001; const h = C.createGain(); h.gain.value = .18; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + .9); o.connect(g); o2.connect(h).connect(g); g.connect(fx); o.start(t); o2.start(t); o.stop(t + 1); o2.stop(t + 1); });
+  const play = async () => {
+    const id = ++ask; if (!C) return;
+    if (playing) { const p = playing; playing = null; to(p.g.gain, 0, .35); p.s.stop(C.currentTime + 2); }
+    if (song === 'off') { for (const k in songs) delete songs[k]; return; }
+    let buf = songs[song];
+    if (!buf) { try { const r = await fetch(`a/m_${song}.mp3`); if (!r.ok) throw new Error(r.status); buf = await decode(await r.arrayBuffer()); } catch (e) { console.warn('music', song, e); return; } if (id !== ask) return; for (const k in songs) delete songs[k]; songs[song] = buf; } // one decoded song at a time: they are large
+    const s = source(buf, LEN[song]), g = C.createGain(); g.gain.value = 0; s.connect(g).connect(mus); s.start(0, .1); to(g.gain, 1, .5); playing = { s, g };
+  };
+  const wake = () => { if (C) asleep ? C.suspend() : C.resume(); };
   return {
-    start() { if (C) { C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; C = new A(); out = C.createGain(); out.gain.value = muted ? 0 : .8; const k = C.createDynamicsCompressor(); out.connect(k).connect(C.destination); const b = noiseBuf(); this.b = b;
-      wheel = layer(b, 'bandpass', 300, .8); hum = layer(b, 'bandpass', 900, 3); wind = layer(b, 'lowpass', 500, .3); sea = layer(b, 'lowpass', 260, .2); skid = layer(b, 'bandpass', 2100, 5); },
-    mute(m) { muted = m; if (C) to(out.gain, m ? 0 : .8); },
-    pause(p) { if (C) p ? C.suspend() : C.resume(); },
-    update(g, t) {
-      if (!C) return; const v = g.v, on = g.state !== 'crash' ? 1 : 0;
-      to(wheel.g.gain, on * Math.min(.5, .05 + v * .017)); to(wheel.f.frequency, 160 + v * 21 + (g.shake > .3 ? 250 : 0)); to(hum.g.gain, on * Math.min(.2, v * .006)); to(hum.f.frequency, 350 + v * 44);
-      to(wind.g.gain, Math.min(.8, v * v * .0011) * (1 + .25 * g.tuck)); to(wind.f.frequency, 250 + v * 38); to(sea.g.gain, .11 + .05 * Math.sin(t * .5)); to(skid.g.gain, on * g.slide * Math.min(.45, v * .03), .04); to(skid.f.frequency, 900 + v * 55 + 260 * Math.sin(t * 31) * g.slide);
-      const seen = new Set();
-      for (const c of g.cars) { const ds = c.s - g.s; if (Math.abs(ds) > 90) continue; seen.add(c.id); let n = cars.get(c.id);
-        if (!n) { n = layer(this.b, 'lowpass', 400, .6); n.p = C.createStereoPanner ? C.createStereoPanner() : null; if (n.p) { n.g.disconnect(); n.g.connect(n.p).connect(out); } cars.set(c.id, n); }
-        const dist = Math.hypot(ds, c.d - g.d), rel = (c.dir * c.v - g.v) * Math.sign(ds || 1); to(n.g.gain, Math.min(1.1, 9 / (dist + 5)) * .9, .03); const dop = 343 / (343 + rel * 2.2); n.s.playbackRate.value = .8 * dop; to(n.f.frequency, 300 + 4200 / (1 + dist * .22), .03); if (n.p) n.p.pan.value = Math.max(-1, Math.min(1, (c.d - g.d) / 3)); }
-      for (const [k, n] of cars) if (!seen.has(k)) { n.s.stop(); n.g.disconnect(); cars.delete(k); }
+    get state() { return { ctx: C?.state, song, playing: !!playing, sounds: Object.keys(B).length, cars: cars.size }; }, get ctx() { return C; }, get master() { return master; },
+    // must run inside a tap or key press: browsers only allow sound after one
+    start() {
+      if (C) { wake(); return; } if (!A) return; C = new A({ latencyHint: 'interactive' });
+      const limit = C.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .18;
+      master = C.createGain(); master.gain.value = muted ? 0 : .9; master.connect(limit).connect(C.destination);
+      fx = C.createGain(); fx.gain.value = 0; fx.connect(master); tone = filter('lowpass', 18000, .5); mus = C.createGain(); mus.gain.value = 0; mus.connect(tone).connect(master);
+      L = { roll: layer('roll', 'lowpass', 900), deep: layer('roll', 'lowpass', 180), skid: layer('skid', 'lowpass', 6000), gravel: layer('gravel', 'lowpass', 7000), wind: layer('wind', 'lowpass', 400), sea: layer('sea', 'lowpass', 9000), cloth: layer('cloth', 'highpass', 160) };
+      play();
     },
-    hit(kind, f = 5) { if (!C || (kind === 'thud' && C.currentTime - (this.last || 0) < .07)) return; this.last = C.currentTime; const loud = kind === 'thud' ? Math.min(1.3, f * .22) : kind === 'scrape' ? .7 : kind === 'crash' ? 1.4 : .22, low = kind === 'crash' || kind === 'thud', len = kind === 'crash' ? .7 : kind === 'thud' ? .28 : kind === 'scrape' ? .4 : .16; const s = C.createBufferSource(); s.buffer = this.b; const fl = C.createBiquadFilter(), g = C.createGain(), n = C.currentTime; fl.type = low ? 'lowpass' : 'highpass'; fl.frequency.value = kind === 'crash' ? 700 : kind === 'thud' ? 260 + f * 30 : 3000; g.gain.setValueAtTime(loud, n); g.gain.exponentialRampToValueAtTime(.001, n + len); s.connect(fl).connect(g).connect(out); s.start(n, Math.random()); s.stop(n + .8); }
+    mute(m) { muted = m; if (C) to(master.gain, m ? 0 : .9, .03); },
+    pause(p) { paused = p; },
+    sleep(v) { asleep = v; wake(); },
+    song(n) { if (song === n && (playing || n === 'off')) return; song = n; play(); },
+    update(g, t, mode) {
+      if (!C) return; const v = g.v, crash = g.state === 'crash', on = crash ? 0 : 1, fast = clamp(v / 26, 0, 1), menu = mode === 'menu', quiet = paused || mode === 'over';
+      to(fx.gain, paused ? 0 : menu ? .35 : mode === 'over' ? .3 : 1, .12);
+      // music: opens up with speed, dives under water when you fall, sits back behind menus
+      to(mus.gain, menu ? .7 : paused ? .3 : mode === 'over' ? .34 : crash ? .26 : .58 + .14 * fast, crash ? .06 : .5);
+      to(tone.frequency, crash ? 420 : quiet ? 1100 : menu ? 18000 : 5500 + 12500 * fast, crash ? .05 : .4);
+      // wheels: a low hum in the deck and a brighter grain that rises with speed
+      const road = on * (g.off ? .25 : 1), lean = Math.abs(g.lean);
+      set(L.roll, road * clamp(v * .032, 0, .56) * (1 - .55 * g.slide), .62 + v * .024, 500 + v * 190 + lean * 900);
+      set(L.deep, on * clamp(.10 + v * .02, 0, .46), .5 + v * .012, 130 + v * 6);
+      set(L.gravel, on * (g.off ? clamp(.25 + v * .04, 0, .95) : 0), .75 + v * .018, 0, .04);
+      set(L.skid, on * clamp((g.slide - .08) * 1.15, 0, 1) * clamp(v * .07, 0, .95), .72 + v * .017 + .05 * g.slide, 2200 + v * 260, .035);
+      // air: rises with the square of speed; a tuck closes it in, an open stance flaps the jacket
+      const gust = 1 + .16 * Math.sin(t * .9) + .10 * Math.sin(t * 2.3 + 1);
+      set(L.wind, (.05 + clamp(v * v * .00072, 0, .44) * (1 + .15 * g.tuck)) * (crash ? .4 : 1) * gust, .8 + fast * .5, 300 + v * 115 * (1 - .25 * g.tuck), crash ? .04 : .15);
+      set(L.cloth, on * clamp((v - 9) * .022, 0, .34) * (1 - .55 * g.tuck), .85 + fast * .55, 0, .15);
+      set(L.sea, .34 - .16 * fast + (menu ? .25 : 0), 0, 0, .4);
+      // the board ticks over cracks and seams
+      if (!crash && !g.off && !paused && !menu && v > 3 && g.s > bumpAt) { if (bumpAt && g.s - bumpAt < 30) shot('bump' + (1 + Math.random() * 3 | 0), { gain: .10 + .20 * fast * Math.random(), rate: vary(.18), low: 1500 + v * 90 }); bumpAt = g.s + 6 + Math.random() * 26; } if (g.s < bumpAt - 60) bumpAt = 0;
+      if (!crash && !menu && Math.abs(g.tuck - tuck) > .5) { if (g.tuck > tuck) shot('woosh', { gain: .10 + .08 * fast, rate: .75, low: 1800 }); tuck = Math.round(g.tuck); }
+      const seen = new Set();
+      if (!paused) for (const c of g.cars) {
+        const ds = c.s - g.s; if (Math.abs(ds) > 110) continue; seen.add(c.id); let n = cars.get(c.id);
+        if (!n) { n = { l: layer('car', 'lowpass', 400) }; cars.set(c.id, n); }
+        const dist = Math.hypot(ds, c.d - g.d), near = (g.v - c.dir * c.v) * Math.sign(ds || 1), dop = 340 / (340 - clamp(near, -45, 45)), side = clamp((c.d - g.d) / (2 + Math.abs(ds) * .25), -1, 1);
+        set(n.l, clamp(7 / (dist + 5), 0, 1) * (ds < 0 ? .75 : 1) * clamp(c.v / 6, 0, 1), (.72 + c.v * .022) * dop, 350 + 6500 / (1 + dist * .13), .05); if (n.l?.p) to(n.l.p.pan, side, .05);
+        // start the pass-by early enough that its loudest moment lands as the car goes past
+        const rate = clamp(near / 24, .8, 1.5), eta = ds / Math.max(1, near); if (!n.by && ds > 0 && near > 9 && eta < PASS_PEAK / rate && !crash && !menu) { n.by = shot('pass', { gain: 1.25, rate, side: 0, at: Math.max(0, PASS_PEAK - eta * rate) }); }
+        if (n.by?.p) to(n.by.p.pan, side, .05);
+        if (n.by && crash) to(n.by.g.gain, 0, .1);
+      }
+      for (const [k, n] of cars) if (!seen.has(k)) { if (n.l) { to(n.l.g.gain, 0, .05); n.l.s.stop(C.currentTime + .4); } cars.delete(k); }
+    },
+    hit(kind, f = 5, o = {}) {
+      if (!C) return; const now = C.currentTime, gap = { thud: .09, scrape: .25 }[kind] || 0; if (now - (last[kind] ?? -9) < gap) return; last[kind] = now;
+      if (kind === 'crash') { const v = clamp(f / 18, .45, 1.2); if (o.car) { shot('crash', { gain: 1.1 * v, rate: vary(.05) }); shot('fall2', { gain: .9 * v, rate: .8 }); } else if (o.rail) { shot('rail', { gain: .85 * v, rate: vary(.05), side: .4 }); shot('fall1', { gain: .8 * v }); } else shot('fall3', { gain: .9 * v, rate: vary() }); if (o.gravel) shot('stones', { gain: .9 * v, rate: vary() }); shot('board', { gain: 1.0 * v, rate: vary(.06), side: (Math.random() - .5) * .8, wait: .12 }); }
+      if (kind === 'thud') { if (o.body) shot('fall' + (1 + Math.random() * 3 | 0), { gain: clamp(f * .13, .12, 1), rate: vary(.12), low: 900 + f * 500 }); else shot('bump' + (1 + Math.random() * 3 | 0), { gain: clamp(f * .14, .08, .8), rate: vary(.2) }); if (o.gravel) shot('stones', { gain: clamp(f * .08, .1, .6), rate: vary(.15) }); }
+      if (kind === 'scrape') { shot('scrape', { gain: clamp(.25 + f * .12, .25, .8), rate: vary(.12), side: .6 }); shot('rail', { gain: clamp(f * .06, .06, .3), rate: 1.25, side: .6 }); }
+      if (kind === 'horn') shot('horn', { gain: clamp(20 / (o.dist + 8), .16, .7), rate: o.rate * (o.kind === 'suv' ? .86 : o.kind === 'hatch' ? 1.12 : 1), side: o.side, low: 2500 + 30000 / (o.dist + 5) });
+      if (kind === 'pass') { shot('woosh', { gain: o.tight ? .5 : .3, rate: vary(.06) * (o.tight ? 1.05 : .9) }); chime([o.tight ? 880 : 659.3], .05); }
+      if (kind === 'check') chime([587.3, 880], .10);
+      if (kind === 'done') chime([587.3, 740, 880, 1174.7], .12);
+      if (kind === 'warn') chime([311.1, 293.7], .08);
+      if (kind === 'tap') shot('bump1', { gain: .22, rate: 1.5 });
+    }
   };
 }

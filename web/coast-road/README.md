@@ -34,3 +34,33 @@ More BlenderKit models, Royalty Free licence: Suzuki Alto by Adeel afzal, LongBo
 `tools/lod.mjs` then makes the lighter versions used further away.
 
 The tools expect to sit next to `game/`. `node simtest.mjs` runs 60 rides with an autopilot.
+
+## Sound and music
+
+All from Freesound, all CC0. `tools/sound/` cuts, levels and loops them: `info.py` downloads (it needs an API token), `more.py` makes the effects, `music.py` the songs and `len.py` prints the loop lengths that `audio.js` needs. `hear.js` records a scripted ride and `hear2.js` checks the sound controls.
+
+| Used for | Recording | By |
+|---|---|---|
+| wheels | [Skateboard rolling down concrete ramp.wav](https://freesound.org/s/243765/) | Bruno_Garcez |
+| slide | [Powerslide](https://freesound.org/s/581378/) | jarrondesnudo |
+| slide | [powerslide (2).](https://freesound.org/s/581379/) | jarrondesnudo |
+| gravel and stones | [Human jumping down to gravel w/ impact](https://freesound.org/s/819656/) | DeqstersLab |
+| wind | [Strong wind blowing in the plain in Anatolia (Turkey)](https://freesound.org/s/167684/) | felix.blume |
+| sea and gulls | [STC_moewen.flac](https://freesound.org/s/317676/) | nikitralala |
+| jacket | [Fabric Flapping](https://freesound.org/s/701647/) | IENBA |
+| car tyres and engine | [car_passby_30](https://freesound.org/s/883322/) | KhangNguyen2906 |
+| car passing | [single car drives by on a wet country road field recording](https://freesound.org/s/613963/) | Garuda1982 |
+| horn | [Horn_Doppler_01.wav](https://freesound.org/s/385283/) | Mullumbimby |
+| car crash | [Car Crash](https://freesound.org/s/237375/) | squareal |
+| guardrail hit | [Impact on metal](https://freesound.org/s/726486/) | JoMungus |
+| board crash | [Skateboard crash.ogg](https://freesound.org/s/669937/) | FOSSarts |
+| body fall | [BODY FALL - V HVY - DIRT](https://freesound.org/s/504626/) | leonelmail |
+| body fall | [Body fall_02.wav](https://freesound.org/s/346694/) | deleted_user_2104797 |
+| body fall | [Body fall.wav](https://freesound.org/s/417994/) | DylanTheFish |
+| whoosh | [Woosh](https://freesound.org/s/683096/) | florianreichelt |
+| metal scrape | [MetalScrape_4.wav](https://freesound.org/s/534853/) | deerlord |
+| road bumps | [Rolling Wheels](https://freesound.org/s/849492/) | WolfpackBrickfilms |
+| song: Easy going | [Easy Going Music Loop](https://freesound.org/s/691837/) | Seth_Makes_Sounds |
+| song: Guitar rock | [alternative rock guitar background music](https://freesound.org/s/824702/) | Destructo20 |
+| song: Dreamy guitar | [That serious indie mathrock sound background](https://freesound.org/s/699000/) | Destructo20 |
+| song: Synthwave | [Film Movie Synthwave Electropop Dance Retrowave 90s Atmo Cinematic music Mastered 120Bpm.wav](https://freesound.org/s/623421/) | szegvari |

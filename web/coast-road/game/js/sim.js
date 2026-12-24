@@ -71,6 +71,9 @@ export function createRide(seed = 1, startAt = 0) {
     if (g.s > g.nextIn) { add(g.s + 230 + rnd() * 30, -1); g.nextIn = g.s + 42 + rnd() * 60; }
     if (g.s > g.nextSame) { add(g.s + 95 + rnd() * 40, 1); g.nextSame = g.s + 130 + rnd() * 90; }
     moveCars(dt);
+    for (const c of g.cars) { // an oncoming driver leans on the horn when you are in the way
+      const ahead = c.s - g.s; if (c.dir < 0 && !c.horn && ahead > 8 && ahead < (g.v + c.v) * 2.1 && Math.abs(c.d - g.d) < CARS[c.kind].w / 2 + .45) { c.horn = true; g.events.push({ t: 'horn', dist: ahead, kind: c.kind, rate: 340 / (340 - g.v - c.v), side: (c.d - g.d) / 4 }); }
+    }
     for (const c of g.cars) {
       const z = CARS[c.kind], ds = Math.abs(c.s - g.s), gap = Math.abs(c.d - g.d) - z.w / 2 - .24;
       if (ds < z.len / 2 + .35) { c.gap = Math.min(c.gap, gap); if (gap < 0) { c.hit = true; return crash('You hit a car', c); } }
@@ -117,7 +120,7 @@ export function createRide(seed = 1, startAt = 0) {
       if (over) { body.vh = 3; body.wp = -3.6; body.vd *= .7; } else { body.vd = -body.vd * .3 - .5; body.vs *= .82; body.vh = 1.3; body.wr = -2.6; body.wy = -1.2; }
     } else if (g.off) { board.vs *= .55; board.wy = 5 * side; board.wr = 2.5 * side; body.vh = 1.1; body.wp = -2.4 * Math.min(1.3, kick); body.wr = 1.4 * side; body.vd -= side * .6; }
     else { board.vd += side * 2.5; board.wy = -6 * side; body.wr = 2.2 * side; body.vh = .3; }
-    g.events.push({ t: 'crash', f: g.v });
+    g.events.push({ t: 'crash', f: g.v, car: !!car, rail: why.includes('guardrail'), gravel: g.off });
   }
   function tumble(dt) {
     const cap = (v, m) => clamp(v, -m, m);
@@ -125,7 +128,7 @@ export function createRide(seed = 1, startAt = 0) {
       const isBody = b === g.body, k = curvature(b.s);
       b.vh -= 9.81 * dt; b.vd -= k * b.vs * b.vs * dt;
       b.s += b.vs * dt / Math.max(.6, 1 - k * b.d); b.d += b.vd * dt; b.h += b.vh * dt; b.touch = 0;
-      const thud = f => { if (f > 1.2) g.events.push({ t: 'thud', f, body: isBody, s: b.s, d: b.d, h: b.h }); };
+      const thud = f => { if (f > 1.2) g.events.push({ t: 'thud', f, body: isBody, gravel: Math.abs(b.d) > HALF, s: b.s, d: b.d, h: b.h }); };
       // cars: solid from the road up to their real roof line
       for (const c of g.cars) {
         const z = CARS[c.kind], f = (b.s - c.s) * c.dir, w = b.d - c.d, X = z.len / 2 + b.r - Math.abs(f), W = z.half + b.r - Math.abs(w); if (X <= 0 || W <= 0) continue;
