@@ -1,0 +1,8 @@
+<body style="margin:0"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{DRACOLoader}from'three/addons/loaders/DRACOLoader.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';
+const L=new GLTFLoader(),D=new DRACOLoader();D.setDecoderPath('./node_modules/three/examples/jsm/libs/draco/gltf/');L.setDRACOLoader(D);
+const g=await L.loadAsync('a/cars/ce0d8d82.glb');g.scene.updateMatrixWorld(true);let m;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});const q=m.geometry.clone().applyMatrix4(m.matrixWorld);q.computeBoundingBox();const b=q.boundingBox,s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());
+const k=.3/Math.max(s.x,s.z),swap=s.x>s.z,P=q.attributes.position,N=q.attributes.normal,U=q.attributes.uv,I=q.index,n=P.count,B=new ArrayBuffer(8+n*28+I.count*2);new Uint32Array(B,0,2).set([n,I.count]);const F=new Float32Array(B,8,n*7);let top=[0,0,0,0];
+for(let i=0;i<n;i++){const x=(P.getX(i)-c.x)*k,y=(P.getY(i)-b.min.y)*k,z=(P.getZ(i)-c.z)*k,a=N.getX(i),e=N.getY(i),f=N.getZ(i),pn=new Int8Array(B,8+i*28+20,4);F.set(swap?[z,y,x,U.getX(i),U.getY(i)]:[x,y,z,U.getX(i),U.getY(i)],i*7);pn.set((swap?[f,e,a]:[a,e,f]).map(v=>Math.round(v*127)));if(y>s.y*k*.8){top[0]++;top[1]+=F[i*7];top[2]+=F[i*7+2]}}
+new Uint16Array(B,8+n*28,I.count).set(I.array);window.out=[...new Uint8Array(B)];window.info={n,tris:I.count/3,size:[s.x*k,s.y*k,s.z*k],swap,opening:[top[1]/top[0],top[2]/top[0]],ok:n<65536};
+</script>

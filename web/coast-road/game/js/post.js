@@ -7,7 +7,7 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
   let main, mist, air, blooms = [], W = 0, H = 0, N = -1;
   const pass = (fs, u, defines = {}) => new T.ShaderMaterial({ uniforms: u, defines, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: quad, fragmentShader: 'varying vec2 u;\n' + fs });
   const draw = (m, t) => { mesh.material = m; R.setRenderTarget(t); R.render(scene, cam); };
-  const U = { tC: { value: null }, tD: { value: null }, iP: { value: new T.Matrix4() }, cP: { value: new T.Vector3() }, j: { value: 0 }, steps: { value: 12 }, taps: { value: 7 }, tM: { value: null }, gl: lights, ...uni };
+  const U = { tC: { value: null }, tD: { value: null }, iP: { value: new T.Matrix4() }, cP: { value: new T.Vector3() }, j: { value: 0 }, steps: { value: 12 }, taps: { value: 7 }, tM: { value: null }, nl: { value: 0 }, gl: lights, ...uni };
   const fog = pass(`uniform sampler2D tD;uniform mat4 iP;uniform vec3 cP;uniform float j;uniform int steps;${skyGLSL}${cloudGLSL}
   void main(){float z=texture2D(tD,u).r;vec4 q=iP*vec4(u*2.-1.,z*2.-1.,1.);vec3 p=q.xyz/q.w,d=p-cP;float L=length(d);d/=L;bool sk=z>.9999999;L=sk?9000.:min(L,9000.);
    float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy+j*5.588,vec2(.06711056,.00583715))));
@@ -22,27 +22,30 @@ export function createPost(R, skyGLSL, cloudGLSL, uni, lights) {
     float o=1.-exp(-den*ds);I+=Tr*o*(fc+vec3(1.,.76,.50)*ph*.62*sh*1.9);Tr*=1.-o;}
    gl_FragColor=vec4(I,Tr);}`, U);
   // mist is worked out at half size, then fitted back to the edges of the full-size picture
-  const comp = pass(`uniform sampler2D tC,tD,tM;uniform mat4 iP;uniform vec3 cP;uniform vec4 gl[NL];
+  const comp = pass(`uniform sampler2D tC,tD,tM;uniform mat4 iP;uniform vec3 cP;uniform vec4 gl[NL];uniform int nl;
   float ln(float z){return .15/(1.-z+5e-6);}
   void main(){vec3 c=texture2D(tC,u).rgb;if(!(dot(c,vec3(1.))>=0.&&dot(c,vec3(1.))<1e4))c=vec3(.05);c=min(c,vec3(30.));float z=texture2D(tD,u).r,lz=ln(z);
-   ivec2 ms=textureSize(tM,0);vec2 q0=u*vec2(ms)-.5,f=fract(q0);ivec2 b=ivec2(floor(q0));vec4 M=vec4(0.);float W=0.;for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1),t=clamp(b+o,ivec2(0),ms-1);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;w/=.02+abs(ln(texture2D(tD,(vec2(t)+.5)/vec2(ms)).r)-lz)/lz;M+=texelFetch(tM,t,0)*w;W+=w;}M/=W;c=c*M.a+M.rgb;
+   ivec2 ms=textureSize(tM,0);vec2 q0=u*vec2(ms)-.5,f=fract(q0);ivec2 b=ivec2(floor(q0));vec4 M=vec4(0.);float W=0.,mr=9.,al=0.;for(int k=0;k<4;k++){ivec2 o=ivec2(k&1,k>>1),t=clamp(b+o,ivec2(0),ms-1);float w=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y)+.02;float sl=ln(texture2D(tD,(vec2(t)+.5)/vec2(ms)).r),rd=abs(sl-lz)/lz;mr=min(mr,rd);al+=sl*.25;w/=.02+rd;M+=texelFetch(tM,t,0)*w;W+=w;}M/=W;
+   // wires and grass tips can slip between the half-size samples: give those the thinner mist they should have
+   if(lz<al)M=mix(M,mix(vec4(0.,0.,0.,1.),M,clamp(lz/al,0.,1.)),smoothstep(.15,.6,mr));c=c*M.a+M.rgb;
    vec4 q=iP*vec4(u*2.-1.,z*2.-1.,1.);vec3 d=q.xyz/q.w-cP;float L=length(d);d/=L;
-   for(int i=0;i<NL;i++){vec4 g=gl[i];if(g.w==0.)continue;vec3 e=g.xyz-cP;float l=length(e);if(l>L+2.5)continue;float a=acos(clamp(dot(e/l,d),-1.,1.));float k=(.00009/(a*a+.00005)+.0016/(a+.02))*abs(g.w);c+=(g.w>0.?vec3(1.,.84,.62):vec3(1.,.05,.02)*.35)*k*.75;}
+   for(int i=0;i<NL;i++){if(i>=nl)break;vec4 g=gl[i];vec3 e=g.xyz-cP;float l=length(e);if(l>L+2.5)continue;float a=length(e/l-d);float k=(.00009/(a*a+.00005)+.0016/(a+.02))*abs(g.w);c+=(g.w>0.?vec3(1.,.84,.62):vec3(1.,.05,.02)*.35)*k*.75;}
    gl_FragColor=vec4(c,1.);}`, U, { NL: lights.value.length });
   const down = pass(`uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 s=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 c=texture2D(t,u+vec2(float(x),float(y))*px*1.3).rgb;s+=min(max(c-th,0.),vec3(14.))*(x==0&&y==0?4.:(x==0||y==0?2.:1.));}gl_FragColor=vec4(s/16.,1.);}`, { t: { value: null }, px: { value: new T.Vector2() }, th: { value: 0 } });
-  const fin = pass(`uniform sampler2D t,tD,b0,b1,b2,b3;uniform mat4 re;uniform int taps;uniform float time,blur,asp,fade,hurt;
+  const fin = pass(`uniform sampler2D t,tD,b0,b1,b2,b3;uniform mat4 re;uniform int taps;uniform float time,blur,asp,fade,hurt,rush;
    vec3 tm(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.);}
    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
    void main(){vec2 c=u-.5;vec2 k=min(vec2(asp,1./asp),1.);float r2=dot(c*k,c*k)*4.;vec2 w=.5+c*(1.+.07*r2)/(1.+.07*dot(k,k));
-    float z=texture2D(tD,w).r;vec4 q=re*vec4(w*2.-1.,z*2.-1.,1.);vec2 v=(w-(q.xy/q.w*.5+.5))*blur;float vl=length(v);v*=min(1.,.035/max(vl,1e-5));v*=smoothstep(.93,.972,z);
-    vec2 ca=c*r2*.0016;float jt=h(gl_FragCoord.xy+time*61.)-.5;vec3 a=vec3(0.);for(int i=0;i<8;i++){if(i>=taps)break;vec2 o=w+v*((float(i)+.5+jt)/float(taps)-.5);a+=vec3(texture2D(t,o+ca).r,texture2D(t,o).g,texture2D(t,o-ca).b);}a/=float(taps);
+    float z=texture2D(tD,w).r;vec4 q=re*vec4(w*2.-1.,z*2.-1.,1.);vec2 v=(w-(q.xy/q.w*.5+.5))*blur*(1.+.7*rush);float vl=length(v);v*=min(1.,(.035+.02*rush)/max(vl,1e-5));v*=smoothstep(.93,.972,z);
+    vec2 ca=c*r2*.0016;float jt=h(gl_FragCoord.xy+time*61.)-.5;vec3 a=vec3(0.);for(int i=0;i<8;i++){if(i>=taps)break;vec2 o=w+v*((float(i)+.5+jt)/float(taps)-.5);a+=texture2D(t,o).rgb;}a/=float(taps);if(r2>.12){vec3 m=texture2D(t,w).rgb;a.r=max(0.,a.r+texture2D(t,w+ca).r-m.r);a.b=max(0.,a.b+texture2D(t,w-ca).b-m.b);}
     a+=texture2D(b0,w).rgb*.10+texture2D(b1,w).rgb*.10+texture2D(b2,w).rgb*.07+texture2D(b3,w).rgb*.05;
-    a*=.95*(1.-.30*pow(min(r2,1.3),1.5));vec3 x=tm(a);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,.92-.8*hurt);x=pow(max(x,0.),vec3(1./2.2));x+=mix(vec3(-.006,.001,.012),vec3(.012,.004,-.010),l);
+    a*=.95*(1.-(.30+.22*rush)*pow(min(r2,1.3),1.5));vec3 x=tm(a);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,.92-.8*hurt);x=pow(max(x,0.),vec3(1./2.2));x+=mix(vec3(-.006,.001,.012),vec3(.012,.004,-.010),l);
     x+=(h(gl_FragCoord.xy+fract(time)*719.)-.5)*.028*(1.-.5*l);gl_FragColor=vec4(x*fade,1.);}`,
-    { t: { value: null }, tD: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, re: { value: new T.Matrix4() }, time: { value: 0 }, blur: { value: .5 }, asp: { value: 1 }, fade: { value: 1 }, hurt: { value: 0 }, taps: U.taps });
+    { t: { value: null }, tD: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, re: { value: new T.Matrix4() }, time: { value: 0 }, blur: { value: .5 }, asp: { value: 1 }, fade: { value: 1 }, hurt: { value: 0 }, rush: { value: 0 }, taps: U.taps });
   const prev = new T.Matrix4(), vp = new T.Matrix4(); let first = true, n = 0;
   return {
     fin, calm: false,
+    lights(n) { U.nl.value = n; },
     quality(steps, taps) { U.steps.value = steps; U.taps.value = taps; },
     size(w, h, samples) {
       if (w === W && h === H && samples === N) return; W = w; H = h; N = samples; [main, mist, air, ...blooms].forEach(t => t?.dispose());
