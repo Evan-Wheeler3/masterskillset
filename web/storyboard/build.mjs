@@ -1,7 +1,7 @@
 // Prepares build/: the 3D library, skies, ground textures, thumbnails and three.js. Not in Git (about 200 MB).
 //   mkdir -p build && cd build && npm init -y && npm install --ignore-scripts three@0.170.0 pengcut-models-{1,2,3,4,5,6,7,8,9,10} \
 //     @netforge/asset-library-files@0.2.0 @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer@0.22 mp4-muxer@5.2.2 sharp && cd ..
-//   node build.mjs all        (or one step: vendor, models, sky, thumbs)
+//   node build.mjs all        (or one step: vendor, models, repack, sky, thumbs)
 // Sky and ground files come from the repo catalogue; the command is in README.md.
 // Models: Polyfork (CC BY 4.0, compressed here) and Quaternius / Kenney (CC0). Skies and textures: Poly Haven (CC0). Credits are in the app.
 import fs from 'fs'; import path from 'path'; import os from 'os'; import { createRequire } from 'module'; import { pathToFileURL } from 'url';
@@ -49,6 +49,13 @@ if (!isMainThread) {
     const flush = () => { if (size) fs.writeFileSync(`${out}/packs/${n++}.json`, JSON.stringify(pack)); pack = {}; size = 0; };
     for (const m of done) { if (size && size + m.buf.length > 3.5e5) flush(); pack[m.id] = Buffer.from(m.buf).toString('base64'); size += m.buf.length; bytes += m.buf.length; lib.push([m.id, title[m.id] || m.id.replace(/_/g, ' '), m.kind, ...m.size, n]); } flush();
     fs.writeFileSync(out + '/lib.json', JSON.stringify(lib)); console.log(`${lib.length} models in ${n} packs, ${(bytes / 1e6).toFixed(0)} MB, ${bad} failed`);
+  }
+  if (on('models') || on('repack')) { // models that everyday labels use go in small packs, the long tail in big ones: quick frames, fewer files
+    const c = await import('./catalog.js'), lib = JSON.parse(fs.readFileSync(out + '/lib.json')), src = ['catalog.js', 'world.js', 'scene.js'].map(f => fs.readFileSync(path.join(here, f), 'utf8')).join('\n'), at = lib[0].length - 1, all = {};
+    for (const f of fs.readdirSync(out + '/packs')) Object.assign(all, JSON.parse(fs.readFileSync(`${out}/packs/${f}`))); c.setLibrary(lib);
+    const common = r => new RegExp(`(^|[^a-z0-9-])${r[0]}([^a-z0-9-]|$)`, 'm').test(src) || c.readLabel(r[0].replace(/-/g, ' ').split(' ').at(-1))?.id === r[0]; let pack = {}, size = 0, n = 0; const files = [], flush = () => { if (size) files.push(pack), n++; pack = {}; size = 0; }, first = lib.filter(common), rest = lib.filter(r => !first.includes(r));
+    for (const [rows, max] of [[first, 4.7e5], [rest, 2.6e6]]) { for (const r of rows) { const b = all[r[0]]; if (!b) throw Error('no model ' + r[0]); if (size && size + b.length > max) flush(); pack[r[0]] = b; size += b.length; r[at] = n; } flush(); }
+    fs.rmSync(out + '/packs', { recursive: true, force: true }); fs.mkdirSync(out + '/packs'); files.forEach((p, i) => fs.writeFileSync(`${out}/packs/${i}.json`, JSON.stringify(p))); fs.writeFileSync(out + '/lib.json', JSON.stringify(lib)); console.log(`${first.length} common, ${rest.length} other, ${n} packs`);
   }
   if (on('sky')) {
     const sharp = (await get('sharp')).default, dl = path.join(here, '../../assets/downloads'), dest = out + '/env'; fs.mkdirSync(dest, { recursive: true });
