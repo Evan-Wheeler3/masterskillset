@@ -28,5 +28,13 @@ export class Sound {
   coals() { this.hiss(900, .3, .25, 'bandpass', .6); this.hiss(3200, .18, .1); }
   sizzle() { this.hiss(6200, .5, .10, 'highpass'); }
   crack() { this.tone(1900, .09, .5, 240, 'square'); this.hiss(3000, .12, .6); }
+  perfect(n) { const s = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(n, 10)], f = 660 * 2 ** (s / 12); this.tone(f, .5, .10); this.tone(f * 2.01, .3, .035); }
+  pump() { this.hiss(420, .55, .5, 'bandpass', .5); this.hiss(1500, .4, .14); }
+  quench() { this.hiss(5200, 2.4, .5, 'highpass', .4); this.hiss(900, 1.7, .55, 'bandpass', .4); this.tone(120, .8, .3, 45); }
+  grind(v) { if (!this.ctx || !this.noise) return; if (!this.gr) { const c = this.ctx, s = c.createBufferSource(), l = c.createBiquadFilter(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = .7; l.type = 'bandpass'; l.frequency.value = 3400; l.Q.value = 1.1; h.type = 'peaking'; h.frequency.value = 1250; h.gain.value = 13; h.Q.value = 5; g.gain.value = 0; s.connect(l).connect(h).connect(g).connect(this.room); s.start(); this.gr = { g, l }; } this.gr.g.gain.setTargetAtTime(v * .16, this.ctx.currentTime, .05); this.gr.l.frequency.setTargetAtTime(2900 + v * 900 + Math.sin(this.ctx.currentTime * 9) * 160, this.ctx.currentTime, .05); }
+  swish() { this.hiss(2400, .22, .4, 'bandpass', .8); }
+  chop(q) { this.hiss(700, .16, .9, 'lowpass', .5); this.tone(170, .14, .6, 60); if (q < .4) this.tone(300, .1, .2, 200, 'square'); else this.tone(2600, .5, .05); }
+  coin() { [0, 70, 140].forEach((d, i) => setTimeout(() => { this.tone(1900 + i * 420, .35, .07); this.tone(2870 + i * 600, .2, .03); }, d)); }
+  no() { this.tone(170, .22, .2, 110, 'triangle'); }
   chime() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone(f, 1.1, .08), i * 95)); }
 }

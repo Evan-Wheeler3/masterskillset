@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>First Heat</title>
-<meta name="claude:search" content="A knife-forging simulator in 3D for phone and desktop browsers. You heat a bar of carbon steel in a coal forge, read its temperature from its colour, and hammer it into a blade on an anvil. The steel is simulated: it moves where you hit it, cools at a real rate, bends, burns and cracks. A brick smithy lit by fire and a window, built with three.js.">
-<meta name="description" content="Heat a bar of steel, read its colour, and hammer it into a knife blade.">
+<meta name="claude:search" content="A 3D blacksmith game for phone and desktop browsers. Take orders, heat steel in a coal forge, hammer it with well-timed blows, quench, temper, grind, fit a handle and test the edge on fruit. Knives, a cleaver, a dagger, an axe and a sword; gold buys upgrades. A brick smithy lit by fire and a window, built with three.js.">
+<meta name="description" content="Forge knives, axes and swords. Heat, hammer, quench, grind and test them.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0908">
 <link rel="icon" href="data:,">
@@ -28,40 +28,49 @@ button.main { background: var(--hot); border-color: transparent; color: #230d00;
 #task { background: var(--plate); border-radius: 14px; padding: 9px 13px 11px; }
 #task b { font-size: 19px; display: block; line-height: 1.15; }
 #task span { color: var(--dim); font-size: 15.5px; display: block; line-height: 1.25; margin: 1px 0 8px; }
-#steps { display: flex; gap: 4px; } #steps i { flex: 1; height: 5px; border-radius: 3px; background: rgb(255 235 210 / .17); overflow: hidden; } #steps i::after { content: ''; display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--hot); border-radius: 3px; }
+#steps { display: flex; gap: 4px; } #steps i.on { box-shadow: 0 0 0 1px rgb(255 200 140 / .55); } #steps i { flex: 1; height: 5px; border-radius: 3px; background: rgb(255 235 210 / .17); overflow: hidden; } #steps i::after { content: ''; display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--hot); border-radius: 3px; }
 #menu { width: 48px; padding: 0; font-size: 22px; }
-#map { grid-column: 1 / -1; background: var(--plate); border-radius: 14px; padding: 6px 12px 7px; } #map canvas { display: block; width: 100%; height: 58px; }
-#key { display: flex; gap: 14px; font-size: 14px; color: var(--dim); } #key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 #temp { position: absolute; right: var(--r); top: 50%; transform: translateY(-46%); display: flex; align-items: stretch; height: min(30vh, 230px); }
 #temp .bar { width: 12px; border-radius: 6px; background: linear-gradient(to top, #171210 0 8%, #35100a 20%, #7d1608 34%, #cf3208 48%, #f3690f 60%, #ffa52a 73%, #ffdc6a 86%, #fffbe6 97%); position: relative; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
 #temp .ok { position: absolute; right: -5px; width: 3px; border-radius: 2px; background: #9fe08a; }
 #temp .now { position: absolute; right: 16px; transform: translateY(50%); text-align: right; white-space: nowrap; background: var(--plate); border-radius: 9px; padding: 3px 9px 4px; font-size: 14.5px; line-height: 1.15; } #temp .now b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
 #say { position: absolute; left: var(--l); right: var(--r); bottom: calc(var(--b) + 70px); display: flex; justify-content: center; } #say p { background: rgb(247 234 217 / .95); color: #24150c; border-radius: 13px; padding: 9px 14px 10px; max-width: 460px; font-size: 17px; line-height: 1.28; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; } #say p.on { opacity: 1; transform: none; }
-#acts { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: flex; justify-content: center; gap: 8px; } #acts button { flex: 1 1 0; max-width: 190px; min-height: 58px; } #acts small { display: block; font-weight: 500; font-size: 14px; color: var(--dim); margin-top: 2px; } #acts.four { gap: 6px; } #acts.four button { padding: 8px 4px; font-size: 16px; } #acts .main small { color: #5b2a06; }
+#acts { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); display: grid; gap: 8px; justify-items: center; } #acts > button { width: min(100%, 340px); min-height: 58px; font-size: 19px; }
+#go:not(.now) { background: var(--plate); color: var(--ink); border-color: rgb(255 220 180 / .2); } #go.now { animation: pulse .8s infinite alternate; } @keyframes pulse { to { box-shadow: 0 0 0 7px rgb(255 138 43 / .32); } }
+#woods { display: flex; gap: 6px; width: min(100%, 440px); } #woods button { flex: 1; padding: 8px 2px; font-size: 15px; } #woods i { display: block; height: 26px; border-radius: 7px; margin: 0 6px 6px; } #woods .sel { outline: 3px solid var(--hot); }
+#meter { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--b) + 34px); width: min(86vw, 440px); height: 34px; border-radius: 17px; box-shadow: 0 0 0 4px rgb(20 14 11 / .8), 0 6px 20px rgb(0 0 0 / .5); } #meter .zone { position: absolute; top: -5px; bottom: -5px; border: 3px solid #b8f59c; border-radius: 9px; background: rgb(184 245 156 / .22); } #meter .pin { position: absolute; top: -11px; bottom: -11px; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px #1a0f08; }
+.pop { position: absolute; transform: translate(-50%, 0); font: 700 24px "Alegreya SC", Georgia, serif; text-shadow: 0 2px 5px #000, 0 0 2px #000; animation: pop .8s forwards; white-space: nowrap; } .pop.top { font-size: 36px; color: #ffd27a; } .pop.bad { color: #ff9a86; } @keyframes pop { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.7); } 18% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px); } }
+#combo { position: absolute; left: var(--l); top: calc(var(--t) + 118px); text-align: center; text-shadow: 0 2px 6px #000; font-size: 15px; line-height: 1; } #combo b { display: block; font: 700 50px/.9 "Alegreya SC", Georgia, serif; } #combo.hot { color: #ffb347; } #combo.hot b { font-size: 64px; }
+#banner { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font: 700 clamp(34px, 9vw, 58px)/1 "Alegreya SC", Georgia, serif; text-shadow: 0 3px 14px #000; opacity: 0; padding: 0 16px; } #banner.on { animation: ban 1.15s; } @keyframes ban { 0% { opacity: 0; transform: scale(1.25); } 16%, 66% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
 .panel { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: calc(var(--t) + 12px) max(22px, env(safe-area-inset-right)) calc(var(--b) + 14px) max(22px, env(safe-area-inset-left)); background: linear-gradient(transparent 12%, rgb(13 9 8 / .72) 46%, rgb(13 9 8 / .95)); overflow-y: auto; touch-action: pan-y; }
 .panel > * { max-width: 520px; width: 100%; }
 .panel h1 { font-size: clamp(52px, 15vw, 92px); } .panel h2 { font-size: 42px; } .panel p { font-size: 18px; } .panel .main { min-height: 56px; font-size: 20px; }
 .row { display: flex; gap: 8px; } .row button { flex: 1; }
 #load #bar { height: 6px; border-radius: 3px; background: rgb(255 235 210 / .17); overflow: hidden; } #load #bar i { display: block; height: 100%; width: 0; background: var(--hot); }
 #end { background: linear-gradient(transparent 26%, rgb(13 9 8 / .80) 40%, rgb(13 9 8 / .96)); }
-#score { font: 700 76px/.9 "Alegreya SC", Georgia, serif; color: var(--hot); } #score small { font: 500 18px "Alegreya Sans", sans-serif; color: var(--dim); margin-left: 8px; }
+#stars { font-size: 46px; line-height: 1; color: #ffc04a; letter-spacing: 3px; } #stars i { font-style: normal; color: rgb(255 235 210 / .2); } #pay b { font-size: 25px; color: #ffc04a; } #pay span { color: var(--dim); }
+#shop { justify-content: flex-start; background: linear-gradient(rgb(13 9 8 / .58), rgb(13 9 8 / .9) 34%); } #shop header { display: flex; justify-content: space-between; align-items: baseline; } #shop header b { font-size: 26px; color: #ffc04a; } #shop h3 { margin: 8px 0 -4px; font-size: 21px; }
+.list { display: grid; gap: 8px; } .list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; text-align: left; padding: 11px 14px; } .list span b { display: block; font-size: 19px; } .list small { display: block; color: var(--dim); font-size: 15px; font-weight: 500; line-height: 1.25; margin-top: 2px; } .list em { font-style: normal; color: #ffc04a; white-space: nowrap; } .list .off { opacity: .5; } .list svg { grid-column: 1 / -1; width: 100%; height: 54px; } .list polygon { fill: #dfe3e8; } #orders button { background: rgb(48 31 21 / .88); }
 #lines { display: grid; gap: 9px; margin: 0; } #lines div { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 1px 12px; align-items: center; } #lines dt { font-weight: 700; } #lines dd { margin: 0; } #lines .why { grid-column: 1 / -1; color: var(--dim); font-size: 16px; line-height: 1.25; } #lines .m { height: 7px; border-radius: 4px; background: rgb(255 235 210 / .17); overflow: hidden; } #lines .m i { display: block; height: 100%; background: var(--hot); }
-@media (orientation: landscape) and (max-height: 560px) { #top { max-width: 340px; right: auto; } #say { bottom: var(--b); left: 370px; right: 230px; } #acts { flex-direction: column; left: auto; width: 172px; bottom: var(--b); } #acts button { min-height: 50px; flex: none; } #temp { right: 210px; top: 40%; height: 52vh; } .panel { justify-content: center; background: linear-gradient(90deg, rgb(13 9 8 / .94) 40%, transparent 85%) !important; } #end { justify-content: flex-start; } }
-@media (min-width: 900px) and (min-height: 561px) { .panel { background: linear-gradient(90deg, rgb(13 9 8 / .88) 18%, transparent 62%) !important; } #top { width: 460px; } #temp { right: 40px; } }
+@media (orientation: landscape) and (max-height: 560px) { #top { max-width: 330px; right: auto; } #say { bottom: calc(var(--b) + 4px); left: 30%; right: 30%; } #acts { left: auto; width: 200px; } #woods { flex-wrap: wrap; } #woods button { flex: 1 1 40%; } #temp { top: 40%; height: 46vh; } .panel { justify-content: center; background: linear-gradient(90deg, rgb(13 9 8 / .94) 40%, transparent 85%) !important; } #end, #shop { justify-content: flex-start; } #banner { top: 20%; } }
+@media (min-width: 900px) and (min-height: 561px) { .panel { background: linear-gradient(90deg, rgb(13 9 8 / .9) 24%, transparent 66%) !important; } #top { width: 460px; } #temp { right: 40px; } }
+@media (prefers-reduced-motion: reduce) { #go.now { animation: none; box-shadow: 0 0 0 5px rgb(255 138 43 / .4); } .pop, #banner.on { animation-timing-function: step-end; } }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="A smithy with an anvil, a coal forge and a bar of steel"></canvas>
 <div id="hud" hidden>
-  <div id="top"><div id="task"><b></b><span></span><div id="steps"><i></i><i></i><i></i><i></i><i></i></div></div><button id="menu" aria-label="Pause">☰</button>
-    <div id="map"><canvas></canvas><div id="key"><span><i style="background:#ffb03a"></i>too thick</span><span><i style="background:#8fc98a"></i>right</span><span><i style="background:#6aa3dc"></i>too thin</span></div></div></div>
+  <div id="top"><div id="task"><b></b><span></span><div id="steps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><button id="menu" aria-label="Pause">☰</button></div>
   <div id="temp"><div class="bar"><div class="ok"></div><div class="now"><b></b><span></span></div></div></div>
+  <div id="combo" hidden><b></b><span></span></div><div id="banner" aria-live="polite"></div>
   <div id="say" aria-live="polite"><p></p></div>
-  <div id="acts"><button id="turn">Turn<small></small></button><button id="tool">Hammer<small></small></button><button id="go" class="main">To the anvil</button><button id="done" class="main" hidden>Finish</button></div>
+  <div id="meter" hidden><div class="zone"></div><div class="pin"></div></div>
+  <div id="acts"><div id="woods" hidden></div><button id="fit" class="main" hidden>Fit it</button><button id="go" class="main">To the anvil</button></div>
 </div>
-<section id="title" class="panel" hidden><h1>First Heat</h1><p>Turn a bar of 1084 carbon steel into a knife blade. Heat it, read its colour, and hit it while it is soft.</p><p id="best" hidden></p><button id="start" class="main">Light the forge</button></section>
-<section id="pause" class="panel" hidden><h2>Paused</h2><p>Hold on the steel to raise the hammer, and let go to strike. A short tap is a light blow. The green mark beside the thermometer is the range where this steel moves well.</p><button id="resume" class="main">Back to work</button><div class="row"><button id="snd">Sound: on</button><button id="restart">New bar</button></div></section>
-<section id="end" class="panel" hidden><h2 id="verdict"></h2><div id="score"></div><dl id="lines"></dl><p id="next"></p><button id="again" class="main">Forge another</button></section>
+<section id="title" class="panel" hidden><h1>First Heat</h1><p>You run the smithy. Heat it, hammer it, quench it, grind it, then find out how well it cuts.</p><button id="start" class="main">Light the forge</button></section>
+<section id="shop" class="panel" hidden><header><h2>Orders</h2><b><span id="gold">0</span> gold</b></header><div id="orders" class="list"></div><h3>Spend your gold</h3><div id="buys" class="list"></div></section>
+<section id="pause" class="panel" hidden><h2>Paused</h2><p>Hold on the ring to raise the hammer, and let go when the rings meet. Perfect blows in a row hit harder and pay more.</p><button id="resume" class="main">Back to work</button><div class="row"><button id="snd">Sound: on</button><button id="quit">Leave this order</button></div></section>
+<section id="end" class="panel" hidden><h2 id="verdict"></h2><div id="stars"></div><p id="pay"></p><button id="again" class="main">Next order</button><dl id="lines"></dl></section>
 <section id="load" class="panel"><h1>First Heat</h1><p id="msg">Laying the fire</p><div id="bar"><i></i></div></section>
 <script type="importmap">{ "imports": { "three": "./build/three/three.module.min.js", "three/addons/": "./build/three/addons/" } }</script>
 <script type="module">
