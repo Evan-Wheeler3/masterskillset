@@ -2,7 +2,7 @@
 // node test.mjs rounds <a> <b>  computer players play holes a to b, to see that every hole can be finished and how hard it is
 import assert from 'assert';
 import { readFileSync } from 'fs';
-import { BAG, DISCS, FT, play } from './flight.js';
+import { BAG, DISCS, FT, play, putting, rise } from './flight.js';
 import { BOTS, choose } from './bots.js';
 import { place } from './real.js';
 import * as R from './round.js';
@@ -27,6 +27,9 @@ if (process.argv[2] === 'rounds') {
   assert(reach[13] > reach[6] && reach[6] > reach[0]);
   // Putts: from each distance some power goes in, and how much room there is for error
   for (const m of [3, 6, 10, 15, 20]) { const loft = m > 15 ? 9 : 12, flat = { ...calm, pin: { x: 0, y: 0, z: -m } }, ok = []; const right = m > 15 ? .8 : 0; for (let p = .02; p <= 1; p += .005) if (play({ disc: 0, power: p, aim: right, tilt: 0, loft, hand: 1, putt: true }, flat).in) ok.push(p); let w = 0; const mid = ok[ok.length >> 1]; for (let a = 0; a < 9; a += .05) if (play({ disc: 0, power: mid, aim: a, tilt: 0, loft, hand: 1, putt: true }, flat).in) w = a; console.log(`putt ${Math.round(m * FT)} ft: power ${ok[0]?.toFixed(2)} to ${ok.at(-1)?.toFixed(2)}, aim within ${w.toFixed(1)} degrees`); assert(ok.length, `a ${m} m putt can go in`); }
+  // The green line on a putt: with a good line it goes in, and with a bad line the same power misses
+  { const flat = m => ({ ...calm, pin: { x: 0, y: 0, z: -m } }); let last = 0; for (const m of [3, 5, 8, 10, 13, 16]) { const base = { disc: 0, tilt: 0, loft: 9, hand: 1, putt: true, aim: 0 }, h = flat(m), g = putting(base, h, { x: 0, z: 0 }), good = []; for (let a = -4; a <= 4; a += .1) if (play({ ...base, aim: a, power: g.power }, h).in) good.push(a); console.log(`green at ${Math.round(m * FT)} ft: ${g.power.toFixed(2)} give or take ${g.room.toFixed(3)}, lines that go in ${good[0]?.toFixed(1)} to ${good.at(-1)?.toFixed(1)}`); assert(good.length, `green is right at ${m} m`); assert(g.power > last, 'farther needs more'); last = g.power; assert(!play({ ...base, aim: 8, power: g.power }, h).in, 'a bad line misses'); }
+    let bad_ = 0, all = 0; for (let n = 1; n <= 18; n++) { const h = land(table(1, { list: 'one', hole: n, wind: 'some' })); for (const [m, more, tilt] of [[5, 0, 0], [9, 0, 0], [13, 0, 0], [9, 5, -12]]) { const a = n * 1.7, from = { x: h.pin.x + Math.sin(a) * m, z: h.pin.z + Math.cos(a) * m }, face = Math.atan2(h.pin.x - from.x, -(h.pin.z - from.z)) * 180 / Math.PI, loft = rise(h, from) + more, t = { disc: 0, tilt, loft, hand: 1, putt: true, aim: face }, g = putting(t, h, from), clear = { ...h, wood: null, near: () => [] }; let in_ = false; for (let a = -9; a <= 9 && !in_; a += .2) in_ = play({ ...t, aim: face + a, power: g.power }, clear, from).in; all++; if (!in_) { bad_++; console.log(`  hole ${n}, ${m} m, height ${loft}, tilt ${tilt}: no line goes in at ${g.power.toFixed(2)}`); } } } console.log(`green works for ${all - bad_} of ${all} putts on real ground`); assert(bad_ <= all * .08); }
   // Turns: tee order, then farthest from the pin, then honors
   { const S = table(3, { list: 'front', wind: 'calm' }), h = land(S), t = (disc, power, aim = 0) => ({ disc, power, aim, tilt: 0, loft: 6, hand: 1 }); assert.equal(S.turn, 'p0'); bad('turn', () => R.act(S, 'p1', { do: 'throw', t: t(0, .5) }, h)); bad('throw', () => R.act(S, 'p0', { do: 'throw', t: t(1, .5) }, h)); bad('throw', () => R.act(S, 'p0', { do: 'throw', t: { tap: true } }, h));
     R.act(S, 'p0', { do: 'throw', t: t(3, .7) }, h); assert.equal(S.turn, 'p1'); R.act(S, 'p1', { do: 'throw', t: t(0, .1) }, h); assert.equal(S.turn, 'p2'); R.act(S, 'p2', { do: 'throw', t: t(3, .5) }, h);
