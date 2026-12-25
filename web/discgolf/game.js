@@ -262,10 +262,10 @@ function detail(n) { save.detail = n; const [most, grass] = LEVELS[n]; ratio = M
 function pace(raw) { if (fixed || self.dg.blind || frames < 40 || raw > 250 || mode === 'load') return; seen.push(raw); if (seen.length < 45 || mode === 'fly' || mode === 'send') { if (seen.length > 400) seen.shift(); return; } const mid = seen.sort((a, b) => a - b)[Math.floor(seen.length * .6)], n = save.detail || 0; seen = []; if (trial && mid > trial * .92) { detail(n - 1); keep(); fixed = true; return; } trial = 0; if (mid > 20 && n < LEVELS.length - 1) { trial = mid; detail(n + 1); keep(); } }
 function warm() { const was = []; scene.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); gl.render(scene, cam); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } }
 // The path the disc would take in still air, feathering out halfway. It stays up while your disc flies, so you can see what the wind did. Before you pull back it shows a firm throw. While you pull, it grows with your power
-// A line on the power gauge for every 50 feet, for this disc on this line in still air
+// A line on the power gauge for every 100 feet, for this disc on this line in still air
 function ticks() {
   const at_ = [0]; for (let i = 1; i <= 25; i++) at_.push(arch({ ...line, power: i / 25 }, hole, from()).carry * 3.28); const out = [], tall_ = innerHeight * .4 - 6; let last = -1;
-  for (let ft = 50; ft < 700; ft += 50) { const i = at_.findIndex(c => c >= ft); if (i < 1) break; const p = (i - 1 + (ft - at_[i - 1]) / (at_[i] - at_[i - 1])) / 25, room = last < 0 || (p - last) * tall_ >= 15; if (room) last = p; const t = el('b', {}, room ? `${ft}` : ''); t.style.bottom = `${p * 100}%`; out.push(t); }
+  for (let ft = 100; ft < 700; ft += 100) { const i = at_.findIndex(c => c >= ft); if (i < 1) break; const p = (i - 1 + (ft - at_[i - 1]) / (at_[i] - at_[i - 1])) / 25, room = last < 0 || (p - last) * tall_ >= 15; if (room) last = p; const t = el('b', {}, room ? `${ft}` : ''); t.style.bottom = `${p * 100}%`; out.push(t); }
   if (out.length) { const top = out.findLast(t => t.textContent); if (top) top.textContent += ' ft'; } $('ticks').replaceChildren(...out);
 }
 const FIRM = .8; let marks = [], carry = '';
