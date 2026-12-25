@@ -2,7 +2,7 @@
 // node test.mjs rounds <a> <b>  computer players play holes a to b, to see that every hole can be finished and how hard it is
 import assert from 'assert';
 import { readFileSync } from 'fs';
-import { BAG, DISCS, FT, play, putting, rise, swipe, toDot } from './flight.js';
+import { release, step, BAG, DISCS, FT, arch, play, putting, rise, swipe, toDot } from './flight.js';
 import { BOTS, choose } from './bots.js';
 import { place } from './real.js';
 import * as R from './round.js';
@@ -34,6 +34,8 @@ if (process.argv[2] === 'rounds') {
   { const mk = (v, deg, ms = 160, hold = 0) => { const p = []; for (let t = 0; t <= ms; t += 8) p.push({ x: 200 + Math.sin(deg * Math.PI / 180) * v * t / 1000, y: 600 - Math.cos(deg * Math.PI / 180) * v * t / 1000, t }); if (hold) p.push({ ...p.at(-1), t: ms + hold }); return p; };
     assert(!swipe(mk(900, 180), 5) && !swipe(mk(900, 90), 5) && !swipe(mk(900, 0, 160, 300), 5) && !swipe(mk(50, 0), 5), 'not a putt'); assert(Math.abs(swipe(mk(900, 0), 5).power - .5) < .02);
     for (const m of [3, 5, 8, 10, 13]) { const h = { ...calm, pin: { x: 0, y: 0, z: -m } }, o = { x: 0, z: 0 }, go = (v, deg) => { const w = swipe(mk(v, deg), m), u = { disc: 0, tilt: 0, loft: rise(h, o), hand: 1, putt: true, aim: toDot(h, o, w.x) }, g = putting(u, h, o); return play({ ...u, power: Math.max(.03, Math.min(1, g.power + (w.power - g.power) * w.count)) }, h, o).in; }; const vs = [], as = []; for (let v = 150; v <= 6000; v *= 1.05) if (go(v, 0)) vs.push(v); const mid = Math.sqrt(vs[0] * vs.at(-1)); for (let a = -20; a <= 20; a++) if (go(mid, a)) as.push(a); console.log(`swipe at ${Math.round(m * FT)} ft: ${Math.round(vs[0])} to ${Math.round(vs.at(-1))} px a second goes in, ${as[0]} to ${as.at(-1)} degrees`); assert(vs.at(-1) > vs[0] * 1.5 && as.length >= 7 && as.length < 32); } }
+  // The path you aim with: it follows the real flight in still air, stops two thirds of the way, and leans the right way
+  { const far = d => play({ disc: d, tilt: 0, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, calm).s.p; for (let d = 0; d < DISCS.length; d++) { const u = { disc: d, tilt: 0, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, p = arch(u, calm, { x: 0, z: 0 }), k = -p.at(-1)[2] / -far(d)[2]; assert(p.length > 8 && p.length < 400 && k > .35 && k < .75, `path of disc ${d}: ${k}`); const s = release(u, { x: 0, z: 0 }, calm); for (let i = 0; i < 100; i++) step(s, u, calm); assert(Math.hypot(...[0, 1, 2].map(i => s.p[i] - p[20][i])) < .01, 'same as the flight'); } const end = tilt => arch({ disc: 3, tilt, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, calm, { x: 0, z: 0 }).at(-1)[0]; assert(end(-25) < end(0) && end(0) < end(25), 'tilt bends the path'); console.log(`path ends ${end(-25).toFixed(1)} m on hyzer, ${end(0).toFixed(1)} flat, ${end(25).toFixed(1)} on anhyzer`); }
   // Turns: tee order, then farthest from the pin, then honors
   { const S = table(3, { list: 'front', wind: 'calm' }), h = land(S), t = (disc, power, aim = 0) => ({ disc, power, aim, tilt: 0, loft: 6, hand: 1 }); assert.equal(S.turn, 'p0'); bad('turn', () => R.act(S, 'p1', { do: 'throw', t: t(0, .5) }, h)); bad('throw', () => R.act(S, 'p0', { do: 'throw', t: t(1, .5) }, h)); bad('throw', () => R.act(S, 'p0', { do: 'throw', t: { tap: true } }, h));
     R.act(S, 'p0', { do: 'throw', t: t(3, .7) }, h); assert.equal(S.turn, 'p1'); R.act(S, 'p1', { do: 'throw', t: t(0, .1) }, h); assert.equal(S.turn, 'p2'); R.act(S, 'p2', { do: 'throw', t: t(3, .5) }, h);

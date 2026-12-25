@@ -166,3 +166,9 @@ export function swipe(path, d) {
   const b = path.at(-1), a = path.find(p => b.t - p.t <= 125), first = path[0]; if (!a || a === b) return null; const t = Math.max(b.t - a.t, 25) / 1000, dx = b.x - a.x, up = a.y - b.y, v = Math.hypot(dx, up) / t; if (first.y - b.y < 24 || up < 10 || v < 120 || Math.abs(dx) > up * 1.5) return null;
   return { x: dx / up * (1 + d * .12), power: v / (v + 900), count: Math.max(.15, Math.min(.5, d * .05)), v };
 }
+// The first two thirds of the path a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. The end, where a disc fades, is left for you to judge
+export function arch(t, hole, from) {
+  const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
+  for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % 5 === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
+  return all.filter(p => p[6] <= long * 2 / 3).map(p => [...p.slice(0, 6), long ? p[6] / long * 1.5 : 0]);
+}
