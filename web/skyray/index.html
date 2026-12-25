@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Skyray</title>
-<meta name="claude:search" content="A 3D flight game for iPhone and other phone browsers, played with one thumb. You steer a glowing manta ray over a moving ocean, through sea arches and rock towers, collecting lights and skimming the waves. It crosses four seas: a golden sunset strait, a thunderstorm, an ice field under the aurora, and a tropical morning with blossom trees. The goal is to gather enough lights in each sea to open the stone gate at its end. You can dive under water, where there are coral reefs, fish, jellyfish and a whale. An endless runner and graphics showcase with reflections, clouds, a breaching whale and synthesised sound. Built with three.js.">
+<meta name="claude:search" content="A 3D boss-hunting flight game for iPhone and other phone browsers, played with one thumb. You steer a glowing manta ray and its flock after four giant sea serpents that weave through rock towers and in and out of the water. Gather lights to charge up, dodge orbs and lightning, line up with a serpent's glowing heart and tap to strike, then choose an upgrade. Four seas: golden sunset, thunderstorm, ice under the aurora, tropical morning, all with a world to dive into. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Forum&display=swap">
 <style>
@@ -17,19 +17,18 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 button { font: 600 17px/1 Figtree, system-ui, sans-serif; color: var(--ink); background: none; border: 0; min-height: 48px; min-width: 48px; padding: 0 16px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px; }
 .main { background: var(--ink); color: #142033; border-radius: 30px; min-height: 58px; padding: 0 38px; font-size: 19px; }
-h1, h2, #chap, #dist { font-family: Forum, Georgia, serif; font-weight: 400; margin: 0; line-height: 1; }
+h1, h2, #chap { font-family: Forum, Georgia, serif; font-weight: 400; margin: 0; line-height: 1; }
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 10px rgb(0 10 25 / .55); transition: opacity .4s; }
 #top { position: absolute; top: calc(12px + var(--t)); left: calc(20px + var(--l)); right: calc(8px + var(--r)); display: flex; align-items: flex-start; gap: 8px; }
-#dist { font-size: 40px; font-variant-numeric: tabular-nums; } #dist small { font-size: 21px; }
-#dist, #motes { white-space: nowrap; }
-#motes { font-weight: 600; font-variant-numeric: tabular-nums; }
 #flock { display: flex; gap: 3px; margin: 9px 0 0 auto; } #flock svg { width: 21px; height: 14px; fill: var(--lit); transition: opacity .3s, transform .3s; } #flock svg.off { opacity: .25; fill: var(--ink); transform: scale(.8); }
 #pause { pointer-events: auto; margin-top: -8px; } #pause svg { width: 20px; height: 20px; display: block; fill: var(--ink); }
 #meter { position: absolute; left: 50%; bottom: calc(24px + var(--b)); width: min(230px, 56vw); transform: translateX(-50%); text-align: center; font-weight: 600; }
 #meter div { height: 6px; border-radius: 3px; background: rgb(255 255 255 / .24); overflow: hidden; margin-top: 9px; } #meter i { display: block; height: 100%; background: var(--lit); transform-origin: left; transform: scaleX(0); border-radius: 3px; }
-#ready { opacity: 0; transition: opacity .25s; } #ready.on { opacity: 1; }
+#ready { display: block; min-height: 1.45em; } #ready.go { font-size: 22px; color: #ffd76a; } #meter.full i { background: #ffd76a; }
+#foe { font: 400 25px/1 Forum, Georgia, serif; white-space: nowrap; } #hearts { display: flex; gap: 7px; margin: 10px 0 0 3px; min-height: 16px; } #hearts i { width: 14px; height: 14px; transform: rotate(45deg); background: #ff7a3c; box-shadow: 0 0 12px #ff7a3c; } #hearts i.off { background: rgb(255 255 255 / .22); box-shadow: none; }
+#choose { justify-content: center; background: rgb(8 18 34 / .5); } #choose p { margin: -6px 0 22px; } #boons { display: grid; gap: 12px; width: min(400px, 100%); } #boons button { background: var(--ink); color: #142033; border-radius: 18px; padding: 15px 20px; text-align: left; text-shadow: none; } #boons b { display: block; font-size: 19px; } #boons span { display: block; margin-top: 6px; font-weight: 400; font-size: 16px; line-height: 1.35; }
 #chap { position: absolute; top: 21%; inset-inline: 20px; text-align: center; font-size: clamp(36px, 10vw, 60px); opacity: 0; transition: opacity 1.1s; } #chap.on { opacity: 1; } #goal { font: 600 19px/1.3 Figtree, system-ui, sans-serif; margin: 12px 0 0; }
-#dist.ok { color: var(--lit); } #why { margin: -4px 0 20px; max-width: 24em; } #why:empty { display: none; }
+#why { margin: -4px 0 20px; max-width: 24em; } #why:empty { display: none; }
 #say { position: absolute; top: 37%; inset-inline: 24px; text-align: center; font-weight: 600; font-size: 20px; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; } #say.on { opacity: 1; transform: none; }
 .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(24px + var(--t)) calc(24px + var(--r)) calc(28px + var(--b)) calc(24px + var(--l)); text-shadow: 0 1px 14px rgb(0 10 25 / .6); overflow: auto; }
 .panel .main { text-shadow: none; }
@@ -48,18 +47,19 @@ h1, h2, #chap, #dist { font-family: Forum, Georgia, serif; font-weight: 400; mar
 <body>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" style="opacity:0">
-  <div id="top"><div><div id="dist"><span id="m">0</span> <small>/ <span id="need">90</span> lights</small></div><div id="motes"></div></div><div id="flock" aria-label="Flock"></div>
+  <div id="top"><div><div id="foe"></div><div id="hearts" aria-label="Hearts left"></div></div><div id="flock" aria-label="Flock"></div>
     <button id="pause" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg></button></div>
   <div id="chap" aria-live="polite"><span></span><p id="goal"></p></div><div id="say" aria-live="polite"></div>
-  <div id="meter"><span id="ready">Tap to surge</span><div><i id="fill"></i></div></div>
+  <div id="meter"><span id="ready"></span><div><i id="fill"></i></div></div>
 </div>
 <section id="title" class="panel" hidden>
-  <h1>Skyray</h1><p>Carry light through four seas and wake the gate at the end of each one.</p><div class="gap"></div>
-  <ul class="how"><li><b>Drag</b> to steer and gather lights</li><li><b>Drag down</b> to dive: lights there count triple</li><li><b>Skim</b> the water to charge up, <b>tap</b> to surge</li><li>Every rock you hit costs you a ray</li></ul>
+  <h1>Skyray</h1><p>Four serpents have taken the four seas. Hunt them down.</p><div class="gap"></div>
+  <ul class="how"><li><b>Drag</b> to steer. Drag down to dive.</li><li><b>Gather lights</b> to charge your strike</li><li>Line up with the glowing heart and <b>tap</b></li><li>Rocks and red orbs cost you a ray</li></ul>
   <button id="go" class="main">Fly</button>
-  <div class="row"><button class="snd">Sound: on</button><button class="qual">Graphics: auto</button></div>
+  <div class="row"><button class="snd">Sound: on</button><button class="steer">Steering: normal</button></div>
 </section>
-<section id="paused" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep flying</button><div class="row"><button class="snd">Sound: on</button><button class="qual">Graphics: auto</button><button id="fps">Show frame rate</button><button id="quit">End flight</button></div></section>
+<section id="choose" class="panel" hidden><h2>Choose a gift</h2><p id="choosesea"></p><div id="boons"></div></section>
+<section id="paused" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep flying</button><div class="row"><button class="snd">Sound: on</button><button class="qual">Graphics: auto</button><button class="steer">Steering: normal</button><button id="fps">Show frame rate</button><button id="quit">End flight</button></div></section>
 <section id="over" class="panel" hidden><h2 id="endname">Flight over</h2><p id="why"></p><dl id="res"></dl><button id="again" class="main">Try again</button><div class="row"><button id="first">Start from the first sea</button></div></section>
 <section id="load" class="panel"><h1>Skyray</h1><p id="msg">Loading</p><div id="bar"><i></i></div></section>
 <div id="stats" hidden></div>

@@ -19,6 +19,10 @@ export class Sound {
   chord(notes) { this.notes = notes; if (this.ctx) this.pad.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(notes[i] * (i ? .5 : .25), this.ctx.currentTime, 1.4))); }
   dive(v) { if (this.ctx) this.muffle.frequency.setTargetAtTime(v ? 750 : 18000, this.ctx.currentTime, .07); }
   gate() { const n = this.notes || [220, 330, 440]; for (let i = 0; i < 8; i++) setTimeout(() => this.tone(n[i % 5] * (i > 4 ? 4 : 2), 1.8, .11, 'triangle'), i * 90); this.tone(55, 2.6, .5, 'sine', 82); this.hiss(200, 2.4, .4, 0, 6000); }
+  roar() { this.tone(74, 2.2, .5, 'sawtooth', 31); this.tone(111, 1.6, .22, 'square', 40); this.hiss(700, 2.0, .7, 0, 90); }
+  strike() { this.hiss(5200, .5, .9, 0, 200); this.tone(320, .6, .4, 'square', 60); this.tone(46, 1.2, .8, 'sine', 28, false); setTimeout(() => this.roar(), 160); }
+  shot() { this.tone(520, .35, .12, 'sawtooth', 130); }
+  ready() { const n = this.notes || [220, 330, 440]; this.tone(n[4 % n.length] * 2, .5, .12, 'triangle'); }
   frame(speed, skim, rain, surge, alive) {
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (p, v, k = .15) => p.setTargetAtTime(v, t, k);
     s(this.wind.g.gain, alive * (.05 + speed * .0013 + surge * .16)); s(this.wind.l.frequency, 260 + speed * 6 + surge * 500); s(this.sea.g.gain, .012 + skim * .15, .07); s(this.sea.l.frequency, 1900 + skim * 1300);

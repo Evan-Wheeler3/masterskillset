@@ -4,7 +4,7 @@ import { COMMON } from './shaders.js';
 import { rng, noise, makeSea } from './shapes.js';
 
 const BED = /* glsl */`
-float bed(vec2 p) { return -28. + 8. * (textureLod(tNoise, p / 256., 0.).x - .5) + 2.4 * (textureLod(tNoise, p / 64., 0.).x - .5); }
+float bed(vec2 p) { return -32.5 + 8. * (textureLod(tNoise, p / 256., 0.).x - .5) + 2.4 * (textureLod(tNoise, p / 64., 0.).x - .5); }
 // Keep a seeded point inside the box that travels with the camera
 vec2 wrap(vec2 s) { vec2 q = mod(s - uCam.xz, 128.); return uCam.xz + vec2(q.x - 64., q.y - 122.); }
 `;
@@ -23,10 +23,11 @@ void main() {
 const CORAL_V = COMMON + BED + /* glsl */`
 attribute vec4 aSeed; uniform float uSway; out vec3 vP, vN; out vec3 vC; out float vT;
 void main() {
-  vec2 b = wrap(aSeed.xy * 128.); float d = uCam.z - b.y, s = (uSway > .5 ? .6 + 1.0 * aSeed.z : 1.1 + 2.4 * aSeed.z * aSeed.z) * smoothstep(122., 98., d) * (uSway > .5 ? smoothstep(5., 26., length(b - uCam.xz)) : 1.), a = aSeed.w * 40., c = cos(a), q = sin(a);
+  vec2 b = wrap(aSeed.xy * 128.); float d = uCam.z - b.y, s = (uSway > .5 ? .6 + 1.0 * aSeed.z : 1.1 + 1.4 * aSeed.z * aSeed.z) * smoothstep(122., 98., d) * (uSway > .5 ? smoothstep(5., 26., length(b - uCam.xz)) : 1.), a = aSeed.w * 40., c = cos(a), q = sin(a);
   vec3 p = position * s; p.xz = mat2(c, q, -q, c) * p.xz; vN = normal; vN.xz = mat2(c, q, -q, c) * vN.xz; vT = position.y;
   float k = uSway * position.y * position.y * .010; p.x += sin(uTime * .9 + b.x * .2 + position.y * .35) * k; p.z += cos(uTime * .7 + b.y * .2 + position.y * .3) * k;
-  vP = vec3(b.x, bed(b) - .25, b.y) + p; vC = vec3(aSeed.w, aSeed.z, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
+  vP = vec3(b.x, bed(b) - .25, b.y) + p; if (uSway > .5) { vec3 w = vP - uRay.xyz; float r = length(w); vP.xz += w.xz / max(r, .6) * 7. * exp(-r * .22) * smoothstep(0., 5., position.y); }   // kelp bends out of your way
+  vC = vec3(aSeed.w, aSeed.z, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;
 const CORAL_F = COMMON + /* glsl */`
 uniform float uSway; in vec3 vP, vN, vC; in float vT; out vec4 o;
@@ -57,7 +58,7 @@ const JELLY_V = COMMON + BED + /* glsl */`
 attribute vec4 aSeed; out vec3 vP, vN; out float vY;
 void main() { vec2 c = wrap(aSeed.xy * 128. + uTime * vec2(.3, .2)); float f = uTime * 1.8 + aSeed.w * 30., s = (.8 + 1.6 * aSeed.z) * smoothstep(122., 100., uCam.z - c.y); vec3 p = position; vY = p.y;
   float pulse = sin(f - max(-p.y, 0.) * .8); p.xz *= p.y > -.35 ? 1. + .16 * pulse * (1. - p.y) : 1. + .1 * pulse; p.x += p.y < -.2 ? sin(f * .6 + p.y * 1.1) * .16 * -p.y : 0.; p.y += pulse * .12;
-  vP = vec3(c.x, -5. - 15. * aSeed.w + sin(uTime * .3 + aSeed.x * 20.) * 2., c.y) + p * s; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
+  vec3 o = vec3(c.x, -5. - 15. * aSeed.w + sin(uTime * .3 + aSeed.x * 20.) * 2., c.y); { vec3 w = o - uRay.xyz; float r = length(w); o += w / max(r, .5) * 8. * exp(-r * .28); } vP = o + p * s; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 const JELLY_F = COMMON + /* glsl */`
 in vec3 vP, vN; in float vY; out vec4 o;
 void main() { vec3 v = normalize(uCam - vP); float f = pow(clamp(1. - abs(dot(normalize(vN), v)), 0., 1.), 1.6), d = length(uCam - vP); vec3 c = mix(uGlowCol, vec3(1., .45, .8), smoothstep(.3, -1.5, vY));

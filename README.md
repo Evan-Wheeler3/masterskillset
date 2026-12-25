@@ -103,15 +103,16 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 
 ## Skyray
 
-`web/skyray/` is a flight game and graphics showcase for iPhone browsers. You steer a glowing manta ray through four seas: a sunset strait, a thunderstorm, an ice field under the aurora and a tropical morning. Each sea ends at a stone gate that needs a set number of lights to open; light all four gates to win. If you fail, you can try again from that sea. Drag to steer, drag down to dive (lights under water count three times), skim the surface to charge a surge, then tap. There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build.
+`web/skyray/` is a boss-hunting flight game for iPhone browsers. You steer a glowing manta ray through four seas, each held by a giant serpent. Gather lights to charge a strike, dodge its attacks until its heart opens, line up and tap. Every heart you break makes it shorter; when it falls, a gate opens and you choose an upgrade. Each hit costs a ray from your flock. If you lose, you can retry from that sea. Drag to steer, drag down to dive. There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build.
 
     python3 -m http.server -d web/skyray
 
 - `main.js`: drawing, game loop, input and screens. It lowers the picture resolution when the frame rate drops.
 - `shaders.js`: sky, sea, rocks, rays and post-processing. The clouds are drawn once per sea at load, so each frame only looks them up.
+- `serpent.js`: the four serpents: how they move and attack, and how they are drawn.
 - `shapes.js`: rocks, arches, manta rays and whale. The rock collisions use the same tables as the rock meshes.
 - `course.js`: draws a safe line first and builds the rocks around it, so there is always a way through.
 - `sea.js`: the sea bed, corals, kelp, fish and jellyfish, and the gates.
-- `chapters.js`: colours, light, weather and the number of lights each gate needs. `audio.js`: synthesised sound.
+- `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
-Add `?check&at=4000` to the address to start further along and print shader errors.
+Add `?check` to the address to print shader errors.

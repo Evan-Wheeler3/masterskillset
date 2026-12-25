@@ -110,27 +110,29 @@ export function makeArch() {
     curve.push({ p: new THREE.Vector3(x + 3 * (noise(k * .2, 3, 1) - .5), y, z), r: mix(12.5, 6.2, smooth(-.1, .95, s)) * (.86 + .3 * noise(k * .23, 9, 4)) });
   }
   const at = (t) => { const f = clamp(t, 0, 1) * K, i = Math.min(f | 0, K - 1), a = curve[i], b = curve[i + 1]; return { p: a.p.clone().lerp(b.p, f - i), r: mix(a.r, b.r, f - i) }; };
+  const HN = 80, HS = 36, rows = [];
   const mesh = (n, s) => {
     const pos = [], idx = [], info = [];
     for (let j = 0; j <= n; j++) {
-      const { p, r } = at(j / n), T = at(j / n + .01).p.sub(at(j / n - .01).p).normalize(), Z = new THREE.Vector3(0, 0, 1), U = new THREE.Vector3().crossVectors(Z, T).normalize(), W = new THREE.Vector3().crossVectors(T, U);
+      const row = n === HN ? { rad: [] } : null, { p, r } = at(j / n), T = at(j / n + .01).p.sub(at(j / n - .01).p).normalize(), Z = new THREE.Vector3(0, 0, 1), U = new THREE.Vector3().crossVectors(Z, T).normalize(), W = new THREE.Vector3().crossVectors(T, U); if (row) rows.push(Object.assign(row, { p, T, U, W }));
       for (let i = 0; i < s; i++) {
         const a = i / s * Math.PI * 2, c = Math.cos(a), e = Math.sin(a), q = p.clone().addScaledVector(U, c).addScaledVector(W, e);
         const f = 1 + .75 * (fbm(q.x * .075 + c, q.y * .075, q.z * .075 + e, 4) - .47) * 1.4 - .16 * Math.pow(ridge(q.x * .05 + c * 1.4, q.y * .05, e * 1.4, 3), 3);
-        const v = p.clone().addScaledVector(U, c * r * f).addScaledVector(W, e * r * f * 1.25); pos.push(v.x, v.y, v.z);
+        const v = p.clone().addScaledVector(U, c * r * f).addScaledVector(W, e * r * f * 1.25); pos.push(v.x, v.y, v.z); if (row) row.rad.push(v.distanceTo(p));
         info.push(clamp(.5 + (f - .8) * 1.3, .3, 1) * mix(.65, 1, smooth(-2, 26, v.y)) * (v.y < p.y ? .8 : 1), 0);
       }
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const a = j * s + i, b = j * s + (i + 1) % s; idx.push(a, b, a + s, b, b + s, a + s); }
     return build(pos, idx, info);
   };
-  const hi = mesh(80, 36), lo = mesh(36, 16), r = rng(5), spots = [], P = hi.attributes.position, N = hi.attributes.normal;
+  const hi = mesh(HN, HS), lo = mesh(36, 16), r = rng(5), spots = [], P = hi.attributes.position, N = hi.attributes.normal;
   for (let k = 0; k < 9000 && spots.length < 170; k++) { const i = r() * P.count | 0; if (N.getY(i) > .5 && P.getY(i) > 16) spots.push([P.getX(i), P.getY(i), P.getZ(i), 1.9 * (.5 + .9 * r()), r()]); }
   // Foam rings round both feet
   const foot = curve.filter((c, i) => i && (c.p.y > 0) !== (curve[i - 1].p.y > 0)).map(c => ({ x: c.p.x, z: c.p.z, r: c.r })), pos = [], idx = [], edge = [];
   for (const f of foot) { const g = ring(a => f.r * 1.0), b = pos.length / 3, p = g.attributes.position; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + f.x, 0, p.getZ(i) * 1.2 + f.z); edge.push(g.attributes.aEdge.getX(i)); } for (const i of g.index.array) idx.push(b + i); }
   const rg = build(pos, idx); rg.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
-  return { hi, lo, leaf: bushes(spots, 1, 5), leafLo: bushes(spots.filter((s, i) => i % 2), 0, 5), ring: rg, curve };
+  return { hi, lo, leaf: bushes(spots, 1, 5), leafLo: bushes(spots.filter((s, i) => i % 2), 0, 5), ring: rg, curve, clear(x, y, z) {   // metres to the drawn surface, negative inside
+    let best = 99; for (const w of rows) { const dx = x - w.p.x, dy = y - w.p.y, dz = z - w.p.z, t = dx * w.T.x + dy * w.T.y + dz * w.T.z; if (Math.abs(t) > 4.5) continue; const a = dx * w.U.x + dy * w.U.y + dz * w.U.z, b = dx * w.W.x + dy * w.W.y + dz * w.W.z, d = Math.hypot(a, b); if (d > 30) continue; let i = Math.atan2(b / 1.25, a) / (Math.PI * 2) * HS; i = (i + HS) % HS; const k = i | 0, r = mix(w.rad[k], w.rad[(k + 1) % HS], i - k), q = d - r + Math.max(0, Math.abs(t) - 2) * .4; if (q < best) best = q; } return best; } };
 }
 
 // ---- Manta ray
