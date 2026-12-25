@@ -10,6 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
+| [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a one-thumb 3D flight game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
@@ -93,13 +94,19 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 - `tunnel.js`: the walk from the armory to the sand, with the lifting door and its sunbeams. The same tunnel then serves your opponent's gate. `colosseum.py --tunnel` builds and bakes it on its own, in about 4 minutes.
 - `poses.py` and `meshes.py`: helpers for the scripts above.
 
-`scripts/publish_pages.sh` puts the finished game on the `gh-pages` branch, which GitHub Pages serves at https://evan-wheeler3.github.io/masterskillset/. It replaces the branch's one commit each time.
+After building, `scripts/publish_pages.sh arena web/arena` puts it on the games site.
 
 `web/arena/skin.py` paints the skin, face, eyes and hair of the gladiators. `gladiators.py` calls it.
 
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet, plate and your own arms and bracers are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The emperor and the Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
 Add `#quick` to the page's address to skip the walk through the tunnel.
+
+## Games site
+
+https://evan-wheeler3.github.io/masterskillset/ is a menu of the games in this repository, served from the `gh-pages` branch. Each game has its own folder there. `scripts/publish_pages.sh <name> <folder>` updates one game and the menu, and leaves the others alone. To add a game, also add a link in `web/index.html` and a cover in `web/covers/`.
+
+Coast Road is not on the site: the licence of its BlenderKit models does not allow passing them on as separate files.
 
 ## Skyray
 
