@@ -10,12 +10,15 @@ import { save, store, restore, loadSave, nextLevel, settle, levelOpen, finished 
 import { createUI, $, el, star, money, goalList, far, quick } from './ui.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wait = ms => new Promise(r => setTimeout(r, ms));
 const MODELS = ['suv0', 'suv2', 'suv3', 'sedan0', 'sedan2', 'sedan3', 'hatch0', 'hatch2', 'hatch3', 'rock0l', 'rock2l', 'boulderl', 'cliffl', 'rock0m', 'rock2m', 'boulder', 'cliff'];
-const TIPS = ['Tuck on the straights. Let go before the bend.', 'Steer first, then slide: the board swings the way you steer.', 'The closer the pass, the more it pays.', 'If the board starts to wobble, stop steering hard and slide off some speed.', 'A streak lasts seven seconds. Keep passing cars.', 'Big soft wheels forgive gravel. Small hard ones love to slide.', 'Long slides pay out when you let go.', 'A crash still pays most of what you earned.'];
+const TIPS = ['Tuck on the straights. Let go before the bend.', 'Steer first, then slide: the board swings the way you steer.', 'The closer the pass, the more it pays.', 'Gravel throws the board around. Steer back to the road before you lose it.', 'A streak lasts seven seconds. Keep passing cars.', 'Big soft wheels forgive gravel. Small hard ones love to slide.', 'Long slides pay out when you let go.', 'A crash still pays most of what you earned.'];
 const phone = matchMedia('(pointer: coarse)').matches, test = /test/.test(location.search), stillness = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const files = {}; let got = 0, expect = 6.4e6, shown = 0;
 const bar = (p, t) => { shown = clamp(p, 0, 1); $('loadbar').style.transform = `scaleX(${shown.toFixed(3)})`; if (t) $('stage').textContent = t; };
 // everything the game needs comes through here, with a second try for a dropped connection
+// (on the web page the models come bundled: window.PACK says which bundle holds each file, and where)
+const packs = {};
 async function get(p) {
+  const k = window.PACK?.[p]; if (k) { const b = await (packs[k[0]] ||= get(k[0])).catch(e => { delete packs[k[0]]; throw e; }), part = b.slice(k[1], k[1] + k[2]); return /\.(jpg|webp)$/.test(p) ? new Blob([part]) : part; }
   for (let n = 0; ; n++) try {
     const r = await fetch(p); if (!r.ok) throw new Error('Could not load ' + p); const out = [], rd = r.body.getReader(); for (; ;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; if (loading) bar(Math.min(.72, got / expect * .72)); }
     const b = new Blob(out); return /\.(jpg|webp)$/.test(p) ? b : await b.arrayBuffer();
@@ -151,7 +154,6 @@ async function boot() {
     events();
     if (mode === 'ride') {
       if (lesson) teach(dt, i); if (ride.off && ride.balance < .8 && !ride.warned) { ride.warned = 1; say(level.road.ground === 'snow' ? 'Deep snow' : 'Gravel', 'Steer back before you lose it'); audio.hit('warn'); } if (!ride.off) ride.warned = 0;
-      if (ride.wobble > .45 && !ride.shaken && ride.state === 'ride') { ride.shaken = 1; say('Speed wobble', 'Ease off the steering, or slide'); audio.hit('warn'); } if (ride.wobble < .1) ride.shaken = 0;
       const c = Math.floor(ride.s / 300) * 300; if (!endless && ride.state === 'ride' && c > (cp?.s || 0) && c < FINISH - 60) { snap(c); audio.hit('check'); say('Checkpoint', Math.round(c / FINISH * 100) + '% down'); }
       if (endless && ride.state === 'ride') { const k = Math.floor(ride.s / 1000); if (k > (ride.km || 0)) { ride.km = k; say(far(k * 1000), 'Traffic is getting heavier'); audio.hit('check'); } }
       if (ride.state === 'crash' && (ride.body.still > .35 || ride.crashT > 3.4 || ride.body.h < -9 || ride.crashT > .7 && (key.Space || key.Enter)) || ride.state === 'done' && (ride.v < 6 || ride.s > FINISH + 14)) end();

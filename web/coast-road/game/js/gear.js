@@ -1,11 +1,11 @@
 // Everything in the garage. Parts change how the board rides (1 is the plain board). Looks change nothing but looks.
-// turn: how fast it carves   stable: speed before it wobbles   grip: hold in bends   bite: braking in a slide
+// turn: how fast it carves   stable: how well it keeps its balance over bumps and gravel   grip: hold in bends   bite: braking in a slide
 // quick: how fast it breaks into a slide   speed: less drag   rough: how well it copes with gravel   bonus: points
 const P = (id, name, price, stars, line, s = {}, o = {}) => ({ id, name, price, stars, line, s, ...o });
 export const PARTS = {
   deck: [
     P('pintail', 'Pintail', 0, 0, 'The one you learned on. Does everything well enough.'),
-    P('surf', 'Surf Stub', 450, 3, 'Short and curvy. Carves like water, gets nervous at speed.', { turn: 1.18, quick: 1.12, stable: .88 }),
+    P('surf', 'Surf Stub', 450, 3, 'Short and curvy. Carves like water, easily upset by bumps.', { turn: 1.18, quick: 1.12, stable: .88 }),
     P('drop', 'Drop Deck', 900, 7, 'Stands low to the road, so braking slides are easy.', { stable: 1.12, bite: 1.10, turn: .96 }),
     P('fish', 'Fishtail', 1300, 11, 'Wide old-school shape that holds a bend.', { grip: 1.08, turn: 1.08, stable: .95, bonus: 1.05 }),
     P('free', 'Freerider', 2000, 16, 'Kicks at both ends. Snaps sideways and stays there.', { quick: 1.28, bite: .92, turn: 1.04, bonus: 1.10 }),
@@ -13,7 +13,7 @@ export const PARTS = {
   ],
   trucks: [
     P('stock', 'Standard Trucks', 0, 0, 'Middle of the road.'),
-    P('loose', 'Loose Carvers', 350, 2, 'Soft bushings. Turns sharply, wobbles sooner.', { turn: 1.18, stable: .86 }),
+    P('loose', 'Loose Carvers', 350, 2, 'Soft bushings. Turns sharply, upset sooner by bumps.', { turn: 1.18, stable: .86 }),
     P('tight', 'Tight Speed Trucks', 700, 8, 'Hard bushings. Rock steady tuck, wide turns.', { stable: 1.24, turn: .88 }),
     P('cast', 'Wide Cast', 1400, 14, 'A broad stance that grips and calms the board.', { grip: 1.07, stable: 1.10, quick: .95 }),
     P('cnc', 'Precision Milled', 2900, 26, 'No slop at all. Quick and steady both.', { turn: 1.12, stable: 1.16, speed: 1.02 })

@@ -68,12 +68,15 @@ export function createRig({ patch, LAMP, tex, NT, load }) {
   const front = foot(-.27, 2.30), rear = foot(.27, 1.72), feet = [front, rear];
   const read = b => { const [v, k] = new Uint32Array(b, 0, 2), A = new Int16Array(b, 8, v * 8), B = new Int8Array(b, 8, v * 16), C = new Uint16Array(b, 8, v * 8), p = new Float32Array(v * 3), n = new Int8Array(v * 4), u = new Uint16Array(v * 2); for (let i = 0; i < v; i++) { for (let j = 0; j < 3; j++) { p[i * 3 + j] = A[i * 8 + j] / 32767 * .2; n[i * 4 + j] = B[i * 16 + 8 + j]; } u[i * 2] = C[i * 8 + 6]; u[i * 2 + 1] = C[i * 8 + 7]; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 4, true)); g.setAttribute('uv', new T.BufferAttribute(u, 2, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(b, 8 + v * 16, k), 1)); g.computeBoundingSphere(); return g; };
   const shoeGeo = async f => geoms[f] ||= read(await load('s/' + f + '.bin')); const texOf = c => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.flipY = true; return t; };
+  const held = { shoe: [], foot: [] };
   let now = {}, cur = SHOE.low, wheelR = .035, half = .088, spin = 0, turnNo = 0, Sh = SHAPES.pintail, lift = 0;
   const api = {
     group, board: boardG, uses, gear: null,
     async set(gear) {
       gear = { ...START, ...gear }; api.gear = gear; const no = ++turnNo, ch = (...k) => k.some(q => now[q] !== gear[q]), sh = SHOE[gear.shoes] || SHOE.low, names = [...(sh.f ? ['_d', '_n', '_m'].map(e => 'k_' + sh.f + e) : []), ...(sh.foot !== undefined ? ['k_foot_d', 'k_foot_n', 'k_foot_m'] : [])]; for (const n of names) uses.add(n);
-      const [gs, gf, ...t] = await Promise.all([sh.f ? shoeGeo(sh.f) : null, sh.foot !== undefined ? shoeGeo('foot') : null, ...names.map(tex)]); if (no !== turnNo) return; uses.clear(); for (const n of names) uses.add(n);
+      const [gs, gf, ...t] = await Promise.all([sh.f ? shoeGeo(sh.f) : null, sh.foot !== undefined ? shoeGeo('foot') : null, ...names.map(tex)]); if (no !== turnNo) return;
+      // a hidden shoe or foot still holds the pictures it last wore, so those must be kept too
+      if (sh.f) held.shoe = names.slice(0, 3); if (sh.foot !== undefined) held.foot = names.slice(-3); uses.clear(); for (const n of [...held.shoe, ...held.foot]) uses.add(n);
       if (ch('deck')) { deckO.geometry.dispose(); deckO.geometry = deck(gear.deck); Sh = SHAPES[gear.deck]; }
       if (ch('deck', 'trucks')) { truckO.geometry.dispose(); truckO.geometry = truckGeo(gear.trucks, gear.deck); half = TRUCK[gear.trucks].w; tU.uBush.value.set(...TRUCK[gear.trucks].bush); }
       if (ch('wheels')) { const g = wheelGeo(gear.wheels), W = WHEEL[gear.wheels]; wheelO[0].geometry.dispose(); for (const w of wheelO) w.geometry = g; wheelR = W[0]; wU.uW.value.set(...W); }

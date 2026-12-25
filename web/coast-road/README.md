@@ -84,3 +84,7 @@ All the sound effects are from Freesound, all CC0. `tools/sound/` cuts, levels a
 ## Checks
 
 `node all.js parts` and `node all.js cfdan` open every part and road and list anything broken. `node real.js web`, `app` and `old` play the real page by touch, with the app's save store and with a save from the first version. `node leveltest.mjs 12` rides every road with an autopilot. `node perf.js c1 f2` compares drawing cost with an older copy in `game_v1/`. `node debadge.mjs` takes makers' badges and plates off the cars before packing.
+
+## Web page
+
+Playable at https://evan-wheeler3.github.io/masterskillset/coast-road/. `node web.mjs game <gh-pages checkout>/coast-road` builds it, with the models bundled into two data files. Commit the result to `gh-pages`.

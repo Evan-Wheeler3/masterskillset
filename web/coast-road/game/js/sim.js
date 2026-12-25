@@ -25,7 +25,7 @@ export function createRide(seed = 1, startAt = 0, setup = PLAIN) {
   const g = {
     s: startAt, d: 1.6, v: startAt ? 12 : 7, yaw: 0, lean: 0, slide: 0, commit: 0, swing: 0, slideDir: -1, tuck: 0, time: 0, top: 0, score: 0, combo: 0, comboT: 0,
     passes: 0, state: 'ride', crashT: 0, why: '', balance: 1, off: false, body: null, board: null, grind: 0, cars: [], events: [], shake: 0, nextIn: startAt + 40, nextSame: startAt + 150, id: 0,
-    haz: [], hazAt: Math.max(110, startAt + 70), slideT: 0, slidePts: 0, slideBest: 0, comboBest: 0, tight: 0, offT: 0, tuckT: 0, scrapes: 0, ice: 0, wobble: 0, setup: X
+    haz: [], hazAt: Math.max(110, startAt + 70), slideT: 0, slidePts: 0, slideBest: 0, comboBest: 0, tight: 0, offT: 0, tuckT: 0, scrapes: 0, ice: 0, setup: X
   };
   // rocks, cones and ice sit in fixed places on each road, so a retry meets the same ones
   const HZ = W.hazards || {}, kinds = Object.keys(HZ);
@@ -48,7 +48,7 @@ export function createRide(seed = 1, startAt = 0, setup = PLAIN) {
     if (s > FINISH + 200) return;
     g.cars.push({ id: g.id++, kind: KINDS[Math.floor(rnd() * KINDS.length)], tint: Math.floor(rnd() * 5), s, d: lane + (rnd() - .5) * .3, dir, v: (dir < 0 ? 12 + rnd() * 4 : 8 + rnd() * 1.5) * pace, gap: 9, done: false });
   };
-  g.add = add; const off0 = () => Math.abs(g.d) > HALF;
+  g.add = add;
   const busy = () => traffic * (W.endless ? 1 + Math.min(1.2, g.s / 9000) : 1);
   g.step = (dt, input) => {
     if (g.state === 'crash') { g.crashT += dt; tumble(dt); moveCars(dt); return; }
@@ -76,9 +76,6 @@ export function createRide(seed = 1, startAt = 0, setup = PLAIN) {
     const grip = (1 - .5 * g.slide) * Math.min(1.12, sky.grip * X.grip) * (g.ice ? .42 : 1), turn = 9.81 * Math.tan(g.lean) * grip / Math.max(7, g.v);
     const k = curvature(g.s);
     g.yaw += (turn - k * g.v * BEND) * dt; g.yaw -= g.yaw * dt * (Math.abs(input.steer) < .1 ? .7 : .3); 
-    // speed wobble: past the board's steady speed the trucks start to shimmy. Tucking low calms it, hard steering feeds it
-    const steady = 24 * X.stable + 3 * g.tuck; g.wobble += (clamp((g.v - steady) / 7, 0, 1) * (off0() ? 0 : 1) - g.wobble) * Math.min(1, dt * 3);
-    if (g.wobble > .02) { g.yaw += Math.sin(g.time * 8.4) * g.wobble * .22 * dt; g.balance -= dt * g.wobble * (.05 + .75 * Math.max(0, Math.abs(input.steer) - .45)) + (g.balance < 1 ? 0 : 0); }
     g.yaw = clamp(g.yaw, -.6, .6);
     const off = g.off = Math.abs(g.d) > HALF;
     // wheels at an angle: friction grows with the angle, chatters a little, and eases as the wheels heat up
@@ -89,9 +86,9 @@ export function createRide(seed = 1, startAt = 0, setup = PLAIN) {
     if (g.v < 6 && !sliding) a += 1.8;
     g.v = clamp(g.v + a * dt, sliding ? 0 : 1, 34); g.top = Math.max(g.top, g.v);
     // balance: loose gravel throws the board around, and so does wrenching the steering in a fast slide
-    if (off) g.balance -= dt * (.22 + g.v * .042 + g.slide * .8) / X.rough;
-    else if (g.slide > .8 && Math.abs(input.steer) > .85 && g.v > 19) g.balance -= dt * .3;
-    else if (g.wobble < .3) g.balance = Math.min(1, g.balance + dt * .7);
+    if (off) g.balance -= dt * (.22 + g.v * .042 + g.slide * .8) / X.rough / X.stable;
+    else if (g.slide > .8 && Math.abs(input.steer) > .85 && g.v > 19) g.balance -= dt * .3 / X.stable;
+    else g.balance = Math.min(1, g.balance + dt * .7);
     if (off) { g.offT += dt; if (X.bare && Math.abs(g.d) > HALF + .25) return crash('Bare feet, meet gravel'); } if (g.tuck > .8) g.tuckT += dt;
     // a long, fast slide is worth points; they are paid out when it ends
     if (g.slide > .55 && g.v > 7 && !off) { g.slideT += dt; g.slidePts += g.v * dt * 7 * X.bonus; } else if (g.slideT > 0 && (g.slide < .3 || g.v <= 7 || off)) { if (g.slideT > .9 && !off) { const pts = Math.round(g.slidePts * Math.max(1, g.combo) / 10) * 10; g.score += pts; g.slideBest = Math.max(g.slideBest, g.slideT); g.events.push({ t: 'slid', pts, time: g.slideT }); if (g.combo) g.comboT = Math.max(g.comboT, 5); } g.slideT = g.slidePts = 0; }
@@ -117,17 +114,17 @@ export function createRide(seed = 1, startAt = 0, setup = PLAIN) {
     }
     for (const h of g.haz) if (h.t !== 'ice' && !h.hit && Math.abs(h.s - g.s) < h.r + .3 && Math.abs(h.d - g.d) < h.r + .17) {
       h.hit = 1; if (h.t === 'rock' && h.r > .2 / Math.sqrt(X.rough)) return crash('You hit a rock');
-      g.balance -= (h.t === 'cone' ? .3 : .4) / X.rough; g.v *= .93; g.shake = .8; h.vs = g.v * .8; h.vd = (h.d - g.d) * 6; h.vh = 2; g.events.push({ t: h.t === 'cone' ? 'cone' : 'thump', f: g.v });
+      g.balance -= (h.t === 'cone' ? .3 : .4) / X.rough / X.stable; g.v *= .93; g.shake = .8; h.vs = g.v * .8; h.vd = (h.d - g.d) * 6; h.vh = 2; g.events.push({ t: h.t === 'cone' ? 'cone' : 'thump', f: g.v });
     }
     if (g.comboT > 0 && (g.comboT -= dt) <= 0) g.combo = 0;
     g.score += g.v * dt * (g.tuck > .5 ? 1 : .4);
-    if (g.balance <= 0) return crash(off ? (W.ground === 'snow' ? 'You lost it in the snow' : 'You lost it in the gravel') : g.wobble > .3 ? 'Speed wobble got you' : g.ice ? 'You lost it on the ice' : 'You slid out');
+    if (g.balance <= 0) return crash(off ? (W.ground === 'snow' ? 'You lost it in the snow' : 'You lost it in the gravel') : g.ice ? 'You lost it on the ice' : 'You slid out');
     for (const e of [-1, 1]) {
       const solid = e > 0 ? rail.r : rail.l, lim = (curb ? 4.32 : RAIL) - .12;
       if (solid && g.d * e > lim) {
         const into = g.v * Math.sin(g.yaw * e); if (into > (curb ? 1.7 : 1.9)) return crash(curb ? 'You clipped the kerb' : 'You hit the guardrail');
-        // a shallow touch only scrapes: you bounce off, wobble and lose speed
-        g.d = e * (lim - .01); g.yaw = e * (-Math.abs(g.yaw) * .5 - .03); g.v *= .93; g.balance -= .22; g.scrapes++; g.events.push({ t: 'scrape', f: into, curb });
+        // a shallow touch only scrapes: you bounce off and lose speed
+        g.d = e * (lim - .01); g.yaw = e * (-Math.abs(g.yaw) * .5 - .03); g.v *= .93; g.balance -= .22 / X.stable; g.scrapes++; g.events.push({ t: 'scrape', f: into, curb });
       } else if (!solid && g.d * e > 6.2) return crash('You ran off the road');
     }
     if (g.s >= FINISH) { g.state = 'done'; g.events.push({ t: 'done' }); }
@@ -229,5 +226,5 @@ export function autopilot(g) {
   }
   const k = curvature(g.s + g.v * .25), yawWant = clamp((goal - g.d) * .11, -.17, .17);
   const need = (k * g.v * BEND + (yawWant - g.yaw) * 4.5) * Math.max(7, g.v) / 9.81;
-  return { steer: clamp(Math.atan(need) / .6, -1, 1), tuck: Math.abs(k) < .006 && g.v < 23 * g.setup.stable * (W.ground ? .85 : 1), slide: g.v > 16 && g.v ** 2 * Math.max(Math.abs(curvature(g.s + g.v * .7)), Math.abs(k)) > 5.2 * (W.ground ? .8 : 1) * (g.setup.turn * .3 + .7) || g.wobble > .4 };
+  return { steer: clamp(Math.atan(need) / .6, -1, 1), tuck: Math.abs(k) < .006 && g.v < 23 * g.setup.stable * (W.ground ? .85 : 1), slide: g.v > 16 && g.v ** 2 * Math.max(Math.abs(curvature(g.s + g.v * .7)), Math.abs(k)) > 5.2 * (W.ground ? .8 : 1) * (g.setup.turn * .3 + .7) };
 }

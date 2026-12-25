@@ -130,7 +130,7 @@ export async function createGfx(canvas, files, fetchFile, progress) {
     size(w, h, scale, out = scale) { const a = Math.max(2, Math.round(w * scale)), b = Math.max(2, Math.round(h * scale)), ca = Math.max(2, Math.round(w * out)), cb = Math.max(2, Math.round(h * out)); if (R.domElement.width !== ca || R.domElement.height !== cb) { R.setPixelRatio(1); R.setSize(ca, cb, false); } post.size(a, b, 4); hPx = b; C.aspect = w / h; view = C.aspect < 1 ? 14 : 0; },
     frame(g, dt, time) {
       uTime.value = time; const [x, z] = place(g.s, g.d), y = roadY(g.s) + .055 * (1 - Math.min(1, (g.d / 4.05) ** 2)), hd = -Math.atan(roadDX(g.s)) - g.yaw, slope = Math.atan(roadY(g.s + 1) - roadY(g.s));
-      const crash = g.state === 'crash', B = g.body, K = g.board, wob = (1 - g.balance) * (Math.sin(time * 15) + .6 * Math.sin(time * 23.7)) * (crash ? 0 : 1);
+      const crash = g.state === 'crash', B = g.body, K = g.board, wob = (g.off ? 1 - g.balance : 0) * (Math.sin(time * 15) + .6 * Math.sin(time * 23.7)) * (crash ? 0 : 1);
       const turn = -Math.sign(g.swing || 1) * Math.min(1, g.slide * 1.05) * 1.36, side = Math.sin(g.time * 47) * Math.sin(g.time * 19) * .035 * g.slide * Math.min(1, g.v / 6), bt = turn + side + wob * .10;
       rig.show(!crash, !(crash && Math.hypot(K.s - B.s, K.d - B.d, K.h - B.h) < .75));
       if (crash) { const [bx, bz] = place(K.s, K.d); rig.group.position.set(bx, roadY(K.s) + K.h - K.r + .05 * Math.abs(Math.sin(K.roll)), bz); rig.group.rotation.set(slope + K.pitch, -Math.atan(roadDX(K.s)) - K.yaw, K.roll); uMe.value.set(K.d, K.h < .5 ? K.s : -1e4, K.yaw); }
