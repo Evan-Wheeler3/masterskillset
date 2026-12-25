@@ -208,14 +208,11 @@ export function putting(t, hole, from, y = MIDDLE) {
 }
 // The height a putt starts at before you change it: a little up, plus the slope to the basket
 export const rise = (hole, from) => Math.max(3, Math.min(28, Math.round(9 + Math.atan2(hole.pin.y - hole.height(from.x, from.z), Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z)) * 180 / Math.PI)));
-// A putt from the last eighth of a second of a swipe, d metres from the basket. x: metres right of the pole it points at, with the little it always fades already allowed for. power: how hard. count: how much of a wrong power counts, less from close in
-export function swipe(path, d) {
-  const b = path.at(-1), a = path.find(p => b.t - p.t <= 125), first = path[0]; if (!a || a === b) return null; const t = Math.max(b.t - a.t, 25) / 1000, dx = b.x - a.x, up = a.y - b.y, v = Math.hypot(dx, up) / t; if (first.y - b.y < 24 || up < 10 || v < 120 || Math.abs(dx) > up * 1.5) return null;
-  return { x: dx / up * (.66 + d * .082) + .0004 * d * d, power: v / (v + 900), count: Math.max(.15, Math.min(.5, d * .05)), v };
-}
+// A putt pulled back dx, dy pixels, where reach is a full pull, d metres from the basket. x: metres right of the pole it points at. Pulling left points right, as a slingshot does
+export function pulled(dx, dy, reach, d) { const p = Math.max(0, Math.min(1, (dy - 12) / reach)); return { power: p, x: p ? -Math.max(-1.2, Math.min(1.2, dx / Math.max(dy, 50))) * (.55 + d * .12) : 0 }; }
 // The first two thirds of the path a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. The end, where a disc fades, is left for you to judge
 export function arch(t, hole, from) {
   const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
-  for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % 5 === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
+  for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % (t.putt ? 2 : 5) === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
   return all.filter(p => p[6] <= long * 2 / 3).map(p => [...p.slice(0, 6), long ? p[6] / long * 1.5 : 0]);
 }
