@@ -45,7 +45,7 @@ h1, #say { font-family: "Kaisei Tokumin", Georgia, serif; font-weight: 800; }
 #panel { inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgb(16 36 43 / .72); z-index: 6; } #ptitle { margin: 0; font-size: clamp(38px, 10vw, 64px); line-height: 1; text-wrap: balance; } #panel p { margin: 0; font-size: 18px; font-weight: 500; }
 #start { position: absolute; inset: 0; display: grid; align-content: end; justify-items: start; gap: 12px; padding: 24px max(24px, env(safe-area-inset-right, 0px)) calc(38px + var(--b)) max(28px, env(safe-area-inset-left, 0px)); background: linear-gradient(transparent 45%, rgb(16 36 43 / .82)); transition: opacity .6s; } #start.gone { opacity: 0; pointer-events: none; }
 h1 { margin: 0; font-size: clamp(64px, 19vw, 132px); line-height: .92; text-shadow: 0 4px 30px rgb(16 36 43 / .45); } #start p { margin: 0; max-width: 30em; font-size: 18px; font-weight: 500; }
-#modes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; } .big { min-height: 56px; padding: 0 28px; border-radius: 28px; background: #ffc861; color: var(--deep); font-size: 18px; } .big.quiet { background: #fff6e6; } .big:disabled { background: #5d6f70; color: var(--ink); }
+#ver { color: #ffc861; font-weight: 700 !important; } #modes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; } .big { min-height: 56px; padding: 0 28px; border-radius: 28px; background: #ffc861; color: var(--deep); font-size: 18px; } .big.quiet { background: #fff6e6; } .big:disabled { background: #5d6f70; color: var(--ink); }
 @media (max-height: 480px) { #pad { bottom: calc(10px + var(--b)); } #hint { top: 14px; } h1 { font-size: 72px; } }
 @media (prefers-reduced-motion: reduce) { #four.ready { animation: none; } }
 </style>
@@ -66,11 +66,11 @@ h1 { margin: 0; font-size: clamp(64px, 19vw, 132px); line-height: .92; text-shad
   <section id="panel" hidden><h1 id="ptitle"></h1><p id="ptext"></p><button class="big" id="pgo"></button><button class="big quiet" id="pquit">Free play</button></section>
   <section id="toys" hidden><div><button id="tduel">Masters</button><button id="tsiege">Siege</button><button id="army">Clay army</button><button id="boss">Colossus</button><button id="reset">Rebuild island</button><button id="time">Change time</button><button id="mute">Sound off</button></div><h2>Discoveries <span id="count"></span></h2><ul id="feats"></ul></section>
 </div>
-<section id="start"><h1>All Four</h1><p id="msg">Raising the island</p><div id="modes"><button class="big" id="go" disabled>Free play</button><button class="big quiet" id="goduel" disabled>Masters</button><button class="big quiet" id="gosiege" disabled>Siege</button></div></section>
+<section id="start"><h1>All Four</h1><p id="ver">Version 2</p><p id="msg">Raising the island</p><div id="modes"><button class="big" id="go" disabled>Free play</button><button class="big quiet" id="goduel" disabled>Masters</button><button class="big quiet" id="gosiege" disabled>Siege</button></div></section>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }</script>
 <script type="module">
 const fail = e => { console.error(e); document.getElementById('msg').textContent = 'The game could not load. Check your connection and reload the page.'; document.getElementById('modes').hidden = true; };
-requestAnimationFrame(() => setTimeout(() => import('./main.js').catch(fail), 30));
+requestAnimationFrame(() => setTimeout(() => import('./v2/main.js').catch(fail), 30));
 </script>
 </body>
 </html>
