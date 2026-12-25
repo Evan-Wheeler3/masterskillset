@@ -3,7 +3,7 @@
 // it hits you exactly as yours hits them. Online, each phone decides only what happens to its own fighter: you are
 // hit by what you see on your screen, and the other side hears your health.
 import { THREE, V, G, GR, ctx, clamp, rnd, damp, angDiff, pick } from './core.js';
-import { place, floorH } from './world.js';
+import { place, floorH, mend } from './world.js';
 import { puff, sound, shock, trail } from './fx.js';
 import { near, touch } from './bodies.js';
 import { foes, hitFoes, hurt } from './foes.js';
@@ -121,6 +121,7 @@ export function stepDuel(dt, wall) {
   if (D.phase === 'wait' && (!D.online || tgt && tgt.m === D.match && tgt.r === D.round)) { D.phase = 'count'; D.t = 2.4; G.say(`Round ${D.round + 1}`, D.round ? '' : D.name); sound('gong', .8); }
   if (D.phase === 'count' && D.t <= 0) { D.phase = 'fight'; G.say('Fight'); sound('gong', 1); sound('drum'); }
   if (D.phase === 'end' && D.t <= 0) { if (Math.max(...D.wins) >= WINS) { D.phase = 'over'; D.end(D.wins[0] > D.wins[1] ? 'win' : D.wins[0] < D.wins[1] ? 'lose' : 'draw'); if (D.online) push(); } else { D.round++; stage(); } }
+  G.live = D.phase === 'fight' || D.phase === 'end'; if (G.live) mend(dt);
   if (D.phase === 'fight' || D.phase === 'end') { edge(me); if (!D.online) edge(op); }
   if (D.online) { if (tgt) { const age = Math.min(.2, (performance.now() - tgt.at) / 1000), w = qq.copy(tgt.p).addScaledVector(tgt.v, age); if (tgt.r === D.round && tgt.m === D.match || D.phase === 'end') { const far = op.p.distanceTo(w) > 5; if (far && op.ride === 'flash') { const a = V(op.p.x, op.p.y + 1, op.p.z), z = V(w.x, w.y + 1, w.z); ctx.as(1, steady[1], () => G.blink(a, z)); } op.p.lerp(w, far ? 1 : 1 - Math.exp(-dt * 16)); op.v.copy(tgt.v); op.yaw += angDiff(op.yaw, tgt.y) * Math.min(1, dt * 14); } } op.stun = op.stunned ? .1 : 0; if ((sendT += wall) > .045) push(); }
   else { op.stun = Math.max(0, op.stun - dt); if (D.phase === 'fight' && !D.noai) think(dt); else { op.v.x *= Math.exp(-dt * 5); op.v.z *= Math.exp(-dt * 5); op.yaw += angDiff(op.yaw, Math.atan2(me.p.x - op.p.x, me.p.z - op.p.z)) * Math.min(1, dt * 6); } move(op, dt); }
@@ -133,7 +134,7 @@ function riding(dt) {
   if ((w === 'surf' || w === 'skate') && op.on && sp > 8) ctx.as(1, steady[1], () => hitFoes(V(op.p.x + h.x * 1.2, op.p.y + 1, op.p.z + h.z * 1.2), 1.9, h, 15, .6, .6));
 }
 /** Ribbons of the element that follow the hands through a move. */
-export const swing = (R, el) => () => { if (R.st && G.t - R.st < .16) return; R.st = G.t; const c = HUE[el()]; for (const h of [R.lh, R.rh]) trail(.075, c, .7, 1, (t, p) => { p.copy(h); return t < .3; }); };
+export const swing = (R, el) => () => { if (R.st && G.t - R.st < .16) return; R.st = G.t; const c = HUE[el()]; for (const h of [R.lh, R.rh]) trail(.06, c, .5, 1, (t, p) => { p.copy(h); return t < .3; }); };
 /** The rival stands in a ring of their colour and glows a little, so they never get lost in the smoke. */
 const RIM = HUE.map(c => { const m = Math.max(...c); return c.map(x => x / m * 1.8); });
 const POSES = { surf: 'surf', skate: 'surf', ice: 'surf', jet: 'jet', ball: 'ball', fly: 'fly', flash: 'fall' };
@@ -151,7 +152,7 @@ export function buildDuel(s) {
 }
 /** Puts both fighters in place for the round. */
 function stage() {
-  G.rebuild(place.a.id); const z = D.first ? 1 : -1, y = place.a.h; ctx.who = 0; G.unbound = other = 0; for (const p of pools) Object.assign(p, reserve(), { t: G.t }); Object.assign(me, fresh(), { ice: 0, down: false, ride: null, yaw: z > 0 ? Math.PI : 0 }); me.p.set(0, y, 8 * z); me.v.set(0, 0, 0); Object.assign(op, fresh(), { down: false, stunned: false, act: null, yaw: z > 0 ? 0 : Math.PI, on: true }); op.p.set(0, y, -8 * z); op.v.set(0, 0, 0); op.aim.p.copy(me.p); op.ride = null; op.lock = false; if (!D.online) opRig.paint(STYLES[op.style = D.first1 ?? op.style].c); brain = {}; ev = [];
+  G.live = false;  G.rebuild(place.a.id); const z = D.first ? 1 : -1, y = place.a.h; ctx.who = 0; G.unbound = other = 0; for (const p of pools) Object.assign(p, reserve(), { t: G.t }); Object.assign(me, fresh(), { ice: 0, down: false, ride: null, yaw: z > 0 ? Math.PI : 0 }); me.p.set(0, y, 8 * z); me.v.set(0, 0, 0); Object.assign(op, fresh(), { down: false, stunned: false, act: null, yaw: z > 0 ? 0 : Math.PI, on: true }); op.p.set(0, y, -8 * z); op.v.set(0, 0, 0); op.aim.p.copy(me.p); op.ride = null; op.lock = false; if (!D.online) opRig.paint(STYLES[op.style = D.first1 ?? op.style].c); brain = {}; ev = [];
   foes.length = 0; foes.push(av); me.hurtT = op.hurtT = me.rollT = op.rollT = 0; me.en = 1; G.look(me.yaw, -.3); D.phase = 'wait'; G.heat = 1; turnAim(); if (D.online) push();
 }
 /** o: { online, first, name, skin, style, level, arena } */
@@ -163,4 +164,4 @@ export function rematch(arena) { D.match++; D.round = 0; D.wins = [0, 0]; G.rebu
 export const asRival = (s, i) => { setOp(s); op.lock = true; turnAim(); ctx.as(1, null, () => act1(i, true)); };
 /** The rival has asked for another match and is waiting for you. */
 export const wanted = () => D.online && !!tgt && tgt.m > D.match;
-export function endDuel() { if (!D.on) return; D.on = false; G.unbound = 0; D.phase = 'off'; if (D.online) stop(); foes.length = 0; opRig?.show(false); me.flash = 0; me.stun = 0; me.down = false; rig.mat.emissive.setRGB(0, 0, 0); G.mode = null; G.heat = 0; }
+export function endDuel() { if (!D.on) return; D.on = G.live = false; G.unbound = 0; D.phase = 'off'; if (D.online) stop(); foes.length = 0; opRig?.show(false); me.flash = 0; me.stun = 0; me.down = false; rig.mat.emissive.setRGB(0, 0, 0); G.mode = null; G.heat = 0; }

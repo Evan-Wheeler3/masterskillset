@@ -21,9 +21,11 @@ const kinds = {        // life, size start→end, drag, lift, additive, colours 
   petal: { l: 4, a: .13, b: .12, d: 1.6, g: -2, add: 0, c: [[1, .62, .72], [1, .7, .78], [1, .75, .8]], o: 1 },
 };
 const kid = Object.keys(kinds);
+// A duel keeps the air clear: far fewer wisps, gone sooner. The solid effects in vfx.js carry the attack.
+const DUEL = PHONE ? 380 : 700, CALM = { smoke: .2, steam: .25, dust: .35, wind: .4, fire: .55, ember: .5, spray: .5 };
 export function puff(kind, p, v, spread = 0, n = 1, size = 1, life = 1) {
-  const k = kinds[kind]; n *= fxq.k; if (PHONE) size *= 1.12; for (; n >= 1 || Math.random() < n; n--) {
-    if (pa.length >= MAX) pa[Math.random() * MAX | 0].t = 99;
+  const k = kinds[kind], duel = G.mode === 'duel', top = duel ? DUEL : MAX; n *= fxq.k; if (duel) { n *= CALM[kind] || .7; life *= .65; size = Math.min(size, 1.9); } if (PHONE) size *= 1.12; for (; n >= 1 || Math.random() < n; n--) {
+    if (pa.length >= top) { if (duel) return; pa[Math.random() * MAX | 0].t = 99; }
     pa.push({ k, id: kid.indexOf(kind), t: 0, l: k.l * life * rnd(.7, 1.3), x: p.x + rnd(-.1, .1) * size, y: p.y + rnd(-.1, .1) * size, z: p.z + rnd(-.1, .1) * size,
       u: (v ? v.x : 0) + rnd(-spread, spread), v: (v ? v.y : 0) + rnd(-spread, spread), w: (v ? v.z : 0) + rnd(-spread, spread), s: size * rnd(.7, 1.3), r: rnd(6.28), q: Math.random() }); }
   if (pa.length > MAX) pa.splice(0, pa.length - MAX);
@@ -92,7 +94,7 @@ export function bolt(a, b, w = .16, life = .34, forks = 3) {
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), seg * 2, w, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 6.5, 11), transparent: true, fog: false })); scene.add(m); bolts.push({ m, t: 0, l: life });
   while (forks-- > 0) { const p = pts[rnd(3, seg - 3) | 0]; bolt(p, p.clone().lerp(b, .35).add(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(L * .16)), w * .45, life * .7, 0); }
 }
-export function shock(p, r, color = [1, 1, 1], life = .55, tilt) { if (r > 9) warp(p, r, life * 1.3); const m = new THREE.Mesh(ringG, new THREE.ShaderMaterial({ ...blend, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Vector4(...color, 1) } }, vertexShader: `varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `uniform vec4 c; varying vec2 q; void main(){ float a=pow(sin(q.x*3.1416),2.)*c.a; gl_FragColor=vec4(c.rgb*a,a*.25); }` }));
+export function shock(p, r, color = [1, 1, 1], life = .55, tilt) { if (G.mode === 'duel') { if (rings.length > 4) return; life *= .75; color = color.map(c => c * .6); } if (r > 9) warp(p, r, life * 1.3); const m = new THREE.Mesh(ringG, new THREE.ShaderMaterial({ ...blend, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Vector4(...color, 1) } }, vertexShader: `varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `uniform vec4 c; varying vec2 q; void main(){ float a=pow(sin(q.x*3.1416),2.)*c.a; gl_FragColor=vec4(c.rgb*a,a*.25); }` }));
   m.position.copy(p); if (tilt) m.quaternion.setFromUnitVectors(V(0, 1, 0), tilt); m.renderOrder = 5; scene.add(m); rings.push({ m, t: 0, l: life, r }); }
 const ringG = (() => { const p = [], uv = [], ix = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.2832; for (const k of [0, 1]) { const r = k ? 1 : .72; p.push(Math.cos(a) * r, k ? 0 : .06, Math.sin(a) * r); uv.push(k, i / 48); } if (i < 48) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; })();
 export function flash(p, color, power) { if (G.mode === 'duel') power *= .4; const l = lights.reduce((a, b) => a.intensity < b.intensity ? a : b); l.position.copy(p); l.color.set(color); l.intensity = Math.max(l.intensity, power); }

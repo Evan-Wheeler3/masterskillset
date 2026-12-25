@@ -69,6 +69,8 @@ function region(x, z, r, f) {
 }
 let hot = false;
 export function paint(x, z, r, c, amt) { if (c === 2 && amt > 0) hot = true; region(x, z, r, (k, d) => { const q = k * 4 + c; P[q] = clamp(P[q] + amt * (1 - d * d) * 255, 0, 255); }); pDirty = true; }
+/** Scorch, frost, lava and bare earth wear off the arena floor, so marks never build up. */
+let wear = 0; export function mend(dt) { if ((wear += dt) < .2) return; const k = Math.exp(-wear / 1.7); wear = 0; let any = false; region(0, 0, place.a.R + 9, i => { for (let q = i * 4, e = q + 4; q < e; q++) if (P[q]) { P[q] = P[q] * k; any = true; } }); if (any) pDirty = true; }
 export function dig(x, z, r, dh, rim = 0) {
   if (place.a) return;                                     // arenas keep their shape, so both phones agree on the ground
   region(x, z, r * (rim ? 1.5 : 1), (k, d) => { const q = rim ? d * 1.5 : d; H[k] = clamp(H[k] + (q < 1 ? dh * (1 - q * q) ** 2 : 0) + (rim && q > .8 ? rim * Math.max(0, 1 - Math.abs(q - 1.08) / .4) : 0), -9, 75); });

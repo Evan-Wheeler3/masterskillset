@@ -39,7 +39,9 @@ export function buildVfx(s) {
     SURF + `varying vec3 n,w; varying vec4 c; varying vec2 q; varying float en; void main(){ float fc=abs(dot(n,normalize(cameraPosition-w))); float a=texture2D(nT,vec2(q.x*.3183,q.y*.9-uT*1.9)+c.z).g, e=texture2D(nT,vec2(q.x*.6366+q.y*.3,q.y*2.1-uT*3.1)+c.z).b; float m=a*.6+e*.4, cut=mix(.1,.82,q.y*q.y)+(1.-fc)*.22+(1.-c.y)*.8;
      if(c.x>1.5&&c.x<2.5){ float s=sin(q.x*3.+q.y*15.-uT*24.)*.5+.5; m=m*.45+s*.5; cut=.52+.4*abs(q.y-.35)+(1.-c.y)*.8; } vec4 k=body(c.x,m,(1.-q.y)*.75*fc+.12,cut,1.-fc,n.y); k.a*=en*smoothstep(1.,4.,distance(cameraPosition,w)); if(k.a<=.01) discard; gl_FragColor=vec4(k.rgb*k.a,k.a); }`, 5);
 }
-const add = o => { if (live.length > 110) live.shift(); o.t = 0; o.s = rnd(9); live.push(o); return o; }, col = (c, a = 1) => [...c, a];
+// At most this many of each kind at once in a duel; an older one bows out when a new one needs its place
+const ROOM = { star: 3, crack: 2, wash: 2, warn: 2, shell: 5, cone: 4 }, SHORT = { crack: .45, wash: .8, shell: .8 };
+const add = o => { if (G.mode === 'duel') { o.l *= SHORT[o.k] || 1; if (o.k === 'shell') o.r *= o.kind === EARTH ? .55 : .75; let n = 0; for (let i = live.length - 1; i >= 0; i--) if (live[i].k === o.k && ++n >= ROOM[o.k]) live[i].t = Math.max(live[i].t, live[i].l * .75); } if (live.length > 110) live.shift(); o.t = 0; o.s = rnd(9); live.push(o); return o; }, col = (c, a = 1) => [...c, a];
 /** A sharp star at the moment of impact. */
 export const star = (p, r, c, l = .2) => add({ k: 'star', p: p.clone(), r, c, l });
 /** Cracks in the ground that glow, then cool. */

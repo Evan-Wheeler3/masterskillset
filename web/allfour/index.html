@@ -63,12 +63,12 @@ body:has(#panel:not([hidden])) #start > * { visibility: hidden; }
   <div id="top" class="d"><div id="us"><u><i class="lag"></i><i class="fill"></i></u><span><em></em><em></em></span></div><button id="leave" aria-label="Leave the duel"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div id="them"><u><i class="lag"></i><i class="fill"></i></u><span><em></em><em></em></span></div></div>
   <section id="toys" hidden><div><button id="home">Home</button><button id="tsiege">Siege</button><button id="army">Clay army</button><button id="boss">Colossus</button><button id="reset">Rebuild island</button><button id="time">Change time</button><button id="mute">Sound off</button></div><h2>Discoveries <span id="count"></span></h2><ul id="feats"></ul></section>
 </div>
-<section id="start"><header><h1>All Four</h1><p id="msg" role="status">Loading</p></header><button id="prev" aria-label="Previous bender" disabled><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="next" aria-label="Next bender" disabled><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><div id="setup"><div id="styles"></div><div id="modes"><button class="big" id="go" disabled>Play online</button><button class="big quiet" id="gobot" disabled>Practice</button></div><div id="foot"><button id="gofree" disabled>Free play</button><p id="ver">Version 6</p></div></div></section>
+<section id="start"><header><h1>All Four</h1><p id="msg" role="status">Loading</p></header><button id="prev" aria-label="Previous bender" disabled><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="next" aria-label="Next bender" disabled><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><div id="setup"><div id="styles"></div><div id="modes"><button class="big" id="go" disabled>Play online</button><button class="big quiet" id="gobot" disabled>Practice</button></div><div id="foot"><button id="gofree" disabled>Free play</button><p id="ver">Version 7</p></div></div></section>
 <section id="panel" hidden><h1 id="ptitle"></h1><p id="ptext"></p><div id="invite" hidden><claude-share></claude-share></div><div id="pbtns"></div></section>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }</script>
 <script type="module">
 const fail = e => { console.error(e); document.getElementById('msg').textContent = 'The game could not load. Check your connection and reload the page.'; document.getElementById('modes').hidden = true; };
-requestAnimationFrame(() => setTimeout(() => import('./v6/main.js').catch(fail), 30));
+requestAnimationFrame(() => setTimeout(() => import('./v7/main.js').catch(fail), 30));
 </script>
 </body>
 </html>
