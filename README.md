@@ -10,6 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
+| [web/skyray/](web/skyray) | Skyray, a one-thumb 3D flight game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -99,3 +100,17 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet, plate and your own arms and bracers are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The emperor and the Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
 Add `#quick` to the page's address to skip the walk through the tunnel.
+
+## Skyray
+
+`web/skyray/` is a flight game and graphics showcase for iPhone browsers. You steer a glowing manta ray through four seas: a sunset strait, a thunderstorm, an ice field under the aurora and a tropical morning. Drag to steer, skim the water to charge a surge, then tap. There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build.
+
+    python3 -m http.server -d web/skyray
+
+- `main.js`: drawing, game loop, input and screens. It lowers the picture resolution when the frame rate drops.
+- `shaders.js`: sky, sea, rocks, rays and post-processing. The clouds are drawn once per sea at load, so each frame only looks them up.
+- `shapes.js`: rocks, arches, manta rays and whale. The rock collisions use the same tables as the rock meshes.
+- `course.js`: draws a safe line first and builds the rocks around it, so there is always a way through.
+- `chapters.js`: colours, light and weather of each sea. `audio.js`: synthesised sound.
+
+Add `?check&at=4000` to the address to start further along and print shader errors.
