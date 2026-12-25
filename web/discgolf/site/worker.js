@@ -24,7 +24,7 @@ async function land(env, S) {
   const n = holeOf(S); if (!LAND.has(n)) { const r = await env.ASSETS.fetch(`https://assets/courses/crockett-${n}/play.json`); if (!r.ok) throw Error(`hole ${n}: ${r.status}`); LAND.set(n, await r.json()); if (LAND.size > 4) LAND.delete(LAND.keys().next().value); }
   const d = LAND.get(n); return place(d, windOf(S, d.north), skyFor(S));
 }
-const num = x => typeof x === 'number' && Number.isFinite(x) ? x : 0;
+const num = x => typeof x === 'number' && Number.isFinite(x) ? x : 0, clip = x => Math.max(-400, Math.min(400, num(x)));
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -48,6 +48,7 @@ export class Room extends DurableObject {
     try {
       if (m.do === 'hello') return await this.hello(w, m); if (!id) return;
       if (m.do === 'aim') { if (this.S.turn === id) this.all({ type: 'aim', id, a: { aim: num(m.aim), power: num(m.power), tilt: num(m.tilt), disc: Number.isInteger(m.disc) ? m.disc : 0, hand: m.hand === -1 ? -1 : 1, putt: !!m.putt } }, w); return; }
+      if (m.do === 'walk') { if (this.S.phase === 'play' && this.S.turn !== id) this.all({ type: 'walk', id, x: clip(m.x), z: clip(m.z), v: Math.max(0, Math.min(8, num(m.v))) }, w); return; }
       if (m.do === 'say') { if (Number.isInteger(m.i) && m.i >= 0 && m.i < 12) this.all({ type: 'say', id, i: m.i }, w); return; }
       const hole = this.S.phase === 'play' ? await land(this.env, this.S) : null; if (hole && holeOf(this.S) !== +hole.real.id.split('-')[1]) return;   // the hole changed while its land was being read
       const e = act(this.S, id, m, hole); if (e) this.tell(e); if (m.do === 'leave') { this.forget(id); w.serializeAttachment(null); w.close(1000, 'left'); }

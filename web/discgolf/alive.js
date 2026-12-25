@@ -5,7 +5,7 @@ import { SHAPES } from './shapes.js';
 import { MOOD, TURN } from './mood.js';
 export const NEAR = 22, FADE = 5;   // metres: closer than this a tree is 3D, further than NEAR + FADE it is a picture
 // Trees thin out when they come between you and what you are watching (see: where it is, and how wide a view to keep), or right in front of your eyes
-export const VEIL = 'float veil(vec3 p,vec3 eye,vec4 see){float k=1.-smoothstep(1.5,3.6,distance(p,eye));if(see.w>0.){vec3 l=see.xyz-eye;float L=max(.01,length(l)),s=dot(p-eye,l)/L,r=distance(p,eye+l/L*s);k=max(k,(1.-smoothstep(see.w*.7,see.w*1.5,r))*step(0.,s)*(1.-smoothstep(L-.7,L+.1,s)));}return k;}';
+export const VEIL = 'float veil(vec3 p,vec3 eye,vec4 see){float k=1.-smoothstep(1.5,3.6,distance(p,eye));if(see.w>0.){float w=see.w,c=1.;if(w>10.){w-=10.;c=.74;}vec3 l=see.xyz-eye;float L=max(.01,length(l)),s=dot(p-eye,l)/L,r=distance(p,eye+l/L*s);k=max(k,c*(1.-smoothstep(w*.7,w*1.5,r))*step(0.,s)*(1.-smoothstep(L-.7,L+.1,s)));}return k;}';
 // The middle and thickness of a trunk every half metre up its model, so trimming takes the branches and leaves the trunk whole, however it leans
 export const stem = n => { const l = SHAPES[n]?.trunk || [[0, 0, 0]]; return Array.from({ length: 24 }, (_, i) => { const p = l[Math.min(i, l.length - 1)]; return new THREE.Vector3(p[0] / 100, p[1] / 100, p[2] / 100); }); };
 export const STEM = 'uniform vec3 stem[24];vec3 trunkAt(float y){float k=clamp(y*2.,0.,22.99);int i=int(k);return mix(stem[i],stem[i+1],fract(k));}';

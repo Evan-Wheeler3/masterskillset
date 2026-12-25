@@ -65,7 +65,10 @@ export class Golfer {
   hold(mesh) { if (this.disc) this.body.remove(this.disc); this.disc = mesh; if (mesh) this.body.add(mesh); }
   place(x, z, face) { this.at.set(x, 0, z); if (face !== undefined) this.face = face; this.goal = null; this.mode = 'stand'; this.root.visible = true; }
   // Walk somewhere, then look at something
-  go(x, z, then) { if (!this.root.visible) return this.place(x, z, then); if (Math.hypot(x - this.at.x, z - this.at.z) < .15) { this.goal = null; if (then !== undefined) this.then = then; return; } this.goal = { x, z, then }; this.mode = 'walk'; }
+  // pace: how fast, for someone who is walked by their player
+  go(x, z, then, pace) { if (!this.root.visible) return this.place(x, z, then); if (Math.hypot(x - this.at.x, z - this.at.z) < .15) { this.goal = null; if (then !== undefined) this.then = then; return; } this.goal = { x, z, then, pace }; this.mode = 'walk'; }
+  // Walked by hand: a velocity in metres a second, or nothing to stop. free(x, z) says where there is room
+  stroll(vx, vz, dt, free) { const v = Math.hypot(vx, vz); this.goal = null; this.then = undefined; if (v < .15) { if (this.mode === 'walk') { this.mode = 'stand'; this.speed = 0; } return; } this.mode = 'walk'; this.speed += (v - this.speed) * Math.min(1, dt * 8); const s = this.speed * dt / v, x = this.at.x + vx * s, z = this.at.z + vz * s; if (free(x, z)) this.at.set(x, 0, z); else if (free(x, this.at.z)) this.at.x = x; else if (free(this.at.x, z)) this.at.z = z; this.phase += this.speed * dt / mix(.21, .33, clamp((this.speed - 1.8) / 2.5, 0, 1)); this.swing(Math.atan2(vx, -vz), dt * 10); }
   aim(t, power = 0) { this.goal = null; this.mode = 'aim'; this.throwing = t; this.power = power; this.root.visible = true; }
   throw(t) { this.goal = null; this.throwing = t; this.mode = 'throw'; this.t = 0; this.from = { ...this.now }; this.root.visible = true; this.let = false; }
   feel(what) { if (this.mode === 'walk') return; this.mode = what; this.t = 0; }   // cheer or sigh
@@ -85,8 +88,8 @@ export class Golfer {
   }
   tick(dt, ground) {
     if (!this.root.visible) return; this.clock += dt; this.t += dt;
-    if (this.mode === 'walk') {
-      const g = this.goal, dx = g.x - this.at.x, dz = g.z - this.at.z, d = Math.hypot(dx, dz), most = d > 14 ? 5.6 : d > 5 ? 3.4 : 1.6; this.speed += (Math.min(most, .5 + d * 2) - this.speed) * Math.min(1, dt * 3); const s = Math.min(d, this.speed * dt); this.at.x += dx / (d || 1) * s; this.at.z += dz / (d || 1) * s; this.phase += s / mix(.21, .33, clamp((this.speed - 1.8) / 2.5, 0, 1)); this.swing(Math.atan2(dx, -dz), dt * 7);
+    if (this.mode === 'walk' && this.goal) {
+      const g = this.goal, dx = g.x - this.at.x, dz = g.z - this.at.z, d = Math.hypot(dx, dz), most = g.pace ? g.pace * (d > 2 ? 1.6 : 1.05) : d > 14 ? 5.6 : d > 5 ? 3.4 : 1.6; this.speed += (Math.min(most, .5 + d * 2) - this.speed) * Math.min(1, dt * 3); const s = Math.min(d, this.speed * dt); this.at.x += dx / (d || 1) * s; this.at.z += dz / (d || 1) * s; this.phase += s / mix(.21, .33, clamp((this.speed - 1.8) / 2.5, 0, 1)); this.swing(Math.atan2(dx, -dz), dt * 7);
       if (d < .06) { this.mode = 'stand'; this.then = g.then; this.goal = null; this.speed = 0; }
     } else if (this.mode === 'aim' || this.mode === 'throw') this.swing(this.throwing.aim * D, dt * 9);
     else if (this.then !== undefined) this.swing(this.then, dt * 4);
