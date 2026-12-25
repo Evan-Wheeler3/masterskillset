@@ -123,10 +123,12 @@ function drill() {
 
 export const SKILLS = [[['Quake', quake], ['Rock storm', rockstorm], ['Sinkhole', sinkhole]], [['Whip', whip], ['Kraken', kraken], ['Geyser', geyser]], [['Inferno', inferno], ['Phoenix', phoenix], ['Fire rain', firerain]], [['Vacuum', vacuum], ['Sky slam', skyslam], ['Twisters', twisters]],
   [['Lava wave', lavawave], ['Eruption', eruption], ['Glass storm', glass]], [['Frost nova', nova], ['Hailstorm', hail], ['Avalanche', avalanche]], [['Ball bolt', orb], ['Thunder clap', clap], ['Sky bolt', skybolt]], [['Blade dance', dance], ['Gravity', gravity], ['Wind drill', drill]]];
+/** Seconds after any power before the next one, in a duel. */
+export const GCD = 1.5;
 /** Seconds each power needs before it can be used again. */
-export const WAIT = [[5, 8, 9], [4, 10, 7], [6, 9, 10], [6, 7, 9]], waitP = i => Math.min(1 - wait[setNow()][i] / WAIT[G.el][i], place.a ? 1 - Math.max(0, (me.gcd || 0) - G.t) / .9 : 1), wait = SKILLS.map(() => [0, 0, 0]);
+export const WAIT = [[9, 14, 15], [8, 16, 12], [10, 15, 16], [10, 13, 15]], waitP = i => Math.min(1 - wait[setNow()][i] / WAIT[G.el][i], place.a ? 1 - Math.max(0, (me.gcd || 0) - G.t) / GCD : 1), wait = SKILLS.map(() => [0, 0, 0]);
 export const setNow = () => G.el + (G.adv ? 4 : 0);
-export function skill(i) { const e = setNow(); if (me.stun > 0 || G.paused || wait[e][i] > 0 || G.chg && !ctx.who) return false; wait[e][i] = G.unbound > 0 ? 1.2 : WAIT[e % 4][i] * (place.a ? 1 : .45); sound('drum', .6); navigator.vibrate?.(35); SKILLS[e][i][1](); G.used?.(e * 3 + i); return true; }
+export function skill(i) { const e = setNow(); if (me.stun > 0 || me.gd || G.paused || wait[e][i] > 0 || G.chg && !ctx.who) return false; wait[e][i] = G.unbound > 0 ? 1.2 : WAIT[e % 4][i] * (place.a ? 1 : .27); sound('drum', .6); navigator.vibrate?.(35); SKILLS[e][i][1](); G.used?.(e * 3 + i); return true; }
 export function stepMoves(dt) { for (const w of wait) for (let i = 0; i < 3; i++) if (w[i] > 0) w[i] = Math.max(0, w[i] - dt); }
 export function buildMoves(s) { for (const w of [0, 1]) { for (let i = 0; i < 8; i++) { const t = new Tube(s, 24); t.m.visible = false; sets[w].push(t); } const o = orbs[w] = new THREE.Mesh(new THREE.IcosahedronGeometry(.8, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 3.6, 8), fog: false })); o.visible = false; s.add(o); } }
 export function stopMoves() { for (const t of sets.flat()) { t.draw([], 0); t.m.visible = false; } for (const o of orbs) o.visible = false; for (const w of wait) w.fill(0); }
