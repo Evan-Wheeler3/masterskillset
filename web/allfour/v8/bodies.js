@@ -133,7 +133,7 @@ function isles() {
 }
 /** A few props per arena: cover to hide behind and break, and scenery round the rim. The same on both phones. */
 function dressArena(a, R) {
-  const y = a.h, o = { st: 0, tmp: false }, ring = (n, r, f, t = 0) => { for (let i = 0; i < n; i++) { const g = i / n * 6.283 + t; f(Math.cos(g) * r, Math.sin(g) * r, g, i); } }, lamp = (x, h, z) => add('lamp', V(x, h, z), .3, { ...o, hard: 1, m: .3 });
+  const y = a.h, o = { st: 0, tmp: false }, ring = (n, r, f, t = 0) => { for (let i = 0; i < n; i++) { const g = i / n * 6.283 + t; f(Math.cos(g) * r, Math.sin(g) * r, g, i); } }, lamp = (x, h, z) => add('lamp', V(x, h, z), .3, { ...o, hard: 30, m: .3 });
   const gate = z => { for (const s of [-1, 1]) add('box', V(s * 3.2, y + 2.5, z), V(.3, 2.5, .3), { ...o, color: '#c23b2e', m: 3 }); add('box', V(0, y + 4.1, z), V(3.6, .18, .2), { ...o, color: '#c23b2e', m: 3 }); add('box', V(0, y + 5.2, z), V(4.6, .26, .45), { ...o, color: '#2a3f4a', m: 3 }); };
   if (a.id === 'garden') { ring(4, 10.6, (x, z, g) => { add('column', V(x, y + .9, z), V(.75, 1.5, .75), { ...o, hard: 9, yaw: g, color: '#a89a84' }); lamp(x, y + 2.75, z); }, .785); ring(9, 17.4, (x, z, g, i) => { if (i % 3) add('blossom', V(x, y + 2.4 + R(), z), V(1, 2.6 + R(), 1), { ...o, hard: 3.6, m: 3 }); else add('rock', V(x, y + .3, z), .8 + R() * .4, { ...o, hard: 4, color: '#8d8378' }); }, .52); gate(-17.6); gate(17.6); }
   if (a.id === 'frost') { ring(4, 9.8, (x, z, g, i) => add('ice', V(x, y + 1.2, z), V(1.1, 2.3 + (i % 2) * .7, 1.1), { ...o, hard: 4, yaw: g }), .3); ring(10, 17.6, (x, z, g, i) => i % 2 ? add('pine', V(x, y + 2.6, z), V(1, 2.8 + R() * 1.4, 1), { ...o, hard: 3.6, m: 3 }) : add('rock', V(x, y + .25, z), .7 + R() * .5, { ...o, hard: 4, color: '#dcecf5' })); }

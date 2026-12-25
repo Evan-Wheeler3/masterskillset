@@ -9,7 +9,7 @@ export const HUE = [[2.2, 1.5, .5], [.5, 1.8, 3], [3.6, 1.3, .22], [1.5, 1.7, 1.
 const SURF = `uniform sampler2D nT; uniform float uT; uniform vec3 uAmb,uSunC;
 vec4 body(float kind,float n,float heat,float cut,float rim,float up){ float d=n-cut; if(d<0.) return vec4(0.);
   vec3 lit=uAmb*.6+uSunC*(.35+.35*up); float edge=1.-smoothstep(0.,.09,d);
-  if(kind<.5){ float h=clamp(heat+d*.9,0.,1.); vec3 c=mix(vec3(.45,.02,.0),vec3(1.7,.24,.01),smoothstep(0.,.45,h)); c=mix(c,vec3(2.9,1.05,.1),smoothstep(.45,.8,h)); c=mix(c,vec3(3.8,2.7,1.),smoothstep(.84,1.,h)); return vec4(c,.86); }
+  if(kind<.5){ float h=clamp(heat+d*.9,0.,1.); vec3 c=mix(vec3(.45,.02,.0),vec3(1.7,.24,.01),smoothstep(0.,.45,h)); c=mix(c,vec3(2.1,.72,.06),smoothstep(.45,.8,h)); c=mix(c,vec3(2.7,1.6,.4),smoothstep(.88,1.,h)); return vec4(c,.86); }
   if(kind<1.5){ vec3 c=mix(vec3(.02,.3,.62),vec3(.2,.8,1.),smoothstep(.1,.7,n))*lit*1.5; float f=max(edge,smoothstep(.55,.95,rim)); return vec4(mix(c,vec3(1.25,1.4,1.45)*lit*1.35,f),mix(.72,.96,f)); }
   if(kind<2.5){ float f=smoothstep(.2,.9,rim); return vec4(vec3(1.05,1.15,1.12)*(lit+.25),(.1+.5*max(f,edge))*.75); }
   if(kind<3.5){ vec3 c=mix(vec3(.3,.2,.12),vec3(.86,.68,.46),smoothstep(-.4,.8,up+(n-.5)))*lit*1.35; return vec4(c,.94); }
@@ -41,7 +41,7 @@ export function buildVfx(s) {
 }
 // At most this many of each kind at once in a duel; an older one bows out when a new one needs its place
 const ROOM = { star: 3, crack: 2, wash: 2, warn: 2, shell: 5, cone: 4 }, SHORT = { crack: .45, wash: .8, shell: .8 };
-const add = o => { if (G.mode === 'duel') { o.l *= SHORT[o.k] || 1; if (o.k === 'shell') o.r *= o.kind === EARTH ? .55 : .75; let n = 0; for (let i = live.length - 1; i >= 0; i--) if (live[i].k === o.k && ++n >= ROOM[o.k]) live[i].t = Math.max(live[i].t, live[i].l * .75); } if (live.length > 110) live.shift(); o.t = 0; o.s = rnd(9); live.push(o); return o; }, col = (c, a = 1) => [...c, a];
+const add = o => { if (G.mode === 'duel') { o.l *= SHORT[o.k] || 1; if (o.k === 'shell') o.r = Math.min(o.kind === AIR ? 3.6 : 4.4, o.r * (o.kind === EARTH ? .55 : .75)); let n = 0; for (let i = live.length - 1; i >= 0; i--) if (live[i].k === o.k && ++n >= ROOM[o.k]) live[i].t = Math.max(live[i].t, live[i].l * .75); } if (live.length > 110) live.shift(); o.t = 0; o.s = rnd(9); live.push(o); return o; }, col = (c, a = 1) => [...c, a];
 /** A sharp star at the moment of impact. */
 export const star = (p, r, c, l = .2) => add({ k: 'star', p: p.clone(), r, c, l });
 /** Cracks in the ground that glow, then cool. */

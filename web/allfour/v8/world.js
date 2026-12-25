@@ -173,7 +173,7 @@ function terrainMeshes(scene) {
   const mat = new THREE.MeshLambertMaterial(); mat.customProgramCacheKey = () => 'ground'; mat.onBeforeCompile = s => { patchV(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform sampler2D pT, nT; uniform highp sampler2D wT; uniform float uT, uSnow; uniform vec4 uRing; uniform vec3 uTa, uTb; varying vec3 vWp; varying vec3 vNw; vec3 lava;')
       .replace('#include <color_fragment>', `
-        vec3 nn=normalize(vNw); vec4 p=texture2D(pT,((vWp.xz+${HALF.toFixed(1)})/${S}+.5)/${M}.); vec4 a=texture2D(nT,vWp.xz*.021), b=texture2D(nT,vWp.xz*.13);
+        vec3 nn=normalize(vNw); vec4 a=texture2D(nT,vWp.xz*.021), b=texture2D(nT,vWp.xz*.13); vec2 jg=(texture2D(nT,vWp.xz*.31).rg+b.gb-1.)*1.5; vec4 p=texture2D(pT,((vWp.xz+jg+${HALF.toFixed(1)})/${S}+.5)/${M}.); p=mix(p,texture2D(pT,((vWp.xz-jg*.7+${HALF.toFixed(1)})/${S}+.5)/${M}.),.5);
         float strata=texture2D(nT,vec2(vWp.y*.045+a.r*.12, (vWp.x+vWp.z)*.021)).g; float side=texture2D(nT,vec2((vWp.x-vWp.z)*.05, vWp.y*.05)).g;
         vec3 grass=mix(vec3(.05,.21,.05), vec3(.20,.38,.07), smoothstep(.3,.7,a.g*.7+b.r*.3)); 
         vec3 rock=mix(vec3(.20,.21,.27), vec3(.60,.53,.45), smoothstep(.2,.8,strata*.75+side*.25)); rock=mix(rock, vec3(.12,.26,.08), .6*smoothstep(.0,.35,nn.y-.42+(a.g-.5)*.9)); rock*=.9+.16*smoothstep(4.,45.,vWp.y);
@@ -182,7 +182,7 @@ function terrainMeshes(scene) {
         c=mix(sand, c, smoothstep(.7,1.7,vWp.y+(a.g-.5)*1.6+st*4.)); 
         c=mix(c, mix(dirt, rock, smoothstep(.3,.6,st)), smoothstep(.25,.6,p.a+(b.g-.5)*.4));
         vec3 hotline=vec3(0.); if(uRing.x>0.){ float R0=length(vWp.xz), q=R0/2.2, ri=floor(q), nn6=max(1.,ri*6.), an=atan(vWp.z,vWp.x)/6.28318*nn6; vec2 f=vec2(fract(q),fract(an)); float gp=min(min(f.x,1.-f.x)*2.2, ri<1.?9.:min(f.y,1.-f.y)*R0*6.28318/nn6); float hs=fract(sin(ri*17.3+mod(floor(an),nn6)*7.1)*437.5);
-          vec3 tl=mix(uTa,uTb,hs*.8+.2*b.g)*(.8+.4*b.g); tl=mix(tl*.35,tl,smoothstep(.02,.09,gp)); tl=mix(tl,uTa*1.25,smoothstep(.12,.05,abs(R0-uRing.x*.52))); float mk=(1.-smoothstep(uRing.x-.12,uRing.x+.12,R0))*step(.9,nn.y); c=mix(c,tl,mk); hotline=uRing.z*mk*vec3(2.2,.42,.03)*(1.-smoothstep(.0,.11,gp))*smoothstep(.42,.7,a.g*.6+b.b*.5+.12*sin(uT*1.3+R0)); float ed=smoothstep(.2,.08,abs(R0-uRing.y)); c=mix(c,vec3(1.,.78,.32),ed*step(.8,nn.y)); hotline+=ed*step(.8,nn.y)*vec3(.55,.34,.08); }
+          vec3 tl=mix(uTa,uTb,hs*.8+.2*b.g)*(.8+.4*b.g); tl=mix(tl*.35,tl,smoothstep(.02,.09,gp)); tl=mix(tl,uTa*1.25,smoothstep(.12,.05,abs(R0-uRing.x*.52))); float mk=(1.-smoothstep(uRing.x-.12,uRing.x+.12,R0))*step(.9,nn.y); c=mix(c,tl,mk); hotline=uRing.z*mk*vec3(1.15,.2,.015)*(1.-smoothstep(.0,.11,gp))*smoothstep(.42,.7,a.g*.6+b.b*.5+.12*sin(uT*1.3+R0)); float ed=smoothstep(.2,.08,abs(R0-uRing.y)); c=mix(c,vec3(1.,.78,.32),ed*step(.8,nn.y)); hotline+=ed*step(.8,nn.y)*vec3(.55,.34,.08); }
         c=mix(c, vec3(.028,.024,.022)*(.6+b.g), smoothstep(.12,.6,p.r+(b.r-.5)*.35)*.93);
         c=mix(c, mix(vec3(.34,.56,.70),vec3(.68,.82,.90),smoothstep(.3,.7,b.g*.6+b.b*.4)), smoothstep(.2,.6,p.g+(b.g-.5)*.3)); if(vWp.y<.25) c*=mix(1.,.55,smoothstep(.25,-.4,vWp.y)); c=mix(c, vec3(.72,.82,.9)*(.85+.3*b.g), uSnow*smoothstep(.35,.7,nn.y)*smoothstep(.35,.6,a.g+uSnow*.35)); float wetD=texture2D(wT,((vWp.xz+128.)/1.6+.5)/161.).r-vWp.y; c*=mix(1.,.55,smoothstep(-.35,.05,wetD));
         float crust=texture2D(nT,vWp.xz*.075+vec2(uT*.006,0.)).g; float ht=smoothstep(.12,.95,p.b); float crack=smoothstep(.36,.62,crust*.7+ht*.42-(.2*b.r));
