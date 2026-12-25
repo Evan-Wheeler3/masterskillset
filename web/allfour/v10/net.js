@@ -1,20 +1,22 @@
-// Finds an opponent and carries both fighters' state between two phones.
-// It uses the artifact's room: everyone with the page open. Each player keeps one small state object that the
+// Carries both fighters' state between two phones.
+// On the web the two are joined by a private link (link.js). Inside Claude it uses the page's own room. Each player keeps one small state object that the
 // platform shares, so there is no server and nothing to resend: a lost update is replaced by the next one.
+import { open } from './link.js';
 let room = null, asked = null, mine = {}, tick = 0; const hooks = { status() { }, found() { }, state() { }, left() { } };
-export const net = { ok: null, to: null, mode: 'off', here: 0, hooks, get id() { return room?.peers().find(p => p.sameTab)?.peer || null; } };
+export const web = !window.claude;
+export const net = { ok: null, line: '', to: null, mode: 'off', here: 0, hooks, get id() { return room?.peers().find(p => p.sameTab)?.peer || null; } };
 const put = o => { Object.assign(mine, o); room?.presence(o).catch(() => { }); };
 const num = x => Number.isFinite(x) ? x : 0;
 export function connect() {
-  return asked ||= (async () => { try { room = await window.claude?.use?.('room') || null; } catch { room = null; }
+  return asked ||= (async () => { try { room = web ? await open(s => { net.line = s; hooks.status(); }) : await window.claude.use?.('room') || null; } catch { room = null; }
     net.ok = !!room; if (!room) { asked = null; hooks.status(); return false; }
     const gone = () => { net.ok = false; asked = null; if (net.mode === 'duel') hooks.left('gone'); net.mode = 'off'; hooks.status(); };
     room.onPeers(look, gone); return true; })();
 }
 const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind !== 'agent' && p.presence && p.presence.v === 1) : [];
 /** Start looking. look = { skin, el, arena } is what the other side needs to draw you. */
-export async function seek(me) { net.mode = 'seek'; net.to = null; hooks.status(); if (!await connect()) { net.mode = 'off'; hooks.status(); return; } if (net.mode !== 'seek') return; put({ v: 1, st: 'want', to: null, me, s: null }); look(); clearInterval(tick); tick = setInterval(look, 400); }
-export function stop() { clearInterval(tick); net.mode = 'off'; net.to = null; if (room) put({ st: 'idle', to: null, s: null }); }
+export async function seek(me) { net.mode = 'seek'; net.to = null; hooks.status(); if (!await connect()) { net.mode = 'off'; hooks.status(); return; } if (net.mode !== 'seek') { if (web && net.mode === 'off') stop(); return; } put({ v: 1, st: 'want', to: null, me, s: null }); look(); clearInterval(tick); tick = setInterval(look, 400); }
+export function stop() { clearInterval(tick); net.mode = 'off'; net.to = null; if (room) put({ st: 'idle', to: null, s: null }); if (web && room) { room.close(); room = asked = null; net.line = ''; } }
 /** Everyone looking asks the waiting player with the lowest id, so any crowd settles into pairs. */
 let beat = 0, lost = 0, heard = 0, lastN = -1;
 function look() {

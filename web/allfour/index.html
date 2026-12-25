@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>All Four</title>
+<meta name="description" content="Duel a friend with earth, water, fire or air. Send them a link and fight, phone to phone.">
+<meta name="theme-color" content="#10242b"><meta property="og:type" content="website"><meta property="og:title" content="All Four"><meta property="og:description" content="Duel a friend with earth, water, fire or air.">
+<meta property="og:image" content="https://evan-wheeler3.github.io/masterskillset/covers/all-four.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="data:,">
 <meta name="claude:search" content="A one-on-one online 3D element-bending duel for phone and desktop. Pick one of six benders and an element: earth, water, fire or air. Fight a friend, or a computer opponent across five levels, in four small arenas: a garden, a frozen lake, an ember pit and a sky temple. Each element has its own strike, defence, ride, three powers and one giant move. First to two rounds wins. A free-play island with a siege mode and a smashable village is included. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
@@ -71,12 +74,12 @@ body:has(#panel:not([hidden])) #start > * { visibility: hidden; }
   <div id="top" class="d"><div id="us"><u><i class="lag"></i><i class="fill"></i></u><span><b class="el"></b><em></em><em></em></span></div><button id="leave" aria-label="Leave the duel"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div id="them"><u><i class="lag"></i><i class="fill"></i></u><span><b class="el"></b><em></em><em></em></span></div></div>
   <section id="toys" hidden><div><button id="home">Home</button><button id="tsiege">Siege</button><button id="army">Clay army</button><button id="boss">Colossus</button><button id="reset">Rebuild island</button><button id="time">Change time</button><button id="mute">Sound off</button></div><h2>Discoveries <span id="count"></span></h2><ul id="feats"></ul></section>
 </div>
-<section id="start"><header><h1>All Four</h1><p id="msg" role="status">Loading</p></header><button id="prev" aria-label="Previous bender" disabled><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="next" aria-label="Next bender" disabled><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><div id="setup"><div id="styles"></div><div id="modes"><button class="big" id="go" disabled>Play online</button><button class="big quiet" id="gobot" disabled>Practice</button></div><div id="foot"><button id="gofree" disabled>Free play</button><p id="ver">Version 9</p></div></div></section>
+<section id="start"><header><h1>All Four</h1><p id="msg" role="status">Loading</p></header><button id="prev" aria-label="Previous bender" disabled><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="next" aria-label="Next bender" disabled><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><div id="setup"><div id="styles"></div><div id="modes"><button class="big" id="go" disabled>Play a friend</button><button class="big quiet" id="gobot" disabled>Practice</button></div><div id="foot"><button id="gofree" disabled>Free play</button><p id="ver">Version 10</p></div></div></section>
 <section id="panel" hidden><h1 id="ptitle"></h1><p id="ptext"></p><div id="invite" hidden><claude-share></claude-share></div><div id="score" hidden></div><div id="pbtns"></div></section>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }</script>
 <script type="module">
 const fail = e => { console.error(e); document.getElementById('msg').textContent = 'The game could not load. Check your connection and reload the page.'; document.getElementById('modes').hidden = true; };
-requestAnimationFrame(() => setTimeout(() => import('./v9/main.js').catch(fail), 30));
+requestAnimationFrame(() => setTimeout(() => import('./v10/main.js').catch(fail), 30));
 </script>
 </body>
 </html>
