@@ -1,4 +1,4 @@
-// The four seas. Colours are linear light; angles are degrees (az 0 = straight ahead, positive = right).
+// The worlds. Colours are linear light; angles are degrees (az 0 = straight ahead, positive = right).
 export const CHAPTERS = [
   { name: 'Amber Strait', waterTop: [.34, .52, .40], waterLow: [.012, .085, .105], biome: 0, sun: [15, 7.5], disc: .99972, sunCol: [9.5, 4.3, 1.55], zen: [.08, .20, .46], mid: [.42, .38, .44], hor: [1.55, .72, .34], glow: [3.2, 1.35, .42],
     cloud: [.50, .8, 900, 2300], cLight: [4.4, 2.0, .85], cShade: [.24, .22, .32], haze: .000055,
@@ -16,4 +16,16 @@ export const CHAPTERS = [
     cloud: [.47, 1, 800, 2600], cLight: [2.5, 2.35, 2.15], cShade: [.40, .52, .72], haze: .00004,
     ambTop: [.52, .74, 1.05], ambLow: [.22, .40, .40], fog: .00062, mist: .06, deep: [.004, .110, .150], scatter: [.05, .42, .40], chop: .60, foam: .42, swell: .7,
     glowCol: [.35, 1.1, 1.0], tintLo: [.97, .99, 1.05], tintHi: [1.02, 1.0, .98], sat: 1.12, expo: .80, shaft: .05, night: 0, aurora: 0, falling: 'petals', chord: [174.61, 261.63, 329.63, 392, 523.25] },
+  { name: 'The Glass Sea', waterTop: [.42, .78, .80], waterLow: [.030, .17, .25], biome: 4, sun: [-30, 13], disc: .9998, sunCol: [5.2, 3.6, 3.0], zen: [.16, .30, .52], mid: [.50, .52, .72], hor: [1.30, .92, .92], glow: [1.6, .95, .80],
+    cloud: [.42, .7, 1300, 2300], cLight: [2.7, 2.0, 1.85], cShade: [.40, .42, .60], haze: .00006,
+    ambTop: [.50, .56, .74], ambLow: [.36, .34, .40], fog: .0010, mist: .30, deep: [.010, .070, .095], scatter: [.10, .30, .30], chop: .26, foam: .10, swell: .30,
+    glowCol: [.25, 1.0, 1.1], tintLo: [.97, .98, 1.06], tintHi: [1.03, .99, 1.0], sat: 1.10, expo: .80, shaft: .16, night: 0, aurora: 0, falling: null, chord: [164.81, 246.94, 311.13, 369.99, 493.88] },
+  { name: 'The Hollow Dark', waterTop: [.12, .08, .30], waterLow: [.012, .008, .045], biome: 5, sun: [8, 15], disc: .9992, sunCol: [2.8, .80, .70], zen: [.006, .005, .026], mid: [.032, .018, .078], hor: [.34, .050, .075], glow: [.85, .16, .10],
+    cloud: [.46, .8, 700, 2000], cLight: [.80, .20, .22], cShade: [.020, .014, .046], haze: .00007,
+    ambTop: [.14, .13, .30], ambLow: [.15, .045, .06], fog: .0015, mist: .30, deep: [.006, .004, .022], scatter: [.06, .02, .10], chop: .60, foam: .30, swell: .8,
+    glowCol: [.62, .28, 1.5], tintLo: [.98, .94, 1.08], tintHi: [1.04, .98, 1.02], sat: 1.12, expo: 1.35, shaft: .22, night: .75, aurora: 0, falling: 'embers', chord: [138.59, 207.65, 246.94, 329.63, 415.3] },
+  { name: 'The Firmament', waterTop: [.85, .75, .60], waterLow: [.15, .14, .20], biome: 6, sun: [0, 11], disc: .9995, sunCol: [7.6, 5.6, 3.4], zen: [.10, .16, .46], mid: [.62, .52, .66], hor: [1.9, 1.30, .85], glow: [2.8, 1.8, .85],
+    cloud: [.62, .9, 500, 2200], cLight: [4.0, 3.0, 2.0], cShade: [.48, .42, .58], haze: .00004,
+    ambTop: [.62, .58, .74], ambLow: [.62, .46, .34], fog: .0013, mist: .75, deep: [.10, .09, .12], scatter: [.36, .30, .22], chop: .30, foam: .8, swell: .6,
+    glowCol: [1.1, .95, .5], tintLo: [.99, .97, 1.05], tintHi: [1.04, 1.01, .96], sat: 1.08, expo: .68, shaft: .24, night: 0, aurora: 0, falling: 'gold', chord: [174.61, 261.63, 329.63, 440, 587.33] },
 ];

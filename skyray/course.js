@@ -7,10 +7,11 @@ export const centre = z => 62 * Math.sin(z / 430) + 30 * Math.sin(z / 205 + 1.3)
 const KIND = { karst: 15, mesa: 26, spire: 7.5, stack: 11 };
 
 export class Course {
-  constructor(seed, sea = 0) { this.sea = sea; this.biome = sea % 4; this.r = rng(seed); this.pts = [{ x: 0, y: 9 }, { x: 0, y: 9 }, { x: 0, y: 8 }, { x: 0, y: 8 }]; this.base = 0; this.seg = 0; this.rocks = []; this.motes = []; this.next = 0; this.arch = 5; this.run = 0; this.id = 0; }
+  constructor(seed, sea = 0, biome = 0, open = []) { this.sea = sea; this.biome = biome; this.open = open; this.r = rng(seed); this.pts = [{ x: 0, y: 9 }, { x: 0, y: 9 }, { x: 0, y: 8 }, { x: 0, y: 8 }]; this.base = 0; this.seg = 0; this.rocks = []; this.motes = []; this.next = 0; this.arch = 5; this.run = 0; this.id = 0; }
   point(i) { // waypoint i, made in order
     while (this.pts.length <= i) {
-      const k = this.pts.length, p = this.pts[k - 1], r = this.r, hard = clamp(this.sea * .22 + k / 400, 0, 1);
+      const k = this.pts.length, p = this.pts[k - 1], r = this.r, hard = clamp(this.sea * .22 + k / 400, 0, 1), o = this.open.find(q => Math.abs(q - k) <= 2);
+      if (o !== undefined) { this.pts.push({ x: 0, y: 12 }); if (this.arch <= o + 3) this.arch = o + 4; this.run = 0; continue; }   // open water, kept for a duel or for portals
       if (k === this.arch) { this.pts.push({ x: (r() - .5) * 13, y: dives(k) ? -8 - r() * 5 : 5 + r() * 11, arch: true }); this.arch += 7 + (r() * 6 | 0); this.run = 0; continue; }
       const near = this.arch - k < 2, reach = near ? 11 : mix(9, 17, hard);
       let x = clamp(p.x + (r() * 2 - 1) * reach, -HALF + 3, HALF - 3), y;
@@ -35,7 +36,7 @@ export class Course {
     while (this.next < to) {
       const i = this.seg++, z = this.next = i * STEP, p = this.point(i), hard = clamp(this.sea * .22 + i / 400, 0, 1);
       if (p.arch) this.add('arch', z, 0, 1, 1, Math.atan((centre(z + 5) - centre(z - 5)) / 10) * -1);
-      else if (i > 3 && !this.point(i + 1).arch && !(i && this.point(i - 1).arch)) {
+      else if (i > 3 && !this.open.some(q => i - q >= -2 && i - q <= 3) && !this.point(i + 1).arch && !(i && this.point(i - 1).arch)) {
         const n = r() < mix(.55, .95, hard) ? (r() < mix(.25, .6, hard) ? 2 : 1) : 0;
         for (let k = 0, side = r() < .5 ? -1 : 1; k < n; k++, side = -side) {
           const kind = r() < .42 ? 'spire' : r() < .5 ? 'stack' : 'karst', s = .75 + r() * .5, R = KIND[kind] * s * 1.32, zz = z + (r() - .5) * 24;
@@ -50,13 +51,8 @@ export class Course {
         if (i % 9 === (side > 0 ? 2 : 6)) this.add('island', z + 400, side * (520 + r() * 420), .75 + r() * .8, .7 + r() * .7);
       }
       // Motes follow the safe line in runs
-      if (i > 1 && (noise(i * .37, 5, 2) > .36 || p.arch || dives(i))) for (let k = 0; k < 6; k++) { const mz = z - STEP / 2 + k / 6 * STEP, q = this.safe(mz); this.motes.push({ z: mz, x: centre(mz) + q.x, y: q.y + (q.y < 3 && q.y > 0 ? .5 : 0), kind: q.y < -3 ? 2 : p.arch && k === 3 ? 1 : 0, got: 0 }); }
+      if (i > 1 && !this.open.some(q => i - q >= 0 && i - q <= 2) && (noise(i * .37, 5, 2) > .36 || p.arch || dives(i))) for (let k = 0; k < 6; k++) { const mz = z - STEP / 2 + k / 6 * STEP, q = this.safe(mz); this.motes.push({ z: mz, x: centre(mz) + q.x, y: q.y + (q.y < 3 && q.y > 0 ? .5 : 0), kind: q.y < -3 ? 2 : p.arch && k === 3 ? 1 : 0, got: 0 }); }
     }
-  }
-  // Makes a clearing for the gate that opens when a serpent falls
-  gate(from) {
-    const k = Math.ceil(from / STEP), z = k * STEP; this.point(k + 3); this.pts[k] = { x: 0, y: 13 }; this.arch = Math.max(this.arch, this.pts.length + 1);
-    this.rocks = this.rocks.filter(o => o.kind === 'island' || Math.abs(o.z - z) > 105 || (Math.abs(o.x - centre(o.z)) > 55 && o.kind !== 'arch')); this.motes = this.motes.filter(m => Math.abs(m.z - z) > 60); this.sea++; this.biome = this.sea % 4; for (const o of this.rocks) if (o.z > z) o.biome = this.biome; return z;
   }
   trim(z) { if (this.rocks.length && this.rocks.some(o => o.z < z - (o.kind === 'island' ? 260 : 60))) this.rocks = this.rocks.filter(o => o.z > z - (o.kind === 'island' ? 260 : 60)); while (this.motes.length && this.motes[0].z < z - 12) this.motes.shift(); }
 }

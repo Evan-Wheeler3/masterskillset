@@ -19,6 +19,20 @@ export class Sound {
   chord(notes) { this.notes = notes; if (this.ctx) this.pad.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(notes[i] * (i ? .5 : .25), this.ctx.currentTime, 1.4))); }
   dive(v) { if (this.ctx) this.muffle.frequency.setTargetAtTime(v ? 750 : 18000, this.ctx.currentTime, .07); }
   gate() { const n = this.notes || [220, 330, 440]; for (let i = 0; i < 8; i++) setTimeout(() => this.tone(n[i % 5] * (i > 4 ? 4 : 2), 1.8, .11, 'triangle'), i * 90); this.tone(55, 2.6, .5, 'sine', 82); this.hiss(200, 2.4, .4, 0, 6000); }
+  click() { this.tone(660, .09, .07, 'triangle'); }
+  tap(best) { this.tone(best ? 1320 : 880, .28, .16, 'triangle'); if (best) this.tone(1980, .4, .09); }
+  near() { this.tone(52, 2.6, .5, 'sine', 90); this.hiss(200, 2.6, .5, 0, 2400); }
+  charge() { this.tone(110, .9, .16, 'sawtooth', 440); this.hiss(400, .9, .25, 0, 4200); }
+  boost() { [0, 2, 4].forEach((i, k) => setTimeout(() => this.tone((this.notes || [220, 277, 330, 370, 440])[i] * 2, .6, .10, 'triangle'), k * 65)); }
+  whoosh() { this.hiss(700, .4, .6, 0, 5200); }
+  cast(e) { const t = { Tide: () => { this.hiss(1800, .8, .8, 0, 300); }, Flame: () => { this.hiss(900, .9, .9, 0, 2600); this.tone(90, .7, .25, 'sawtooth', 50); }, Frost: () => { [2100, 2600, 3300, 1900].forEach((f, i) => setTimeout(() => this.tone(f, .3, .06), i * 45)); this.hiss(7000, .5, .3); }, Bloom: () => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => this.tone(f, .35, .06, 'triangle'), i * 50)); this.hiss(3000, .5, .3); }, Storm: () => { this.hiss(6500, .35, 1, 0, 900); this.tone(1400, .25, .14, 'square', 90); }, Shade: () => { this.tone(300, .8, .25, 'sawtooth', 40); this.tone(311, .8, .2, 'sawtooth', 42); }, Star: () => { [523, 784, 1047, 1568].forEach((f, i) => setTimeout(() => this.tone(f, .9, .09, 'triangle'), i * 45)); } }[e]; t?.(); }
+  hit2(k) { this.hiss(2600, .28 + .15 * k, .55 * k, 0, 140); this.tone(170, .3, .4 * k, 'sine', 44, false); }
+  boom() { this.hiss(1500, 1.8, 1.2, 0, 60); this.tone(70, 1.5, .9, 'sine', 26, false); this.tone(220, .7, .25, 'square', 40); }
+  fall() { this.tone(330, 1.3, .16, 'triangle', 82); this.tone(247, 1.6, .12, 'triangle', 61); }
+  cry() { this.tone(420, .5, .2, 'sawtooth', 760); this.tone(640, .7, .10, 'triangle', 1100); }
+  warp() { this.hiss(200, 2.8, 1, 0, 7000); this.tone(60, 2.8, .5, 'sawtooth', 480); this.tone(90, 2.8, .2, 'triangle', 1440); }
+  // A driving pulse under a duel
+  battle(on) { clearInterval(this.loop); this.loop = 0; if (!on) return; let i = 0; this.loop = setInterval(() => { if (!this.ctx || this.ctx.state !== 'running') return; const n = this.notes || [220, 330, 440], s = i++ % 16, b = [0, 0, 1, 0, 2, 0, 1, 3][(i >> 1) % 8]; if (s % 4 === 0) this.tone(96, .22, .42, 'sine', 40, false); if (s % 8 === 4) this.hiss(2400, .13, .22, 0, 700); if (s % 2) this.hiss(8000, .04, .07); this.tone(n[b] / 2, .16, .085, 'sawtooth', n[b] / 2, false); if (s % 8 === 6) this.tone(n[(i >> 3) % 5] * 2, .5, .035, 'triangle'); }, 107); }
   roar() { this.tone(74, 2.2, .5, 'sawtooth', 31); this.tone(111, 1.6, .22, 'square', 40); this.hiss(700, 2.0, .7, 0, 90); }
   strike() { this.hiss(5200, .5, .9, 0, 200); this.tone(320, .6, .4, 'square', 60); this.tone(46, 1.2, .8, 'sine', 28, false); setTimeout(() => this.roar(), 160); }
   shot() { this.tone(520, .35, .12, 'sawtooth', 130); }

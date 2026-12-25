@@ -1,4 +1,4 @@
-// What lives below the surface, and the gates. Everything here repeats in a 128 m box around the camera, so it costs no work per frame.
+// What lives below the surface. Everything here repeats in a 128 m box around the camera, so it costs no work per frame.
 import * as THREE from 'three';
 import { COMMON } from './shaders.js';
 import { rng, noise, makeSea } from './shapes.js';
@@ -71,28 +71,6 @@ const BEAM_F = COMMON + /* glsl */`
 in vec2 vU; in vec3 vP; in float vS; out vec4 o;
 void main() { float d = length(vP - uCam), a = max(1. - vU.x * vU.x, 0.); a *= a * (1. - vU.y) * smoothstep(.30, .66, texture(tNoise, vec2(vU.x * .12 + vS + uTime * .012, vS * 7. + uTime * .017)).x); o = vec4(uWaterTop * a * .62 * exp(-d * .012) * smoothstep(6., 22., d), 1.); }`;
 
-// Gates
-const GATE_V = COMMON + /* glsl */`
-uniform float uMirror; out vec3 vP, vN, vL; void main() { vec4 w = modelMatrix * vec4(position, 1.); vL = position; vN = mat3(modelMatrix) * normal; if (uMirror > .5) w.y = max(w.y, .05); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const GATE_F = COMMON + /* glsl */`
-uniform vec2 uGate; in vec3 vP, vN, vL; out vec4 o;       // x how full, y open
-void main() {
-  float an = atan(vL.x, vL.y) / 6.2831853 + .5, seg = an * 36., f = fract(seg), r = length(vL.xy); vec3 N = normalize(vN), v = normalize(uCam - vP);
-  vec4 t = texture(tRock, vec2(an * 9., r * .12 + vL.z * .1)); float joint = smoothstep(.03, .07, min(f, 1. - f)); N = normalize(N + vec3(t.x - .5, t.y - .5, 0.) * .9);
-  vec3 alb = mix(vec3(.16, .17, .20), vec3(.42, .42, .44), t.z) * (.35 + .65 * joint);
-  vec3 col = uUnder > .5 ? sunken(alb, N, vP, 1.) : alb * (uSunCol * clamp(dot(N, uSun), 0., 1.) + mix(uAmbLow, uAmbTop, N.y * .5 + .5)) + alb * uFlash * 3.;
-  float rune = smoothstep(.30, .22, abs(f - .5)) * smoothstep(.42, .30, abs(r - 24.)) * step(.5, vL.z), ring = smoothstep(.10, .02, abs(abs(r - 24.) - .75)) * step(.5, vL.z);
-  float a = 1. - abs(an * 2. - 1.), lit = smoothstep(uGate.x + .012, uGate.x - .012, a);                 // fills from the foot up both sides
-  col += (rune + ring * .7) * mix(vec3(.05, .06, .07), vec3(1., .74, .30) * (2.4 + 2.5 * uGate.y), lit);
-  o = vec4(haze(col, vP), 1.);
-}`;
-const FILM_F = COMMON + /* glsl */`
-uniform vec2 uGate; in vec3 vP, vN, vL; out vec4 o;
-void main() { float r = length(vL.xy) / 22.5, a = atan(vL.y, vL.x); vec2 q = vL.xy * .02; float n = texture(tNoise, q + vec2(uTime * .02, r * .2)).x, m = texture(tNoise, q * 2.3 - uTime * .03 + n * .2).z;
-  float e = smoothstep(.62, 1., r) * .5 + smoothstep(.35, 1.1, m) * .28; float near = smoothstep(5., 60., length(vP - uCam)); o = vec4(mix(vec3(1., .74, .30), uGlowCol, m) * e * (.10 * uGate.x + .85 * uGate.y) * near, 1.); }`;
-const PILLAR_F = COMMON + /* glsl */`
-uniform vec2 uGate; in vec3 vP, vN, vL; out vec4 o;
-void main() { vec3 v = normalize(uCam - vP); float f = pow(abs(dot(normalize(vN), v)), 2.5), n = texture(tNoise, vec2(vL.x * .05, vL.y * .006 - uTime * .12)).x; o = vec4(vec3(1., .78, .42) * f * (.10 + .20 * uGate.x + 1.1 * uGate.y) * (.5 + n) * smoothstep(700., 100., vL.y) * (1. - uUnder * .9), 1.); }`;
 
 export function makeDeep(parts, scene, mirror, material, mesh, U) {
   const r = rng(77), group = parts.deep = new THREE.Group(), add = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; group.visible = false; scene.add(group);
@@ -102,9 +80,6 @@ export function makeDeep(parts, scene, mirror, material, mesh, U) {
   many(branching(3), 95, stiff); many(branching(8), 80, stiff); many(brain(), 60, stiff); many(fan(), 90, lace); many(kelp(), 70, soft);
   many(fish(), 300, material(FISH_V, FISH_F, {}, { side: THREE.DoubleSide }), 0, g => g.setAttribute('aSchool', new THREE.InstancedBufferAttribute(new Float32Array(300).map((_, i) => i / 38 | 0), 1)));
   many(jelly(), 14, material(JELLY_V, JELLY_F, {}, add), 5); many(quad(), 22, material(BEAM_V, BEAM_F, {}, add), 6);
-  // The gate: a stone ring half sunk in the sea, a film of light across it and a pillar above it that shows the way
-  const G = { uGate: { value: new THREE.Vector2() } }; parts.gateU = G.uGate; const ring = new THREE.TorusGeometry(24, 2.1, 10, 108), film = new THREE.CircleGeometry(22.5, 48), pil = new THREE.CylinderGeometry(5, 5, 700, 20, 8, true); pil.translate(0, 372, 0);
-  parts.gate = [mesh(ring, material(GATE_V, GATE_F, G), 0), mesh(film, material(GATE_V, FILM_F, G, add), 5), mesh(pil, material(GATE_V, PILLAR_F, G, add), 5), mesh(ring, material(GATE_V, GATE_F, { ...G, uMirror: { value: 1 } }), 0, mirror)];
 }
 
 // ---- Shapes
