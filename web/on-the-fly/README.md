@@ -8,11 +8,15 @@ Everything here is separate from the arena and the storeroom. It reads the share
 
 | | Phone | Computer |
 | --- | --- | --- |
-| Fly or walk | Left thumb | W A S D |
-| Steer | Right thumb | Mouse |
+| Fly | Hold a thumb down; lift it to hover | W speeds up, S brakes |
+| Turn, climb, dive | Push that thumb | Mouse, or A and D to turn |
+| Walk, once landed | Left thumb | W A S D |
+| Look around, once landed | Right thumb | Mouse |
 | Take off, or dash | The round button | Space |
 | Bucket list | Top right | Tab |
 | Pause | Top left | P or Esc |
+
+In the air you always face where you fly. To look and move separately instead, pause and change "Flying".
 
 Touch any surface to land on it: walls, ceiling, fan, television, Grandpa. Points come from staying close to him. Watch for the shadow, which shows where the swatter will land.
 
