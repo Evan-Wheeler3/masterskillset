@@ -8,8 +8,9 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), K = d => byte
 export const blow = ({ mph, deg }) => { const dir = deg * Math.PI / 180; return { mph, deg, dir, wind: [Math.sin(dir) * mph / MPH, -Math.cos(dir) * mph / MPH] }; };
 // The land is worked out once per place and shared. Only the wind differs
 const lands = new WeakMap();
+// sky: 'snow' or 'rain', which change how the ground treats a disc
 // old: the first days were played with simpler trees, and keep them so every throw of a day is judged alike
-export function place(d, wind = { mph: 5, deg: 0 }, old = false) { if (!lands.has(d)) lands.set(d, land(d)); return { ...lands.get(d), ...blow(wind), old }; }
+export function place(d, wind = { mph: 5, deg: 0 }, old = false, sky) { if (!lands.has(d)) lands.set(d, land(d)); return { ...lands.get(d), ...blow(wind), old, sky }; }
 function land(d) {
   const { nx, nz, side, z0, L } = d, G = new Int16Array(bytes(d.ground).buffer);
   const ground = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x + side)), v = Math.max(0, Math.min(nz - 1.001, z - z0)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return ((G[k] * (1 - a) + G[k + 1] * a) * (1 - b) + (G[k + nx] * (1 - a) + G[k + nx + 1] * a) * b) / 100; };

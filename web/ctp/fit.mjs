@@ -1,6 +1,7 @@
-// node fit.mjs <course id> ...   Which discs are fair on a hole: those that can finish close in the harshest winds the server deals, with a normal thumb's error. Adds "discs" to the hole's meta.json
+// node fit.mjs <course id> ...   Which discs are fair on a hole: those that can finish close in the harshest winds the server deals, with a normal thumb's error. Adds "discs", and "not" (those unfair in snow or rain), to the hole's meta.json. WEATHER=1 keeps the discs it has and only checks the weather
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { DISCS, play } from './flight.js';
+import { ALL } from './day.js';
 import { rng } from './hole.js';
 import { lane } from './lane.js';
 import { place } from './real.js';
@@ -15,13 +16,13 @@ function best(hole, disc, seed, tries, top) {
 }
 const WINDS = [180, 130, 230, 60, 300, 0];
 for (const id of process.argv.slice(2)) {
-  const at = f => new URL(`./courses/${id}/${f}`, import.meta.url), d = JSON.parse(readFileSync(at('hole.json'))), own = existsSync(at('meta.json')), meta = own ? JSON.parse(readFileSync(at('meta.json'))) : { bad: [], feet: Math.round(d.L * 3.28084) }, discs = [], t0 = Date.now(); let k = 7; if (meta.bad.length) { console.log(id, 'left:', meta.bad.join(', ')); continue; }
+  const at = f => new URL(`./courses/${id}/${f}`, import.meta.url), d = JSON.parse(readFileSync(at('hole.json'))), own = existsSync(at('meta.json')), meta = own ? JSON.parse(readFileSync(at('meta.json'))) : { bad: [], feet: Math.round(d.L * 3.28084) }, discs = [], not = { snow: [], rain: [] }, HAVE = process.env.WEATHER && (own ? meta.discs : ALL.find(c => c.id === id).discs), t0 = Date.now(); let k = 7; if (meta.bad.length) { console.log(id, 'left:', meta.bad.join(', ')); continue; }
   if (lane(d)) writeFileSync(at('hole.json'), JSON.stringify(d));   // a way through, if trees wall the basket off
   for (let disc = 4; disc < DISCS.length; disc++) {
-    let ok = true; for (const deg of WINDS) { if (!fair(disc, { deg })) continue; const h = place(d, { mph: 10, deg }), q = best(h, disc, k++, 220, 2), b = q.f <= 5 && q.mid <= 10 ? q : best(h, disc, k++, 600, 6); if (b.f > 6 || b.mid > 13) { ok = false; break; } }
-    if (ok) discs.push(disc);
+    const good = sky => { for (const deg of WINDS) { if (!fair(disc, { deg })) continue; const h = place(d, { mph: 10, deg }, false, sky), q = best(h, disc, k++, 220, 2), b = q.f <= 5 && q.mid <= 10 ? q : best(h, disc, k++, 600, 6); if (b.f > 6 || b.mid > 13) return false; } return true; };
+    if (HAVE ? !HAVE.includes(disc) : !good()) continue; discs.push(disc); for (const sky of ['snow', 'rain']) if (!good(sky)) not[sky].push(disc);
   }
   const calm = [4, 9, 13].map(disc => { const o = play({ disc, power: .9, aim: 0, tilt: 0, loft: 5, hand: 1 }, place(d, { mph: 0, deg: 0 })); return Math.round(o.ft); });
-  Object.assign(meta, { discs, straight: calm }); if (own) writeFileSync(at('meta.json'), JSON.stringify(meta));   // Crockett's discs are listed by hand in day.js
-  console.log(id, `${meta.feet} ft`, 'discs', discs.join(',') || 'NONE', `${Math.round((Date.now() - t0) / 1000)} s`);
+  Object.assign(meta, { discs, not, straight: calm }); if (own) writeFileSync(at('meta.json'), JSON.stringify(meta));   // Crockett's discs are listed by hand in day.js
+  console.log(id, `${meta.feet} ft`, 'discs', discs.join(',') || 'NONE', 'not', JSON.stringify(not), `${Math.round((Date.now() - t0) / 1000)} s`);
 }

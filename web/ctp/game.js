@@ -6,9 +6,9 @@ import { SEE } from './alive.js';
 import { blocked } from './stand.js';
 import { proDisc } from './disc.js';
 import { PRESS, build as buildPhoto, loadLook } from './photo.js';
-import { NAMES, lookOf } from './mood.js';
+import { NAMES, skyOf } from './mood.js';
 import { able, create, enter } from './account.js';
-import { again, board, count, deal, join, refresh, send, tidy, verdicts } from './board.js';
+import { again, board, count, deal, ended, join, refresh, send, tidy, verdicts } from './board.js';
 import { friends } from './friends.js';
 import * as bell from './bell.js';
 import { kind, reel } from './reel.js';
@@ -40,7 +40,7 @@ const FRESH = { aim: 0, tilt: 0, loft: 4 };
 const lineNow = () => line;
 // An owner testing any hole with any disc and wind: ?test=id,disc,mph,deg. Works like an owner's extra throw, so nothing counts, and the server turns everyone else away
 const TEST = (() => { const m = /^\?test=([\w-]+),(\d+),(\d+),(\d+)(?:,([a-z]+))?$/.exec(location.search); if (!m) return null; const [disc, mph, deg] = m.slice(2, 5).map(Number), course = ALL.find(c => c.id === m[1]); return course && disc > 3 && DISCS[disc] && mph <= 10 && deg < 360 ? { course, disc, wind: { mph, deg }, mood: NAMES[m[5]] ? m[5] : 'sun' } : null; })();
-const moodNow = () => TEST ? TEST.mood : lookOf(day);
+const moodNow = () => TEST ? TEST.mood : challenge(day).look;
 const mine = () => TEST ? null : save.days[day] || null;   // today's real throw
 let hole, world, day = today(), mode = 'home', done = null, lying = null, line = { ...FRESH, hand: save.hand || 1 }, pull = null, sent = null, fly = null, clock = 0, after = 0, real = null, scans = null, replay = TEST?.wind || null;   // replay: the wind of an owner's extra throw, which never counts
 
@@ -49,7 +49,7 @@ let page = 0, practice = false; const guide = lesson(scene, $('tags'));
 const drop = w => { scene.remove(w); w.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); };
 function setHole(c) {
   if (world) drop(world);
-  clear(); hole = place(real, board.wind || undefined, !TEST && day < SOLID); hole.day = c; world = buildPhoto(hole, scans, moodNow()); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; scene.environmentIntensity = world.around; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
+  clear(); hole = place(real, board.wind || undefined, !TEST && day < SOLID, skyOf(moodNow())); hole.day = c; world = buildPhoto(hole, scans, moodNow()); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; scene.environmentIntensity = world.around; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
   say(); line = { ...FRESH, hand: line.hand }; air();
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
@@ -75,7 +75,7 @@ function tee() { fly = null; clear(); kit(); show('line'); }
 async function thrown(t) {
   t = { disc: hole.day.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1) }; save.hand = line.hand; keep(); show('send'); sent = { power: t.power, age: 0 }; sound.tap(18);
   if (practice) { const o = solve(t, hole), s = o.s; done = { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: t, ft: o.ft, ob: o.ob, ace: o.ace }; done.zone = zone(done, hole); sent.ready = true; return; }
-  let extra; try { if (replay) extra = await again(day, replay, t, TEST?.course.id); else { await send(day, t); if (save.named && !board.name) join(day, save.nick).catch(x => { why = sorry(x); }).finally(() => { delete save.named; keep(); scores(); }); } } catch (x) { if (x.status === 409) return location.reload(); sent = null; show('pull'); if (x.status === 400) { $('hint').textContent = 'The game was updated. Refreshing'; return void setTimeout(() => location.reload(), 1200); } $('hint').textContent = x.status === 429 ? 'Too many tries. Wait a minute, then pull back again' : x.status ? 'Something went wrong on our side. Pull back to try again' : 'No connection. Pull back to try again'; return; }
+  let extra; try { if (replay) extra = await again(day, replay, t, TEST?.course.id, TEST?.mood); else { await send(day, t); if (save.named && !board.name) join(day, save.nick).catch(x => { why = sorry(x); }).finally(() => { delete save.named; keep(); scores(); }); } } catch (x) { if (x.status === 409) return location.reload(); sent = null; show('pull'); if (x.status === 400) { $('hint').textContent = 'The game was updated. Refreshing'; return void setTimeout(() => location.reload(), 1200); } $('hint').textContent = x.status === 429 ? 'Too many tries. Wait a minute, then pull back again' : x.status ? 'Something went wrong on our side. Pull back to try again' : 'No connection. Pull back to try again'; return; }
   if (extra) done = lands(extra); else adopt(); sent.ready = true;
 }
 // Which part was hit decides the sound: the band is a wide sheet, the tray is wire, the pole is a pipe
@@ -95,7 +95,7 @@ function landed() {
 }
 
 function streak() { let n = 0, d = day; if (!save.days[d]) d--; while (save.days[d]) n++, d--; return n; }
-function finish() { if (practice) return leave(); if (film) unfilm(); const r = done; $('film').hidden = !again_(); $('over').innerHTML = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}<br>${hole.mph} mph wind${TEST ? `. Test of ${called(TEST.course)}` : replay ? '. Replay' : ''}`; $('share').hidden = !!replay; $('zone').textContent = name(r); $('zone').dataset.z = r.zone; $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; tab = 'mine'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; shot = null; if (!replay) setTimeout(() => { if (mode === 'end') shot ||= picture(); }, 500); }
+function finish() { if (practice) return leave(); if (film) unfilm(); const r = done; $('film').hidden = !again_(); $('over').innerHTML = `${dateOf(day)}. ${DISCS[hole.day.disc].kind}<br>${hole.mph} mph wind${TEST ? `. Test of ${called(TEST.course)}` : replay ? '. Replay' : ''}`; past = false; $('whenNow').setAttribute('aria-pressed', true); $('whenPast').setAttribute('aria-pressed', false); $('share').hidden = !!replay; $('zone').textContent = name(r); $('zone').dataset.z = r.zone; $('best').textContent = r.ace ? how(r) : `${how(r)} from the pin`; $('share').textContent = 'Share'; tab = 'mine'; show('end'); $('end').scrollTop = 0; scores(); trail.visible = tape.visible = false; shot = null; if (!replay) setTimeout(() => { if (mode === 'end') shot ||= picture(); }, 500); }
 
 // The replay flies the same throw again, and records it as a video to send
 let film = null, flew = {};
@@ -115,11 +115,11 @@ $('sendIt').addEventListener('click', async () => {
 // Leaderboard and score log
 let tab = 'mine', why = '';
 // A throw as the server keeps it, with where the disc lies worked out again
-const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind, hole?.old)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
+const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind, hole?.old, hole?.sky)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
 const item = (cls, z, ...cells) => { const li = document.createElement('li'); li.className = cls; li.dataset.z = z; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 const local = () => board.state === 'on' && done && !replay && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : '';
 function scores() {
-  if (mode !== 'end') return; account(); judge(); $('again').hidden = !TEST && (!board.owner || !board.days[day]); const mine = tab === 'mine'; $('tabMine').setAttribute('aria-pressed', mine); $('tabBoard').setAttribute('aria-pressed', tab === 'board'); $('tabPals').setAttribute('aria-pressed', tab === 'pals'); $('pals').hidden = tab !== 'pals'; $('stats').hidden = !mine; $('rows').hidden = tab !== 'board'; $('log').hidden = !mine; $('join').hidden = tab === 'pals' || board.state !== 'on' || !!board.name || !board.days[day];
+  if (mode !== 'end') return; account(); judge(); $('when').hidden = $('past').hidden = true; $('beat').textContent = !replay && done && beaten(board.beat) ? `${beaten(board.beat)} today` : ''; $('again').hidden = !TEST && (!board.owner || !board.days[day]); const mine = tab === 'mine'; $('tabMine').setAttribute('aria-pressed', mine); $('tabBoard').setAttribute('aria-pressed', tab === 'board'); $('tabPals').setAttribute('aria-pressed', tab === 'pals'); $('pals').hidden = tab !== 'pals'; $('stats').hidden = !mine; $('rows').hidden = tab !== 'board'; $('log').hidden = !mine; $('join').hidden = tab === 'pals' || board.state !== 'on' || !!board.name || !board.days[day];
   if (mine) {
     // Off fairway and OB count as days played, but stay out of the bars and the averages
     const all = Object.entries(save.days).sort((a, b) => b[0] - a[0]), counted = all.map(e => e[1]).filter(r => r.zone < 5), feet = r => r.ace ? 0 : r.ft, mean = a => a.reduce((s, r) => s + feet(r), 0) / a.length, fact = (k, v) => `<span>${k} <b>${v}</b></span>`;
@@ -129,10 +129,21 @@ function scores() {
     $('log').replaceChildren(...all.slice(0, 60).map(([n, r]) => item('', r.zone, ['span', dateOf(+n)], ['small', name(r)], ['b', r.ace ? '0"' : len(r.ft)])));
     $('status').textContent = why || local(); return;
   }
+  $('when').hidden = tab !== 'board' || day < 2; if (tab === 'board' && past) return before();
   if (tab === 'pals') { $('status').textContent = ''; return; }
   $('rows').replaceChildren(...board.rows.map(p => item(p.me ? 'me' : '', p.zone, ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
   $('status').textContent = why || (board.state === 'wait' ? 'Loading the leaderboard' : board.state === 'off' ? 'The leaderboard can\u2019t be reached. Your score is safe.' : local() || (board.players > board.rows.length ? `${board.players} players today` : board.rows.length ? '' : 'No scores yet today.'));
 }
+const beaten = n => n > 0 ? `Closer than ${n}% of players` : '';
+// Yesterday, once it is over: who won, and where this player came
+let past = false, old = null;
+async function before() {
+  $('join').hidden = $('rows').hidden = true; $('status').textContent = old?.day === day - 1 ? '' : 'Loading yesterday'; if (old?.day !== day - 1) { try { old = await ended(day - 1); } catch { $('status').textContent = 'Yesterday can\u2019t be reached right now.'; return; } if (tab !== 'board' || !past || mode !== 'end') return; $('status').textContent = ''; }
+  const c = challenge(old.day), m = old.mine, n = old.players, nth = k => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'}`; $('past').hidden = false; $('rows').hidden = !old.rows.length;
+  $('pastWhere').textContent = `${dateOf(old.day)}. ${called(c.course)}`; $('pastAll').textContent = `${n} ${n === 1 ? 'player' : 'players'}, ${old.aces || 'no'} ${old.aces === 1 ? 'ace' : 'aces'}`; $('pastMe').textContent = m ? [m.rank ? `You finished ${nth(m.rank)}: ${m.zone ? len(m.ft) : 'ace'}` : `You: ${m.zone ? len(m.ft) : 'ace'}`, beaten(m.beat)].filter(Boolean).join('. ') : 'You did not play this one.';
+  $('rows').replaceChildren(...old.rows.map(p => item(p.me ? 'me' : '', p.zone, ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"'])));
+}
+for (const [id, v] of [['whenNow', false], ['whenPast', true]]) $(id).addEventListener('click', () => { past = v; $('whenNow').setAttribute('aria-pressed', !v); $('whenPast').setAttribute('aria-pressed', v); scores(); });
 // Takes in what the server says. It knows best: its throws replace the ones here
 function adopt() {
   if (board.state !== 'on' || !real || practice || aside) return; for (const [n, e] of Object.entries(board.days)) if (save.days[n]?.at !== e.at || !save.days[n].wind || e.lie && save.days[n].x !== e.lie[0]) save.days[n] = lands(e); keep(); if (replay) return;
@@ -149,14 +160,14 @@ function visit() {
 }
 async function sync() { if (busy || !real) return; busy = true; try { await refresh(day); if (TEST && !board.owner) return location.replace('./'); adopt(); visit(); if ($('lab').hidden) lab(); account(); ring(); } catch {} busy = false; scores(); }
 setInterval(() => { if (mode === 'end' && !document.hidden) { if (tab === 'board') sync(); if (tab === 'pals') pals.load(); } }, 45000);
-const pals = friends({ day, name: () => board.name, named: () => sync(), row: p => p.rank ? item(p.me ? 'me' : '', p.zone, ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"']) : item(p.me ? 'me none' : 'none', '', ['i', ''], ['span', p.name], ['small', 'Not yet'], ['b', '']) });
+const pals = friends({ day, name: () => board.name, named: () => sync(), row: p => p.rank ? item(p.me ? 'me' : '', p.zone, ['i', p.rank], ['span', p.name], ['small', name(p)], ['b', p.zone ? len(p.ft) : '0"']) : item(p.me ? 'me none' : 'none', '', ['i', ''], ['span', p.name], ['small', 'Not yet'], ['b', '']), week: p => item(p.me ? 'me none' : 'none', '', ['i', p.rank], ['span', p.name], ['small', `${p.throws} ${p.throws === 1 ? 'throw' : 'throws'}`], ['b', p.points]) });
 $('tabPals').addEventListener('click', () => { tab = 'pals'; why = ''; scores(); pals.draw(); pals.load(); });
 const code = /[?&]g=([a-z2-9]{12})\b/.exec(location.search)?.[1]; let asked = false;
 $('tabBoard').addEventListener('click', () => { tab = 'board'; why = ''; scores(); sync(); }); $('tabMine').addEventListener('click', () => { tab = 'mine'; why = ''; scores(); });
 $('nick').value = save.nick || ''; $('nick').addEventListener('input', e => { save.nick = e.target.value; keep(); });
 $('join').addEventListener('submit', async e => { e.preventDefault(); const n = tidy($('nick').value); if (!n) return $('nick').focus(); $('enter').disabled = true; why = ''; try { await join(day, n); $('nick').blur(); tab = 'board'; } catch (x) { why = sorry(x); } $('enter').disabled = false; scores(); });
 const link = () => /^https?:/.test(location.href) && !/claude/.test(location.hostname) && self === self.top ? location.origin : '';
-const text = () => `Daily CTP, ${dateOf(day)}\n${done.ace ? 'ACE!' : `${name(done)}, ${how(done)} from the pin`}\nCan you ${done.ace ? 'match it' : 'get closer'}? ${link() && `${link()}/?s`}`.trim();
+const text = () => `Daily CTP, ${dateOf(day)}\n${done.ace ? 'ACE!' : `${name(done)}, ${how(done)} from the pin`}\n${beaten(board.beat) ? `${beaten(board.beat)}\n` : ''}Can you ${done.ace ? 'match it' : 'get closer'}? ${link() && `${link()}/?s`}`.trim();
 // The picture to share: where the disc stopped, the pin, and the score
 let shot = null;
 async function picture() {
@@ -276,7 +287,7 @@ $('try').addEventListener('click', () => {
   document.documentElement.style.setProperty('--disc', DISCS[4].color); $('mph').textContent = 0; tee();
 });
 const dim = () => [[0, 0], [hole.pin.x, hole.pin.z]].some(([x, z]) => { let n = 0; for (let i = 0; i < 16; i++) n += [2, 5].includes(hole.real.kind && hole.surface(x + Math.sin(i * .39) * 4, z + Math.cos(i * .39) * 4)); return n > 8; });   // the tee or the pin is under trees
-function say() { document.body.classList.toggle('shade', dim() && world?.kind !== 'snow'); document.body.classList.toggle('snow', world?.kind === 'snow'); const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; }
+function say() { document.body.classList.toggle('shade', dim() && world?.kind !== 'snow'); document.body.classList.toggle('snow', world?.kind === 'snow'); const down = Math.round(hole.drop * 3.28); $('feet').textContent = `${hole.feet} ft`; $('about').textContent = down < -5 ? `${-down} ft downhill` : down > 5 ? `${down} ft uphill` : 'Flat'; $('sky').textContent = hole.sky === 'snow' ? 'Snow: short skips' : hole.sky === 'rain' ? 'Wet: long slides' : ''; }
 function pinAt() { const p = hole.pin; world.basket.position.set(p.x, p.y, p.z); gl.shadowMap.needsUpdate = true; say(); }
 function leave() { clear(); discs.forEach(d => d.visible = false); practice = false; fly = sent = null; ({ hole, line } = full); full = null; done = mine(); pinAt(); air(); $('try').textContent = 'Practice again'; learn(PAGES.length - 1); adopt(); }
 $('quit').addEventListener('click', leave);

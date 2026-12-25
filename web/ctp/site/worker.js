@@ -3,6 +3,7 @@ import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from 'o
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from '@simplewebauthn/server';
 import { ALL, SOLID, challenge, dayAt, zone } from '../day.js';
 import { DISCS, play } from '../flight.js';
+import { NAMES, skyOf } from '../mood.js';
 import { place } from '../real.js';
 import { change, windFor } from './winds.js';
 import { EMPTY, enter, groupsOf, leave, peek, start } from './groups.js';
@@ -13,8 +14,8 @@ const rude = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommende
 const num = (x, a, b) => typeof x === 'number' && x >= a && x <= b;
 // Each hole's land is read when it is first needed, then kept
 const land = (env, id) => LAND[id] ||= env.ASSETS.fetch(`https://assets/courses/${id}/play.json`).then(r => { if (!r.ok) throw Error(`land ${id} ${r.status}`); return r.json(); }).catch(e => { delete LAND[id]; throw e; });
-export async function score(env, day, t, wind, course) {
-  const hole = place(await land(env, (course || challenge(day).course).id), wind, !course && day < SOLID), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
+export async function score(env, day, t, wind, course, look) {   // course, look: an owner's test
+  const hole = place(await land(env, (course || challenge(day).course).id), wind, !course && day < SOLID, skyOf(course ? look : challenge(day).look)), o = play(t, hole), r = { ...o, x: o.s.p[0], z: o.s.p[2] };
   return { lie: [...o.s.p, ...o.s.n].map(v => +v.toFixed(3)), ft: +o.ft.toFixed(3), zone: zone(r, hole), place: (o.ob ? OB : 0) + (o.ace ? 0 : Math.max(1, Math.round(o.ft * 12))) };
 }
 
@@ -44,14 +45,22 @@ const cookie = (url, key) => ({ 'set-cookie': `${COOKIE}=${key}; Path=/; Max-Age
 const KEEP = n => Math.max(10, n * .12) * 1000;
 async function rebuild(env, day, now) {
   const SHOWN = 'FROM scores s JOIN players p ON p.id = s.player WHERE s.day = ?1 AND p.name IS NOT NULL AND p.hidden = 0';
-  const [top, all] = await env.DB.batch([env.DB.prepare(`SELECT s.player, p.name, s.ft, s.zone, s.place, s.at ${SHOWN} ORDER BY s.place, s.at LIMIT ${TOP}`).bind(day), env.DB.prepare(`SELECT s.place p, count(*) n ${SHOWN} GROUP BY s.place`).bind(day)]);
-  const b = { top: top.results, places: all.results.map(r => [r.p, r.n]), n: all.results.reduce((s, r) => s + r.n, 0) };
-  await env.DB.batch([env.DB.prepare('INSERT INTO boards (day, until, data) VALUES (?1, ?2, ?3) ON CONFLICT (day) DO UPDATE SET until = ?2, data = ?3').bind(day, now + KEEP(b.n), JSON.stringify(b)), env.DB.prepare('DELETE FROM boards WHERE day < ?').bind(oldest(now))]); return b;
+  const [top, all] = await env.DB.batch([env.DB.prepare(`SELECT s.player, p.name, s.ft, s.zone, s.place, s.at ${SHOWN} ORDER BY s.place, s.at LIMIT ${TOP}`).bind(day), env.DB.prepare(`SELECT s.place p, sum(p.name IS NOT NULL AND p.hidden = 0) k, count(*) n FROM scores s JOIN players p ON p.id = s.player WHERE s.day = ?1 GROUP BY s.place`).bind(day)]), every = all.results;
+  const b = { top: top.results, places: every.filter(r => r.k).map(r => [r.p, r.k]), n: every.reduce((s, r) => s + r.k, 0), every: every.map(r => [r.p, r.n]) };   // every: throws with no name too
+  await env.DB.batch([env.DB.prepare('INSERT INTO boards (day, until, data) VALUES (?1, ?2, ?3) ON CONFLICT (day) DO UPDATE SET until = ?2, data = ?3').bind(day, now + (day < oldest(now) ? 6e5 : KEEP(b.n)), JSON.stringify(b)), env.DB.prepare('DELETE FROM boards WHERE day < ?').bind(oldest(now) - 1)]); return b;
 }
 async function boardOf(env, day, fresh) {
   const now = Date.now(), r = await env.DB.prepare('SELECT until, data FROM boards WHERE day = ?').bind(day).first(); if (!r) return rebuild(env, day, now); const b = JSON.parse(r.data);
   if (fresh && b.n < 200) return rebuild(env, day, now); if (r.until > now) return b;
   const mine = await env.DB.prepare('UPDATE boards SET until = ?1 WHERE day = ?2 AND until = ?3 RETURNING day').bind(now + 15000, day, r.until).first(); return mine ? rebuild(env, day, now) : b;   // when it runs out, one visitor works it out and the rest use the last one
+}
+// The share of the day's other throws that finished further away, once there are enough to mean anything
+const CROWD = 20, beat = (b, place) => { const all = b.every || [], n = all.reduce((s, r) => s + r[1], 0) - 1; return n < CROWD ? null : Math.floor(100 * all.reduce((s, [p, k]) => s + (p > place ? k : 0), 0) / n); };
+// How a day ended: the best few, how many played, and this player's own place
+async function ended(env, me, day) {
+  const b = await boardOf(env, day), mine = me && await env.DB.prepare('SELECT ft, zone, place FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first(); let rank = 0;
+  const rows = b.top.slice(0, 10).map((r, i) => { if (!i || r.place !== b.top[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; });
+  return { day, rows, players: (b.every || []).reduce((s, r) => s + r[1], 0), aces: (b.every || []).find(r => r[0] === 0)?.[1] || 0, ...(mine && { mine: { ft: mine.ft, zone: mine.zone, beat: beat(b, mine.place), ...(me.name && !me.hidden && { rank: 1 + b.places.reduce((s, [p, n]) => s + (p < mine.place ? n : 0), 0) }) } }) };
 }
 // Everything the page shows: the day's leaderboard, plus this player's name, place and score log
 async function state(env, me, day, fresh = false) {   // wind: this player's for the day, or null if they have not started
@@ -59,7 +68,7 @@ async function state(env, me, day, fresh = false) {   // wind: this player's for
   const [log, dealt] = own, mine = log?.results.find(r => r.day === day), list = b.top.filter(r => r.player !== me?.id); if (mine && me.name && !me.hidden) list.push({ ...mine, player: me.id, name: me.name }); list.sort((x, y) => x.place - y.place || x.at - y.at); let rank = 0;
   const rows = list.map((r, i) => { if (!i || r.place !== list[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; }), at = rows.findIndex(r => r.me), shown = rows.slice(0, TOP);
   if (at >= TOP) shown.push({ ...rows[at], rank: 1 + b.places.reduce((s, [p, n]) => s + (p < mine.place ? n : 0), 0) });
-  return { day, rows: shown, players: Math.max(b.n, rows.length), name: me?.name ?? null, ...(me?.owner && { owner: true }), ...(me?.saved && { saved: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
+  return { day, rows: shown, players: Math.max(b.n, rows.length), ...(mine && { beat: beat(b, mine.place) }), name: me?.name ?? null, ...(me?.owner && { owner: true }), ...(me?.saved && { saved: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
 }
 // Visitor numbers. Only totals for a day are kept: nothing says who did what. Owners are left out
 const EVENTS = ['open', 'new', 'learn', 'share', 'video', 'from share', 'from direct', 'from reddit', 'from facebook', 'from instagram', 'from search', 'from other'];
@@ -81,6 +90,11 @@ async function api(req, env, url) {
   if (path === 'state' && req.method === 'GET') return json(await state(env, await whoIs(req, env), whole(+url.searchParams.get('day'))));
   if (path === 'numbers' && req.method === 'GET') { if (!(await whoIs(req, env))?.owner) throw new Refused(403, 'owner only'); return json(await numbers(env, now)); }
   if (path === 'verdicts' && req.method === 'GET') { if (!(await whoIs(req, env))?.owner) throw new Refused(403, 'owner only'); return json(Object.fromEntries((await env.DB.prepare('SELECT hole, ok, note FROM verdicts').all()).results.map(r => [r.hole, { ok: r.ok, note: r.note }]))); }
+  if (path === 'ended' && req.method === 'GET') { const day = whole(+url.searchParams.get('day')); if (day < oldest(now) - 1) throw new Refused(400, 'too old'); return json(await ended(env, await whoIs(req, env), day)); }
+  // For an owner: names people have picked lately, and group names, to hide any that are not fit to show
+  if (path === 'names' && req.method === 'GET') {
+    if (!(await whoIs(req, env))?.owner) throw new Refused(403, 'owner only'); const [p, g] = await env.DB.batch([env.DB.prepare('SELECT id, name, hidden, max(s.day) day FROM players JOIN scores s ON s.player = id WHERE name IS NOT NULL AND s.day >= ? GROUP BY id ORDER BY hidden DESC, day DESC, name LIMIT 500').bind(newest(now) - 7), env.DB.prepare('SELECT code, name FROM crews ORDER BY made DESC LIMIT 200')]); return json({ players: p.results, groups: g.results });
+  }
   if (path === 'group' && req.method === 'GET') return json(await peek(env, await whoIs(req, env), url.searchParams.get('code'), Refused));
   if (path === 'groups' && req.method === 'GET') { const me = await whoIs(req, env), day = whole(+url.searchParams.get('day')); return json({ groups: me ? await groupsOf(env, me, day) : [] }); }
   if (path === 'remind' && req.method === 'GET') return json({ key: (await signer(env)).open });
@@ -98,6 +112,9 @@ async function api(req, env, url) {
   if (path === 'verdict') {   // an owner says whether a hole is good enough for the daily game
     const b = await body(req), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); if (!ALL.some(c => c.id === b.hole) || ![0, 1].includes(b.ok)) throw new Refused(400, 'hole');
     await env.DB.prepare('INSERT INTO verdicts (hole, ok, note, at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (hole) DO UPDATE SET ok = ?2, note = ?3, at = ?4').bind(b.hole, b.ok, String(b.note ?? '').slice(0, 300), now).run(); return json({ ok: true });
+  }
+  if (path === 'hide') {   // the player still sees their own name, so they have no reason to come back with a worse one
+    const b = await body(req); if (!(await whoIs(req, env))?.owner) throw new Refused(403, 'owner only'); if (b.group) await env.DB.prepare("UPDATE crews SET name = 'Friends' WHERE code = ?").bind(String(b.group)).run(); else await env.DB.batch([env.DB.prepare('UPDATE players SET hidden = ? WHERE id = ?').bind(b.hidden ? 1 : 0, String(b.id)), env.DB.prepare('DELETE FROM boards')]); return json({ ok: true });
   }
   // Accounts. A passkey is made and kept by the player's phone, which proves it is them by face, finger or screen lock. The server holds only the public half: no email and no password
   const RP = { id: url.hostname, name: 'Daily CTP' }, ask = async c => { await env.DB.batch([env.DB.prepare('DELETE FROM asks WHERE until < ?').bind(now), env.DB.prepare('INSERT INTO asks (challenge, until) VALUES (?, ?)').bind(c, now + 3e5)]); }, asked = async c => !!(await env.DB.prepare('DELETE FROM asks WHERE challenge = ? AND until > ? RETURNING challenge').bind(c, now).first()), check = f => f().catch(e => { if (e instanceof Refused) throw e; throw new Refused(400, 'passkey'); });
@@ -137,7 +154,7 @@ async function api(req, env, url) {
     const b = await body(req), day = whole(b.day), me = await whoIs(req, env); if (!me?.owner) throw new Refused(403, 'owner only'); const test = b.hole === undefined ? null : ALL.find(c => c.id === (Number.isInteger(b.hole) ? `crockett-${b.hole}` : b.hole)); if (test === undefined) throw new Refused(400, 'hole');
     if ((!test || test.id === challenge(day).course.id) && !(await env.DB.prepare('SELECT 1 FROM scores WHERE player = ? AND day = ?').bind(me.id, day).first())) throw new Refused(409, 'throw first');
     if (!b.throw) return json({ wind: windFor(challenge(day).disc) }); const t = legal(b.throw, day, !!test), w = b.wind; if (!t || !num(w?.mph, 0, 20) || !num(w?.deg, 0, 360)) throw new Refused(400, 'throw');
-    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = await score(env, day, { ...t, air }, wind, test?.id ? test : undefined); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
+    const wind = { mph: w.mph, deg: w.deg }, air = change(wind), s = await score(env, day, { ...t, air }, wind, test || undefined, NAMES[b.look] ? b.look : 'sun'); return json({ t: { ...t, ...(air && { air }) }, wind, ft: s.ft, zone: s.zone, lie: s.lie, at: now });
   }
   if (path === 'owner') {   // a one-time key turns this browser's player into an owner
     const b = await body(req); if (typeof b.key !== 'string' || !/^[\w-]{40,60}$/.test(b.key)) throw new Refused(400, 'key'); const used = await env.DB.prepare('DELETE FROM invites WHERE hash = ? RETURNING hash').bind(await hash(b.key)).first(); if (!used) throw new Refused(403, 'used or wrong');

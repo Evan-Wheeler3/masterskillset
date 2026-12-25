@@ -1,10 +1,13 @@
 // What everyone plays each day: one hole and one disc, from the day's number. The wind is each player's own, and the server deals it (site/winds.js).
 import { AWAY } from './courses.js';
 import { rng } from './hole.js';
+import { lookOf, skyOf } from './mood.js';
 
+// Discs that are not fair on a hole when it snows or rains, from node fit.mjs
+const NOT = { 1: { snow: [9, 10], rain: [10] }, 2: { rain: [12] }, 3: { snow: [10] }, 8: { rain: [9, 10] }, 9: { rain: [13] }, 10: { rain: [15] }, 17: { rain: [12] }, 18: { rain: [12, 14, 15] } };
 // The holes in the rotation, and the discs each can be given. Only discs that can reach the pin in every wind they are dealt belong: node test.mjs survey. Holes 4 and 14 are longer than any disc here can fly, so they wait
 const PARK = 'Crockett Park', to = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: [4, ...to(6, 10)], 9: [13, 15], 10: [...to(8, 12), 14, 15], 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: [12, 14, 15], 18: [12, 14, 15] }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs }));
+export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: [4, ...to(6, 10)], 9: [13, 15], 10: [...to(8, 12), 14, 15], 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: [12, 14, 15], 18: [12, 14, 15] }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs, not: NOT[hole] }));
 // Every hole that is built, for an owner to test. The two long ones have no discs of their own
 export const ALL = [...COURSES, ...[4, 14].map(hole => ({ id: `crockett-${hole}`, hole, park: PARK, discs: to(12, 15) }))].sort((a, b) => a.hole - b.hole).concat(AWAY);
 // Day 1. Days change at the player's own midnight
@@ -19,7 +22,12 @@ export const ROTATE = 3;
 export const SOLID = 4;
 // The country: from a season's first day, its holes take turns in a shuffled order, so none comes back until all the others have been played. To add holes, add a season that starts on a day nobody has begun. Never change one that has started
 export const SEASONS = [];   // such as { from: 40, holes: ['w1085401281', 'crockett-3'] }
+// The day's look, and its disc. On a snowy or wet day a disc that is not fair there (course.not) gives way to the next one that is
 export function challenge(n) {
+  const c = chosen(n), sky = skyOf(lookOf(n)), bad = c.course.not?.[sky] || [], left = c.course.discs.filter(d => !bad.includes(d)); if (!sky) return { ...c, look: lookOf(n) }; if (!left.length) return { ...c, look: 'grey' };
+  return { ...c, look: lookOf(n), disc: bad.includes(c.disc) ? left[n % left.length] : c.disc };
+}
+function chosen(n) {
   const now = SEASONS.findLast(s => n >= s.from);
   if (now) { const L = shuffle(now.holes, now.from * 37 + 5), course = ALL.find(c => c.id === L[(n - now.from) % L.length]); return { n, course, disc: course.discs[Math.floor(rng(n * 977 + 3)() * course.discs.length)] }; }
   if (n < ROTATE) return { n, course: COURSES[0], disc: n < 2 ? shuffle([1, 2, 3], 5)[1] : shuffle(to(9, 15), 5)[n - 2] };

@@ -8,7 +8,7 @@ for f in sorted(glob.glob('courses/w*/meta.json')):
     i = f.split('/')[1]; m = json.load(open(f)); h = known.get(i, {}); name = m['course'] or h.get('course') or m['park'] or m['school']
     why = 'problem' if m['bad'] else 'not measured' if 'discs' not in m else 'too few discs' if len(m['discs']) < 3 else 'no name' if not name else 'no number' if not h.get('hole') else 'no picture' if not os.path.exists(f'courses/{i}/poster.jpg') and '--early' not in os.sys.argv else None
     if why: out[why] += 1; continue
-    k = (short(name).lower(), h['state']); r = {'id': i, 'hole': h['hole'], 'park': fit(short(name)), 'where': f"{h['city']}, {h['state']}", 'discs': m['discs']}
+    k = (short(name).lower(), h['state']); r = {'id': i, 'hole': h['hole'], 'park': fit(short(name)), 'where': f"{h['city']}, {h['state']}", 'discs': m['discs'], **({'not': {k: v for k, v in m['not'].items() if v}} if any(m.get('not', {}).values()) else {})}
     if k in seen: out['same course'] += 1; continue
     seen[k] = 1; rows.append(r)
 rows.sort(key=lambda r: (r['where'].split(', ')[-1], r['park'])); print(len(rows), 'holes in', len({r['where'].split(', ')[-1] for r in rows}), 'states. Left out:', dict(out))

@@ -34,6 +34,9 @@ export const GROUND = [
   { name: 'grass', keep: .62, up: .26, slide: 8.5, rough: .09 }, { name: 'pavement', keep: .8, up: .4, slide: 4, rough: .025 }, { name: 'leaves', keep: .5, up: .16, slide: 10.5, rough: .17 }, { name: 'long grass', keep: .42, up: .1, slide: 14, rough: .15 },
   { name: 'dry grass', keep: .7, up: .32, slide: 6.8, rough: .09 }, { name: 'dirt', keep: .74, up: .34, slide: 5.6, rough: .07 }, { name: 'gravel', keep: .58, up: .3, slide: 9, rough: .22 }, { name: 'water', keep: .2, up: 0, slide: 30, rough: 0 },
 ];
+// Weather changes only the ground. Snow is soft: skips die in it and slides stop short. Rain makes it slick: skips stay low and slides run long
+const soft = g => g.name === 'water' ? g : g.name === 'pavement' ? { ...g, keep: .7, up: .26, slide: 6 } : { ...g, keep: g.keep * .7, up: g.up * .45, slide: g.slide * 1.7, rough: g.rough * .7 }, slick = g => g.name === 'water' ? g : { ...g, keep: Math.min(.86, g.keep * 1.1), up: g.up * .7, slide: g.slide * .62 };
+const UNDER = { snow: GROUND.map(soft), rain: GROUND.map(slick) };
 // The lie of each 15 cm of ground. It never changes, so the same throw still lands in the same place
 const bump = (x, z, k) => { let h = Math.imul(Math.floor(x / .15), 374761393) ^ Math.imul(Math.floor(z / .15), 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1; };
 
@@ -113,7 +116,7 @@ function woods(s, was, wood, speed, hear) {
 // Advances one step. Calls hear(what, speed, ground) for each thing it touches. Returns false once the disc is at rest.
 export function step(s, t, hole, hear = () => {}) {
   if (s.done) return false;
-  const speed = Math.hypot(...s.v), was = [...s.p], on = GROUND[hole.surface?.(s.p[0], s.p[2]) || 0]; s.t += STEP;
+  const speed = Math.hypot(...s.v), was = [...s.p], on = (UNDER[hole.sky] || GROUND)[hole.surface?.(s.p[0], s.p[2]) || 0]; s.t += STEP;
   if (s.air) air(s, DISCS[t.disc], t.hand, windAt(t.air, hole.wind, s.t));
   else if (!s.drop) { const slow = Math.max(0, speed - on.slide * STEP) / (speed || 1); s.v = s.v.map(k => k * slow); }
   else s.v[1] -= G * STEP;
