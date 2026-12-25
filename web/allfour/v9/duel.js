@@ -18,13 +18,15 @@ export const STYLES = COL, WINS = 2;
 const xyz = (v, k = 100) => [Math.round(v.x * k) / k, Math.round(v.y * k) / k, Math.round(v.z * k) / k], num = (x, d = 0) => Number.isFinite(x) ? x : d;
 const body = () => ({ p: V(), v: V(), yaw: 0, on: true, ride: null, stun: 0, air: 0, jumps: 0, act: null, at: 0, an: 0, dur: 0, face: 0, hand: V(), lh: V(), rh: V(), fl: V(), fr: V(), blink: 0, hitT: -9, rt: 0, hp: 100, style: 0 });
 /** Fighting state both sides have beside their body. */
-const fresh = () => ({ hp: 100, stun: 0, inv: 0, dashT: 0, dashCd: 0, flash: 0, dash: V(), ice: 0, reel: 0, unb: 0, kd: 0, sta: 1, rest: 0, next: 0, gcd: 0, hs: false, tell: 0, slip: 0, airT: 0, landT: 0, mood: null });
+const fresh = () => ({ hp: 100, stun: 0, inv: 0, dashT: 0, dashCd: 0, flash: 0, dash: V(), ice: 0, reel: 0, unb: 0, kd: 0, sta: 1, rest: 0, next: 0, gcd: 0, hs: false, tell: 0, cue: 0, slip: 0, airT: 0, landT: 0, mood: null });
 /** Breath. A strike costs some and a held one drains it; it returns once you let go. Hammering the button runs you dry. */
-const COST = [.26, .1, .17, .2], DRAIN = [0, .3, .36, .4], GAP = [.42, .3, .24, .32], GCD = .9;
+const COST = [.2, .08, .13, .15], DRAIN = [0, .25, .3, .32], GAP = [.42, .3, .24, .32], GCD = .9;
 /** How this match is going, for the result screen. */
 export const tally = { dealt: 0, taken: 0, best: 0, slips: 0, t: 0 };
 export const op = Object.assign(body(), fresh(), { aim: { p: V(), d: V(0, 0, 1), foe: null, dist: 10, f: V(0, 0, 1) } });
-export const D = { on: false, online: false, phase: 'off', t: 0, round: 0, match: 0, wins: [0, 0], first: true, level: 0, name: '', end() { } };
+export const D = { on: false, online: false, phase: 'off', t: 0, round: 0, match: 0, wins: [0, 0], first: true, level: 0, ease: 0, name: '', end() { } };
+/** How well the computer fights. Every loss makes it a little gentler, every win a little less so. */
+const grade = () => clamp(D.level - D.ease * .8, -1, 4);
 let scene, opRig, av, ev = [], evN = 0, seen = 0, n = 0, sendT = 0, tgt = null, brain = {};
 
 // ---- Swapping places
@@ -54,9 +56,9 @@ const cast = n => ({ left: n * .85, o: null, w: ctx.who, mega: n > 30 });   // a
 function take(F, v, d) {
   if (F === op && D.online) { if (op.inv <= 0 && G.t - (op.sp || 0) > .1) { op.sp = G.t; puff('spark', V(op.p.x, op.p.y + 1.1, op.p.z), null, 4, 3); if (D.phase === 'fight') impact(op, Math.min(2.4, d) * 5); } return; }
   const c = ctx.cast; if (D.phase !== 'fight' || !c || c.left <= 0) return; if (F.inv > 0) { if (F.slip > 0 && d >= .3) slipped(F); return; } const near = G.t - (c.hit ?? -9) < .11; if (near && d <= c.big) return; const D0 = d; if (near) d -= c.big; const P = pools[F === me ? 1 : 0]; P.left = Math.min(P.max, P.left + (G.t - P.t) * P.rate); P.t = G.t; if (!c.mega && P.left < .3) return; if (!near) c.hit = G.t; c.big = D0;
-  let q = Math.min(Math.min(d, 2.4) * 9.6, c.left, c.mega ? 99 : P.left); c.left -= q; if (!c.mega) P.left -= q; if (F.unb > 0) q *= .5; if (!D.online) q *= F === me ? .55 + D.level * .11 : 1.12 - D.level * .09; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
+  let q = Math.min(Math.min(d, 2.4) * 9.6, c.left, c.mega ? 99 : P.left); c.left -= q; if (!c.mega) P.left -= q; if (F.unb > 0) q *= .5; if (!D.online) q *= F === me ? .42 + grade() * .075 : 1.25 - grade() * .06; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
   F.hp = Math.max(0, F.hp - q); F.flash = 1; if (!c.mega) { fill(F === me ? 0 : 1, q / 120); fill(F === me ? 1 : 0, q / 90); } puff('spark', at, null, 5, Math.min(4, 1 + q)); landed(F, q); shove(F, v, q);
-  if (q > 2 || G.t - (F.imp || 0) > .3) { F.imp = G.t; impact(F, q); } if (q > 3) { if (q > 13 && F.hp > 0 && !(F.unb > 0)) { F.kd = F.stun = KD; F.inv = KD + .35; F.ride = null; F.hurtT = 0; } else if (G.t > F.reel) { F.stun = Math.max(F.stun, q > 7 ? .38 : .16); F.reel = G.t + 1; if (q > 7) F.ride = null; } sound('thud', .8, at); if (F === me) { G.pain = Math.min(1, (G.pain || 0) + .25 + q / 50); G.shake = Math.max(G.shake, .4); navigator.vibrate?.(30); } }
+  if (q > 2 || G.t - (F.imp || 0) > .3) { F.imp = G.t; impact(F, q); } if (q > 3) { if (q > 13 && F.hp > 0 && !(F.unb > 0)) { F.kd = F.stun = KD; F.inv = KD + .35; F.ride = null; F.hurtT = 0; } else if (G.t > F.reel) { F.stun = Math.max(F.stun, (q > 7 ? .38 : .16) * (F === me && !D.online ? .6 : 1)); F.reel = G.t + (F === me && !D.online ? 1.8 : 1); if (q > 7) F.ride = null; } sound('thud', .8, at); if (F === me) { G.pain = Math.min(1, (G.pain || 0) + .25 + q / 50); G.shake = Math.max(G.shake, .4); navigator.vibrate?.(30); } }
   if (F.hp <= 0) ko(F);
 }
 /** Blows push you back along the ground. They never throw you into the air: at most a hop, and one that lands while you
@@ -68,7 +70,7 @@ function shove(F, v, q) {
 /** Rolling through a blow at the last moment gives you your breath back. */
 function slipped(F) { F.slip = 0; F.sta = 1; F.rest = 0; fill(F === me ? 0 : 1, .12); shock(V(F.p.x, F.p.y + .9, F.p.z), 3.4, [2, 2, 1.7], .3); if (F === me) { tally.slips++; sound('parry', .8); navigator.vibrate?.(15); } }
 function ringOut(F) { sound('gong', .5); F.hp = Math.max(0, F.hp - 20); F.flash = 1; if (F === me) G.say('Ring out'); if (F.hp <= 0) { ko(F); } F.ride = null; F.v.set(0, 0, 0); F.p.set(0, place.a.h + 2.5, 0); F.stun = .3; F.inv = 1.2; F.on = false; puff('wind', F.p, null, 4, 10); }
-function ko(F) { if (D.phase !== 'fight') return; D.wins[F === me ? 1 : 0]++; finish(); const p = F.p; G.slowmo = 1; G.shake = 1.1; sound('boom'); shock(p, 14, [2, 1.8, 1.2], .8); puff('dust', p, null, 6, 14, 2); { const w = F === me ? op : me, x = p.x - w.p.x, z = p.z - w.p.z, h = Math.hypot(x, z) || 1; F.v.set(x / h * 8, 4.5, z / h * 8); } F.ride = null; F.kd = F.hurtT = 0; F.on = false; F.down = true; F.stun = 3; if (D.online) push(); }
+function ko(F) { if (D.phase !== 'fight') return; D.wins[F === me ? 1 : 0]++; if (!D.online) D.ease = clamp(D.ease + (F === me ? .6 : -.3), 0, 5); finish(); const p = F.p; G.slowmo = 1; G.shake = 1.1; sound('boom'); shock(p, 14, [2, 1.8, 1.2], .8); puff('dust', p, null, 6, 14, 2); { const w = F === me ? op : me, x = p.x - w.p.x, z = p.z - w.p.z, h = Math.hypot(x, z) || 1; F.v.set(x / h * 8, 4.5, z / h * 8); } F.ride = null; F.kd = F.hurtT = 0; F.on = false; F.down = true; F.stun = 3; if (D.online) push(); }
 /** Fighters do not stand inside each other. Each phone moves only its own. */
 function apart() { const x = me.p.x - op.p.x, z = me.p.z - op.p.z, d = Math.hypot(x, z) || .01, o = .95 - d; if (o <= 0 || Math.abs(me.p.y - op.p.y) > 1.6 || me.dashT > 0) return; me.p.x += x / d * o * .5; me.p.z += z / d * o * .5; if (!D.online) { op.p.x -= x / d * o * .5; op.p.z -= z / d * o * .5; } }
 function finish() { D.phase = 'end'; D.t = D.t0 = 3; drop(); const [a, b] = D.wins, over = Math.max(a, b) >= WINS; G.say(over ? '' : me.hp > op.hp || !op.down && me.hp > 0 && op.hp <= 0 ? 'Round won' : 'Round lost'); }
@@ -97,8 +99,11 @@ export function roll(x, z) {
   if (!D.on || D.phase !== 'fight' || me.dashCd > 0 || G.unbound > 0) return false; if (me.kd > 0) { if (me.kd > KD - KD_ROLL) return false; me.kd = me.stun = 0; } else if (me.stun > .2) return false; if (me.ride) me.ride = null; if (holding('strike')) doit(HIT_UP);
   if (Math.hypot(x, z) < .1) { const a = V(me.p.x - op.p.x, 0, me.p.z - op.p.z); x = a.x; z = a.z; } dodge(me, x, z); navigator.vibrate?.(12); if (D.online) push(); return true;
 }
-function dodge(F, x, z) { F.dash.set(x, 0, z).normalize(); F.dashT = .26; F.dashCd = 1.3; F.inv = .36; F.slip = .3; F.stun = 0; F.yaw = Math.atan2(F.dash.x, F.dash.z); sound('whoosh', .8, F.p); puff('wind', F.p, null, 3, 6, 1.2); puff('dust', F.p, null, 2, 4, .8); }
-G.noParry = () => !D.online && Math.random() > .1 + D.level * .13;
+export const ROLL = 1;
+function dodge(F, x, z) { F.dash.set(x, 0, z).normalize(); F.dashT = .26; F.dashCd = ROLL; F.inv = .4; F.slip = .3; F.stun = 0; F.yaw = Math.atan2(F.dash.x, F.dash.z); sound('whoosh', .8, F.p); puff('wind', F.p, null, 3, 6, 1.2); puff('dust', F.p, null, 2, 4, .8); }
+/** Is it the computer that is acting? */
+G.bot = () => D.on && !D.online && ctx.who === 1;
+G.noParry = () => !D.online && Math.random() > .05 + grade() * .1;
 const note = k => { if (!D.online) return; ev.push([++evN, k, ...xyz(aim.p), ...xyz(me.p), styleOf(), aim.foe ? 1 : 0]); if (ev.length > 12) ev.shift(); push(); };
 
 // ---- Online
@@ -117,15 +122,17 @@ function turnAim() { if (op.lock) op.aim.p.set(me.p.x, me.p.y + 1, me.p.z); cons
 
 // ---- The computer
 function think(dt) {
-  const L = D.level, F = op, d = V().subVectors(me.p, F.p), dist = Math.hypot(d.x, d.z) || 1, x = d.x / dist, z = d.z / dist, b = brain; b.t = (b.t || 0) - dt; b.s = (b.s || 1) * (Math.random() < dt * .55 ? -1 : 1);
+  const L = grade(), F = op, d = V().subVectors(me.p, F.p), dist = Math.hypot(d.x, d.z) || 1, x = d.x / dist, z = d.z / dist, b = brain; b.t = (b.t || 0) - dt; b.s = (b.s || 1) * (Math.random() < dt * .55 ? -1 : 1);
   if (b.t < 0) { b.t = rnd(.5, 1.4); b.want = pick([6, 8, 10, 12]); if (Math.random() < .12 && F.on) { F.v.y = 9; F.on = false; F.p.y += .1; } }
-  F.lock = false; const go = clamp((dist - (b.want || 9)) / 3, -1, 1), sp = 5.6 + L * .55; let vx = x * go - z * b.s * .85, vz = z * go + x * b.s * .85; const R = place.a.R - 2.5; if (Math.hypot(F.p.x + vx * 2, F.p.z + vz * 2) > R) { b.s *= -1; vx -= F.p.x / R * 1.2; vz -= F.p.z / R * 1.2; } const m = Math.max(1, Math.hypot(vx, vz));
+  F.lock = false; const go = clamp((dist - (b.want || 9)) / 3, -1, 1), sp = 5 + L * .5; let vx = x * go - z * b.s * .85, vz = z * go + x * b.s * .85; const R = place.a.R - 2.5; if (Math.hypot(F.p.x + vx * 2, F.p.z + vz * 2) > R) { b.s *= -1; vx -= F.p.x / R * 1.2; vz -= F.p.z / R * 1.2; } const m = Math.max(1, Math.hypot(vx, vz));
   if (F.stun <= 0) { F.v.x = damp(F.v.x, vx / m * sp, F.on ? 9 : 2, dt); F.v.z = damp(F.v.z, vz / m * sp, F.on ? 9 : 2, dt); }
   // It aims where you were a moment ago; better opponents are less late and lead you a little.
-  const lead = L * .25 * Math.min(.55, dist / 40); F.aim.p.lerp(V(me.p.x + me.v.x * lead, me.p.y + 1, me.p.z + me.v.z * lead), Math.min(1, dt * (4 + L * 3))); turnAim(); F.aim.foe = F.aim.p.distanceTo(V(me.p.x, me.p.y + 1, me.p.z)) < 1.5 ? proxy : null; F.yaw += angDiff(F.yaw, Math.atan2(x, z)) * Math.min(1, dt * 10);
+  const lead = L * .25 * Math.min(.55, dist / 40); F.aim.p.lerp(V(me.p.x + me.v.x * lead, me.p.y + 1, me.p.z + me.v.z * lead), Math.min(1, dt * (3 + L * 1.7))); turnAim(); F.aim.foe = F.aim.p.distanceTo(V(me.p.x, me.p.y + 1, me.p.z)) < 1.5 ? proxy : null; F.yaw += angDiff(F.yaw, Math.atan2(x, z)) * Math.min(1, dt * 10);
   b.seen = Math.max(0, (b.seen || 0) - dt); if (b.seen <= 0 && F.stun <= 0) for (const s of G.shots) { if (s.who) continue; const q = V(F.p.x, F.p.y + 1, F.p.z).sub(s.p), l = q.length(); if (l < 7 && q.dot(s.v) > 0) { b.seen = .7; if (Math.random() < .08 + L * .09 && F.dashCd <= 0) dodge(F, -z * b.s, x * b.s); break; } }
-  const go1 = k => ctx.as(1, null, () => act1(k)); if (pw >= 1 && F.stun <= 0 && Math.random() < dt * (.12 + L * .12)) ctx.as(1, null, () => { const f = G.power >= 2; if (windup(f ? 'four' : 'mega', () => act1(f ? ALL : MEGA))) op.tell = 1; }); b.cd = (b.cd ?? 1) - dt; if (b.hold > 0) { if ((b.hold -= dt) <= 0) { go1(HIT_UP); b.cd = (2 - L * .3) * rnd(.7, 1.3); } }
-  else if (b.cd < 0 && F.stun <= 0 && F.dashT <= 0) { const q = Math.random(); if (q < .14 + L * .04) { ctx.as(1, null, () => { me.stun = 0; const free = [0, 1, 2].filter(i => wait[op.style][i] <= 0); if (free.length) act1(pick(free)); }); b.cd = 1.6 - L * .15; } else if (q < .26 + L * .04) { go1(RAISE); b.free = .4; b.cd = 1.3; } else { go1(HIT); b.hold = rnd(.25, .7 + L * .15); } }
+  const go1 = k => ctx.as(1, null, () => act1(k)); if (pw >= 1 && F.stun <= 0 && Math.random() < dt * (.1 + L * .07)) ctx.as(1, null, () => { const f = G.power >= 2; if (windup(f ? 'four' : 'mega', () => act1(f ? ALL : MEGA))) op.tell = 1; }); b.cd = (b.cd ?? 1) - dt; if (b.hold > 0) { if ((b.hold -= dt) <= 0) { go1(HIT_UP); b.cd = (2.2 - L * .27) * rnd(.7, 1.3); } }
+  else if (b.cd < 0 && F.stun <= 0 && F.dashT <= 0) { const q = Math.random(); if (q < .14 + L * .04) { ctx.as(1, null, () => { me.stun = 0; const free = [0, 1, 2].filter(i => wait[op.style][i] <= 0); if (free.length) act1(pick(free)); }); b.cd = 1.9 - L * .15; } else if (q < .26 + L * .04) { go1(RAISE); b.free = .4; b.cd = 1.3; } else { b.prep = op.cue = .5 - L * .04; b.cd = 9; } }
+  // A strike is always shown first: light gathers at its hands
+  if (b.prep > 0) { star(op.hand, .5 + (.5 - b.prep) * 1.6, HUE[op.style], .06); if (F.stun > 0) { b.prep = op.cue = 0; b.cd = .8; } else if ((b.prep -= dt) <= 0) { go1(HIT); b.hold = rnd(.25, .6 + L * .1); } }
   if (b.free > 0 && (b.free -= dt) <= 0) go1(RAISE_UP);
 }
 const nn = V(), qq = V();
@@ -140,10 +147,10 @@ function move(F, dt) {
 /** Thrown rocks carry their owner. One that reaches the other fighter lands. */
 function rocks() { for (const [F, w, f] of [[me, 1, proxy], [op, 0, av]]) for (const b of near(F.p.x, F.p.z, 2)) { if (b.st !== 1 || b.who !== w || b.held || b.age < .06 || !b.cast || b.v.length() < 9 || b.p.distanceTo(qq.set(F.p.x, F.p.y + .9, F.p.z)) > b.r + .75) continue; ctx.as(w, b.cast, () => hurt(f, b.v.clone().multiplyScalar(.35).setY(5), clamp(b.r * .85, .35, 1.7))); b.v.multiplyScalar(-.25); b.cast = { left: 0 }; } }
 function timers(F, dt) {
-  for (const k of ['inv', 'dashCd', 'ice', 'slip', 'rest', 'tell']) F[k] = Math.max(0, F[k] - dt); F.flash = Math.max(0, F.flash - dt * 6);
-  const e = F === me ? G.el : op.style; if (F.hs && DRAIN[e] && F.sta > 0 && !(F.unb > 0)) { F.sta -= DRAIN[e] * dt; F.rest = .35; if (F.sta <= 0) { F.sta = 0; F.rest = .8; if (F === me) { G.spent = .25; doit(HIT_UP); } else { ctx.as(1, null, () => act1(HIT_UP)); brain.hold = 0; brain.cd = 1.4; } } } else if (F.rest <= 0) F.sta = Math.min(1, F.sta + dt * .42);
+  for (const k of ['inv', 'dashCd', 'ice', 'slip', 'rest', 'tell', 'cue']) F[k] = Math.max(0, F[k] - dt); F.flash = Math.max(0, F.flash - dt * 6);
+  const e = F === me ? G.el : op.style; if (F.hs && DRAIN[e] && F.sta > 0 && !(F.unb > 0)) { F.sta -= DRAIN[e] * dt; F.rest = .35; if (F.sta <= 0) { F.sta = 0; F.rest = .8; if (F === me) { G.spent = .25; doit(HIT_UP); } else { ctx.as(1, null, () => act1(HIT_UP)); brain.hold = 0; brain.cd = 1.4; } } } else if (F.rest <= 0) F.sta = Math.min(1, F.sta + dt * .55);
   if (F.dashT > 0) { F.dashT -= dt; const s = F.dashT > 0 ? 21 : 7; F.v.x = F.dash.x * s; F.v.z = F.dash.z * s; if (Math.random() < .6) puff('wind', V(F.p.x, F.p.y + .9, F.p.z), null, 1, 1, 1); } }
-function edge(F) { const r = Math.hypot(F.p.x, F.p.z), R = place.a.R; if (F.p.y < place.a.h - 1.7 || r > R + 9) { ringOut(F); return; } const top = place.a.h + 8; if (F.p.y > top) { F.p.y = top; F.v.y = Math.min(0, F.v.y); } if (r > R + .35 && (F.ride || F.stun <= 0 && r < R + 2 && F.p.y > place.a.h - .8)) { F.p.x *= (R + .35) / r; F.p.z *= (R + .35) / r; } }
+function edge(F) { const r = Math.hypot(F.p.x, F.p.z), R = place.a.R; if (F.p.y < place.a.h - 1.7 || r > R + 9) { ringOut(F); return; } const top = place.a.h + 8; if (F.p.y > top) { F.p.y = top; F.v.y = Math.min(0, F.v.y); } if (r > R + .35 && (F.ride || r < R + 3 && F.p.y > place.a.h - .8)) { F.p.x *= (R + .35) / r; F.p.z *= (R + .35) / r; const o = (F.v.x * F.p.x + F.v.z * F.p.z) / (R + .35) ** 2; if (o > 0) { F.v.x -= F.p.x * o; F.v.z -= F.p.z * o; } } }
 export function stepDuel(dt, wall) {
   if (!D.on) return; if (D.phase === 'fight') G.slowmo = 0; me.unb = G.unbound; if (!D.online) op.unb = other; timers(me, dt); timers(op, dt); D.t -= wall; op.at -= dt; if (op.at <= 0) op.act = null;
   if (D.phase === 'wait' && (!D.online || tgt && tgt.m === D.match && tgt.r === D.round)) { D.phase = 'count'; D.t = D.t0 = D.round ? 1.7 : 3; G.say(`Round ${D.round + 1}`, D.round ? '' : D.name, D.t * 1000 - 500); sound('gong', .8); me.mood = op.mood = D.round ? null : 'fold'; }
