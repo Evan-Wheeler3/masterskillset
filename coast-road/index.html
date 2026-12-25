@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coast Road</title>
+<meta name="claude:search" content="Coast Road is a first-person downhill longboarding game with a realistic look. Ride twenty winding roads through coast, redwoods, canyon, snow and a neon city, pass close to traffic for points, earn stars to open harder roads, and spend cash on decks, trucks, wheels, artwork and shoes that change how the board rides. Plays with touch, keyboard or gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15191b">
+<link rel="stylesheet" href="css/game.css">
+<meta name="description" content="A realistic downhill longboarding game. Twenty winding roads, traffic to dodge and a board to build.">
+<link rel="icon" href="data:,">
+<script>window.PACK={"p/boulder.bin":["base.bin",0,73197],"p/boulderl.bin":["base.bin",73197,11220],"p/cliff.bin":["base.bin",84417,170871],"p/cliffl.bin":["base.bin",255288,30867],"p/hatch0.bin":["base.bin",286155,824271],"p/hatch2.bin":["base.bin",1110426,430061],"p/hatch3.bin":["base.bin",1540487,128464],"p/rock0l.bin":["base.bin",1668951,1337],"p/rock0m.bin":["base.bin",1670288,3444],"p/rock2l.bin":["base.bin",1673732,1201],"p/rock2m.bin":["base.bin",1674933,2449],"p/sedan0.bin":["base.bin",1677382,586052],"p/sedan2.bin":["base.bin",2263434,434969],"p/sedan3.bin":["base.bin",2698403,89712],"p/suv0.bin":["base.bin",2788115,990064],"p/suv2.bin":["base.bin",3778179,578311],"p/suv3.bin":["base.bin",4356490,112256],"s/low.bin":["base.bin",4468746,116408],"t/k_low_d.jpg":["base.bin",4585154,213607],"t/k_low_m.jpg":["base.bin",4798761,74820],"t/k_low_n.jpg":["base.bin",4873581,32865],"s/derby.bin":["gear.bin",0,229162],"s/flip.bin":["gear.bin",229162,35192],"s/foot.bin":["gear.bin",264354,49148],"s/high.bin":["gear.bin",313502,168312],"s/skate.bin":["gear.bin",481814,111528],"s/slide.bin":["gear.bin",593342,38056],"s/winter.bin":["gear.bin",631398,103000],"t/k_derby_d.jpg":["gear.bin",734398,232303],"t/k_derby_m.jpg":["gear.bin",966701,54324],"t/k_derby_n.jpg":["gear.bin",1021025,53024],"t/k_flip_d.jpg":["gear.bin",1074049,71854],"t/k_flip_m.jpg":["gear.bin",1145903,30809],"t/k_flip_n.jpg":["gear.bin",1176712,72170],"t/k_foot_d.jpg":["gear.bin",1248882,63765],"t/k_foot_m.jpg":["gear.bin",1312647,5524],"t/k_foot_n.jpg":["gear.bin",1318171,27656],"t/k_high_d.jpg":["gear.bin",1345827,218289],"t/k_high_m.jpg":["gear.bin",1564116,90949],"t/k_high_n.jpg":["gear.bin",1655065,60869],"t/k_skate_d.jpg":["gear.bin",1715934,207375],"t/k_skate_m.jpg":["gear.bin",1923309,95690],"t/k_skate_n.jpg":["gear.bin",2018999,40354],"t/k_slide_d.jpg":["gear.bin",2059353,51814],"t/k_slide_m.jpg":["gear.bin",2111167,27783],"t/k_slide_n.jpg":["gear.bin",2138950,45235],"t/k_winter_d.jpg":["gear.bin",2184185,154865],"t/k_winter_m.jpg":["gear.bin",2339050,78474],"t/k_winter_n.jpg":["gear.bin",2417524,33040]}</script>
+</head>
+<body>
+<canvas id="c" aria-label="View from the longboard"></canvas>
+<div id="fade"></div>
+<div id="hud" hidden>
+  <div class="track"><i id="prog"></i></div>
+  <button id="pause" aria-label="Pause">Pause</button>
+  <ol id="goals" aria-label="Goals"></ol>
+  <div id="pts"><span id="score">0</span><span id="combo"></span></div>
+  <div id="speed"><span id="mph">0</span><small id="unit">mph</small></div>
+  <div id="pop" role="status"></div>
+  <div id="tip" role="status"></div>
+  <div id="touch"><div id="pad"></div><button id="btuck">Tuck</button><button id="bslide">Slide</button></div>
+</div>
+<header id="bar" hidden><button id="back" aria-label="Back">Back</button><h2 id="where"></h2><p id="purse"><span id="nstars"></span><span id="ncash"></span></p></header>
+
+<section id="load" class="panel"><h1 id="loadname">Coast Road</h1><p id="stage" role="status">Loading the road</p><div class="track"><i id="loadbar"></i></div><p id="loadtip"></p></section>
+<section id="menu" class="panel" hidden>
+  <h1>Coast Road</h1>
+  <p id="nextline"></p>
+  <div class="row"><button id="play" class="main">Ride</button><button data-go="roads">Roads</button><button data-go="garage">Garage</button><button data-go="feats">Feats</button><button data-go="settings">Settings</button></div>
+</section>
+<section id="roads" class="sheet" hidden><nav id="sets" class="tabs" role="tablist" aria-label="Places"></nav><p id="setline"></p><div id="cards" class="cards"></div></section>
+<section id="garage" class="shop" hidden>
+  <div id="spin" aria-hidden="true"></div>
+  <div class="bench">
+    <nav id="slots" class="tabs" role="tablist" aria-label="Parts"></nav>
+    <div id="parts" class="shelf"></div>
+    <div id="about"><div><h3 id="pname"></h3><p id="pline"></p></div><button id="buy" class="main"></button></div>
+    <div id="bars"></div>
+    <div id="looks"></div>
+  </div>
+</section>
+<section id="feats" class="sheet" hidden><dl id="totals"></dl><ul id="featlist"></ul></section>
+<section id="settings" class="sheet" hidden><div id="opts"></div><div class="row"><button data-go="credits">Credits</button><button id="replay">Replay the lesson</button><button id="wipe">Reset progress</button></div><p id="perf"></p></section>
+<section id="credits" class="sheet" hidden></section>
+<section id="paused" class="panel" hidden><h2>Paused</h2><ol id="pgoals" class="goals"></ol><div class="row"><button id="resume" class="main">Keep riding</button><button id="redo">Start over</button><button data-go="settings">Settings</button><button class="home">Leave the road</button></div></section>
+<section id="over" class="panel" hidden>
+  <h2 id="otitle"></h2><p id="osub"></p>
+  <div id="ocols"><ol id="ogoals" class="goals"></ol><dl id="ostats"></dl><dl id="ocash"></dl></div>
+  <p id="onews"></p>
+  <div class="row"><button id="again" class="main"></button><button id="onward"></button><button id="top">From the top</button><button data-go="garage">Garage</button><button data-go="roads">Roads</button></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

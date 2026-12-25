@@ -29,7 +29,7 @@ small { display: block; margin-top: 3px; font-size: 15px; opacity: .85; }
 a:focus-visible { outline: 4px solid var(--go); outline-offset: -4px; }
 a:active img { transform: scale(1.03); }
 @media (hover: hover) { a:hover img { transform: scale(1.04); } a:hover h2 { color: var(--go); } }
-@media (min-width: 1001px) { a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } }
+@media (min-width: 1001px) { a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } a:last-child:nth-child(3n+2) { grid-column: 1 / -1; aspect-ratio: 4 / 1; } }
 @media (min-width: 621px) and (max-width: 1000px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } a:last-child:nth-child(even) { grid-column: 1 / -1; aspect-ratio: 5 / 2; } }
 @media (max-width: 620px) { main { grid-template-columns: minmax(0, 1fr); } a, a:first-child { aspect-ratio: 3 / 2; height: auto; } }
 @media (prefers-reduced-motion: reduce) { img { transition: none; } }
@@ -40,6 +40,7 @@ footer { padding: 22px max(20px, env(safe-area-inset-right)) calc(26px + env(saf
 <header><h1>Pick a game</h1></header>
 <main>
   <a href="skyray/"><img src="covers/skyray.jpg" alt="" fetchpriority="high"><div><h2>Skyray</h2><p>Fly a glowing manta ray through four seas and bring down four giant serpents.</p></div></a>
+  <a href="coast-road/"><img src="covers/coast-road.jpg" alt=""><div><h2>Coast Road</h2><p>Longboard down twenty winding roads. Dodge traffic and build your board.</p></div></a>
   <a href="arena/"><img src="covers/arena.jpg" alt=""><div><h2>Arena</h2><p>Sword and shield in a roaring Colosseum. Win gold, buy better gear.</p></div></a>
   <a href="crooked-wires/"><img src="covers/crooked-wires.jpg" alt=""><div><h2>Crooked wires</h2><p>Sneak round a crooked house and fix the lights before the owner finds you.</p></div></a>
   <a href="all-four/"><img src="covers/all-four.jpg" alt=""><div><h2>All Four</h2><p>Command earth, water, fire and air on an island you can wreck.</p></div></a>
