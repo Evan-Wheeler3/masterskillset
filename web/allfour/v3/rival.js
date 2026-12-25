@@ -9,16 +9,16 @@ import { me } from './player.js';
 import { rise, after } from './powers.js';
 
 export const MASTERS = [
-  { n: 'Earth master', els: [0], hp: 100, cd: 1.5, pal: { cloth: '#c9b27a', dark: '#4a4a2c', skin: '#b97f58', hair: '#e8e2d6', trim: '#7f9a2c', style: 'beard' } },
-  { n: 'Water master', els: [1], hp: 115, cd: 1.25, pal: { cloth: '#dfeaf2', dark: '#204a7a', skin: '#8f5f42', hair: '#2a1d18', trim: '#45bdf0', style: 'long' } },
-  { n: 'Fire master', els: [2], hp: 125, cd: 1, pal: { cloth: '#8e2219', dark: '#2b1a1c', skin: '#dba984', hair: '#1c1416', trim: '#ffb03a', style: 'topknot' } },
-  { n: 'Air master', els: [3], hp: 130, cd: .9, pal: { cloth: '#f0a93c', dark: '#8a4a22', skin: '#d9a57e', hair: '#5a3a2a', trim: '#fff0c8', style: 'hat' } },
-  { n: 'Master of all four', els: [0, 1, 2, 3], hp: 190, cd: .8, pal: { cloth: '#2a2c3a', dark: '#15161e', skin: '#cfa58a', hair: '#e9e6f2', trim: '#d8cfff', style: 'long' } },
+  { n: 'Earth master', els: [0], hp: 100, cd: 1.5, pal: { skin: 'monk', trim: '#7f9a2c' } },
+  { n: 'Water master', els: [1], hp: 115, cd: 1.25, pal: { skin: 'ranger', trim: '#45bdf0' } },
+  { n: 'Fire master', els: [2], hp: 125, cd: 1, pal: { skin: 'rogue', trim: '#ffb03a' } },
+  { n: 'Air master', els: [3], hp: 130, cd: .9, pal: { skin: 'cleric', trim: '#fff0c8' } },
+  { n: 'Master of all four', els: [0, 1, 2, 3], hp: 190, cd: .8, pal: { skin: 'wizard', trim: '#d8cfff' } },
 ];
 let scene, mark; const rigs = {}; export const rival = { f: null }; export const buildRivals = s => { scene = s; mark = new THREE.Mesh(new THREE.OctahedronGeometry(.3).scale(1, 1.5, 1), new THREE.MeshBasicMaterial({ color: '#ffc861', depthTest: false, transparent: true })); mark.renderOrder = 9; mark.visible = false; s.add(mark); };
 export function clearRival() { if (rival.f) { rival.f.rig.show(false); mark.visible = false; rival.f.dead = true; rival.f = null; } }
 export function summon(i, p) {
-  clearRival(); const M = MASTERS[i], rig = rigs[i] ||= makeRig(scene, M.pal); rig.show(true);
+  clearRival(); const M = MASTERS[i], rig = rigs[i] ||= makeRig(scene, M.pal); rig.wear(M.pal.skin); rig.show(true);
   const f = rival.f = { rival: true, name: M.n, rig, p: p.clone(), v: V(), yaw: 0, t: 0, air: false, spin: V(), rot: new THREE.Quaternion(), froz: 0, down: 0, up: 0, k: 1, hp: M.hp, max: M.hp, burn: 0, cd: 2, side: 1, el: M.els[0], act: null, at: 0, last: -9, dodge: 0,
     onHurt(v, d) { f.drown = 0; f.burn = 0; const gap = d >= .8 ? .3 : .09; if (G.t - f.last < gap) return; f.last = G.t; const n = d >= 5 ? 13 : d * 11; f.hp -= n; f.flash = 1; G.chaos(n * .8); puff('spark', V(f.p.x, f.p.y + 1.1, f.p.z), null, 5, 4); if (n > 6) { sound('thud', .8, f.p); f.v.add(v.clone().multiplyScalar(.55)); if (v.length() > 9) { f.air = true; f.spin.set(rnd(-4, 4), 0, rnd(-4, 4)); f.p.y += .1; } f.act = null; f.pend = null; } f.froz = Math.min(f.froz, 1.3);
       if (f.hp <= 0) { G.slowmo = 1.3; G.shake = 1.2; sound('boom'); shock(f.p, 16, [2, 1.8, 1.2], .8); puff('dust', f.p, null, 6, 14, 2); G.onMaster?.(i); f.beat = true; f.cd = 1e9; f.down = 1e9; f.hp = 0; } },
@@ -29,7 +29,7 @@ export function summon(i, p) {
       if (f.dodge < 0) for (const s of G.shots) { if (s.foe) continue; const q = V(f.p.x, f.p.y + 1, f.p.z).sub(s.p), L = q.length(); if (L < 9 && q.dot(s.v) / (L * s.v.length()) > .93) { f.dodge = rnd(.9, 2.2) - i * .12; if (Math.random() < .45 + i * .09) { f.v.set(-nz * f.side * 15, 6, nx * f.side * 15); f.p.y += .1; sound('whoosh', .5, f.p); puff('dust', f.p, null, 2, 3); f.side *= -1; } break; } }
       if (d > 60) { f.p.set(me.p.x - nx * 22, 0, me.p.z - nz * 22); f.p.y = floorH(f.p.x, f.p.z); puff('dust', f.p, null, 4, 9, 1.6); }
       if (f.cd < 0 && !f.pend) { f.cd = M.cd * rnd(.8, 1.5); f.el = pick(M.els); if (M.els.length > 1) rig.paint(['#9dbb3c', '#45bdf0', '#ff7430', '#f2e3b0'][f.el]); attack(f, d, i); } },
-    draw(dt) { mark.visible = !f.beat; const far = Math.max(1, f.p.distanceTo(me.p) / 16); mark.position.set(f.p.x, f.p.y + 2.3 + far * .35, f.p.z); mark.scale.setScalar(far); mark.rotation.y = G.t * 2; f.flash = Math.max(0, (f.flash || 0) - dt * 5); const sp = Math.hypot(f.v.x, f.v.z); stepRig(rig, { pose: f.beat ? 'ball' : f.air || f.down ? 'hit' : f.p.y > floorH(f.p.x, f.p.z) + .3 ? 'fall' : 'idle', act: f.at > 0 && !f.air && !f.beat ? f.act : null, run: f.air || f.beat ? 0 : clamp(sp / 7), sp: f.froz ? 0 : sp, pitch: 0, face: true, dt: f.froz ? 0 : dt, p: f.p, yaw: f.yaw, v: f.v, t: G.t, lean: 0 }); const m = rig.g.children[0].material; m.emissive.setRGB(f.flash * .8, f.flash * .5, f.flash * .3); if (f.froz) m.emissive.setRGB(.1, .4, .6); } };
+    draw(dt) { mark.visible = !f.beat; const far = Math.max(1, f.p.distanceTo(me.p) / 16); mark.position.set(f.p.x, f.p.y + 2.3 + far * .35, f.p.z); mark.scale.setScalar(far); mark.rotation.y = G.t * 2; f.flash = Math.max(0, (f.flash || 0) - dt * 5); const sp = Math.hypot(f.v.x, f.v.z); stepRig(rig, { pose: f.beat ? 'ball' : f.air || f.down ? 'hit' : f.p.y > floorH(f.p.x, f.p.z) + .3 ? 'fall' : 'idle', act: f.at > 0 && !f.air && !f.beat ? f.act : null, run: f.air || f.beat ? 0 : clamp(sp / 7), sp: f.froz ? 0 : sp, pitch: 0, face: true, dt: f.froz ? 0 : dt, p: f.p, yaw: f.yaw, v: f.v, t: G.t, lean: 0 }); const m = rig.mat; m.emissive.setRGB(f.flash * .8, f.flash * .5, f.flash * .3); if (f.froz) m.emissive.setRGB(.1, .4, .6); } };
   foes.push(f); puff('dust', p, V(0, 3, 0), 4, 12, 1.6); shock(p, 8, [1.4, 1.2, .8], .6); sound('drum'); return f;
 }
 const lead = (from, sp, g = 0) => { const T = from.distanceTo(me.p) / sp, q = V(me.p.x + me.v.x * T * .55, me.p.y + 1, me.p.z + me.v.z * T * .55).sub(from).multiplyScalar(1 / T); q.y += GR * g * T / 2; return q; };

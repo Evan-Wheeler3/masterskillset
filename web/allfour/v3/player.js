@@ -11,7 +11,7 @@ export const ADV = [{ n: 'Lava', c: '#ff5a2a' }, { n: 'Ice', c: '#b5ecff' }, { n
 export const me = { p: V(0, 4, 48), v: V(), yaw: Math.PI, on: false, ride: null, stun: 0, air: 0, jumps: 0, pose: 'idle', act: null, at: 0, ph: 0, glide: false, blink: 0, hp: 100, hand: V(), lh: V(), rh: V(), knock(v, d = 10) { if (G.unbound > 0 || G.t - (me.hitT || -9) < .35) return; me.hitT = G.t; G.hurtMe?.(d); me.v.copy(v); me.stun = .7; me.on = false; me.ride = null; G.shake = Math.max(G.shake, .5); sound('thud', .7); navigator.vibrate?.(40); } };
 export let rig; let ball;
 export function buildPlayer(scene) {
-  rig = makeRig(scene, { cloth: '#e9dcc2', dark: '#2c3a4b', skin: '#c98f66', hair: '#241a1c', trim: COL[0].c, style: 'topknot' });
+  rig = makeRig(scene, { skin: 'warrior', trim: COL[0].c });
   ball = new THREE.Mesh(new THREE.SphereGeometry(.85, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 p,n,v; void main(){ p=position; vec4 w=modelMatrix*vec4(position,1.); n=mat3(modelMatrix)*normal; v=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'uniform sampler2D nT; uniform float uT; varying vec3 p,n,v; void main(){ float a=atan(p.z,p.x)/6.283; float k=texture2D(nT,vec2(a*2.+p.y*.9-uT*1.6,p.y*.35+uT*.2)).g; float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6); float q=smoothstep(.46,.72,k)*.75+f*.55; gl_FragColor=vec4(vec3(1.05,1.08,1.1),q*.8); }' })); ball.visible = false; ball.renderOrder = 5; scene.add(ball);
 }
 export function setElement(i, adv) { rig.paint(adv ? ADV[i].c : COL[i].c); }

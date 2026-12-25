@@ -15,7 +15,7 @@ export class Post {
     this.fin = M(`uniform sampler2D t,b; uniform vec3 sun,sunC; uniform vec4 w[3]; uniform float asp,hit,fast,red; varying vec2 u; void main(){ vec2 q=u; float e=0.; for(int i=0;i<3;i++){ vec2 d=(u-w[i].xy)*vec2(asp,1.); float l=length(d)+1e-4, k=exp(-pow((l-w[i].z)/(.02+w[i].z*.16),2.))*w[i].w; q-=d/l*k*.045/vec2(asp,1.); e+=k; }
       vec3 c=texture2D(t,q).rgb; vec2 r=(u-.5); float rr=dot(r,r); float ab=hit*.008+e*.004; if(ab>.0004){ c.r=texture2D(t,q+r*ab).r; c.b=texture2D(t,q-r*ab).b; } vec3 g=texture2D(b,q).rgb; 
       if(sun.z>0.){ vec2 d=(sun.xy-u)*.11; vec2 p=u; vec3 a=vec3(0.); float f=1.; for(int i=0;i<8;i++){ p+=d; a+=min(texture2D(b,p).rgb,1.6)*f; f*=.86; } c+=a*sunC*.035*sun.z*smoothstep(1.3,.1,length((sun.xy-u)*vec2(asp,1.))); }
-      c+=g*.17; c*=1.-rr*.62; c+=vec3(.5,.02,0.)*hit*rr*1.2; c*=1.36; c=(c*(2.51*c*.6+.03))/(c*(2.43*c*.6+.59)*1.0+.14); c=clamp(c,0.,1.); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.14); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.22); gl_FragColor=vec4(c,1.); }`,
+      c+=g*.17; c*=1.-rr*.34; c+=vec3(.5,.02,0.)*hit*rr*1.2; c*=1.36; c=(c*(2.51*c*.6+.03))/(c*(2.43*c*.6+.59)*1.0+.14); c=clamp(c,0.,1.); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.2); c=pow(max(c,0.),vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.22); gl_FragColor=vec4(c,1.); }`,
       { t: t(), b: t(), sun: { value: V() }, sunC: { value: new THREE.Color() }, w: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, asp: { value: 1 }, hit: { value: 0 }, fast: { value: 0 }, red: { value: 0 } });
   }
   size(w, h, r) { w = Math.round(w * r); h = Math.round(h * r); this.rt.setSize(w, h); this.m.forEach((m, i) => m.setSize(Math.max(2, w >> 2 + i), Math.max(2, h >> 2 + i))); this.fin.uniforms.asp.value = w / h; }
