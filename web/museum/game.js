@@ -45,7 +45,8 @@ const COUNT = { A: 13, B: 13, C: 14, H: 3 };
 
 export const RULES = {
   shift: 300, quiet: 12, // the first seconds, when nothing moves
-  battery: 100, recharge: .6, hit: 15, miss: 30, jam: 4, ping: 15, rewind: 8, rewindBack: 20, rewindFor: 3.5, pingFor: 4,
+  jam: 6, // how long a wrong guess blocks the capture tool
+  pingWait: 15, pingFor: 4, rewindWait: 12, rewindFor: 3.5, rewindBack: 20, // each tool's recharge, how long it shows, how far back it goes
   lunge: 1.6, stare: 6, dark: 2.6, // facing the doors this long makes the lamp fail for a moment, so nobody can just sit and stare at them
   commit: .7, // how far open a control room door must be before an intruder no longer turns back
   creak: 3.6, // how long a control room door takes to open
@@ -135,7 +136,7 @@ export const distance = (o, entry) => WAYS[entry][cellOf(o.x, o.z)] * CELL;
 export class Game {
   /** sizes: exhibit kind -> [width, height, depth]; random: a 0..1 generator, for repeatable tests. */
   constructor(night, sizes, random = Math.random) {
-    Object.assign(this, { night: NIGHTS[night], sizes, random, time: 0, battery: RULES.battery, jammed: 0, look: 'wall', events: [], over: null, history: [], pinged: -99, rewound: -99 });
+    Object.assign(this, { night: NIGHTS[night], sizes, random, time: 0, jammed: 0, look: 'wall', events: [], over: null, history: [], pinged: -99, rewound: -99 });
     this.doors = [0, 0]; // 0 shut to 1 open
     this.objects = this.layout();
     this.players = this.pick();
@@ -179,37 +180,39 @@ export class Game {
   get left() { return this.players.filter(p => !p.o.out).length; }
   get clock() { const m = Math.min(360, this.time / RULES.shift * 360 | 0); return `${(m / 60 | 0) || 12}:${String(m % 60).padStart(2, '0')} AM`; }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
-  spend(n) { if (this.battery < n) { this.emit('empty'); return false; } this.battery -= n; return true; }
 
   // ---- What the guard can do. look: 'wall', 'back' or a camera number
   setLook(look) { if (!this.over && look !== this.look) { this.look = look; this.turned = this.time; this.emit('look', { look }); } }
   /** The control room lamp has failed: nobody can see the doors. */
   get dark() { const t = this.look === 'back' ? this.time - this.turned - RULES.stare : -1; return t > 0 && t % (RULES.stare + RULES.dark) < RULES.dark; }
-  canCapture() { return !this.over && !this.dark && this.time >= this.jammed && this.battery >= RULES.hit && this.look !== 'wall'; }
+  canCapture() { return !this.over && !this.dark && this.time >= this.jammed && this.look !== 'wall'; }
   capture(id) {
     const o = this.objects[id];
     if (!this.canCapture() || !o || o.out || this.time - this.rewound < RULES.rewindFor) return null;
     if (this.look === 'back' ? roomAt(o.x, o.z) !== 'G' && !this.atDoor(o) : !sees(CAMERAS[this.look], o)) return null;
     const p = this.players.find(q => q.o === o);
     if (p) {
-      this.spend(RULES.hit); o.out = true; p.state = 'out'; p.when = this.clock; p.where = ROOMS[roomAt(o.x, o.z)].name;
+      o.out = true; p.state = 'out'; p.when = this.clock; p.where = ROOMS[roomAt(o.x, o.z)].name;
       if (p.entry !== null) p.entry = null;
       this.emit('caught', { id });
       if (!this.left) this.finish('caught');
       return true;
     }
-    this.battery = Math.max(0, this.battery - RULES.miss); this.jammed = this.time + RULES.jam;
+    this.jammed = this.time + RULES.jam;
     this.emit('missed', { id });
     return false;
   }
   atDoor(o) { return ENTRIES.some((e, i) => this.doors[i] > .5 && Math.hypot(o.x - e.out[0], o.z - e.out[1]) < 1.6); }
+  /** Seconds until each tool is ready again. */
+  get pingIn() { return Math.max(0, this.pinged + RULES.pingWait - this.time); }
+  get rewindIn() { return Math.max(0, this.rewound + RULES.rewindWait - this.time); }
   /** Which cameras cover a room where something moved in the last few seconds. */
   ping() {
-    if (this.over || !this.spend(RULES.ping)) return;
+    if (this.over || this.pingIn > 0) return;
     const rooms = new Set(this.players.filter(p => !p.o.out && p.moved && this.time - p.moved < 5).map(p => roomAt(p.o.x, p.o.z)));
     this.pinged = this.time; this.pingRooms = rooms; this.emit('ping', { rooms: [...rooms] });
   }
-  rewind() { if (!this.over && typeof this.look === 'number' && this.time - this.rewound > RULES.rewindFor && this.spend(RULES.rewind)) { this.rewound = this.time; this.emit('rewind'); } }
+  rewind() { if (!this.over && typeof this.look === 'number' && this.rewindIn <= 0) { this.rewound = this.time; this.emit('rewind'); } }
   /** Exhibit positions as they were some seconds ago. */
   past(back) { return this.history[Math.max(0, this.history.length - 1 - Math.round(back * 2))] || null; }
   finish(why, p) { this.over = { why, won: why !== 'killed', killer: p?.o.id ?? null, clock: this.clock }; this.emit('over', this.over); }
@@ -218,7 +221,6 @@ export class Game {
   step(dt) {
     if (this.over) return;
     this.time += dt;
-    this.battery = Math.min(RULES.battery, this.battery + RULES.recharge * dt);
     if (this.time * 2 >= this.history.length) this.history.push(this.objects.map(o => [o.x, o.z, o.rot, o.out]));
     for (const i of [0, 1]) if (!this.players.some(p => p.entry === i && (p.state === 'door' || p.state === 'inside'))) this.doors[i] = Math.max(0, this.doors[i] - dt * 1.5);
     for (const p of this.players) { if (!p.o.out) this.think(p, dt); if (this.over) return; }
