@@ -3,5 +3,6 @@
 __pycache__/
 /web/storeroom/build/
 /web/arena/build/
+/web/library/build/
 node_modules
 downloads/

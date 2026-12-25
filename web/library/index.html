@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Drowned Library</title>
+<meta name="claude:search" content="A first-person 3D place to explore in the browser: a vast flooded library with a jacaranda in bloom growing through its broken roof. Walk through the water, climb to the gallery, and switch between golden sunlight through stained glass and a night lit by candles and fireflies. Realistic walking simulator, virtual environment, WebGL scene.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0c0a10">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Figtree:wght@500&display=swap">
+<style>
+:root { color-scheme: dark; --ink: #fff6e4; --gold: #f1c56d; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #0c0a10; color: var(--ink); font: 500 16px/1.45 Figtree, system-ui, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; }
+#intro { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 0 max(6vw, 24px, env(safe-area-inset-right)) calc(7vh + env(safe-area-inset-bottom)) max(6vw, 24px, env(safe-area-inset-left)); background: linear-gradient(rgb(8 5 12 / 0) 35%, rgb(8 5 12 / .78)); transition: opacity .8s; }
+#intro.gone { opacity: 0; pointer-events: none; }
+#intro[hidden], [hidden] { display: none !important; }
+h1 { margin: 0 0 8px; font: 600 clamp(46px, 8.4vw, 112px)/.92 "Cormorant Garamond", Georgia, serif; letter-spacing: -.015em; text-shadow: 0 2px 30px rgb(0 0 0 / .55); text-wrap: balance; }
+#intro p { margin: 0 0 24px; max-width: 34em; font-size: 17px; text-shadow: 0 1px 10px rgb(0 0 0 / .8); }
+button { font: inherit; color: var(--ink); cursor: pointer; border: 0; border-radius: 999px; min-height: 44px; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#go { min-height: 54px; padding: 0 34px; font-size: 18px; background: var(--gold); color: #24160a; }
+#load { width: min(340px, 100%); } #load i { display: block; height: 3px; margin-top: 12px; background: rgb(255 255 255 / .22); overflow: hidden; border-radius: 3px; } #bar { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: 0 0; }
+nav { position: fixed; right: max(14px, env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .6s; }
+.in nav { opacity: 1; pointer-events: auto; } .bare nav, .bare #hint { opacity: 0 !important; pointer-events: none; }
+nav button { padding: 0 16px; font-size: 15px; background: rgb(14 10 18 / .58); }
+@media (hover: hover) { nav button:hover { background: rgb(14 10 18 / .85); } #go:hover { background: #ffd988; } }
+#hint { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: 92vw; padding: 9px 18px; text-align: center; border-radius: 999px; background: rgb(14 10 18 / .58); transition: opacity 1s; } #hint:empty { display: none; } #hint.gone, .flying #hint { opacity: 0; }
+#pad { position: fixed; width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid rgb(255 246 228 / .38); pointer-events: none; display: grid; place-items: center; } #nub { width: 46px; height: 46px; border-radius: 50%; background: rgb(255 246 228 / .42); }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the flooded library"></canvas>
+<div id="pad" hidden><div id="nub"></div></div>
+<nav><button id="time">Let night fall</button><button id="tour">Fly me round</button><button id="snd">Mute</button></nav>
+<div id="hint" role="status"></div>
+<div id="intro">
+  <h1>The Drowned Library</h1>
+  <p>The roof fell in, the water rose, and a jacaranda took root among thirteen thousand books.</p>
+  <div id="load"><span id="say">Opening the doors</span><i><b id="bar"></b></i></div>
+  <button id="go" hidden>Step inside</button>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

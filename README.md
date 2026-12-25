@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a one-thumb 3D flight game for phone browsers |
+| [web/library/](web/library) | The Drowned Library, a flooded hall to walk through in first person, by day and by night |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -50,6 +51,27 @@ python3 -m http.server -d web/storeroom
 ```
 
 The built files go to `web/storeroom/build/`, which Git ignores.
+
+### The Drowned Library
+
+[web/library/](web/library) is a ruined, flooded library you walk through in first person: WASD and mouse, or two thumbs on a phone.
+The hall, books, window, flora and jacaranda blossom are modelled by script; the furniture, statues, ship and tree are Poly Haven scans.
+Bounced light is path-traced in Cycles for day and for night. Sunlight through the stained glass, water, reflections and light shafts run live.
+
+```
+pip install bpy pyoidn pillow scipy numpy           # plus ffmpeg and Node.js
+FREESOUND_KEY=... web/library/tools/build.sh        # "draft" for a quick preview
+python3 -m http.server -d web/library
+```
+
+![Day and night](demo/library.jpg)
+
+The built files (about 23 MB) go to `web/library/build/`, which Git ignores. Keys: N night, T camera flight, M sound, H hide buttons.
+
+Models, surfaces and sky: [Poly Haven](https://polyhaven.com), CC0. Sounds: Freesound, CC0:
+[water](https://freesound.org/s/343742/) by rucisko, [birds](https://freesound.org/s/798842/) by WhisperingEarth,
+[night](https://freesound.org/s/853607/) by hafijur_rahman, [wading](https://freesound.org/s/861369/) by ChristopherJngs,
+[footsteps](https://freesound.org/s/633291/) by uniuniversal. three.js and meshoptimizer: MIT.
 
 ## Importing into Unreal
 
