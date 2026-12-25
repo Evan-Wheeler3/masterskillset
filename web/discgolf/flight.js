@@ -210,9 +210,9 @@ export function putting(t, hole, from, y = MIDDLE) {
 export const rise = (hole, from) => Math.max(3, Math.min(28, Math.round(9 + Math.atan2(hole.pin.y - hole.height(from.x, from.z), Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z)) * 180 / Math.PI)));
 // A putt pulled back dx, dy pixels, where reach is a full pull, d metres from the basket. x: metres right of the pole it points at. Pulling left points right, as a slingshot does
 export function pulled(dx, dy, reach, d) { const p = Math.max(0, Math.min(1, (dy - 12) / reach)); return { power: p, x: p ? -Math.max(-1.2, Math.min(1.2, dx / Math.max(dy, 50))) * (.55 + d * .12) : 0 }; }
-// The first two thirds of the path a throw takes, wind and all, with nothing in the way: points, with the tilt of the disc at each. carry: how far away it comes down. The end, where a disc fades, is left for you to judge
+// The first half of the path (two thirds for a putt) a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. carry: how far away it comes down. The end, where a disc fades, is left for you to judge
 export function arch(t, hole, from) {
-  const still = { ...hole, near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
+  const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
   for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % (t.putt ? 2 : 5) === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
-  const path = all.filter(p => p[6] <= long * 2 / 3).map(p => [...p.slice(0, 6), long ? p[6] / long * 1.5 : 0]); path.carry = Math.hypot(all.at(-1)[0] - all[0][0], all.at(-1)[2] - all[0][2]); return path;
+  const part = t.putt ? 2 / 3 : 1 / 2, path = all.filter(p => p[6] <= long * part).map(p => [...p.slice(0, 6), long ? p[6] / long / part : 0]); path.carry = Math.hypot(all.at(-1)[0] - all[0][0], all.at(-1)[2] - all[0][2]); return path;
 }
