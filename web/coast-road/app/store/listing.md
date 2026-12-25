@@ -26,4 +26,4 @@ Carve through sea mist, redwoods, red canyon, snow and a rain-soaked neon city. 
 
 **Privacy answers:** Data not collected.
 
-**Screenshots needed:** iPhone 6.9 inch (1320 x 2868) and iPad 13 inch (2064 x 2752).
+**Screenshots:** iPhone 6.9 inch (1320 x 2868) are in `shots/`. iPad 13 inch (2064 x 2752) still needed if the app is offered on iPad.
