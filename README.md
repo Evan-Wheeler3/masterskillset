@@ -117,11 +117,11 @@ There are no models, textures or sound files: everything is generated when the p
     python3 -m http.server -d web/skyray
 
 - `main.js`: drawing, game loop, input and screens. It lowers the picture resolution when the frame rate drops.
-- `shaders.js`: sky, sea, rocks, rays and post-processing. The clouds are drawn once per sea at load, so each frame only looks them up.
-- `serpent.js`: the four serpents: how they move and attack, and how they are drawn.
-- `shapes.js`: rocks, arches, manta rays and whale. The rock collisions use the same tables as the rock meshes.
+- `shaders.js`: sky, sea, rocks and post-processing. The clouds are drawn once per world, so each frame only looks them up.
+- `fx.js`: move effects, portals and the warp tunnel.
+- `shapes.js`: rocks, arches and whale. The rock collisions use the same tables as the rock meshes.
 - `course.js`: draws a safe line first and builds the rocks around it, so there is always a way through.
-- `sea.js`: the sea bed, corals, kelp, fish and jellyfish, and the gates.
+- `sea.js`: the sea bed, corals, kelp, fish and jellyfish.
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
