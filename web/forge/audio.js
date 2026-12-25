@@ -34,6 +34,8 @@ export class Sound {
   grind(v) { if (!this.ctx || !this.noise) return; if (!this.gr) { const c = this.ctx, s = c.createBufferSource(), l = c.createBiquadFilter(), h = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = .7; l.type = 'bandpass'; l.frequency.value = 3400; l.Q.value = 1.1; h.type = 'peaking'; h.frequency.value = 1250; h.gain.value = 13; h.Q.value = 5; g.gain.value = 0; s.connect(l).connect(h).connect(g).connect(this.room); s.start(); this.gr = { g, l }; } this.gr.g.gain.setTargetAtTime(v * .16, this.ctx.currentTime, .05); this.gr.l.frequency.setTargetAtTime(2900 + v * 900 + Math.sin(this.ctx.currentTime * 9) * 160, this.ctx.currentTime, .05); }
   swish() { this.hiss(2400, .22, .4, 'bandpass', .8); }
   chop(q) { this.hiss(700, .16, .9, 'lowpass', .5); this.tone(170, .14, .6, 60); if (q < .4) this.tone(300, .1, .2, 200, 'square'); else this.tone(2600, .5, .05); }
+  ding(n = 0) { const f = [1046, 1318, 1568][n] || 1046; this.tone(f, .7, .09); this.tone(f * 2.76, .35, .025); }
+  bell() { this.tone(1480, .9, .07); this.tone(2210, .7, .04); setTimeout(() => this.tone(1480, .8, .05), 130); }
   coin() { [0, 70, 140].forEach((d, i) => setTimeout(() => { this.tone(1900 + i * 420, .35, .07); this.tone(2870 + i * 600, .2, .03); }, d)); }
   no() { this.tone(170, .22, .2, 110, 'triangle'); }
   chime() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone(f, 1.1, .08), i * 95)); }

@@ -2,7 +2,7 @@
 // Heat flows for real (at game speed). Hammering is guided: every design is a row of stages from bar to blade, and each blow
 // moves the steel under it toward the next stage. Volume is kept throughout, so thinner still means longer or wider.
 export const N = 104, M = 16, TANG = 45, HELD = 30;
-export const COLD = 760, WORK = 860, HOT = 1190, BURN = 1222;
+export const COLD = 760, WORK = 860, READY = 1030, BURN = 1222;
 const { exp, log, min, max, abs, round } = Math;
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const lerp = (pts, x) => { let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const a = pts[i], b = pts[i + 1]; return mix(a[1], b[1], ease((x - a[0]) / (b[0] - a[0])) * .5 + clamp((x - a[0]) / (b[0] - a[0])) * .5); };
@@ -60,9 +60,9 @@ export class Steel {
   // fire: how hard it burns, 0 to about 1.5. cool: speed of cooling at the anvil compared with real life.
   step(dt, fire = 0, cool = 1.1) { this.acc = min(this.acc + dt, .5); while (this.acc >= .05) { this.acc -= .05; this.tick(.05, fire, cool); } }
   tick(dt, fire, cool) {
-    const { T, q, th, dx } = this, c4 = t => ((t + 273) / 1000) ** 4;
+    const top = 1240 + 24 * clamp((fire - .5) / .5), { T, q, th, dx } = this, c4 = t => ((t + 273) / 1000) ** 4;
     for (let i = 0; i < N; i++) { const f = fire * ease(((this.s[i] + this.s[i + 1]) / 2 - 6) / 20); for (let j = 0; j < M; j++) {
-      const k = i * M + j, t = T[k], h = th[k] / 1000; let r = -((c4(t) - c4(22)) * 45.4 + .02 * (t - 22)) * 2 * cool; if (f > 0) r = 2 * f * 19 * ((c4(1262) - c4(t)) * 45.4 + .09 * (1262 - t)) * min(1.6, (th[k] / 6) ** .6);
+      const k = i * M + j, t = T[k], h = th[k] / 1000; let r = -((c4(t) - c4(22)) * 45.4 + .02 * (t - 22)) * 2 * cool; if (f > 0) r = 2 * f * 19 * ((c4(top) - c4(t)) * 45.4 + .09 * (top - t)) * min(1.6, (th[k] / 6) ** .6);
       q[k] = clamp(r / (5300 * h), -400, 900); const dzz = this.dz(i, j), cx = min(4, 14 / (dx[i] * dx[i])), cz = min(4, 14 / (dzz * dzz));
       if (i) q[k] += (T[k - M] - t) * cx; if (i < N - 1) q[k] += (T[k + M] - t) * cx; if (j) q[k] += (T[k - 1] - t) * cz; if (j < M - 1) q[k] += (T[k + 1] - t) * cz; } }
     let b = 0; for (let k = 0; k < T.length; k++) { const t = T[k] = clamp(T[k] + q[k] * dt, 20, 1400); if (t > 650) this.scale[k] = min(1, this.scale[k] + dt * .06 * exp((t - 1000) / 260)); if (t > BURN) b++; } this.burnt = min(1, this.burnt + b / T.length * dt * .35);
@@ -77,7 +77,7 @@ export class Steel {
   // One blow at arc length s, sideways z. power about 1; good: how clean it was, 0 to 1. onEdge: the bar stands on its side.
   strike(s, z, power, good, onEdge) {
     this.blows++; const i0 = this.at(s), T = this.heat(s - 9, s + 9).mean, soft = clamp((T - 640) / 290, .06, 1), R = 14 + 7 * power, lim = this.phase + 1; let moved = 0;
-    for (let i = 0; i < N; i++) { const x = (this.s[i] + this.s[i + 1]) / 2 - s; if (abs(x) > R * 2) continue; let zz = this.off[i]; const gx = exp(-((x / R) ** 4)); for (let j = 0; j < M; j++) { const k = i * M + j, d = this.dz(i, j), Z = zz + d / 2 - z; zz += d; const gz = onEdge ? 1 : (this.phase === 2 ? .3 + .7 * exp(-((Z / 17) ** 4)) : .6 + .4 * exp(-((Z / 24) ** 4))), a = [.42, .9, .95][this.phase] * power * soft * gx * gz, was = this.p[k]; this.p[k] = min(lim, max(was, was + a)); moved += this.p[k] - was; if (gx > .5) { this.scale[k] *= .3; T > 700 && (this.T[k] -= 6); } this.rough[k] = clamp(this.rough[k] * (1 - .5 * gx * good) + (Math.sin(i * 1.7 + this.blows * 5) * .5 + (Math.random() - .5)) * .05 * gx * (1.15 - good), -.14, .14); } }
+    for (let i = 0; i < N; i++) { const x = (this.s[i] + this.s[i + 1]) / 2 - s; if (abs(x) > R * 2) continue; let zz = this.off[i]; const gx = exp(-((x / R) ** 4)); for (let j = 0; j < M; j++) { const k = i * M + j, d = this.dz(i, j), Z = zz + d / 2 - z; zz += d; const gz = onEdge ? 1 : (this.phase === 2 ? .3 + .7 * exp(-((Z / 17) ** 4)) : .6 + .4 * exp(-((Z / 24) ** 4))), a = [.36, .74, .78][this.phase] * power * soft * gx * gz, was = this.p[k]; this.p[k] = min(lim, max(was, was + a)); moved += this.p[k] - was; if (gx > .5) { this.scale[k] *= .3; T > 700 && (this.T[k] -= 6); } this.rough[k] = clamp(this.rough[k] * (1 - .5 * gx * good) + (Math.sin(i * 1.7 + this.blows * 5) * .5 + (Math.random() - .5)) * .05 * gx * (1.15 - good), -.14, .14); } }
     const next = this.done > .9; if (next) { for (let k = 0; k < this.p.length; k++) this.p[k] = max(this.p[k], lim); } this.form(); return { T, soft, moved, i: i0, next };
   }
 }

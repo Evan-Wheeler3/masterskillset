@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { N, M } from './steel.js';
-import { makeStations, makeSmoke } from './stations.js';
+import { makeStations, makeSmoke, makeFront } from './stations.js';
 const { min, max, abs, sin, cos, PI, random } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 export const TOP = .75, MM = .001;
 
@@ -109,20 +109,19 @@ export async function makeSmithy(renderer, { info, data }) {
   // Hammer: origin at the middle of the striking face, handle toward +x
   const hammer = new THREE.Group(), head = new THREE.Group(); { const m = maps.cross_pein_hammer; hammerMesh.material = new THREE.MeshStandardMaterial({ map: m.b, normalMap: m.n, roughnessMap: m.a, metalnessMap: m.a, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(1, 1) }); hammerMesh.material.onBeforeCompile = s => { Object.assign(s.uniforms, shared); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uGlowA, uGlowB, uGlow;').replace('#include <aomap_fragment>', NEAR); }; hammerMesh.removeFromParent(); hammerMesh.userData.w.decompose(hammerMesh.position, hammerMesh.quaternion, hammerMesh.scale); hammerMesh.castShadow = true; hammerMesh.receiveShadow = true; const grip = new THREE.Group(); grip.add(hammerMesh); grip.rotation.z = PI / 2; grip.scale.setScalar(1.3); grip.position.set(.165 * 1.3, 0, -.0025 * 1.3); head.add(grip); head.position.y = .044 * 1.3; hammer.add(head); } scene.add(hammer);
 
-  // ---- The workpiece
-  const work = new THREE.Group(), roll = new THREE.Group(); scene.add(work); work.add(roll); const steel = steelMesh(maps, shared); roll.add(steel.mesh);
-  const tongs = new THREE.Group(), tm = iron(false, 14), ta = new THREE.Mesh(shape('tongs_a'), tm), tb = new THREE.Mesh(shape('tongs_b'), tm); ta.castShadow = tb.castShadow = true; tongs.add(ta, tb); work.add(tongs); tongs.position.x = .008;
+  // ---- Up to four pieces in work, each with its own tongs and handle
+  const tm = iron(false, 14), ga = shape('tongs_a'), gb = shape('tongs_b'), rigs = [0, 1, 2, 3].map(() => { const work = new THREE.Group(), roll = new THREE.Group(), steel = steelMesh(maps, shared), tongs = new THREE.Group(), grip = new THREE.Group(), ta = new THREE.Mesh(ga, tm), tb = new THREE.Mesh(gb, tm); scene.add(work); work.add(roll, tongs); roll.add(steel.mesh, grip); ta.castShadow = tb.castShadow = true; tongs.add(ta, tb); tongs.position.x = .008; work.visible = false; return { work, roll, steel, tongs, grip, ta, tb }; });
 
-  const sparks = makeSparks(scene), smoke = makeSmoke(scene), st = makeStations(scene, maps, shared, TOP), aim = makeAim(); scene.add(aim); const motes = makeMotes(shared); scene.add(motes);
+  const sparks = makeSparks(scene), smoke = makeSmoke(scene), shop = makeFront(scene, maps, await tex('customers.webp', true, false)), st = makeStations(scene, maps, shared, TOP), aim = makeAim(); scene.add(aim); const motes = makeMotes(shared); scene.add(motes);
   const cA = new THREE.Color(); let flick = 1;
   // Per frame: flicker, and the light the steel throws on what is around it
-  function update(t, dt, piece, hot) {
+  function update(t, dt, piece, hot, roll) {
     shared.uTime.value = t; flick += ((.9 + .16 * sin(t * 9.1) * sin(t * 5.3 + 1) + .1 * sin(t * 23) * sin(t * 3.1) + (random() - .5) * .16) - flick) * min(1, dt * 14); shared.uHot.value += (hot - shared.uHot.value) * min(1, dt * 5); const f = flick * (.86 + shared.uHot.value * .32); shared.uFire.value = f * .30; ember.intensity = 1.3 * f;
-    let r = 0, g = 0, b = 0, w = 0, x = 0; const c = [0, 0, 0]; let s0 = 1e9, s1 = 0; for (let i = 0; i < N; i += 2) { const T = piece.T[i * M + 8]; if (T < 520) continue; glow(T, c); const d = piece.dx[i] * piece.width(i) / 24; r += c[0] * d; g += c[1] * d; b += c[2] * d; w += d; x += d * piece.s[i]; s0 = min(s0, piece.s[i]); s1 = max(s1, piece.s[i + 1]); }
+    let r = 0, g = 0, b = 0, w = 0, x = 0; const c = [0, 0, 0]; let s0 = 1e9, s1 = 0; if (piece) for (let i = 0; i < N; i += 2) { const T = piece.T[i * M + 8]; if (T < 520) continue; glow(T, c); const d = piece.dx[i] * piece.width(i) / 24; r += c[0] * d; g += c[1] * d; b += c[2] * d; w += d; x += d * piece.s[i]; s0 = min(s0, piece.s[i]); s1 = max(s1, piece.s[i + 1]); }
     if (w > 0) { cA.setRGB(r, g, b).multiplyScalar(.000075); shared.uGlowA.value.set(s0 * MM, 0, 0); shared.uGlowB.value.set(s1 * MM, 0, 0); roll.localToWorld(shared.uGlowA.value); roll.localToWorld(shared.uGlowB.value); } else { cA.setRGB(0, 0, 0); }
     shared.uGlow.value.copy(cA); sparks.update(dt); smoke.update(dt); st.update(dt);
   }
-  return { smoke, st, ember, scene, room, fire, hammer, head, work, roll, tongs, ta, tb, steel, sparks, aim, sun, update, shared };
+  return { smoke, st, shop, maps, ember, scene, room, fire, hammer, head, rigs, sparks, aim, sun, update, shared };
 }
 
 // The bar as a mesh: rings of points around each slice, rebuilt from the simulation after every blow
