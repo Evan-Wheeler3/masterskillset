@@ -1,21 +1,24 @@
 // Real recordings, mixed live. Loops follow speed, slide, ground and place; one-shots answer what happens.
 // Every loop file carries .15 s of itself at each end, so its loop points sit .1 s in and the join is silent.
-const LOOPS = ['roll', 'skid', 'gravel', 'wind', 'sea', 'cloth', 'car'];
-const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall3', 'stones', 'woosh', 'scrape', 'bump1', 'bump2', 'bump3'];
+const LOOPS = ['roll', 'skid', 'gravel', 'wind', 'cloth', 'car'];
+const SHOTS = ['pass', 'horn', 'crash', 'rail', 'board', 'fall1', 'fall2', 'fall3', 'stones', 'woosh', 'scrape', 'bump1', 'bump2', 'bump3', 'coins', 'cone'];
 export const SOUND_FILES = [...LOOPS, ...SHOTS].map(n => `a/${n}.mp3`);
 // the length of each loop in seconds, as cut: decoders pad files differently, so the file's own length will not do
-const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333 };
+const LEN = { roll: 6.5, skid: 4, gravel: 3.2, wind: 15.5, sea: 41, cloth: 11, car: 3.97333, birds: 40, dry: 30, cold: 34, town: 42, rain: 26, night: 28 };
 // "The Bright Lights of Summer" by Nihilore: a lead-in plays once, then 64 bars go round
 const SONG = { intro: 32, loop: 128 };
 const PASS_PEAK = 2.15; // seconds into the pass-by recording when the car is alongside
+createAudio.files = SOUND_FILES;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export async function createAudio(files) {
+// what each place sounds like: up to two recordings, with their loudness standing still
+const PLACES = { coast: { sea: .34 }, forest: { birds: .30 }, canyon: { dry: .16 }, alpine: { cold: .30 }, city: { town: .34 } }, NIGHTS = { forestnight: { night: .22 }, moon: { night: .20 }, forestrain: { rain: .42, birds: .06 }, storm: { sea: .34, rain: .14 }, neonrain: { town: .18, rain: .40 }, lastcall: { town: .20, rain: .40 }, whiteout: { cold: .46 } };
+export async function createAudio(files, get) {
   const A = window.AudioContext || window.webkitAudioContext, O = window.OfflineAudioContext || window.webkitOfflineAudioContext, B = {};
   const decode = data => new Promise((ok, no) => { const p = new O(1, 1, 44100).decodeAudioData(data, ok, no); p?.catch?.(no); });
   // a sound that will not decode is left out; the game plays on without it
   if (A && O) await Promise.all([...LOOPS, ...SHOTS].map(async n => { try { B[n] = await decode(files[`a/${n}.mp3`]); } catch (e) { console.warn('sound', n, e); } }));
-  let C, master, fx, mus, tone, L = {}, cars = new Map(), muted = false, asleep = false, paused = false, last = {}, bumpAt = 0, tuck = 0, music = true, playing = null, loading = null;
+  let C, master, fx, mus, tone, L = {}, cars = new Map(), muted = false, asleep = false, paused = false, last = {}, bumpAt = 0, tuck = 0, music = true, playing = null, loading = null, place = {}, air = {}, airNo = 0;
   const to = (p, v, t = .08) => p.setTargetAtTime(v, C.currentTime, t);
   const filter = (type, f, q = .7) => { const n = C.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
   const source = (buf, len) => { const s = C.createBufferSource(); s.buffer = buf; if (len) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + len; } return s; };
@@ -33,6 +36,8 @@ export async function createAudio(files) {
     // the file carries the first .15 s of the loop again at its end, so the jump back lands on the very same sound
     const n = C.createBufferSource(); n.buffer = buf; n.loop = true; n.loopStart = SONG.intro + .05; n.loopEnd = n.loopStart + SONG.loop; n.connect(mus); n.start(); playing = n;
   };
+  // the sound of the place: the old one fades out as the new one fades in
+  const settleIn = () => { if (!C) return; for (const n in air) if (!place[n]) { const l = air[n]; to(l.g.gain, 0, .3); l.s.stop(C.currentTime + 1.5); delete air[n]; } for (const n in place) if (!air[n] && B[n]) air[n] = layer(n, 'lowpass', 12000); };
   const wake = () => { if (C) asleep ? C.suspend() : C.resume(); };
   return {
     get state() { return { ctx: C?.state, music, playing: !!playing, sounds: Object.keys(B).length, cars: cars.size }; }, get ctx() { return C; }, get master() { return master; },
@@ -42,9 +47,10 @@ export async function createAudio(files) {
       const limit = C.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .18;
       master = C.createGain(); master.gain.value = muted ? 0 : .9; master.connect(limit).connect(C.destination);
       fx = C.createGain(); fx.gain.value = 0; fx.connect(master); tone = filter('lowpass', 18000, .5); mus = C.createGain(); mus.gain.value = 0; mus.connect(tone).connect(master);
-      L = { roll: layer('roll', 'lowpass', 900), deep: layer('roll', 'lowpass', 180), skid: layer('skid', 'lowpass', 6000), gravel: layer('gravel', 'lowpass', 7000), wind: layer('wind', 'lowpass', 400), sea: layer('sea', 'lowpass', 9000), cloth: layer('cloth', 'highpass', 160) };
-      play();
+      L = { roll: layer('roll', 'lowpass', 900), deep: layer('roll', 'lowpass', 180), skid: layer('skid', 'lowpass', 6000), gravel: layer('gravel', 'lowpass', 7000), wind: layer('wind', 'lowpass', 400), cloth: layer('cloth', 'highpass', 160) };
+      settleIn(); play();
     },
+    async place(set, look) { place = NIGHTS[look] || PLACES[set]; const no = ++airNo; await Promise.all(Object.keys(place).map(async n => { if (!B[n]) try { B[n] = await decode(await get(`a/${n}.mp3`)); } catch (e) { console.warn('sound', n, e); } })); if (no === airNo) settleIn(); },
     mute(m) { muted = m; if (C) to(master.gain, m ? 0 : .9, .03); },
     pause(p) { paused = p; },
     sleep(v) { asleep = v; wake(); },
@@ -65,7 +71,7 @@ export async function createAudio(files) {
       const gust = 1 + .16 * Math.sin(t * .9) + .10 * Math.sin(t * 2.3 + 1);
       set(L.wind, (.05 + clamp(v * v * .00072, 0, .44) * (1 + .15 * g.tuck)) * (crash ? .4 : 1) * gust, .8 + fast * .5, 300 + v * 115 * (1 - .25 * g.tuck), crash ? .04 : .15);
       set(L.cloth, on * clamp((v - 9) * .022, 0, .34) * (1 - .55 * g.tuck), .85 + fast * .55, 0, .15);
-      set(L.sea, .34 - .16 * fast + (menu ? .25 : 0), 0, 0, .4);
+      for (const n in air) set(air[n], (place[n] || 0) * (1 - .45 * fast) * (menu ? 1.5 : 1), 0, 0, .4);
       // the board ticks over cracks and seams
       if (!crash && !g.off && !paused && !menu && v > 3 && g.s > bumpAt) { if (bumpAt && g.s - bumpAt < 30) shot('bump' + (1 + Math.random() * 3 | 0), { gain: .10 + .20 * fast * Math.random(), rate: vary(.18), low: 1500 + v * 90 }); bumpAt = g.s + 6 + Math.random() * 26; } if (g.s < bumpAt - 60) bumpAt = 0;
       if (!crash && !menu && Math.abs(g.tuck - tuck) > .5) { if (g.tuck > tuck) shot('woosh', { gain: .10 + .08 * fast, rate: .75, low: 1800 }); tuck = Math.round(g.tuck); }
@@ -84,11 +90,14 @@ export async function createAudio(files) {
     },
     hit(kind, f = 5, o = {}) {
       if (!C) return; const now = C.currentTime, gap = { thud: .09, scrape: .25 }[kind] || 0; if (now - (last[kind] ?? -9) < gap) return; last[kind] = now;
-      if (kind === 'crash') { const v = clamp(f / 18, .45, 1.2); if (o.car) { shot('crash', { gain: 1.1 * v, rate: vary(.05) }); shot('fall2', { gain: .9 * v, rate: .8 }); } else if (o.rail) { shot('rail', { gain: .85 * v, rate: vary(.05), side: .4 }); shot('fall1', { gain: .8 * v }); } else shot('fall3', { gain: .9 * v, rate: vary() }); if (o.gravel) shot('stones', { gain: .9 * v, rate: vary() }); shot('board', { gain: 1.0 * v, rate: vary(.06), side: (Math.random() - .5) * .8, wait: .12 }); }
+      if (kind === 'crash') { const v = clamp(f / 18, .45, 1.2); if (o.car) { shot('crash', { gain: 1.1 * v, rate: vary(.05) }); shot('fall2', { gain: .9 * v, rate: .8 }); } else if (o.rail) { shot('rail', { gain: .85 * v, rate: vary(.05), side: .4 }); shot('fall1', { gain: .8 * v }); } else shot('fall3', { gain: .9 * v, rate: vary() }); if (o.kerb || o.rock) shot('fall2', { gain: .7 * v, rate: .7 }); if (o.gravel || o.rock) shot('stones', { gain: .9 * v, rate: vary() }); shot('board', { gain: 1.0 * v, rate: vary(.06), side: (Math.random() - .5) * .8, wait: .12 }); }
       if (kind === 'thud') { if (o.body) shot('fall' + (1 + Math.random() * 3 | 0), { gain: clamp(f * .13, .12, 1), rate: vary(.12), low: 900 + f * 500 }); else shot('bump' + (1 + Math.random() * 3 | 0), { gain: clamp(f * .14, .08, .8), rate: vary(.2) }); if (o.gravel) shot('stones', { gain: clamp(f * .08, .1, .6), rate: vary(.15) }); }
       if (kind === 'scrape') { shot('scrape', { gain: clamp(.25 + f * .12, .25, .8), rate: vary(.12), side: .6 }); shot('rail', { gain: clamp(f * .06, .06, .3), rate: 1.25, side: .6 }); }
       if (kind === 'horn') shot('horn', { gain: clamp(20 / (o.dist + 8), .16, .7), rate: o.rate * (o.kind === 'suv' ? .86 : o.kind === 'hatch' ? 1.12 : 1), side: o.side, low: 2500 + 30000 / (o.dist + 5) });
       if (kind === 'pass') { shot('woosh', { gain: o.tight ? .5 : .3, rate: vary(.06) * (o.tight ? 1.05 : .9) }); chime([o.tight ? 880 : 659.3], .05); }
+      if (kind === 'cone') { shot('cone', { gain: .8, rate: vary(.1) }); shot('board', { gain: .3, rate: 1.3 }); }
+      if (kind === 'thump') { shot('bump2', { gain: .9, rate: .7 }); shot('stones', { gain: .4, rate: vary() }); }
+      if (kind === 'buy') { shot('coins', { gain: .55 }); chime([740, 1108.7], .07); }
       if (kind === 'check') chime([587.3, 880], .10);
       if (kind === 'done') chime([587.3, 740, 880, 1174.7], .12);
       if (kind === 'warn') chime([311.1, 293.7], .08);

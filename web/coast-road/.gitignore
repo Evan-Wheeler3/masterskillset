@@ -8,3 +8,7 @@ game/m/
 game/t/
 game/lib/
 game/p/
+game/s/
+app/www/
+!/app/package*.json
+app/node_modules/
