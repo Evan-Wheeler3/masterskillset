@@ -13,7 +13,7 @@ const rest = () => new Promise(r => setTimeout(r, 0));
 const cost = (o, hole) => { if (o.in) return -4; const [x, y, z] = o.s.p; let c = o.far; if (o.ob) c = Math.hypot(o.last[0] - hole.pin.x, o.last[1] - hole.pin.z) + 26; else if (o.far > 8) { let hit = 0; for (let i = 1; i < 12; i++) { const k = i / 12 * Math.min(1, 24 / o.far); hit += blocked(hole.wood.near, x + (hole.pin.x - x) * k, y + 1.6, z + (hole.pin.z - z) * k, .2); } c += Math.min(4, hit) * 1.6; } return c; };
 export async function choose(hole, lie, bag, bot) {
   const dx = hole.pin.x - lie.x, dz = hole.pin.z - lie.z, d = Math.hypot(dx, dz), aim = Math.atan2(dx, -dz) * 180 / Math.PI, slip = bot.slip; let best = null, n = 0; const putter = bag.find(i => DISCS[i].kind === 'Putter') ?? bag[0];
-  const go = async t => { if (++n % 12 === 0) await rest(); const c = cost(play(t, hole, lie), hole); if (!best || c < best.c) best = { c, t }; return c; };
+  const go = async t => { if (++n % 4 === 0) await rest(); const c = cost(play(t, hole, lie), hole); if (!best || c < best.c) best = { c, t }; return c; };
   if (d < 17) { for (const loft of [6, 12, 18]) for (let p = .1; p <= 1; p += .04) await go({ disc: putter, hand: 1, putt: true, aim, tilt: 0, loft, power: p }); for (let i = 0; i < 24; i++) await go({ ...best.t, aim: best.t.aim + bell() * 1.5, power: keep(best.t.power + bell() * .04, .02, 1) });
     if (best.c < d * .8) { const wide = .5 + d * .11; return { ...best.t, aim: best.t.aim + bell() * slip * wide, power: keep(best.t.power + bell() * slip * (.012 + d * .0022), .02, 1) }; } best = null; }
   const fit = bag.filter(i => { const v = DISCS[i].numbers[0]; return d < 45 ? v < 6 : d < 75 ? v > 2 && v < 10 : v > 4; }), some = fit.length ? fit : bag;

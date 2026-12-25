@@ -64,7 +64,7 @@ export function drop(hole, [x, z]) {
 
 // Only a throw the page itself could make, rounded the way the page rounds it
 export function legal(t, p) {
-  if (!t || !p.bag.includes(t.disc) || t.hand !== 1 && t.hand !== -1 || !num(t.power, .02, 1) || !num(t.aim, -720, 720) || !num(t.tilt, -40, 40) || !num(t.loft, -5, 35)) foul('throw');
+  if (!t || !p.bag.includes(t.disc) || t.hand !== 1 && t.hand !== -1 || !num(t.power, .02, 1) || !num(t.aim, -720, 720) || !num(t.tilt, -75, 75) || !num(t.loft, -5, 35)) foul('throw');
   return { disc: t.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1), putt: !!t.putt };
 }
 const round = v => +v.toFixed(3);
