@@ -12,4 +12,4 @@
 - `assets.py` puts `store/icon.png` into every size both apps need.
 - `store/` has the store text and the privacy policy. The policy must be online at a web address before release.
 - The app identifier is `com.coastroad.game`. Change it in `capacitor.config.json`, the Xcode project and `android/app` before the first upload if it is taken. It can't change later.
-- The iPhone project has the motion wording, privacy manifest and export answer filled in. Neither app has been built or run on a device yet.
+- The iPhone project has the motion wording, privacy manifest and export answer filled in. The Android project builds (`gradlew assembleDebug`). The iPhone project has not been built, and neither has run on a device yet.
