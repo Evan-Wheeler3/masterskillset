@@ -1,25 +1,29 @@
 // Puts it together: camera, controls, screen, and the loop.
-import { THREE, V, G, clamp, mix, rnd, damp } from './core.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld, stepWorld, resetGround, ground, waterH, nextTime, sky } from './world.js';
-import { buildFx, stepFx, startSound, stepSound, sound, snd, particleCount } from './fx.js';
-import { bodies, buildBodies, populate, stepBodies } from './bodies.js';
+import { THREE, V, G, PHONE, clamp, mix, rnd, damp, angDiff } from './core.js';
+import { Post } from './post.js';
+import { buildWorld, stepWorld, resetGround, ground, waterH, nextTime, sky, grassAmount, uniforms } from './world.js';
+import { buildFx, stepFx, startSound, stepSound, sound, snd, particleCount, fxq, puff, shock } from './fx.js';
+import { bodies, buildBodies, populate, stepBodies, ISLES } from './bodies.js';
 import { foes, buildFoes, stepFoes, army, summonBoss, boss } from './foes.js';
-import { me, COL, buildPlayer, stepPlayer, setElement, startRide, endRide, jump } from './player.js';
+import { me, COL, ADV, buildPlayer, stepPlayer, setElement, startRide, endRide, jump } from './player.js';
+import { buildStyles, stopStyles } from './styles.js';
+import { buildRivals, rival } from './rival.js';
+import { start, quit, stepModes, save } from './modes.js';
 import { buildPowers, stepPowers, findAim, press, release, setHeld, unleash, MOVES, cool, aim, resetPowers } from './powers.js';
 
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer: coarse)').matches;
-const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .92;
+const gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); gl.shadowMap.enabled = true; gl.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false; gl.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .1, 1400); G.cam = camera; const cam = { cam: camera, yaw: Math.PI, pitch: -.06, d: 6.2 };
-buildWorld(scene); buildFx(scene); buildBodies(scene); buildFoes(scene); populate(); buildPlayer(scene); buildPowers(scene); me.p.y = ground(0, 48);
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: touch ? 2 : 4 }), comp = new EffectComposer(gl, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .34, .5, 1.1); comp.addPass(new RenderPass(scene, camera)); comp.addPass(bloom); comp.addPass(new OutputPass());
-let ratio = Math.min(devicePixelRatio, touch ? 1.5 : 1.75); function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(ratio); gl.setSize(w, h, false); comp.setPixelRatio(ratio); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; camera.updateProjectionMatrix(); } addEventListener('resize', size); size();
+buildWorld(scene); buildFx(scene); buildBodies(scene); buildFoes(scene); populate(); buildPlayer(scene); buildPowers(scene); buildStyles(scene); buildRivals(scene); me.p.y = ground(0, 48);
+const post = new Post(gl, PHONE ? 2 : 4);
+// Quality steps down until the game holds its frame rate. If a step makes no difference (a phone in Low Power Mode
+// is capped at 30), it goes back up and stays there.
+const TIERS = PHONE ? [[1.5, 1, .62], [1.25, .8, .55], [1.05, .6, .48], [.85, .4, .4], [.7, .25, .32]] : [[1.75, 1, 1], [1.4, .8, .85], [1.1, .6, .7], [.85, .4, .55]]; let tier = 0, ratio = 1;
+function setTier(t) { tier = t; ratio = Math.min(devicePixelRatio, TIERS[t][0]); grassAmount(TIERS[t][1]); fxq.k = TIERS[t][2]; size(); }
+function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(ratio); gl.setSize(w, h, false); post.size(w, h, ratio); camera.aspect = w / h; camera.updateProjectionMatrix(); } addEventListener('resize', size); setTier(0);
 
 // ---- Discoveries
-const FEATS = { firenado: ['Fire tornado', 'Send flame into a tornado'], blizzard: ['Blizzard', 'Freeze a tornado'], storm: ['Lightning storm', 'Strike a tornado with lightning'], spout: ['Waterspout', 'Feed water to a tornado'], volcano: ['New mountain', 'Raise a volcano'], obsidian: ['Black glass', 'Cool lava with water'], lava: ['Kiln fired', 'Lose a soldier to lava'], tsunami: ['High tide', 'Call a tsunami'], wave: ['Wave rider', 'Ride the tsunami inland'], swept: ['Washed out', 'Sweep away 10 soldiers with one wave'], comet: ['Falling star', 'Bring down a comet'], hurricane: ['Eye of it', 'Call a hurricane'], chain: ['Chain reaction', 'Lightning through 5 soldiers'], iceshatter: ['Cold snap', 'Shatter a frozen soldier'], boulder: ['House sized', 'Throw a full-size boulder'], sky: ['Thin air', 'Climb 60 metres up'], demolish: ['Open plan', 'Collapse a building'], cabbage: ['Not the cabbages', 'Upset the trader’s cart'], army: ['Potter’s despair', 'Break 25 soldiers'], colossus: ['Colossus down', 'Topple the Colossus'], all: ['All four', 'Unleash every element at once'] };
+const FEATS = { reflect: ['Return to sender', 'Strike as an attack reaches you'], master: ['Master beaten', 'Win a duel'], masterall: ['No teachers left', 'Beat the master of all four'], siege: ['Unbroken', 'Reach wave 10 of the siege'], rift: ['Great rift', 'Split the island with lava'], iceage: ['Ice age', 'Freeze everything'], dragon: ['Dragon rider’s friend', 'Call the dragon'], weightless: ['Up is optional', 'Turn off gravity'], grab: ['Catch and return', 'Hold a cloud of rubble'], spirits: ['Lightkeeper', 'Find all 12 spirit lights'], firenado: ['Fire tornado', 'Send flame into a tornado'], blizzard: ['Blizzard', 'Freeze a tornado'], storm: ['Lightning storm', 'Strike a tornado with lightning'], spout: ['Waterspout', 'Feed water to a tornado'], volcano: ['New mountain', 'Raise a volcano'], obsidian: ['Black glass', 'Cool lava with water'], lava: ['Kiln fired', 'Lose a soldier to lava'], tsunami: ['High tide', 'Call a tsunami'], wave: ['Wave rider', 'Ride the tsunami inland'], swept: ['Washed out', 'Sweep away 10 soldiers with one wave'], comet: ['Falling star', 'Bring down a comet'], hurricane: ['Eye of it', 'Call a hurricane'], chain: ['Chain reaction', 'Lightning through 5 soldiers'], iceshatter: ['Cold snap', 'Shatter a frozen soldier'], boulder: ['House sized', 'Throw a full-size boulder'], sky: ['Thin air', 'Climb 60 metres up'], demolish: ['Open plan', 'Collapse a building'], cabbage: ['Not the cabbages', 'Upset the trader’s cart'], army: ['Potter’s despair', 'Break 25 soldiers'], colossus: ['Colossus down', 'Topple the Colossus'], all: ['All four', 'Unleash every element at once'] };
 let done = new Set(); try { done = new Set(JSON.parse(localStorage.allfour || '[]')); } catch { }
 const list = () => { $('feats').replaceChildren(...Object.entries(FEATS).map(([k, [a, b]]) => { const li = document.createElement('li'); li.className = done.has(k) ? 'done' : ''; const s = document.createElement('b'); s.textContent = a; li.append(s, b); return li; })); $('count').textContent = `${done.size} of ${Object.keys(FEATS).length}`; };
 let st = 0; G.say = (t, sub = '') => { $('say').textContent = t; $('sub').textContent = sub; $('toast').classList.add('on'); clearTimeout(st); st = setTimeout(() => $('toast').classList.remove('on'), 2100); };
@@ -27,7 +31,9 @@ G.feat = k => { if (done.has(k) || G.paused) return; done.add(k); try { localSto
 
 // ---- Controls
 const I = { x: 0, y: 0, jump: false }, keys = {}; const strike = $('strike'), raise = $('raise'), ride = $('ride'), mega = $('mega'), hop = $('jump'), four = $('four');
-function pickEl(i) { if (me.ride) endRide(); setHeld(false); G.el = i; setElement(i); document.body.style.setProperty('--el', COL[i].c); document.querySelectorAll('#els button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); [strike, raise, ride, mega].forEach((b, k) => b.firstElementChild.textContent = MOVES[i][k]); if (!G.paused) sound('drum', .35); }
+const advOf = [false, false, false, false]; let shown = 0;
+/** Picks an element. Picking the one already in use switches it to its other style. */
+function pickEl(i, adv) { if (me.ride) endRide(); setHeld(false); if (adv !== undefined) advOf[i] = adv; else if (i === G.el && !G.paused) { advOf[i] = !advOf[i]; shown = 9; } G.el = i; const A = G.adv = advOf[i], C = A ? ADV[i] : COL[i]; setElement(i, A); document.body.style.setProperty('--el', C.c); document.querySelectorAll('#els button').forEach((b, k) => { b.setAttribute('aria-pressed', k === i); b.classList.toggle('adv', advOf[k]); b.style.setProperty('--c', (advOf[k] ? ADV[k] : COL[k]).c); b.lastElementChild.textContent = (advOf[k] ? ADV[k] : COL[k]).n; }); [strike, raise, ride, mega].forEach((b, k) => b.firstElementChild.textContent = MOVES[i + (A ? 4 : 0)][k]); if (!G.paused) { sound('drum', .35); shock(V(me.p.x, me.p.y + 1, me.p.z), 2, new THREE.Color(C.c).toArray(), .3); } }
 document.querySelectorAll('#els button').forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); pickEl(i); }));
 const turn = (dx, dy) => { const k = touch ? .0062 : .0034; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch - dy * k * .8, -1.15, .95); };
 const down = { strike: () => press('strike'), raise: () => press('raise'), ride: startRide, mega: () => press('mega'), jump: () => { I.jump = true; jump(); }, four: unleash }, upk = { strike: () => release('strike'), raise: () => release('raise'), ride: endRide, jump: () => I.jump = false };
@@ -43,12 +49,21 @@ function wasd() { I.x = (keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys
 
 // ---- Toys menu
 const toys = () => { $('toys').hidden = !$('toys').hidden; }; $('menu').addEventListener('click', toys);
-function rebuild() { resetPowers(); resetGround(); populate(); cab = false; foes.length = 0; if (boss.on) { boss.on = false; boss.g.visible = false; } me.p.y = Math.max(me.p.y, ground(me.p.x, me.p.z) + .1); G.say('The island is whole again'); }
-$('army').onclick = () => { army(24, me.p); toys(); G.say('Clay army'); }; $('boss').onclick = () => { summonBoss(me.p); toys(); }; $('reset').onclick = () => { rebuild(); toys(); }; $('time').onclick = () => G.say(nextTime()); $('mute').onclick = e => { snd.on = !snd.on; e.currentTarget.textContent = snd.on ? 'Sound off' : 'Sound on'; };
-$('go').onclick = () => { startSound(); G.paused = false; $('start').classList.add('gone'); setTimeout(() => $('start').hidden = true, 700); $('hud').hidden = false; army(14, V(0, 0, 32)); hint(0); if (!touch) view.focus(); };
-const hints = touch ? ['Left thumb moves. Drag the right side to look.', 'Hold Boulder to grow it, let go to throw.', 'Swap elements at the bottom, then mix them. Try flame on a tornado.', 'Toys, top right: clay armies, the Colossus, night.'] : ['Click to capture the mouse. WASD moves, click strikes, right-click raises.', 'Hold strike to grow a boulder. Shift rides, Q is the big one.', 'Keys 1 to 4 swap elements. Mix them: try flame on a tornado.', 'T opens Toys: clay armies, the Colossus, night.'];
+G.rebuild = () => { stopStyles(); resetPowers(); resetGround(); populate(); cab = false; foes.length = 0; boss.on = false; boss.g.visible = false; me.p.y = Math.max(me.p.y, ground(me.p.x, me.p.z) + .1); if (me.ride) endRide(); G.unbound = 0; }; G.look = (y, p) => { cam.yaw = y; cam.pitch = p; };
+$('army').onclick = () => { army(24, me.p, 3, 4); toys(); G.say('Clay army'); }; $('boss').onclick = () => { summonBoss(me.p); toys(); }; $('reset').onclick = () => { if (G.mode) quit(); G.rebuild(); G.say('The island is whole again'); toys(); }; $('time').onclick = () => G.say(nextTime()); $('mute').onclick = e => { snd.on = !snd.on; e.currentTarget.textContent = snd.on ? 'Sound off' : 'Sound on'; };
+$('tduel').onclick = () => { start('duel'); toys(); }; $('tsiege').onclick = () => { start('siege'); toys(); }; $('quit').onclick = $('pquit').onclick = () => { quit(); G.say('Free play'); };
+function begin(mode) { startSound(); G.paused = false; $('start').classList.add('gone'); setTimeout(() => $('start').hidden = true, 700); $('hud').hidden = false; if (mode) start(mode); else army(14, V(0, 0, 32), 1, 2); hint(0); if (!touch) view.focus(); }
+$('go').onclick = () => begin(); $('goduel').onclick = () => begin('duel'); $('gosiege').onclick = () => begin('siege');
+const hints = touch ? ['Left thumb moves. Drag the right side to look.', 'Hold Boulder to grow it, let go to throw.', 'Tap an element again for its second style: lava, ice, lightning, sky.', 'Mix them. Try flame on a tornado, or water on lava.', 'Strike just as an attack arrives to send it back.'] : ['Click to capture the mouse. WASD moves, click strikes, right-click raises.', 'Hold strike to grow a boulder. Shift rides, Q is the big one.', 'Keys 1 to 4 swap elements. Press the same key again for its second style.', 'Mix them. Try flame on a tornado, or water on lava.', 'Strike just as an attack arrives to send it back. T opens Toys.'];
 function hint(i) { const h = $('hint'); if (i >= hints.length) { h.classList.remove('on'); return; } h.textContent = hints[i]; h.classList.add('on'); setTimeout(() => hint(i + 1), 5500); }
-pickEl(0);
+pickEl(0, false);
+
+// ---- Spirit lights to find, and birds
+const lights = [...ISLES.map(([x, y, z]) => [x, y + 1.4, z]), [16, 58, -90], [-14, 7, -60], [51, -1.8, 26], [0, 27, -8], [-39, 6.5, 20], [84, 26, 4], [-70, 30, -30]], got = new Set(), orb = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.42, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 3.2, 3) }), lights.length); orb.frustumCulled = false; scene.add(orb);
+for (const l of lights) l[1] = Math.max(l[1], ground(l[0], l[2]) + 1.4);
+const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .5, 0, 0, -.4, 1.5, 0, -.35, 0, 0, .5, -1.5, 0, -.35, 0, 0, -.4], 3)); const birds = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: '#2d3440', side: THREE.DoubleSide }), 22); birds.frustumCulled = false; scene.add(birds); const ob = new THREE.Object3D();
+function living(dt) { lights.forEach((l, i) => { const on = !got.has(i); ob.position.set(l[0], l[1] + Math.sin(G.t * 1.7 + i) * .25, l[2]); ob.rotation.set(0, G.t + i, 0); ob.scale.setScalar(on ? 1 + Math.sin(G.t * 4 + i) * .1 : 0); ob.updateMatrix(); orb.setMatrixAt(i, ob.matrix); if (on && !G.paused) { if (Math.random() < dt * 5 && me.p.distanceTo(ob.position) < 70) puff('zap', ob.position, null, 1.2, 1, .7, 2); if (Math.hypot(me.p.x - l[0], me.p.y + 1 - l[1], me.p.z - l[2]) < 2.6) { got.add(i); sound('feat'); shock(ob.position, 5, [.8, 2, 1.8], .5); G.power = Math.min(1, G.power + .35); G.say(`${got.size} of ${lights.length}`, 'Spirit lights'); if (got.size === lights.length) G.feat('spirits'); } } }); orb.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < 22; i++) { const g = i % 2, a = G.t * (.11 + g * .03) + g * 3 + (i >> 1) * .035 * (i % 4 < 2 ? 1 : -1), R = 62 + g * 30 + (i >> 1) * 1.6; ob.position.set(Math.cos(a) * R, 48 + g * 16 + Math.sin(G.t * .5 + i) * 2, Math.sin(a) * R - 15); ob.rotation.set(0, -a, 0); ob.scale.set(1, 1, 1); ob.rotation.z = Math.sin(G.t * 7 + i * 2) * .35; ob.updateMatrix(); birds.setMatrixAt(i, ob.matrix); } birds.instanceMatrix.needsUpdate = true; }
 
 // ---- Loop
 let lastT = 0, cab = false, slowF = 0, frames = 0, acc = 0, fs = 0, hy = 0; const look = V(), want = V(), tmp = V();
@@ -59,12 +74,13 @@ function camStep(dt) {
 }
 export function step(dt) {
   G.slowmo = Math.max(0, (G.slowmo || 0) - dt); G.slow = damp(G.slow, G.slowmo > 0 ? .28 : 1, 9, dt); const d = dt * G.slow; G.dt = d; G.t += d;
-  if (!G.paused) { findAim(cam); stepPowers(d); stepPlayer(d, I, cam); const n = d > .021 ? 2 : 1; for (let i = 0; i < n; i++) stepBodies(d / n); stepFoes(d, me); if (!cab && bodies.some(b => b.cabbage && b.st === 1)) { cab = true; G.feat('cabbage'); } } else stepPlayer(d, { x: 0, y: 0 }, cam);
-  camStep(dt); stepWorld(d, scene, me.p); stepFx(d, camera); stepSound(dt);
-  if (++frames % 6 === 0) { four.style.setProperty('--p', G.unbound > 0 ? G.unbound / 20 : G.power); four.classList.toggle('ready', G.power >= 1 && G.unbound <= 0); mega.style.setProperty('--p', 1 - cool[G.el] / 9); mega.classList.toggle('wait', cool[G.el] > 0); $('bar').hidden = !boss.on; if (boss.on) $('bar').firstElementChild.style.transform = `scaleX(${boss.hp / 100})`; }
+  if (!G.paused) { findAim(cam); stepPowers(d); stepPlayer(d, I, cam); const n = d > .021 ? 2 : 1; for (let i = 0; i < n; i++) stepBodies(d / n); stepFoes(d, me); stepModes(d); if (touch && rival.f && !rival.f.beat && lookId === null) cam.yaw += angDiff(cam.yaw, Math.atan2(rival.f.p.x - me.p.x, rival.f.p.z - me.p.z)) * Math.min(1, dt * 1.9); if (!cab && bodies.some(b => b.cabbage && b.st === 1)) { cab = true; G.feat('cabbage'); } } else stepPlayer(d, { x: 0, y: 0 }, cam);
+  living(d); camStep(dt); stepWorld(d, scene, me.p); stepFx(d, camera); stepSound(dt);
+  if (++frames % 6 === 0) { four.style.setProperty('--p', G.unbound > 0 ? G.unbound / 20 : G.power); four.classList.toggle('ready', G.power >= 1 && G.unbound <= 0); const cd = cool[G.el + (G.adv ? 4 : 0)]; mega.style.setProperty('--p', 1 - cd / 9); mega.classList.toggle('wait', cd > 0); const F = rival.f, on = boss.on || F && !F.beat; $('bar').hidden = !on; if (on) { $('bar').querySelector('i').style.transform = `scaleX(${boss.on ? boss.hp / 100 : F.hp / F.max})`; $('bname').textContent = boss.on ? boss.name : F.name; } if (G.mode) $('hp').firstElementChild.style.transform = `scaleX(${me.hp / 100})`; }
 }
-const auto = !new URLSearchParams(location.search).has('test');
-function loop(t) { requestAnimationFrame(loop); const raw = Math.min(.2, (t - lastT) / 1000 || .016); lastT = t; if (document.hidden) return; step(Math.min(raw, 1 / 24)); comp.render(raw);
-  acc += raw; if (++fs >= 50) { const f = fs / acc; if (f < 40 && ratio > .7) { ratio = Math.max(.7, ratio * .85); size(); } else if (f < 33 && bloom.enabled && ratio <= .75) bloom.enabled = false; fs = acc = 0; } }
-if (auto) requestAnimationFrame(loop); else window.T = { G, me, cam, foes, boss, bodies, step, render: () => comp.render(.016), press, release, pickEl, aim, startRide, endRide, jump, unleash, army, summonBoss, nextTime, I, THREE, V, ground, particleCount, gl, camera };
-$('go').disabled = false; $('go').textContent = 'Start bending';
+const auto = !new URLSearchParams(location.search).has('test'); let sf = 0, tries = [], locked = false;
+function draw(dt) { if (!PHONE || (sf ^= 1)) gl.shadowMap.needsUpdate = true; gl.info.reset(); post.render(scene, camera, dt); }
+function govern(raw) { acc += raw; if (++fs < 70) return; const f = fs / acc; fs = acc = 0; if (locked || G.paused) return; if (f < 48 && tier < TIERS.length - 1) { tries.push(f); if (tries.length === 3 && f < tries[0] * 1.08) { locked = true; setTier(1); return; } setTier(tier + 1); } }
+function loop(t) { requestAnimationFrame(loop); const raw = Math.min(.2, (t - lastT) / 1000 || .016); lastT = t; if (document.hidden) return; step(Math.min(raw, 1 / 24)); draw(raw); govern(raw); }
+if (auto) requestAnimationFrame(loop); else window.T = { G, me, cam, foes, boss, bodies, step, render: () => { gl.shadowMap.needsUpdate = true; draw(.016); }, press, release, pickEl, aim, startRide, endRide, jump, unleash, army, summonBoss, nextTime, I, THREE, V, ground, waterH, particleCount, gl, camera, start, quit, rival, sky, setTier };
+for (const b of document.querySelectorAll('#start button')) b.disabled = false; $('msg').textContent = 'Earth, water, fire and air, and an island to break with them.';

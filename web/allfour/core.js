@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export { THREE };
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const N = 320, S = 0.8, W = N * S, HALF = W / 2, GR = 20;           // terrain cells, cell size, island size, gravity
+export const PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;   // fewer particles, simpler grass, slower fluid clock
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -11,7 +12,7 @@ export const pick = a => a[Math.random() * a.length | 0];
 export const damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
 export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-export const G = { t: 0, dt: 0, slow: 1, shake: 0, el: 0, power: 0, unbound: 0, paused: true, feat() {}, chaos(n) { G.power = clamp(G.power + n / 260); } };
+export const G = { t: 0, dt: 0, slow: 1, shake: 0, el: 0, power: 0, unbound: 0, paused: true, adv: false, mode: null, calm: 1, feat() {}, chaos(n) { G.power = clamp(G.power + n / 260); } };
 
 export function seeded(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

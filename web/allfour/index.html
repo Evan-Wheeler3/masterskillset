@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>All Four</title>
-<meta name="claude:search" content="A third-person 3D element-bending sandbox game for phone and desktop browsers. Play a bender on a mountain island with a destructible village and command earth, water, fire and air: throw boulders, raise volcanoes, ride a tsunami, call comets, lightning and tornadoes. Elements combine, such as flame into a tornado. Fight clay soldiers and a stone Colossus, and find 21 discoveries. A martial-arts physics simulator built with three.js.">
+<meta name="claude:search" content="A third-person 3D element-bending sandbox game for phone and desktop browsers. Play a bender on a mountain island with a destructible village and command earth, water, fire and air: throw boulders, raise volcanoes, ride a tsunami, call comets, lightning and tornadoes. Each element has a second style: lava, ice, lightning and sky, with a dragon, an ice age and zero gravity. Water and lava flow for real. Duel five masters, survive a siege of clay soldiers, topple a stone Colossus and find hidden lights. A martial-arts physics simulator built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -18,7 +18,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 h1, #say { font-family: "Kaisei Tokumin", Georgia, serif; font-weight: 800; }
 #hud > * { position: absolute; }
 #pad { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(80px + var(--b)); width: 232px; height: 232px; pointer-events: none; }
-#pad button { position: absolute; pointer-events: auto; width: 68px; height: 68px; padding: 4px; border-radius: 50%; background: rgb(16 36 43 / .58); box-shadow: inset 0 0 0 2px rgb(255 246 230 / .32); font-size: 13px; line-height: 1.1; }
+#pad button { position: absolute; pointer-events: auto; width: 72px; height: 72px; padding: 4px; border-radius: 50%; background: rgb(16 36 43 / .58); box-shadow: inset 0 0 0 2px rgb(255 246 230 / .32); font-size: 13px; line-height: 1.1; }
 #pad button.down { transform: scale(.93); background: var(--el); color: var(--deep); }
 #pad #strike { width: 98px; height: 98px; right: 0; bottom: 0; background: var(--el); color: var(--deep); font-size: 16px; box-shadow: none; }
 #raise { right: 108px; bottom: 4px; } #ride { right: 92px; bottom: 82px; } #jump { right: 8px; bottom: 108px; }
@@ -27,7 +27,8 @@ h1, #say { font-family: "Kaisei Tokumin", Georgia, serif; font-weight: 800; }
 #els { left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--b)); display: flex; gap: 8px; }
 #els button { width: 58px; height: 58px; border-radius: 50%; background: rgb(16 36 43 / .58); display: grid; place-items: center; color: var(--c); }
 #els button[aria-pressed=true] { background: var(--c); color: var(--deep); transform: translateY(-5px) scale(1.08); }
-#els svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#els em { position: absolute; bottom: -4px; padding: 0 6px; border-radius: 8px; background: rgb(16 36 43 / .8); color: var(--ink); font: 700 13px/1.25 inherit; font-family: inherit; font-style: normal; } #els button { position: relative; } #els .adv { box-shadow: inset 0 0 0 3px var(--c); }
+#els svg { width: 30px; height: 30px; margin-top: -8px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #four { left: calc(14px + env(safe-area-inset-left, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); width: 64px; height: 64px; border-radius: 50%; background: rgb(16 36 43 / .58); font-size: 14px; line-height: 1.05; --p: 0; --el: #fff6e6; }
 #four.ready { background: #fff6e6; color: var(--deep); animation: beat 1s ease-in-out infinite alternate; } @keyframes beat { to { transform: scale(1.12); } }
 #menu { right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); min-height: 46px; padding: 0 20px; border-radius: 23px; background: rgb(16 36 43 / .58); }
@@ -36,12 +37,15 @@ h1, #say { font-family: "Kaisei Tokumin", Georgia, serif; font-weight: 800; }
 #toys h2 { margin: 16px 2px 4px; font-size: 16px; display: flex; justify-content: space-between; } #feats { list-style: none; margin: 0; padding: 0; font-weight: 500; font-size: 14px; } #feats li { padding: 7px 2px; color: #b9ccce; } #feats b { display: block; font-size: 15px; color: var(--ink); } #feats li.done b { color: #ffc861; } #feats li.done b::after { content: " ✓"; }
 #aim { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: rgb(255 246 230 / .85); box-shadow: 0 0 0 1.5px rgb(16 36 43 / .5); pointer-events: none; }
 #stick { width: 108px; height: 108px; margin: -54px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 246 230 / .4); opacity: 0; pointer-events: none; } #stick.on { opacity: 1; } #stick i { position: absolute; inset: 31px; border-radius: 50%; background: rgb(255 246 230 / .6); }
-#toast { top: 24%; inset-inline: 16px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 12px rgb(16 36 43 / .8); } #toast.on { opacity: 1; } #say { font-size: clamp(32px, 8vw, 52px); line-height: 1.05; } #sub { font-size: 17px; }
-#hint { left: 50%; transform: translateX(-50%); top: calc(92px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 9px 18px; border-radius: 20px; background: rgb(16 36 43 / .7); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .3s; pointer-events: none; } #hint.on { opacity: 1; }
-#bar { top: calc(28px + env(safe-area-inset-top, 0px)); left: 50%; width: min(300px, 42vw); height: 12px; transform: translateX(-50%); border-radius: 6px; background: rgb(16 36 43 / .6); overflow: hidden; } #bar i { display: block; height: 100%; background: #ff9a3d; transform-origin: left; }
+#toast { top: 28%; inset-inline: 16px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 12px rgb(16 36 43 / .8); } #toast.on { opacity: 1; } #say { font-size: clamp(32px, 8vw, 52px); line-height: 1.05; } #sub { font-size: 17px; }
+#hint { left: 50%; transform: translateX(-50%); top: calc(124px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 9px 18px; border-radius: 20px; background: rgb(16 36 43 / .7); text-align: center; text-wrap: balance; opacity: 0; transition: opacity .3s; pointer-events: none; } #hint.on { opacity: 1; }
+#bar { top: calc(16px + env(safe-area-inset-top, 0px)); left: 50%; width: min(300px, 44vw); transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 1px 4px #10242b; } #bar u, #hp { display: block; height: 11px; margin-top: 4px; border-radius: 6px; background: rgb(16 36 43 / .65); overflow: hidden; } #bar i, #hp i { display: block; height: 100%; background: #ff9a3d; transform-origin: left; transition: transform .15s; }
+#hp { left: calc(14px + env(safe-area-inset-left, 0px)); top: calc(86px + env(safe-area-inset-top, 0px)); width: 128px; pointer-events: none; } #hp i { background: #7fe08a; }
+#quit { right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(66px + env(safe-area-inset-top, 0px)); min-height: 44px; padding: 0 18px; border-radius: 22px; background: rgb(16 36 43 / .58); }
+#panel { inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgb(16 36 43 / .72); z-index: 6; } #ptitle { margin: 0; font-size: clamp(38px, 10vw, 64px); line-height: 1; text-wrap: balance; } #panel p { margin: 0; font-size: 18px; font-weight: 500; }
 #start { position: absolute; inset: 0; display: grid; align-content: end; justify-items: start; gap: 12px; padding: 24px max(24px, env(safe-area-inset-right, 0px)) calc(38px + var(--b)) max(28px, env(safe-area-inset-left, 0px)); background: linear-gradient(transparent 45%, rgb(16 36 43 / .82)); transition: opacity .6s; } #start.gone { opacity: 0; pointer-events: none; }
 h1 { margin: 0; font-size: clamp(64px, 19vw, 132px); line-height: .92; text-shadow: 0 4px 30px rgb(16 36 43 / .45); } #start p { margin: 0; max-width: 30em; font-size: 18px; font-weight: 500; }
-#go { min-height: 58px; padding: 0 34px; border-radius: 29px; background: #ffc861; color: var(--deep); font-size: 19px; margin-top: 6px; } #go:disabled { background: #5d6f70; color: var(--ink); }
+#modes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; } .big { min-height: 56px; padding: 0 28px; border-radius: 28px; background: #ffc861; color: var(--deep); font-size: 18px; } .big.quiet { background: #fff6e6; } .big:disabled { background: #5d6f70; color: var(--ink); }
 @media (max-height: 480px) { #pad { bottom: calc(10px + var(--b)); } #hint { top: 14px; } h1 { font-size: 72px; } }
 @media (prefers-reduced-motion: reduce) { #four.ready { animation: none; } }
 </style>
@@ -50,21 +54,22 @@ h1 { margin: 0; font-size: clamp(64px, 19vw, 132px); line-height: .92; text-shad
 <canvas id="view" tabindex="0" aria-label="The island, seen from behind your bender"></canvas>
 <div id="hud" hidden>
   <div id="aim"></div><div id="stick"><i></i></div>
-  <button id="four">All four</button><div id="bar" hidden><i></i></div><button id="menu">Toys</button>
+  <button id="four">All four</button><div id="bar" hidden><span id="bname"></span><u><i></i></u></div><div id="hp" hidden><i></i></div><button id="quit" hidden>Leave</button><button id="menu">Toys</button>
   <div id="toast" role="status"><div id="say"></div><div id="sub"></div></div><div id="hint"></div>
   <div id="pad"><button id="mega"><span></span></button><button id="jump"><span>Jump</span></button><button id="ride"><span></span></button><button id="raise"><span></span></button><button id="strike"><span></span></button></div>
   <div id="els">
-    <button style="--c:#9dbb3c" aria-label="Earth"><svg viewBox="0 0 32 32"><path d="M3 26 13 8l5 8 3-4 8 14z"/><path d="M9 26l4-7 4 7"/></svg></button>
-    <button style="--c:#45bdf0" aria-label="Water"><svg viewBox="0 0 32 32"><path d="M3 21c4 5 9 5 12 0s-1-14 6-15c6-1 9 6 5 9-3 2-6-1-4-3"/><path d="M3 27c5 2 11 2 14-1s7-3 12-1"/></svg></button>
-    <button style="--c:#ff7430" aria-label="Fire"><svg viewBox="0 0 32 32"><path d="M17 3c1 6 8 9 8 16a9 9 0 0 1-18 0c0-4 3-6 4-10 2 2 3 3 3 5 2-2 4-6 3-11z"/><path d="M16 27c-3 0-4-4 0-8 4 4 3 8 0 8z"/></svg></button>
-    <button style="--c:#f2e3b0" aria-label="Air"><svg viewBox="0 0 32 32"><path d="M3 12h16c6 0 6-8 1-8-3 0-4 3-2 4"/><path d="M3 18h22c6 0 5 9 0 8-3-1-3-4 0-4"/><path d="M3 24h11"/></svg></button>
+    <button style="--c:#9dbb3c" ><svg viewBox="0 0 32 32"><path d="M3 26 13 8l5 8 3-4 8 14z"/><path d="M9 26l4-7 4 7"/></svg><em>Earth</em></button>
+    <button style="--c:#45bdf0" ><svg viewBox="0 0 32 32"><path d="M3 21c4 5 9 5 12 0s-1-14 6-15c6-1 9 6 5 9-3 2-6-1-4-3"/><path d="M3 27c5 2 11 2 14-1s7-3 12-1"/></svg><em>Water</em></button>
+    <button style="--c:#ff7430" ><svg viewBox="0 0 32 32"><path d="M17 3c1 6 8 9 8 16a9 9 0 0 1-18 0c0-4 3-6 4-10 2 2 3 3 3 5 2-2 4-6 3-11z"/><path d="M16 27c-3 0-4-4 0-8 4 4 3 8 0 8z"/></svg><em>Fire</em></button>
+    <button style="--c:#f2e3b0" ><svg viewBox="0 0 32 32"><path d="M3 12h16c6 0 6-8 1-8-3 0-4 3-2 4"/><path d="M3 18h22c6 0 5 9 0 8-3-1-3-4 0-4"/><path d="M3 24h11"/></svg><em>Air</em></button>
   </div>
-  <section id="toys" hidden><div><button id="army">Clay army</button><button id="boss">Colossus</button><button id="reset">Rebuild island</button><button id="time">Change time</button><button id="mute">Sound off</button></div><h2>Discoveries <span id="count"></span></h2><ul id="feats"></ul></section>
+  <section id="panel" hidden><h1 id="ptitle"></h1><p id="ptext"></p><button class="big" id="pgo"></button><button class="big quiet" id="pquit">Free play</button></section>
+  <section id="toys" hidden><div><button id="tduel">Masters</button><button id="tsiege">Siege</button><button id="army">Clay army</button><button id="boss">Colossus</button><button id="reset">Rebuild island</button><button id="time">Change time</button><button id="mute">Sound off</button></div><h2>Discoveries <span id="count"></span></h2><ul id="feats"></ul></section>
 </div>
-<section id="start"><h1>All Four</h1><p id="msg">Earth, water, fire and air, and an island to break with them.</p><button id="go" disabled>Raising the island</button></section>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<section id="start"><h1>All Four</h1><p id="msg">Raising the island</p><div id="modes"><button class="big" id="go" disabled>Free play</button><button class="big quiet" id="goduel" disabled>Masters</button><button class="big quiet" id="gosiege" disabled>Siege</button></div></section>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }</script>
 <script type="module">
-const fail = e => { console.error(e); document.getElementById('msg').textContent = 'The game could not load. Check your connection and reload the page.'; document.getElementById('go').hidden = true; };
+const fail = e => { console.error(e); document.getElementById('msg').textContent = 'The game could not load. Check your connection and reload the page.'; document.getElementById('modes').hidden = true; };
 requestAnimationFrame(() => setTimeout(() => import('./main.js').catch(fail), 30));
 </script>
 </body>
