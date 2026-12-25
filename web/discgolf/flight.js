@@ -109,7 +109,7 @@ function basket(s, t, pin, hear) {
   const dx = s.p[0] - pin.x, dz = s.p[2] - pin.z, r = Math.hypot(dx, dz) || 1e-4, h = s.p[1] - pin.y; if (r > TRAY + DISC || h > TOP + DISC || h < -.2) return;
   const N = [dx / r, 0, dz / r], In = [-N[0], 0, -N[2]], speed = Math.hypot(...s.v), up = [0, 1, 0], thin = (s.n[0] * N[0] + s.n[2] * N[2]), side = Math.sqrt(1 - Math.min(1, thin * thin)) * RIM + EDGE, tall = Math.sqrt(Math.max(0, 1 - s.n[1] * s.n[1])) * RIM + EDGE;   // how far it reaches sideways and up
   const clang = j => { if (j * 6 > .35) { s.clang = true; if (s.t - (s.rang || -1) > .06) { s.rang = s.t; hear('metal', Math.min(speed, j / MASS)); } } };
-  if (h < TOP && r < POLE + side) { const j = push(s, tip(s, In), N, h > .78 && h < 1.36 ? .1 : .35, .25); s.p[0] = pin.x + N[0] * (POLE + side); s.p[2] = pin.z + N[2] * (POLE + side); clang(j); }
+  if (h < TOP && r < POLE + side) { const j = push(s, tip(s, In), N, h > .78 && h < 1.36 ? .1 : .35, h > .78 && h < 1.36 ? .06 : .25); s.p[0] = pin.x + N[0] * (POLE + side); s.p[2] = pin.z + N[2] * (POLE + side); clang(j); }
   // in the tray: a floor, a wall, and no way out
   if (s.tray || h < LIP && h > FLOOR - .02 && r < TRAY - side * .6 && s.v[1] < 0) {
     if (!s.tray) { s.tray = s.t; s.ace = true; } const j = plate(s, up, h - FLOOR, .15, .3, .1); if (j * 6 > .5 && !s.sat) { s.sat = true; hear('metal', speed); }
@@ -127,7 +127,7 @@ function basket(s, t, pin, hear) {
   // the chains
   const R = drape(h), reach = r - side; if (h > CHAIN[0] && h < CHAIN[1] && reach < R) {
     if (!s.rattle) { s.rattle = true; s.in = false; s.chain = [s.v[0], s.v[2], s.t]; hear('chains', speed); } if (r < R - .01) s.in = true; else if (r > R + side * .75) s.in = false;
-    const full = clamp01((R - reach) / (side + R * .6)), k = Math.exp(-H * CATCH * full), m = Math.exp(-H * CATCH * .35 * full), back = s.v[0] * N[0] + s.v[2] * N[2]; s.v[0] *= k; s.v[2] *= k; if (s.v[1] < 0) s.v[1] *= Math.exp(-H * 2.5 * full); else s.v[1] *= m; for (let i = 0; i < 3; i++) s.L[i] *= Math.exp(-H * 5 * full);
+    const full = clamp01((R - reach) / (side + R * .6)), k = Math.exp(-H * CATCH * full), m = Math.exp(-H * CATCH * .35 * full), back = s.v[0] * N[0] + s.v[2] * N[2]; s.v[0] *= k; s.v[2] *= k; if (s.v[1] < 0) s.v[1] *= Math.exp(-H * 5 * full); else s.v[1] *= m; { const w = dot(s.L, s.n), c = Math.exp(-H * 40 * full), e = Math.exp(-H * 4 * full); for (let i = 0; i < 3; i++) s.L[i] = s.n[i] * w * e + (s.L[i] - s.n[i] * w) * c; }   // the links wrap it, so it stops tumbling before it stops spinning
     if (s.in && r + side > R) { const pull = HOLD * Math.min(.14, r + side - R) + (back > 0 ? back * 14 : 0); s.v[0] -= N[0] * pull * H; s.v[2] -= N[2] * pull * H; }   // they swing back and hold it
     else if (!s.in && back < 0) { const give = 26 * full; s.v[0] += N[0] * give * H; s.v[2] += N[2] * give * H; }
   }
@@ -210,9 +210,9 @@ export function putting(t, hole, from, y = MIDDLE) {
 export const rise = (hole, from) => Math.max(3, Math.min(28, Math.round(9 + Math.atan2(hole.pin.y - hole.height(from.x, from.z), Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z)) * 180 / Math.PI)));
 // A putt pulled back dx, dy pixels, where reach is a full pull, d metres from the basket. x: metres right of the pole it points at. Pulling left points right, as a slingshot does
 export function pulled(dx, dy, reach, d) { const p = Math.max(0, Math.min(1, (dy - 12) / reach)); return { power: p, x: p ? -Math.max(-1.2, Math.min(1.2, dx / Math.max(dy, 50))) * (.55 + d * .12) : 0 }; }
-// The first two thirds of the path a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. The end, where a disc fades, is left for you to judge
+// The first two thirds of the path a throw takes, wind and all, with nothing in the way: points, with the tilt of the disc at each. carry: how far away it comes down. The end, where a disc fades, is left for you to judge
 export function arch(t, hole, from) {
-  const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
+  const still = { ...hole, near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
   for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % (t.putt ? 2 : 5) === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
-  return all.filter(p => p[6] <= long * 2 / 3).map(p => [...p.slice(0, 6), long ? p[6] / long * 1.5 : 0]);
+  const path = all.filter(p => p[6] <= long * 2 / 3).map(p => [...p.slice(0, 6), long ? p[6] / long * 1.5 : 0]); path.carry = Math.hypot(all.at(-1)[0] - all[0][0], all.at(-1)[2] - all[0][2]); return path;
 }
