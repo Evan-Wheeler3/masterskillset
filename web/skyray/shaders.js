@@ -3,8 +3,9 @@
 export const COMMON = /* glsl */`
 precision highp float;
 precision highp sampler3D;
-uniform float uTime, uSkyMix, uAurora, uFog, uMist, uFlash, uGlow, uNight;
-uniform vec3 uCam, uSun, uSunCol, uAmbTop, uAmbLow, uGlowCol;
+uniform float uTime, uSkyMix, uAurora, uFog, uMist, uFlash, uGlow, uNight, uUnder;
+uniform vec4 uRay;               // your ray: xyz
+uniform vec3 uWaterTop, uWaterLow, uCam, uSun, uSunCol, uAmbTop, uAmbLow, uGlowCol;
 uniform sampler2D tSkyA, tSkyB, tAurora, tNoise, tRock;
 
 // The sky is baked into a panorama that covers the 200 degrees ahead, with more rows near the horizon.
@@ -12,16 +13,31 @@ vec2 skyUV(vec3 d) {
   float az = atan(d.x, -d.z), el = asin(clamp(d.y, -1., 1.));
   return vec2(az / 3.5 + .5, pow(clamp((el + .06) / 1.46, 0., 1.), .6));
 }
-vec4 sky(vec3 d, float lod) {
+vec4 air(vec3 d, float lod) {
   vec2 u = skyUV(d);
   vec4 c = mix(textureLod(tSkyA, u, lod), textureLod(tSkyB, u, lod), uSkyMix);
   if (uAurora > .001) c.rgb += textureLod(tAurora, u, 0.).rgb * uAurora * (.45 + .55 * c.a);
   c.rgb += uFlash * vec3(.55, .65, 1.) * (.25 + .5 * smoothstep(.5, .0, d.y)) ;
   return c;
 }
+// Below the surface the 'sky' is lit water. Alpha 0 hides the stars and the sun's disc.
+vec3 water(vec3 d) {
+  vec3 l = normalize(uSun + vec3(0., .9, 0.)); float m = max(dot(d, l), 0.);
+  return mix(uWaterLow, uWaterTop, smoothstep(-.55, .95, d.y)) + uWaterTop * (pow(m, 4.) * .5 + pow(m, 24.) * .9);
+}
+vec4 sky(vec3 d, float lod) { return uUnder > .5 ? vec4(water(d), 0.) : air(d, lod); }
+float caustic(vec2 p) { vec2 c = p * .0625 + .05 * texture(tNoise, p * .015625).xz; return min(texture(tNoise, c + uTime * vec2(.011, .006)).y, texture(tNoise, c * vec2(-1., 1.) + .37 + uTime * vec2(.008, -.009)).y); }
+// Light on anything under water
+vec3 sunken(vec3 alb, vec3 n, vec3 p, float ao) {
+  float dep = exp(min(p.y, 0.) * .028), up = n.y * .5 + .5, ca = caustic(p.xz + p.y * .35);
+  vec3 day = mix(uWaterTop, vec3(dot(uWaterTop, vec3(.3, .5, .2))) * vec3(1.25, 1., .85), .55);   // keep some white light, so reds survive
+  vec3 c = alb * ao * (mix(uWaterLow * 1.6, day * 2.1, up * up) * (.45 + .55 * dep) + day * ca * ca * 5.5 * dep * smoothstep(-.25, .7, n.y));
+  vec3 r = p - uRay.xyz; return c + alb * uGlowCol * (.5 + 1.4 * uNight + uGlow) * 9. / (14. + dot(r, r));
+}
 // Air between the eye and a point takes the colour of the sky behind it.
 vec3 haze(vec3 c, vec3 p) {
   vec3 v = p - uCam; float d = length(v); v /= d;
+  if (uUnder > .5) return mix(water(v), c * exp(-d * vec3(.020, .004, .002)), exp(-pow(d * .0165, 1.25)));
   float f = 1. - exp(-pow(d * uFog, 1.35));
   f = max(f, uMist * (1. - exp(-d * .004)) * exp(-max(p.y, 0.) * .045));
   vec3 a = sky(normalize(vec3(v.x, max(v.y, .012), v.z)), 4.5).rgb;
@@ -182,7 +198,7 @@ void main() {
   vec3 d = normalize(vDir); vec4 s = sky(d, 0.); vec3 c = s.rgb;
   // Fine noise sharpens cloud edges that the panorama is too coarse to hold
   vec2 u = skyUV(d); float g = texture(tNoise, u * vec2(14., 8.)).x - .48;
-  c *= 1. + g * .30 * smoothstep(1., .55, s.a) * (1. - uNight * .5);
+  c *= 1. + g * .30 * (1. - uUnder) * smoothstep(1., .55, s.a) * (1. - uNight * .5);
   float mu = dot(d, uSun);
   float disc = smoothstep(uDisc, uDisc + .00006, mu);
   if (uNight > .5) {                             // moon with seas, and stars
@@ -209,7 +225,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;
 export const SEA_F = COMMON + /* glsl */`
-uniform sampler2D tRipple, tMirror; uniform vec3 uDeep, uScatter; uniform float uChop, uFoam, uSwell, uSkim; uniform vec4 uRay; // manta xyz, wake heat
+uniform sampler2D tRipple, tMirror; uniform vec3 uDeep, uScatter; uniform float uChop, uFoam, uSwell, uSkim;
 in vec3 vP, vN; in vec4 vM; in float vH; out vec4 o;
 void main() {
   vec3 v = uCam - vP; float d = length(v); v /= d;
@@ -219,6 +235,11 @@ void main() {
   vec2 c = texture(tRipple, p / 128. + vec2(-.004, .011) * t).xy - .5;
   vec2 s = (a * 1.0 + b * .75 * exp(-d * .006) + c * 1.4) * uChop;
   vec3 n = normalize(vec3(vN.x - s.x, 1., vN.z - s.y));
+  if (uUnder > .5) {                             // the surface from below: a bright window straight up, a mirror beyond it
+    vec3 m = normalize(vec3(-n.x * 1.3, -1., -n.z * 1.3)), i = -v, q = refract(i, m, 1.33); vec3 c = water(reflect(i, m)) * 1.15;
+    if (dot(q, q) > 0.) { float k = pow(1.00001 - max(dot(q, -m), 0.), 4.); c = mix(air(normalize(vec3(q.x, max(q.y, .03), q.z)), 1.5).rgb * (.55 + .3 * uNight) + uWaterTop * .3 + uSunCol * pow(max(dot(q, uSun), 0.), 260.) * 3., c, k); }
+    o = vec4(haze(c + uWaterTop * .16 * smoothstep(.3, 1., texture(tNoise, p / 12.8 + s * .1).y), vP), 1.); return;
+  }
   // Far waves blur into a rough surface: flatten the normal and widen the highlight instead of letting it shimmer
   float flat_ = smoothstep(60., 1500., d); n = normalize(mix(n, vec3(0., 1., 0.), flat_ * .62));
   float nv = max(dot(n, v), .02), F = .02 + .98 * pow(1.00001 - nv, 5.) * (1. - .35 * flat_);
@@ -296,6 +317,10 @@ void main() {
     alb = mix(vec3(.34, .50, .60), vec3(.90, .94, .96), smoothstep(.05, .5, n.y + hgt * .6 - .15)) * (.35 + .8 * cav);
     alb = mix(alb, vec3(.10, .34, .48), .55 * band * (1. - smoothstep(.2, .6, n.y))); gloss = .5; wet = 0.;
   }
+  if (uUnder > .5) {                             // drowned rock grows crusts of sponge and coral
+    float cr = texture(tNoise, q.xy * .06 + q.z * .05).x, c2 = texture(tNoise, q.zy * .11 + .4).x; vec3 k = mix(vec3(.55, .16, .20), vec3(.80, .45, .14), smoothstep(.45, .55, c2));
+    alb = mix(alb * .8 + .03, k * (.4 + h2), smoothstep(.54, .62, cr) * .75 * (1. - ice)); o = vec4(haze(sunken(alb, n, vP, vA.x) + ice * uWaterTop * .25 * t.w, vP), 1.); return;
+  }
   alb *= mix(1., .45, wet);
   float ao = vA.x * (.45 + .55 * cav), nl = dot(n, uSun), dif = clamp(nl, 0., 1.) * smoothstep(-.25, .25, dot(N, uSun));
   vec3 col = alb * (uSunCol * dif * (.35 + .65 * vA.x) + mix(uAmbLow, uAmbTop, n.y * .5 + .5) * ao);
@@ -317,7 +342,7 @@ void main() {
     vec3 rl = vP - vec3(uRay.x, uRay.y, uRay.z); col += alb * uGlowCol * uGlow * 26. / (12. + dot(rl, rl)) * clamp(dot(n, -normalize(rl)) * .6 + .5, 0., 1.);
   }
   o = vec4(haze(col, vP), 1.);
-}`.replace('uniform float uMirror, uWet;', 'uniform float uMirror; uniform vec4 uRay;');
+}`.replace('uMirror, uWet;', 'uMirror;');
 
 export const LEAF_F = COMMON + /* glsl */`
 in vec3 vP, vN, vL; in vec2 vA; flat in vec4 vI; out vec4 o;
@@ -407,6 +432,7 @@ void main() {
   col += alb * uFlash * 4.;
   vec3 R = reflect(-v, N); R.y = abs(R.y); vec3 env = sky(R, 3.).rgb;
   vec3 iri = .5 + .5 * cos(6.283 * (vec3(0., .33, .62) + fr * .9 + a * .35 + nz.x * .3));
+  if (uUnder > .5) col = sunken(alb, N, vP, 1.2) + alb * uWaterTop * .5;
   col += env * (.05 + .75 * fr) * mix(vec3(1.), iri * 1.5, .45);
   col += uSunCol * pow(max(dot(N, normalize(v + uSun)), 0.), 90.) * .9;
   col += uSunCol * pow(max(dot(-v, uSun), 0.), 4.) * smoothstep(.45, 1., a) * vec3(.10, .16, .16);   // sun through thin wingtips
@@ -443,9 +469,9 @@ in vec2 vU; in float vK; in vec3 vP; out vec4 o;
 void main() {
   float r = length(vU), an = atan(vU.y, vU.x); if (r > 1.) discard;
   float core = smoothstep(.24, .12, r), halo = pow(1.00001 - r, 3.2), ring = smoothstep(.035, .0, abs(r - .40)) * (.55 + .45 * sin(an * 3. + uTime * 4.));
-  vec3 c = mix(vec3(1., .72, .28), uGlowCol, vK);
+  vec3 c = vK > 1.5 ? vec3(1., .55, .85) : mix(vec3(1., .72, .28), uGlowCol, vK);
   vec3 col = c * (halo * .7 + ring * .9) + mix(c, vec3(1.), .7) * core * 3.2;
-  float d = length(vP - uCam); o = vec4(col * exp(-d * uFog * .7), 1.);
+  float d = length(vP - uCam); o = vec4(col * exp(-d * (uFog * .7 + uUnder * .012)), 1.);
 }`;
 
 // Droplets, splashes and shards
@@ -459,8 +485,9 @@ void main() {
   float back = pow(max(dot(normalize(vP - uCam), uSun), 0.), 6.); float a; vec3 c;
   if (vD.z < .5) { a = (1. - r) * vD.y * .55; c = uAmbTop * 1.2 + uSunCol * (.18 + .55 * back) + uGlowCol * uNight * .7; }
   else if (vD.z < 1.5) { float n = texture(tNoise, gl_PointCoord * .3 + vD.w).x; a = pow(1.00001 - r, 1.5) * vD.y * .30 * smoothstep(.25, .7, n) * smoothstep(.0, 1.4, vP.y + (.5 - gl_PointCoord.y) * vD.x) * smoothstep(3., 14., length(vP - uCam)); c = uAmbTop * 1.1 + uSunCol * (.12 + .6 * back) + uGlowCol * uNight * .15; }
+  else if (vD.z > 2.5) { a = vD.y * .8 * (smoothstep(.45, .85, r) * smoothstep(1., .9, r) * .8 + .12 + smoothstep(.12, .0, length(gl_PointCoord - vec2(.36, .32)))); c = uWaterTop * 2.2 + .05; }   // bubble
   else { a = 0.; c = mix(vec3(1., .72, .28), uGlowCol, vD.w) * pow(1.00001 - r, 2.) * vD.y * 2.; }
-  o = vec4(c * (vD.z > 1.5 ? 1. : a), a);
+  o = vec4(c * (vD.z > 1.5 && vD.z < 2.5 ? 1. : a), a);
 }`;
 
 export const TRAIL_V = COMMON + /* glsl */`
@@ -513,7 +540,7 @@ precision highp float; uniform sampler2D tMap; uniform vec2 uSunUV; uniform floa
 void main() { vec2 d = (uSunUV - vUv) / 22.; vec2 u = vUv + d * h12(gl_FragCoord.xy); vec3 c = vec3(0.); float w = 1.;
   for (int i = 0; i < 22; i++) { c += min(texture(tMap, u).rgb, vec3(5.)) * w; w *= .94; u += d; } o = vec4(c * uShaft / 16., 1.); }`;
 export const GRADE = /* glsl */`
-precision highp float; uniform sampler2D tMap, tBloom, tShaft; uniform vec2 uAsp, uSunUV; uniform vec3 uTintLo, uTintHi; uniform float uTime, uExpo, uBloom, uBlur, uSat, uFade, uFlare, uDrops; uniform vec3 uFlareCol; uniform sampler2D tNoise;` + FS + HASH + /* glsl */`
+precision highp float; uniform sampler2D tMap, tBloom, tShaft; uniform vec2 uAsp, uSunUV; uniform vec3 uTintLo, uTintHi; uniform float uTime, uExpo, uBloom, uBlur, uSat, uFade, uFlare, uDrops, uSwim, uWash; uniform vec3 uFlareCol; uniform sampler2D tNoise;` + FS + HASH + /* glsl */`
 vec3 aces(vec3 x) { mat3 a = mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), b = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
@@ -522,6 +549,8 @@ void main() {
     vec2 q = u * vec2(9. * uAsp.x, 6.); q.y += uTime * .25 * (.5 + h12(vec2(floor(q.x), 2.))) ; vec2 id = floor(q); vec2 f = fract(q) - .5; float r = h12(id);
     f -= (h22(id) - .5) * .6; float m = smoothstep(.10, .0, length(f * vec2(1., .55))) * step(.84, r) * uDrops; u += f * m * .10;
   }
+  if (uSwim > .5) u += (.004 * vec2(sin(u.y * 13. + uTime * 1.7), cos(u.x * 11. + uTime * 1.3))) * (1. - 2. * abs(c.yx));
+  float wn = 0.; if (uWash > .01) { wn = texture(tNoise, u * vec2(.8 * uAsp.x, .55) + vec2(0., uTime * .5)).x; u += (wn - .5) * .22 * uWash; u = clamp(u, .001, .999); }
   vec3 s;
   if (uBlur > .004) { vec2 d = c * uBlur * dot(c, c); s = vec3(texture(tMap, u + d * .6).r, texture(tMap, u).g, texture(tMap, u - d * .6).b) * .34;
     for (int i = 1; i < 5; i++) s += texture(tMap, u - d * float(i)).rgb * .165; }
@@ -531,6 +560,7 @@ void main() {
   if (uFlare > .01) { vec2 a = (u - .5) * uAsp, k = (uSunUV - .5) * uAsp; float g = 0.;   // soft ghosts opposite the sun
     g += smoothstep(.07, .05, length(a + k * .55)) * .10 + smoothstep(.030, .018, length(a + k * .95)) * .2 + smoothstep(.13, .11, length(a + k * 1.35)) * .05 + smoothstep(.02, .0, abs(length(a + k * .2) - .19)) * .035;
     s += uFlareCol * g * uFlare * .22; }
+  s = mix(s, s * .6 + b * .5 + vec3(.32, .46, .48) / uExpo * smoothstep(.36, .66, wn), clamp(uWash * 1.1, 0., .85));
   s *= uExpo * (1. - dot(c, c) * .55);
   s = aces(s); float l = dot(s, vec3(.2126, .7152, .0722));
   s = mix(vec3(l), s, uSat); s *= mix(uTintLo, uTintHi, smoothstep(0., .8, l));

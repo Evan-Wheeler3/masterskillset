@@ -23,7 +23,7 @@ function build(pos, idx, info) {
 }
 
 // ---- Towers and islands: a radius for every angle and height, used for the mesh and for collisions alike
-const FLOOR = -9;
+const FLOOR = -46, BASE = -9;   // rocks reach the sea bed; their shape above BASE is set by height
 export const TOWERS = {
   karst:  { R: 15, H: 62, top: .62, notch: .20, rough: .55, flute: .16, trees: 125, leaf: 2.1, seed: 11 },
   mesa:   { R: 26, H: 78, top: .82, notch: .12, rough: .50, flute: .22, trees: 200, leaf: 2.7, seed: 23, fall: true },
@@ -32,7 +32,7 @@ export const TOWERS = {
   island: { R: 175, H: 135, top: 0, notch: 0, rough: .9, flute: .25, trees: 0, leaf: 0, seed: 71, ridged: true },
 };
 function radius(d, a, u) {
-  const t = Math.sin(u * Math.PI / 2), y = mix(FLOOR, d.H, t), cx = Math.cos(a), cz = Math.sin(a), s = d.seed;
+  const y = mix(FLOOR, d.H, Math.sin(u * Math.PI / 2)), t = clamp((y - BASE) / (d.H - BASE), 0, 1), cx = Math.cos(a), cz = Math.sin(a), s = d.seed;
   let r;
   if (d.ridged) {
     r = d.R * Math.pow(1 - t, .62); r *= .45 + 1.05 * ridge(cx * 1.5 + s, y / d.H * .9, cz * 1.5 + s, 5);
@@ -48,7 +48,7 @@ function radius(d, a, u) {
   return [u >= 1 ? 0 : Math.max(r, .05), y];
 }
 export function makeTower(d) {
-  const S = 72, V = 56, table = new Float32Array((V + 1) * S);
+  const S = 72, V = 84, table = new Float32Array((V + 1) * S);
   for (let j = 0; j <= V; j++) for (let i = 0; i < S; i++) table[j * S + i] = radius(d, i / S * Math.PI * 2, j / V)[0];
   const at = (a, y) => {
     const t = (y - FLOOR) / (d.H - FLOOR); if (t >= 1 || t < 0) return 0;
@@ -65,7 +65,7 @@ export function makeTower(d) {
     for (let j = 0; j < v; j++) for (let i = 0; i < s; i++) { const a = j * s + i, b = j * s + (i + 1) % s; idx.push(a, a + s, b, b, a + s, b + s); }
     return build(pos, idx, info);
   };
-  const hi = d.ridged ? mesh(96, 36) : mesh(64, 46), lo = d.ridged ? mesh(54, 20) : mesh(26, 18);
+  const hi = d.ridged ? mesh(96, 36) : mesh(60, 52), lo = d.ridged ? mesh(54, 24) : mesh(24, 23);
   let leaf = null, leafLo = null;
   if (d.trees) {
     const r = rng(d.seed), spots = []; const P = hi.attributes.position, N = hi.attributes.normal;
@@ -106,7 +106,7 @@ export function makeArch() {
   const K = 48, curve = [];
   for (let k = 0; k <= K; k++) {
     const a = mix(-.30, Math.PI + .30, k / K), c = Math.cos(a), s = Math.sin(a);
-    const x = ARCH.W * Math.sign(c) * Math.pow(Math.abs(c), .8), y = s > 0 ? ARCH.H * Math.pow(s, .85) : s * 34, z = 5 * Math.sin(a * 2.1 + .6);
+    const x = ARCH.W * Math.sign(c) * Math.pow(Math.abs(c), .8), y = s > 0 ? ARCH.H * Math.pow(s, .85) : s * 150, z = 5 * Math.sin(a * 2.1 + .6);
     curve.push({ p: new THREE.Vector3(x + 3 * (noise(k * .2, 3, 1) - .5), y, z), r: mix(12.5, 6.2, smooth(-.1, .95, s)) * (.86 + .3 * noise(k * .23, 9, 4)) });
   }
   const at = (t) => { const f = clamp(t, 0, 1) * K, i = Math.min(f | 0, K - 1), a = curve[i], b = curve[i + 1]; return { p: a.p.clone().lerp(b.p, f - i), r: mix(a.r, b.r, f - i) }; };
@@ -175,9 +175,9 @@ export function makeWhale() {
 }
 
 // A disc of water centred on the camera, dense nearby and reaching the horizon
-export function makeSea(rings, segs) {
+export function makeSea(rings, segs, far = 12800) {
   const pos = [], idx = [];
-  for (let j = 0; j <= rings; j++) { const r = .8 * Math.pow(16000, j / rings) ; for (let i = 0; i <= segs; i++) { const a = mix(-1.9, 1.9, i / segs); pos.push(Math.sin(a) * r, 0, -Math.cos(a) * r + 6); } }
+  for (let j = 0; j <= rings; j++) { const r = .8 * Math.pow(far / .8, j / rings) ; for (let i = 0; i <= segs; i++) { const a = mix(-1.9, 1.9, i / segs); pos.push(Math.sin(a) * r, 0, -Math.cos(a) * r + 6); } }
   for (let j = 0; j < rings; j++) for (let i = 0; i < segs; i++) { const a = j * (segs + 1) + i, b = a + segs + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }

@@ -4,7 +4,7 @@ export class Sound {
   start() { // must be called from a tap
     if (this.ctx) { this.ctx.resume?.(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    const c = this.ctx = new C(), out = this.out = c.createGain(), comp = c.createDynamicsCompressor(); out.gain.value = this.on ? .8 : 0; out.connect(comp).connect(c.destination);
+    const c = this.ctx = new C(), out = this.out = c.createGain(), comp = c.createDynamicsCompressor(); out.gain.value = this.on ? .8 : 0; const mf = this.muffle = c.createBiquadFilter(); mf.type = 'lowpass'; mf.frequency.value = 18000; out.connect(mf).connect(comp).connect(c.destination);
     const n = c.sampleRate * 3, buf = this.buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = .97 * b + .03 * w; d[i] = w * .5 + b * 3; }
     for (let i = 0; i < 4000; i++) { const k = i / 4000; d[n - 4000 + i] = d[n - 4000 + i] * (1 - k) + d[i] * k; }
     const loop = (type, f, q) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l).connect(g).connect(out); s.start(0, Math.random() * 2); return { l, g }; };
@@ -17,6 +17,8 @@ export class Sound {
   setOn(v) { this.on = v; if (this.ctx) this.out.gain.setTargetAtTime(v ? .8 : 0, this.ctx.currentTime, .05); }
   pause(v) { if (this.ctx) v ? this.ctx.suspend() : this.ctx.resume(); }
   chord(notes) { this.notes = notes; if (this.ctx) this.pad.forEach((p, i) => p.forEach(o => o.frequency.setTargetAtTime(notes[i] * (i ? .5 : .25), this.ctx.currentTime, 1.4))); }
+  dive(v) { if (this.ctx) this.muffle.frequency.setTargetAtTime(v ? 750 : 18000, this.ctx.currentTime, .07); }
+  gate() { const n = this.notes || [220, 330, 440]; for (let i = 0; i < 8; i++) setTimeout(() => this.tone(n[i % 5] * (i > 4 ? 4 : 2), 1.8, .11, 'triangle'), i * 90); this.tone(55, 2.6, .5, 'sine', 82); this.hiss(200, 2.4, .4, 0, 6000); }
   frame(speed, skim, rain, surge, alive) {
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (p, v, k = .15) => p.setTargetAtTime(v, t, k);
     s(this.wind.g.gain, alive * (.05 + speed * .0013 + surge * .16)); s(this.wind.l.frequency, 260 + speed * 6 + surge * 500); s(this.sea.g.gain, .012 + skim * .15, .07); s(this.sea.l.frequency, 1900 + skim * 1300);
