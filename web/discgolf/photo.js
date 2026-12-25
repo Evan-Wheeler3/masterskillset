@@ -133,7 +133,7 @@ void main(){vec2 q=vec2(atan(vP.z,vP.x)*90.,vP.y*.55+length(vP.xz)*.06);float t=
 
   for (const b of d.buildings) g.add(house(b, hole, r()));
   // Tee pads: poured concrete
-  const slab = new THREE.MeshStandardMaterial({ map: look.pad, normalMap: look.padN, roughness: .95, color: new THREE.Color(1.05, .99, .88) }), pads = [{ x: 0, z: .9, a: 0 }, ...d.pads]; for (const s of pads) { const b = new THREE.BoxGeometry(1.8, .2, 3.6), uv = b.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .9, uv.getY(i) * 1.8); const o = new THREE.Mesh(b, slab); o.position.set(s.x, hole.ground(s.x, s.z) - .045, s.z); o.rotation.y = -s.a; o.receiveShadow = o.castShadow = true; g.add(o); }
+  const slab = new THREE.MeshStandardMaterial({ map: look.pad, normalMap: look.padN, roughness: .95, color: new THREE.Color(1.05, .99, .88) }), pads = [{ x: 0, z: .1, a: 0 }, ...d.pads]; for (const s of pads) { const b = new THREE.BoxGeometry(1.8, .2, 3.6), uv = b.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .9, uv.getY(i) * 1.8); const o = new THREE.Mesh(b, slab); o.position.set(s.x, hole.ground(s.x, s.z) - .045, s.z); o.rotation.y = -s.a; o.receiveShadow = o.castShadow = true; g.add(o); }
   g.basket = basket(); g.basket.position.set(hole.pin.x, hole.pin.y, hole.pin.z); g.add(g.basket);
 
   // Grass close to you

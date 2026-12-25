@@ -59,7 +59,8 @@ h2 { font: 700 36px/1 var(--big); } h3 { font: 700 24px/1 var(--big); }
 #carryBig { position: absolute; right: calc(54px + var(--r)); top: 24%; font: 700 30px/1 var(--big); background: var(--chip); padding: 7px 11px 8px; border-radius: 10px; pointer-events: none; } .mark { font: 700 15px/1 var(--big); background: rgb(10 29 20 / .72); color: #fff6c8; padding: 4px 6px; border-radius: 5px; margin: 12px 0 0 -46px; }
 #tip { text-align: center; font-weight: 600; font-size: 15px; }
 #held { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 11px; align-items: center; text-align: left; } #held canvas { width: 54px; height: 54px; border-radius: 50%; } #held b { display: block; font: 700 24px/1.05 var(--big); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #held small { font-size: 14px; font-weight: 600; color: var(--dim); } #held > :last-child { font-weight: 600; font-size: 15px; background: rgb(255 255 255 / .5); border-radius: 14px; padding: 9px 13px; }
-#ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } #ways button { min-height: 44px; }
+#grip #held { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; } #grip #held b { font-size: 22px; } #grip #held small { font-size: 13px; white-space: nowrap; } #grip #held > :last-child { padding-inline: 10px; } #grip #hand { font-size: 15px; padding-inline: 9px; } @media (orientation: landscape) { #grip #held b { font-size: 19px; } #grip #held small { font-size: 12px; } #grip #held canvas { width: 38px; height: 38px; } #grip #hand { font-size: 14px; } }
+#grip { display: flex; gap: 8px; align-items: center; } #held { flex: 1; min-width: 0; } #hand { flex: none; min-height: 46px; padding-inline: 11px; } #hand[hidden] { display: none; } #ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } #ways button { min-height: 44px; }
 .dial { display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--dim); } .dial span:last-child { text-align: right; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 40px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 6px no-repeat; touch-action: none; } #tilt { background: linear-gradient(#7a8076, #7a8076) center / 2px 16px no-repeat, linear-gradient(var(--line), var(--line)) center / 100% 6px no-repeat; }
 input::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 28px; border-radius: 14px; background: var(--disc); border: 3px solid var(--ink); } input::-moz-range-thumb { width: 40px; height: 22px; border-radius: 14px; background: var(--disc); border: 3px solid var(--ink); }
@@ -99,8 +100,8 @@ input::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 28p
 <div id="talk" hidden><div id="watching"><span id="who"></span><button id="watchGo" class="alt" hidden>Watch</button><button id="skipGo" class="alt" hidden></button></div></div>
 <div id="kit" hidden>
   <p id="tip" hidden>Drag the view to aim. Drag up for a higher throw.</p>
-  <button id="held"><canvas width="160" height="160"></canvas><span><b id="discName"></b><small id="discIs"></small></span><span>Bag</span></button>
-  <div id="ways"><button id="hand" class="alt"></button><button id="style" class="alt" hidden></button></div>
+  <div id="grip"><button id="held"><canvas width="160" height="160"></canvas><span><b id="discName"></b><small id="discIs"></small></span><span>Bag</span></button><button id="hand" class="alt"></button></div>
+  <div id="ways"><button id="style" class="alt" hidden></button></div>
   <label class="dial"><span>Low</span><input id="loft" type="range" min="0" max="30" step=".1" aria-label="How high the throw starts"><span>High</span></label>
   <label class="dial" id="tiltRow"><span id="tiltL"></span><input id="tilt" type="range" min="-70" max="70" aria-label="Disc tilt"><span id="tiltR"></span></label>
   <button id="set" class="go">Set line</button>
