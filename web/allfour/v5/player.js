@@ -1,6 +1,6 @@
 // The bender: a jointed figure posed in code, with movement, jumping and four ways to ride.
 import { THREE, V, G, GR, clamp, mix, rnd, damp, angDiff } from './core.js';
-import { ground, floorH, waterH, wave, flowAt, normalAt, paint, dig, gust, ripple, uniforms as U } from './world.js';
+import { place, still, ground, floorH, waterH, wave, flowAt, normalAt, paint, dig, gust, ripple, uniforms as U } from './world.js';
 import { puff, sound, hum, trail, shock } from './fx.js';
 import { add, near, touch, wake, blast, shoveCone, rubble } from './bodies.js';
 import { hitFoes } from './foes.js';
@@ -30,7 +30,7 @@ export function jump() {
 }
 export function stepPlayer(dt, I, cam) {
   const p = me.p, v = me.v, f = V(Math.sin(cam.yaw), 0, Math.cos(cam.yaw)), r = V(-f.z, 0, f.x), mv = f.clone().multiplyScalar(I.y).addScaledVector(r, I.x); if (mv.lengthSq() > 1) mv.normalize(); const mm = mv.length(), fly = G.unbound > 0; me.stun = Math.max(0, me.stun - dt); me.blink -= dt; me.at -= dt; me.face = Math.max(0, (me.face || 0) - dt); if (me.at <= 0) me.act = null; if (me.stun > 0) mv.multiplyScalar(0);
-  const wh = waterH(p.x, p.z); let fl = floorH(p.x, p.z), pose = 'idle', gy = GR; me.glide = false;
+  const wh = place.a && wave.on ? still(p.x, p.z) : waterH(p.x, p.z); let fl = floorH(p.x, p.z), pose = 'idle', gy = GR; me.glide = false;
   if (me.ride) { me.rt += dt; const d3 = V(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)), h = mm > .15 ? mv.clone().normalize() : f; const boost = fly ? 1.4 : 1;
     if (me.ride === 'flash') { pose = 'fall'; me.bt -= dt; if (me.bt < 0) { me.bt = .3; const a = V(p.x, p.y + 1, p.z), to = p.clone().addScaledVector(mm > .15 ? h : d3, 13); to.y = Math.max(to.y + (mm > .15 ? .5 : 0), floorH(to.x, to.z) + .1); G.blink?.(a, V(to.x, to.y + 1, to.z)); p.copy(to); me.blink = .07; v.copy(mm > .15 ? h : d3).multiplyScalar(9); me.on = false; } gy = 3; }
     else if (me.ride === 'fly') { pose = v.length() > 9 ? 'fly' : 'aUp'; const s = 29 * boost; if (mm > .15 || me.rt < .3) { if (mm > .15) { const y = d3.y * I.y; d3.copy(mv).multiplyScalar(Math.sqrt(Math.max(.05, 1 - y * y))); d3.y = y; } d3.y += .02; v.lerp(d3.multiplyScalar(s), 1 - Math.exp(-dt * 2.6)); } else { v.multiplyScalar(Math.exp(-dt * 2.4)); v.y += Math.sin(G.t * 2) * dt * 2; } gy = 0; hum('wind', .3 + v.length() * .015); if (v.length() > 14 && Math.random() < .5) puff('wind', p, v.clone().multiplyScalar(-.1), 1, 1, .8); if (p.y - fl < 4) gust(p.x, p.z, 7, .5); }

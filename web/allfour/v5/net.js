@@ -16,13 +16,13 @@ const others = () => room ? room.peers().filter(p => !p.sameTab && p.kind !== 'a
 export async function seek(me) { net.mode = 'seek'; net.to = null; hooks.status(); if (!await connect()) { net.mode = 'off'; hooks.status(); return; } if (net.mode !== 'seek') return; put({ v: 1, st: 'want', to: null, me, s: null }); look(); clearInterval(tick); tick = setInterval(look, 400); }
 export function stop() { clearInterval(tick); net.mode = 'off'; net.to = null; if (room) put({ st: 'idle', to: null, s: null }); }
 /** Everyone looking asks the waiting player with the lowest id, so any crowd settles into pairs. */
-let lost = 0, heard = 0, lastN = -1;
+let beat = 0, lost = 0, heard = 0, lastN = -1;
 function look() {
   const id = net.id, all = others(); net.here = all.length; if (!id) return;
   if (net.mode === 'seek') {
     const free = all.filter(p => p.presence.st === 'want' || p.presence.to === id), yes = free.find(p => p.presence.to === id && net.to === p.peer);
     if (yes) { net.mode = 'duel'; clearInterval(tick); tick = setInterval(look, 400); lost = 0; lastN = -1; heard = performance.now(); put({ st: 'duel' }); hooks.found(yes.presence.me || {}, id < yes.peer); return; }
-    const t = free.map(p => p.peer).sort()[0] || null; if (t !== net.to) { net.to = t; put({ to: t }); } hooks.status(); return;
+    const t = free.map(p => p.peer).sort()[0] || null; if (t !== net.to) { net.to = t; put({ to: t }); } if (performance.now() - beat > 1500) { beat = performance.now(); put({ st: 'want', to: net.to, k: beat | 0 }); } hooks.status(); return;
   }
   if (net.mode === 'duel') { const p = all.find(q => q.peer === net.to), now = performance.now(), s = p?.presence; if (!s || s.to !== id) { lost ||= now; if (now - lost > 3500) { stop(); hooks.left('left'); } return; } lost = 0;
     if (s.s && typeof s.s === 'object' && num(s.s.n) !== lastN) { lastN = num(s.s.n); heard = now; hooks.state(s.s); } else if (now - heard > 12000) { stop(); hooks.left('quiet'); } }

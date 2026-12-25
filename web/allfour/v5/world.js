@@ -133,7 +133,7 @@ Object.assign(looks, {
 export const cur = { dir: looks.Noon.dir.clone(), sun: looks.Noon.sun.clone(), si: 3.7, top: looks.Noon.top.clone(), hor: looks.Noon.hor.clone(), amb: looks.Noon.amb.clone(), gnd: looks.Noon.gnd.clone(), ai: 1.55, night: 0 };
 let look = 'Noon';
 export const nextTime = () => look = { Dusk: 'Night', Night: 'Noon', Noon: 'Dusk' }[look] || 'Noon';
-const U = { uRing: { value: new THREE.Vector4() }, uTa: { value: hex('#fff') }, uTb: { value: hex('#fff') }, cT: { value: cloudSheet() }, wT: { value: wT }, uSnow: { value: 0 }, uT: { value: 0 }, nT: { value: noiseTex }, hT: { value: hT }, pT: { value: pT }, uSun: { value: V(0, 1, 0) }, uSunC: { value: hex('#fff') }, uTop: { value: hex('#fff') }, uHor: { value: hex('#fff') }, uAmb: { value: hex('#fff') },
+const U = { uN: { value: 3 }, uRing: { value: new THREE.Vector4() }, uTa: { value: hex('#fff') }, uTb: { value: hex('#fff') }, cT: { value: cloudSheet() }, wT: { value: wT }, uSnow: { value: 0 }, uT: { value: 0 }, nT: { value: noiseTex }, hT: { value: hT }, pT: { value: pT }, uSun: { value: V(0, 1, 0) }, uSunC: { value: hex('#fff') }, uTop: { value: hex('#fff') }, uHor: { value: hex('#fff') }, uAmb: { value: hex('#fff') },
   uFog: { value: .0029 }, uNight: { value: 0 }, uRed: { value: 0 }, uWave: { value: new THREE.Vector4(0, 1, 0, 0) }, uSide: { value: 0 }, uRip: { value: ripples }, uP: { value: V() }, uGust: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
 export const uniforms = U;
 let gi = 0; export function gust(x, z, r, a) { U.uGust.value[gi++ % 6].set(x, z, r, a); }
