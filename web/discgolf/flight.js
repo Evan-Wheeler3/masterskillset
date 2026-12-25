@@ -150,11 +150,19 @@ export function play(t, hole, from) {
   return { s, last, ob: !!s.ob, in: !!s.ace, tree: !!s.tree, metal: !!(s.clang || s.rattle), far: Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) };
 }
 
-// The power at which a putt on this line is at the height of the chains when it has gone as far as the basket is, and how much either side still carries in
-export function putting(t, hole, from) {
-  const d = Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z), far = { ...hole, pin: { x: 1e4, y: 0, z: 1e4 }, near: () => [], wood: null }, high = power => { const u = { ...t, power }, s = release(u, from, hole); let on = true, y = s.p[1]; while (on && Math.hypot(s.p[0] - from.x, s.p[2] - from.z) < d) { y = s.p[1]; on = step(s, u, far) && s.air; } return on ? y - hole.pin.y : -9; };
-  let best = 1, off = 99; const ok = []; for (let p = .02; p <= 1.0001; p += .01) { const h = high(p), e = Math.abs(h - .92); if (e < off) { off = e; best = p; } if (h > .62 && h < 1.24) ok.push(p); }
-  if (ok.length) { let a = best, b = best; while (ok.some(p => Math.abs(p - a + .01) < .002)) a -= .01; while (ok.some(p => Math.abs(p - b - .01) < .002)) b += .01; return { power: (a + b) / 2, room: (b - a) / 2 }; } return { power: Math.min(1, best), room: 0 };
+// The way to face to putt x metres to the right of the pole. MIDDLE is the height of the middle of the chains
+export const MIDDLE = .92;
+export function toDot(hole, from, x) { const dx = hole.pin.x - from.x, dz = hole.pin.z - from.z, d = Math.hypot(dx, dz) || 1, px = hole.pin.x - dz / d * x, pz = hole.pin.z + dx / d * x; return Math.atan2(px - from.x, -(pz - from.z)) * 180 / Math.PI; }
+// The power that brings a putt to the height of the chains by the time it has gone as far as the basket is, and how much either side still carries into the chains
+export function putting(t, hole, from, y = MIDDLE) {
+  const d = Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z), far = { ...hole, pin: { x: 1e4, y: 0, z: 1e4 }, near: () => [], wood: null }, high = power => { const u = { ...t, power }, s = release(u, from, hole); let on = true, h = s.p[1]; while (on && Math.hypot(s.p[0] - from.x, s.p[2] - from.z) < d) { h = s.p[1]; on = step(s, u, far) && s.air; } return on ? h - hole.pin.y : -9; };
+  const all = []; let best = 0; for (let i = 0; i < 99; i++) { all.push(high(.02 + i * .01)); if (Math.abs(all[i] - y) < Math.abs(all[best] - y)) best = i; }
+  const good = i => all[i] > .62 && all[i] < 1.24; let a = 0, b = 0; if (good(best)) { while (good(best - a - 1)) a++; while (good(best + b + 1)) b++; } return { power: .02 + best * .01, room: Math.min(a, b) * .01 + .005 };
 }
 // The height a putt starts at before you change it: a little up, plus the slope to the basket
 export const rise = (hole, from) => Math.max(3, Math.min(28, Math.round(9 + Math.atan2(hole.pin.y - hole.height(from.x, from.z), Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z)) * 180 / Math.PI)));
+// A putt from the last eighth of a second of a swipe, d metres from the basket. x: metres right of the pole it points at. power: how hard. count: how much of a wrong power counts, less from close in
+export function swipe(path, d) {
+  const b = path.at(-1), a = path.find(p => b.t - p.t <= 125), first = path[0]; if (!a || a === b) return null; const t = Math.max(b.t - a.t, 25) / 1000, dx = b.x - a.x, up = a.y - b.y, v = Math.hypot(dx, up) / t; if (first.y - b.y < 24 || up < 10 || v < 120 || Math.abs(dx) > up * 1.5) return null;
+  return { x: dx / up * (1 + d * .12), power: v / (v + 900), count: Math.max(.15, Math.min(.5, d * .05)), v };
+}
