@@ -1,1 +1,1 @@
-{"course":null,"park":"Glenn C. Hilton Memorial Park","school":null,"survey":"USGS_LPC_NC_Phase4_Catawba_2017_LAS_2019","points":46.8,"feet":310,"rise":1,"water":0.078,"trees":242,"bad":[],"photo":false,"green":8.2,"discs":[5,6,12,13,14,15],"straight":[71,24,91]}
+{"course":null,"park":"Glenn C. Hilton Memorial Park","school":null,"survey":"USGS_LPC_NC_Phase4_Catawba_2017_LAS_2019","points":46.8,"feet":310,"rise":1,"water":0.078,"trees":242,"bad":[],"photo":false,"green":8.2,"discs":[5,6,12,13,14,15],"straight":[71,24,91],"not":{"snow":[5,6],"rain":[5,12,13,15]}}
