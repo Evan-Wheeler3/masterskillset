@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>On the Fly</title>
+<meta name="claude:search" content="On the Fly is a 3D browser game where you play a housefly in an old man’s living room. You finish a bucket list, such as eating cake, riding the ceiling fan and standing on his nose, while dodging his swatter, then escape through the window. Realistic, warm vintage room; plays on a phone or computer. Also: fly simulator, swat dodging game.">
+<meta name="description" content="You are a housefly with one day to live, a bucket list, and a very grumpy old man with a swatter.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+@font-face { font-family: Shrikhand; src: url(build/lib/title.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Figtree; src: url(build/lib/text.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+:root { color-scheme: dark; --cream: #f7edd3; --ink: #2a2118; --red: #c22a26; --gold: #f0b440; --night: #14130f; --t: env(safe-area-inset-top); --r: env(safe-area-inset-right); --b: env(safe-area-inset-bottom); --l: env(safe-area-inset-left); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--night); color: var(--cream); overflow: hidden; font: 500 16px/1.45 Figtree, system-ui, sans-serif; }
+body { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1, h2 { font-family: Shrikhand, Georgia, serif; font-weight: 400; line-height: 1; text-wrap: balance; }
+#edge { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 22vmin rgb(10 6 2 / .5); }
+#danger { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 16vmin 2vmin rgb(194 30 22 / .85); }
+#hud { position: absolute; inset: calc(14px + var(--t)) calc(16px + var(--r)) calc(14px + var(--b)) calc(16px + var(--l)); pointer-events: none; text-shadow: 0 1px 3px #000a; }
+#hud button { pointer-events: auto; text-shadow: inherit; }
+#time { position: absolute; left: 0; top: 0; }
+#time b { display: block; font: 400 26px/1 Shrikhand, serif; }
+#time span { font-size: 14px; }
+#mood { position: absolute; left: 50%; top: 0; width: min(230px, 38vw); transform: translateX(-50%); text-align: center; }
+#mood b { font-weight: 700; }
+#mood i { display: block; height: 8px; margin-top: 5px; border-radius: 4px; background: #0007; overflow: hidden; }
+#mood u { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); border-radius: 4px; }
+#right { position: absolute; right: 0; top: 0; text-align: right; }
+#score { display: block; font: 400 26px/1 Shrikhand, serif; font-variant-numeric: tabular-nums; }
+#open { padding: 0 0 0 16px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#list { position: absolute; right: 0; top: 76px; width: min(290px, 78vw); padding: 16px 18px 14px; background: var(--cream); color: var(--ink); text-shadow: none; border-radius: 3px; transform: rotate(.6deg); box-shadow: 0 10px 30px #0007; pointer-events: auto; }
+#list h2 { font-size: 22px; margin-bottom: 8px; color: var(--red); }
+#list ul { list-style: none; padding: 0; display: grid; gap: 5px; font-size: 15px; line-height: 1.3; }
+#list li { position: relative; padding-left: 24px; }
+#list li::before { content: ""; position: absolute; left: 0; top: 3px; width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 3px; }
+#list li.done { color: #857a63; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+#list li.done::before { background: var(--red); border-color: var(--red); }
+#list p { margin-top: 10px; font-size: 14px; color: #6a5c46; }
+#say { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); width: min(480px, 60vw); text-align: center; font-weight: 700; font-size: 18px; transition: opacity .3s; opacity: 0; }
+#big { position: absolute; left: 50%; top: 24%; transform: translate(-50%, 0); width: 94vw; text-align: center; font: 400 clamp(26px, 6vw, 46px)/1.05 Shrikhand, serif; opacity: 0; }
+#big small { display: block; font: 700 17px/1.4 Figtree, sans-serif; margin-top: 6px; }
+#big.pop { animation: pop 2.1s ease-out both; }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.9); } 9% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 16% { transform: translate(-50%, 0); } 78% { opacity: 1; } 100% { opacity: 0; } }
+#ring { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px; opacity: 0; transition: opacity .2s; }
+#ring circle, #go2 circle { fill: none; stroke-width: 7; stroke: #0006; } #ring circle + circle, #go2 circle + circle { stroke: var(--gold); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+#go2 { position: absolute; right: 6px; bottom: 26px; width: 104px; height: 104px; border-radius: 50%; font-weight: 800; font-size: 17px; background: rgb(20 19 15 / .5); touch-action: none; }
+#go2 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#go2.now { background: var(--red); }
+#marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#marks div { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px #0005; }
+#marks span { position: absolute; left: 17px; top: -7px; white-space: nowrap; font-size: 14px; font-weight: 700; text-shadow: 0 1px 3px #000; transition: opacity .2s; }
+#stick { position: absolute; width: 116px; height: 116px; margin: -58px; border-radius: 50%; border: 2px solid rgb(247 237 211 / .4); pointer-events: none; }
+#stick b { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgb(247 237 211 / .6); }
+.sheet { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: calc(24px + var(--t)) calc(28px + var(--r)) calc(34px + var(--b)) calc(28px + var(--l)); background: linear-gradient(transparent 22%, rgb(14 11 7 / .88) 86%); overflow: auto; }
+.sheet h1 { font-size: clamp(58px, 15vw, 132px); color: var(--cream); text-shadow: 0 4px 0 var(--red), 0 8px 26px #000a; }
+.sheet h2 { font-size: clamp(34px, 8vw, 62px); text-shadow: 0 3px 0 var(--red); }
+.sheet p { max-width: 36em; font-size: 17px; }
+.main[hidden] { display: none; } .main { align-self: flex-start; min-width: 200px; padding: 13px 28px; border-radius: 8px; background: var(--red); color: #fff; font-weight: 800; font-size: 19px; position: relative; overflow: hidden; }
+.main:disabled { background: #3b3125; cursor: default; } .main i { position: absolute; inset: 0 auto 0 0; width: 0; background: #7d2a20; } .main span { position: relative; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.plain { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+#how { font-size: 15px; color: #dccfae; }
+#traits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 760px; }
+#traits button { text-align: left; background: var(--cream); color: var(--ink); padding: 16px; border-radius: 6px; line-height: 1.35; font-size: 15px; } #traits b { display: block; font: 400 21px/1.1 Shrikhand, serif; color: var(--red); margin-bottom: 6px; }
+#traits button:hover { background: #fff; }
+#facts { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 16px; } #facts b { color: var(--gold); font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) { #traits { grid-template-columns: 1fr; gap: 8px; } #traits button { padding: 12px 14px; } #mood { top: 58px; width: 46vw; } #say { bottom: 30%; width: 92vw; } #big { top: 21%; } }
+@media (max-height: 430px) { .sheet { gap: 9px; padding-top: 12px; padding-bottom: 16px; } .sheet h1 { font-size: 58px; } .sheet p { font-size: 15px; } #list { top: 64px; padding: 10px 14px; } #list h2 { display: none; } #list ul { font-size: 13px; gap: 2px; } #list p { margin-top: 5px; font-size: 13px; } #go2 { width: 90px; height: 90px; bottom: 6px; } }
+@media (prefers-reduced-motion: reduce) { #big.pop { animation-name: still; } @keyframes still { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="On the Fly, a 3D game"></canvas>
+<div id="edge"></div><div id="danger"></div><div id="marks" hidden></div>
+<div id="hud" hidden>
+  <div id="time"><b id="clock">6:00 am</b><span id="gen"></span><br><button id="pause" class="plain">Pause</button></div>
+  <div id="mood"><b id="temper">Grandpa is dozing</b><i><u id="anger"></u></i></div>
+  <div id="right"><span id="score">0</span><button id="open" aria-expanded="false">Bucket list</button></div>
+  <div id="list" hidden><h2>Before I die</h2><ul id="tasks"></ul><p id="rule"></p></div>
+  <svg id="ring" viewBox="0 0 74 74"><circle cx="37" cy="37" r="32"/><circle id="ringfill" cx="37" cy="37" r="32" pathLength="100" stroke-dasharray="0 100"/></svg>
+  <div id="big" aria-live="polite"></div><div id="say" aria-live="polite"></div>
+  <button id="go2"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="47"/><circle id="energy" cx="52" cy="52" r="47" pathLength="100" stroke-dasharray="100 100"/></svg><span id="golabel">Dash</span></button>
+</div>
+<div id="stick" hidden><b></b></div>
+<section id="start" class="sheet">
+  <h1>On the Fly</h1>
+  <p id="pitch">You are a housefly. You hatched this morning, you will be gone by tonight, and you have a list. Don’t get swatted.</p>
+  <button id="play" class="main" disabled><i></i><span>Loading</span></button>
+  <p id="how"></p>
+</section>
+<section id="after" class="sheet" hidden>
+  <h2 id="fate"></h2><p id="obit"></p><div id="facts"></div><div id="traits"></div>
+  <div class="row"><button id="resume" class="main">Keep flying</button><button id="again" class="main">Hatch again</button><button id="mute" class="plain">Sound: on</button><button id="feel" class="plain">Look speed: normal</button></div>
+  <p id="credit" style="font-size:14px;color:#c8bb9b">Grandpa: <a href="https://sketchfab.com/3d-models/3f74a8547aaf422686bb28768f7ce27c" style="color:inherit">“Animated Old Man Character”</a> by Théo Lerbeil, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, reshaped. Furniture and food: Poly Haven, CC0. Sounds: Freesound contributors, CC0.</p>
+</section>
+<script type="importmap">{ "imports": { "three": "./build/lib/three.module.min.js", "three/addons/": "./build/lib/addons/", "three-mesh-bvh": "./build/lib/three-mesh-bvh.js" } }</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
