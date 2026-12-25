@@ -140,28 +140,6 @@ const spline = (pts, x) => { let i = 0; while (i < pts.length - 2 && x > pts[i +
   return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
 const LEAD = [[0, -2.15], [.13, -2.1], [.26, -1.55], [.5, -1.1], [.75, -.3], [1, 1.35]], TAIL = [[0, 2.35], [.12, 2.1], [.26, 1.3], [.5, .78], [.78, .9], [1, 1.5]];
 export const SPAN = 4.2;
-export function makeRay(ns = 56, nc = 18) {
-  const pos = [], idx = [], ray = [];
-  for (const side of [1, 0]) {
-    const b = pos.length / 3;
-    for (let i = 0; i <= ns; i++) for (let j = 0; j <= nc; j++) {
-      const s = i / ns * 2 - 1, a = Math.abs(s), c = .5 - .5 * Math.cos(j / nc * Math.PI), l = spline(LEAD, a), z = mix(l, spline(TAIL, a), c);
-      const th = (.74 * Math.exp(-a * a / .026) + .30 * Math.exp(-a * a / .16) + .05 * (1 - a)) * Math.pow(c, .5) * Math.pow(1 - c, .8) * 1.75;
-      pos.push(s * SPAN, side ? th : -th * .62, z); ray.push(s, c, side, 0);
-    }
-    for (let i = 0; i < ns; i++) for (let j = 0; j < nc; j++) { const a = b + i * (nc + 1) + j, d = a + nc + 1; side ? idx.push(a, a + 1, d, d, a + 1, d + 1) : idx.push(a, d, a + 1, d, d + 1, a + 1); }
-  }
-  const tube = (path, rad, n, part) => {
-    const b = pos.length / 3, S = 7;
-    for (let k = 0; k <= n; k++) { const [x, y, z, sx = 1] = path(k / n), r = rad(k / n); for (let i = 0; i < S; i++) { const a = i / S * 6.2832; pos.push(x + Math.cos(a) * r * sx, y + Math.sin(a) * r, z); ray.push(0, k / n, 1, part); } }
-    for (let k = 0; k < n; k++) for (let i = 0; i < S; i++) { const a = b + k * S + i, c = b + k * S + (i + 1) % S; idx.push(a, c, a + S, c, c + S, a + S); }
-  };
-  tube(t => [0, .04, 2.1 + t * 5.6], t => .085 * (1 - t) + .010, 22, 1);
-  for (const m of [-1, 1]) tube(t => [m * (.62 - .20 * t * t), -.02 - .30 * t * t, -1.75 - 1.05 * t], t => .24 * (1 - t * .65), 8, 2);
-  const g = build(pos, idx); g.setAttribute('aRay', new THREE.Float32BufferAttribute(ray, 4)); return g;
-}
-
-// ---- Humpback-like whale, 24 m long, nose toward -Z
 export function makeWhale() {
   const pos = [], idx = [], N = 60, S = 32, prof = [[0, .05], [.05, .75], [.15, 1.6], [.32, 2.5], [.48, 2.35], [.65, 1.45], [.8, .68], [.93, .3], [1, .12]];
   for (let j = 0; j <= N; j++) { const t = j / N, r = Math.max(spline(prof, t), .02), z = -12 + 23 * t;

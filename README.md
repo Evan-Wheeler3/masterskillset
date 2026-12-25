@@ -11,7 +11,7 @@ The asset files themselves are not in Git.
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
-| [web/skyray/](web/skyray) | Skyray, a one-thumb 3D flight game for phone browsers |
+| [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -110,7 +110,9 @@ Coast Road is not on the site: the licence of its BlenderKit models does not all
 
 ## Skyray
 
-`web/skyray/` is a boss-hunting flight game for iPhone browsers. You steer a glowing manta ray through four seas, each held by a giant serpent. Gather lights to charge a strike, dodge its attacks until its heart opens, line up and tap. Every heart you break makes it shorter; when it falls, a gate opens and you choose an upgrade. Each hit costs a ray from your flock. If you lose, you can retry from that sea. Drag to steer, drag down to dive. There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build.
+`web/skyray/` is a flying, dueling and collecting game for iPhone browsers. Pick a first creature and fly it through seven worlds. Creatures come out to face you, and each meeting turns into a turn-based duel: choose one of four moves, then tap as the rings meet to hit harder or dodge. Win and that creature joins you, to fly as and to duel with. At the end of each stretch you pick one of three portals. There are 25 creatures to find, each world has a guardian, and the last one appears once you have the other 24. Drag to steer, drag down to dive, tap to dash. Progress is saved in the browser.
+
+There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build. `kit.js` holds the body parts, `creatures.js` the 25 bodies, `roster.js` their stats and moves, `duel.js` the rules and `battle.js` the staging.
 
     python3 -m http.server -d web/skyray
 

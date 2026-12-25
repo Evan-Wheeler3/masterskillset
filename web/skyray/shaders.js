@@ -303,14 +303,14 @@ void main() {
   float hgt = t.z * .7 + h2 * .3, bio = vI.x, streak = texture(tNoise, vec2((q.x + q.z) * .021, q.y * .0035)).x;
   float cav = smoothstep(.15, .75, hgt) * (1. - .45 * t.w);
   vec3 alb; float wet = smoothstep(5.5, .8, vP.y - t.z * 3.), gloss = wet * .8, ice = 0.;
-  if (bio < .5 || bio > 2.5) {                                                    // limestone
-    vec3 base = bio > 2.5 ? vec3(.62, .56, .50) : vec3(.50, .43, .36);
+  if (bio < .5 || (bio > 2.5 && bio < 4.5) || bio > 5.5) {                        // limestone
+    vec3 base = bio > 5.5 ? vec3(.74, .62, .44) : bio > 3.5 ? vec3(.72, .70, .72) : bio > 2.5 ? vec3(.62, .56, .50) : vec3(.50, .43, .36);
     alb = mix(base * .42, base, smoothstep(.36, .62, streak * .75 + hgt * .3)) * (.55 + .7 * cav);
     alb = mix(alb, vec3(.40, .24, .13), .5 * smoothstep(.52, .7, texture(tNoise, q.xy * .011 + q.z * .007).x));
     float moss = smoothstep(.32, .62, n.y + hgt * .35 - .12) + .5 * smoothstep(.55, .68, streak) * smoothstep(.1, .4, N.y + .3);
     alb = mix(alb, mix(vec3(.05, .10, .025), vec3(.13, .20, .05), h2), clamp(moss, 0., 1.));
-  } else if (bio < 1.5) {                                                         // wet basalt
-    alb = vec3(.075, .08, .09) * (.5 + cav) ; alb = mix(alb, vec3(.05, .075, .05), smoothstep(.5, .8, n.y));
+  } else if (bio < 1.5 || bio > 4.5) {                                            // wet basalt; in the dark world, light shows through the cracks
+    alb = vec3(.075, .08, .09) * (.5 + cav) ; alb = mix(alb, bio > 4.5 ? vec3(.09, .04, .10) : vec3(.05, .075, .05), smoothstep(.5, .8, n.y));
     gloss = max(gloss, .55);
   } else {                                                                         // glacier ice
     ice = 1.; float band = smoothstep(.45, .6, texture(tNoise, vec2(q.y * .02 + q.x * .004, .3)).x);
@@ -334,6 +334,7 @@ void main() {
     col += vec3(.05, .42, .60) * (uAmbTop + uSunCol * .3) * (.05 + thin * .55 + back * .35) * (.25 + 1.1 * t.w * cav);
     col += uGlowCol * .10 * exp(-max(vP.y, 0.) * .2);
   }
+  if (bio > 4.5 && bio < 5.5) col += uGlowCol * (smoothstep(.55, .9, t.w) * smoothstep(.55, .25, hgt) * .9 * (.4 + .6 * h2)) * (.7 + .3 * sin(uTime * .8 + vI.y * 40. + vP.y * .1));
   col += alb * uFlash * vec3(3., 3.6, 5.) * clamp(n.y * .5 + .6, 0., 1.);
   if (uMirror < .5) {
     float fr = pow(1.00001 - max(dot(n, v), 0.), 4.);
@@ -356,7 +357,7 @@ void main() {
   vec3 n = normalize(N + (vec3(a.x, b.x, a.z) - vec3(.5, .4, .55)) * 1.9);
   float l = smoothstep(.30, .72, b.x * .5 + e.x * .5), tint = fract(vA.y * 7.31 + vI.y);
   vec3 alb = mix(vec3(.025, .055, .014), vec3(.12, .19, .035), l); alb = mix(alb, alb * vec3(1.7, 1.15, .6), tint * .6);
-  if (vI.x > 2.5) alb = mix(alb * .8, mix(vec3(.40, .09, .20), vec3(.90, .42, .60), l), step(.38, tint));     // blossom
+  if (vI.x > 2.5) { vec3 b0 = vI.x > 5.5 ? vec3(.42, .22, .05) : vI.x > 3.5 ? vec3(.24, .22, .42) : vec3(.40, .09, .20), b1 = vI.x > 5.5 ? vec3(.95, .68, .25) : vI.x > 3.5 ? vec3(.72, .70, .92) : vec3(.90, .42, .60); alb = mix(alb * .8, mix(b0, b1, l), step(.38, tint)); }     // blossom
   float nl = clamp(dot(n, uSun) * .75 + .25, 0., 1.), thru = pow(max(dot(-v, uSun), 0.), 3.) * (.35 + l);
   vec3 col = alb * (uSunCol * (nl * vA.x + thru * .30 * vec3(1., 1., .5)) + mix(uAmbLow, uAmbTop, n.y * .5 + .5) * (.25 + .75 * vA.x * l));
   col += alb * uFlash * 3.;
@@ -394,52 +395,6 @@ void main() {
 }`;
 
 // Manta rays: one mesh, flapped here
-export const RAY_V = COMMON + /* glsl */`
-attribute vec4 aRay;      // span -1..1, chord 0..1, side (1 top, 0 belly), part (0 body, 1 tail, 2 head fins)
-attribute vec4 iFlap;     // phase, amplitude, roll bend, glow
-uniform float uMirror; out vec3 vP, vN; out vec4 vR; out vec3 vL; flat out float vG;
-float lift(float s, float z) { float a = abs(s); return iFlap.y * (sin(iFlap.x - a * 1.5 - z * .22) * pow(a, 1.55) * 1.9 - .22 * sin(iFlap.x) * (1. - a)) + iFlap.z * s * a * .9 + .28 * a * a; }
-void main() {
-  vec3 p = position; float s = aRay.x; vec3 n = normal;
-  if (aRay.w < .5) {
-    float y0 = lift(s, p.z), e = .06, dx = (lift(s + e, p.z) - y0) / (e * 4.2), dz = (lift(s, p.z + .2) - y0) / .2;
-    p.y += y0; p.x *= 1. - .045 * y0 * y0; n = normalize(n - vec3(dx, 0., dz) * n.y);
-  } else if (aRay.w < 1.5) { float k = p.z - 2.; p.y += lift(0., 2.) + sin(iFlap.x - k * .55) * .06 * k * iFlap.y * k * .35; p.x += -iFlap.z * k * k * .05 + sin(iFlap.x * .5 - k * .4) * .035 * k; }
-  else p.y += lift(0., -2.);
-  vec4 w = instanceMatrix * vec4(p, 1.); vN = mat3(instanceMatrix) * n; vR = aRay; vL = position; vG = iFlap.w;
-  if (uMirror > .5) w.y = max(w.y, .05);
-  vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-export const RAY_F = COMMON + /* glsl */`
-uniform float uHurt; in vec3 vP, vN; in vec4 vR; in vec3 vL; flat in float vG; out vec4 o;
-void main() {
-  vec3 N = normalize(vN), v = normalize(uCam - vP); float a = abs(vR.x), top = vR.z;
-  vec4 nz = texture(tNoise, vL.xz * .11 + .2), nf = texture(tNoise, vL.xz * .9);
-  N = normalize(N + vec3(nf.x - .5, 0., nf.z - .5) * .16);
-  // Markings: pale shoulder blazes, dark back, white belly
-  float bl = smoothstep(.10, .0, abs(vL.z + .95 - a * .75 + (nz.x - .5) * .7) - .16 - .12 * a) * smoothstep(.10, .20, a) * smoothstep(.62, .36, a);
-  vec3 dark = mix(vec3(.012, .030, .052), vec3(.03, .075, .11), nz.x + .3 * nf.w);
-  vec3 alb = mix(vec3(.62, .68, .70), mix(dark, vec3(.55, .63, .66), bl * .85), top);
-  if (vR.w > .5) alb = dark;
-  // Living light: ribs, spots and a bright rim along the wing
-  float rib = pow(abs(sin(a * 26. + vL.z * 1.6 * (1. - a))), 26.) * smoothstep(.12, .3, a) * smoothstep(1., .5, a) * smoothstep(.15, .6, vR.y);
-  vec2 sp = vec2(a * 15., vL.z * 2.4); vec2 f = fract(sp) - .5; float dots = smoothstep(.13, .03, length(f)) * step(.45, texture(tNoise, floor(sp) * .173).x) * smoothstep(.06, .16, a) * smoothstep(.85, .5, a);
-  float edge = smoothstep(.90, .985, vR.y) + smoothstep(.93, 1., a) * .8, spine = smoothstep(.028, .0, a) * step(-1.3, vL.z);
-  float glow = (dots * 1.2 + rib * .55 + edge * .8 + spine * .7) * step(vR.w, .5) * mix(.35, 1., top) + (vR.w > .5 && vR.w < 1.5 ? smoothstep(2.5, 7., vL.z) * 1.2 : 0.);
-  glow *= .75 + .25 * sin(uTime * 2.4 - vL.z * 1.3 - a * 5.);
-  float nl = clamp(dot(N, uSun) * .8 + .2, 0., 1.), fr = pow(1.00001 - max(dot(N, v), 0.), 4.);
-  vec3 col = alb * (uSunCol * nl + mix(uAmbLow, uAmbTop, N.y * .5 + .5) * 1.1);
-  col += alb * uFlash * 4.;
-  vec3 R = reflect(-v, N); R.y = abs(R.y); vec3 env = sky(R, 3.).rgb;
-  vec3 iri = .5 + .5 * cos(6.283 * (vec3(0., .33, .62) + fr * .9 + a * .35 + nz.x * .3));
-  if (uUnder > .5) col = sunken(alb, N, vP, 1.2) + alb * uWaterTop * .5;
-  col += env * (.05 + .75 * fr) * mix(vec3(1.), iri * 1.5, .45);
-  col += uSunCol * pow(max(dot(N, normalize(v + uSun)), 0.), 90.) * .9;
-  col += uSunCol * pow(max(dot(-v, uSun), 0.), 4.) * smoothstep(.45, 1., a) * vec3(.10, .16, .16);   // sun through thin wingtips
-  col += mix(uGlowCol, vec3(1., .22, .12), uHurt) * glow * vG;
-  o = vec4(haze(col, vP), 1.);
-}`;
-
 export const WHALE_V = COMMON + /* glsl */`
 uniform float uMirror, uBend; out vec3 vP, vN, vL;
 void main() { vec3 p = position; float k = p.z * .06; p.y -= uBend * k * k * 9.; vec3 n = normalize(normal + vec3(0., 0., uBend * k * 1.1) * normal.y);
