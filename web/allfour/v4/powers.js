@@ -35,7 +35,7 @@ function stepCells(dt) { for (const [k, c] of cells) { c.t += dt; const e = Math
 export function fireAt(p, r, dt = 1, grass = true) {
   for (const b of near(p.x, p.z, r)) if (b.p.distanceTo(p) < r + b.R * .8) { if (b.type === 'ice' || b.type === 'slab') { if (Math.random() < dt * 5) { puff('steam', b.p, null, 1, 5); shatter(b); } } else if (Math.random() < dt * 6) igniteBody(b); }
   for (const f of foes) if (f.p.distanceTo(p) < r + 1.2) { f.froz = 0; f.burn += dt * 1.6; } if (p.y - ground(p.x, p.z) < r + .8) { if (grass) light(p.x, p.z); if (paintAt(p.x, p.z, 1) > 30) { paint(p.x, p.z, r + 1, 1, -dt * 3); puff('steam', p, V(0, 1, 0), 1, .4); } }
-  for (const t of G.tornados) if (Math.hypot(p.x - t.x, p.z - t.z) < t.R * 1.7 && t.kind !== 'fire' && t.kind !== 'storm') { turnTo(t, 'fire', 5); sound('flame'); sound('boom', .6); flash(p, '#ff8a30', 700); G.feat('firenado'); G.say?.('Fire tornado'); } if (boss.on && Math.hypot(p.x - boss.p.x, p.z - boss.p.z) < r + 3.4 && p.y < boss.p.y + 13) hurtBoss(1.1, p);
+  for (const t of G.tornados) if (Math.hypot(p.x - t.x, p.z - t.z) < t.R * 1.7 && t.kind !== 'fire' && t.kind !== 'storm') { turnTo(t, 'fire', 5); sound('flame'); sound('boom', .6); flash(p, '#ff8a30', 700); G.feat('firenado'); if (G.mode !== 'duel') G.say?.('Fire tornado'); } if (boss.on && Math.hypot(p.x - boss.p.x, p.z - boss.p.z) < r + 3.4 && p.y < boss.p.y + 13) hurtBoss(1.1, p);
 }
 G.fireAt = fireAt;
 export function douse(p, r, amt = 1) {

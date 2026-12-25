@@ -10,7 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
-| [web/allfour/](web/allfour) | All Four: an element-bending game for phone and desktop browsers, with free play, duels and a siege. 56 powers, six characters, no build step. Asset credits are in its CREDITS.md |
+| [web/allfour/](web/allfour) | All Four: a one-on-one online element-bending duel for phone and desktop browsers. Eight styles, six characters, four small arenas, practice against the computer and a free-play island. No build step. Online play uses the Claude artifact room. Asset credits are in its CREDITS.md |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 

@@ -85,12 +85,12 @@ function eruption() {
 function glass() { for (let q = 0; q < 3; q++) after(q * .17, () => { act(q % 2 ? 'aA' : 'aB', .25); sound('slice'); sound('crack', .6); const n = 9; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - .5) * (.75 - q * .15), d = aim.d.clone().applyAxisAngle(UP, a); G.shots.push({ kind: 'glass', p: chest().addScaledVector(d, 1.2), v: d.add(V(0, rnd(-.02, .05), 0)).multiplyScalar(50), t: 0, r: .4 }); } puff('ember', chest(), aim.d.clone().multiplyScalar(12), 5, 6); }); }
 // ---- Ice
 function nova() {
-  act('aUp', .7, false); sound('ice'); sound('boom', .5); shake(.4); const c = me.p.clone(); shock(chest(), 16, [.7, 1.5, 2.2], .7); job(.6, (dt, t) => { const r = 2 + t / .6 * 14, n = PHONE ? 14 : 24; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + t * 3, p = at(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, .2); puff('snow', p, V(Math.cos(a) * 9, 4, Math.sin(a) * 9), 2, 1.6, 1.8); paint(p.x, p.z, 2.6, 1, .5); } for (const f of foes) if (!f.froz && f.p.distanceTo(c) < r) freezeAt(f.p, .5); douse(c, r, dt * 4); });
+  act('aUp', .7, false); sound('ice'); sound('boom', .5); shake(.4); const c = me.p.clone(); shock(chest(), 16, [.7, 1.5, 2.2], .7); job(.6, (dt, t) => { const r = 2 + t / .6 * 14, n = PHONE ? 14 : 24; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + t * 3, p = at(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, .2); puff('snow', p, V(Math.cos(a) * 9, 4, Math.sin(a) * 9), 2, 1.6, 1.8); paint(p.x, p.z, 2.6, 1, .5); } for (const f of foes) if (!f.froz && f.p.distanceTo(c) < r) { if (f.rival) hurt(f, V(0, 5, 0), .8); freezeAt(f.p, .5); } douse(c, r, dt * 4); });
   for (let k = 0; k < 2; k++) after(.08 + k * .16, () => { const n = 9 + k * 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + k, d = V(Math.cos(a), 0, Math.sin(a)), r = 4 + k * 4.6, p = at(c.x + d.x * r, c.z + d.z * r), h = 1.5 + k * .7 + rnd(.6); if (Math.abs(p.y - c.y) > 6) continue; lean(add('ice', V(p.x, p.y + h * .6, p.z), V(h * .3, h, h * .3), { st: 0, life: rnd(5, 8), hard: 2, grow: .1 }), d, .8); } sound('crack', .6); bossNear(c, 6, 5); });
 }
 function hail() {
   act('fSky', 1.1); sound('gust'); const c = spot(45, 9), n = G.unbound > 0 ? 46 : 32; job(3, (dt, t) => { sky.storm = Math.max(sky.storm, .5 * clamp(t * 3) * clamp(3 - t)); hum('storm', 1); for (let i = 0; i < 2; i++) puff('snow', V(c.x + rnd(-11, 11), c.y + rnd(4, 18), c.z + rnd(-11, 11)), V(-4, -16, -3), 1, 1, 1.4); });
-  for (let i = 0; i < n; i++) after(.3 + i * .065, () => { const a = rnd(6.3), r = Math.sqrt(rnd()) * 10, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, p = V(x + 5, c.y + 30, z + 4); G.shots.push({ kind: 'hail', p, v: V(-5, -30, -4).normalize().multiplyScalar(46), t: 0, r: rnd(.35, .8) }); });
+  for (let i = 0; i < n; i++) after(.3 + i * .065, () => { const a = rnd(6.3), r = Math.sqrt(rnd()) * (G.mode === 'duel' ? 5.5 : 10), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, p = V(x + 5, c.y + 30, z + 4); G.shots.push({ kind: 'hail', p, v: V(-5, -30, -4).normalize().multiplyScalar(46), t: 0, r: rnd(.35, .8) }); });
 }
 function avalanche() {
   act('eHit', .6); sound('rise'); const f = aim.f.clone(), p = V(me.p.x + f.x * 2.6, 0, me.p.z + f.z * 2.6); p.y = top(p.x, p.z) + .8; const b = add('rock', p, .8, { color: new THREE.Color(1.7, 1.95, 2.2), life: 12 }); if (!b) return; b.held = true; let hx = 0, s = .8; const v = f.clone().multiplyScalar(17), R = V(f.z, 0, -f.x);
@@ -121,7 +121,7 @@ function drill() {
 }
 
 export const SKILLS = [[['Quake', quake], ['Rock storm', rockstorm], ['Sinkhole', sinkhole]], [['Whip', whip], ['Kraken', kraken], ['Geyser', geyser]], [['Inferno', inferno], ['Phoenix', phoenix], ['Fire rain', firerain]], [['Vacuum', vacuum], ['Sky slam', skyslam], ['Twisters', twisters]],
-  [['Lava wave', lavawave], ['Eruption', eruption], ['Glass storm', glass]], [['Frost nova', nova], ['Hailstorm', hail], ['Avalanche', avalanche]], [['Ball bolt', orb], ['Thunderclap', clap], ['Sky bolt', skybolt]], [['Blade dance', dance], ['Gravity', gravity], ['Wind drill', drill]]];
+  [['Lava wave', lavawave], ['Eruption', eruption], ['Glass storm', glass]], [['Frost nova', nova], ['Hailstorm', hail], ['Avalanche', avalanche]], [['Ball bolt', orb], ['Thunder clap', clap], ['Sky bolt', skybolt]], [['Blade dance', dance], ['Gravity', gravity], ['Wind drill', drill]]];
 export const WAIT = 3.5, wait = SKILLS.map(() => [0, 0, 0]);
 export const setNow = () => G.el + (G.adv ? 4 : 0);
 export function skill(i) { const e = setNow(); if (me.stun > 0 || G.paused || wait[e][i] > 0) return false; wait[e][i] = G.unbound > 0 ? 1.2 : WAIT; sound('drum', .6); navigator.vibrate?.(35); SKILLS[e][i][1](); G.used?.(e * 3 + i); return true; }

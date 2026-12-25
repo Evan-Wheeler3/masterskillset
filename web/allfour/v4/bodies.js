@@ -45,7 +45,7 @@ export function add(type, p, e, o = {}) {
 }
 export function remove(b) { const i = bodies.indexOf(b); if (i < 0) return; bodies.splice(i, 1); b.gone = true; types[b.type].im.setMatrixAt(b.slot, zero); types[b.type].im.instanceMatrix.needsUpdate = true; types[b.type].free.push(b.slot); }
 const sc = V();
-export function show(b) { const T = types[b.type], t = b.type, k = b.grow; if (b.vis || t !== 'pine' && t !== 'blossom' && t !== 'snag') sc.copy(b.e).multiplyScalar(k); else sc.setScalar(b.e.y / 3 * k); _m.compose(b.p, b.q, sc); T.im.setMatrixAt(b.slot, _m); T.im.instanceMatrix.needsUpdate = true; _c.copy(b.color).lerp(black, b.char * .88); T.im.setColorAt(b.slot, _c); T.im.instanceColor.needsUpdate = true; }
+export function show(b) { const T = types[b.type], t = b.type, k = b.grow; if (b.vis || t !== 'pine' && t !== 'blossom' && t !== 'snag') sc.copy(b.e).multiplyScalar(k); else sc.setScalar(b.e.y / 3 * k); if (b.hid) sc.setScalar(0); _m.compose(b.p, b.q, sc); T.im.setMatrixAt(b.slot, _m); T.im.instanceMatrix.needsUpdate = true; _c.copy(b.color).lerp(black, b.char * .88); T.im.setColorAt(b.slot, _c); T.im.instanceColor.needsUpdate = true; }
 const black = new THREE.Color('#15100e');
 
 // ---- Finding what is near

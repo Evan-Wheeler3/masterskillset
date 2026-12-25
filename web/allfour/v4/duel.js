@@ -38,7 +38,7 @@ function chill(F) { if (F.ice > 0 || F.inv > 0 || F.block || D.phase !== 'fight'
 function take(F, v, d) {
   if (F === op && D.online) { if (G.t - (op.sp || 0) > .1) { op.sp = G.t; puff('spark', V(op.p.x, op.p.y + 1.1, op.p.z), null, 4, 3); } return; }
   if (D.phase !== 'fight' || F.inv > 0) return; const c = ctx.cast; if (!c || G.t - (c.hit ?? -9) < .11 || c.left <= 0) return; c.hit = G.t;
-  let q = Math.min(Math.min(d, 2.2) * 11 * (c.o ? clamp(1.3 - c.o.distanceTo(F.p) / 17, .35, 1) : 1), c.left); c.left -= q; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
+  let q = Math.min(Math.min(d, 2.2) * 11 * (c.o ? 1.7 * clamp(1.3 - c.o.distanceTo(F.p) / 17, .35, 1) : 1), c.left); c.left -= q; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
   if (F.block) { const perfect = F.blockT < .25; sound('parry'); shock(at, perfect ? 4 : 2.4, new THREE.Color(STYLES[F === me ? styleOf() : op.style].c).toArray(), .3); if (perfect) { c.left = 0; F.sCd = 0; for (let i = 0; i < 3; i++) F.cds[i] = Math.max(0, F.cds[i] - 1.5); if (F === me) G.say('Perfect block'); return; } q *= .2; v = v.clone().multiplyScalar(.2); }
   F.hp = Math.max(0, F.hp - q); F.flash = 1; puff('spark', at, null, 5, 4); F.v.addScaledVector(v, .62); if (F.v.y > 3) { F.on = false; F.p.y += .08; } const h = Math.hypot(F.v.x, F.v.z); if (h > 19) { F.v.x *= 19 / h; F.v.z *= 19 / h; } F.v.y = Math.min(F.v.y, 13);
   if (q > 3) { F.stun = Math.max(F.stun, q > 7 ? .38 : .16); sound('thud', .8, at); if (F === me) { G.pain = Math.min(1, (G.pain || 0) + .25 + q / 50); G.shake = Math.max(G.shake, .4); navigator.vibrate?.(30); } }
@@ -117,7 +117,7 @@ export function stepDuel(dt, wall) {
   if (D.phase === 'end' && D.t <= 0) { if (Math.max(...D.wins) >= WINS) { D.phase = 'over'; D.end(D.wins[0] > D.wins[1] ? 'win' : D.wins[0] < D.wins[1] ? 'lose' : 'draw'); if (D.online) push(); } else { D.round++; stage(); } }
   if (D.hold) strike(); if (D.phase === 'fight' || D.phase === 'end') { edge(me); if (!D.online) edge(op); }
   if (D.online) { if (tgt) { const age = Math.min(.2, (performance.now() - tgt.at) / 1000), w = qq.copy(tgt.p).addScaledVector(tgt.v, age); if (tgt.r === D.round && tgt.m === D.match || D.phase === 'end') { const far = op.p.distanceTo(w) > 5; op.p.lerp(w, far ? 1 : 1 - Math.exp(-dt * 16)); op.v.copy(tgt.v); op.yaw += angDiff(op.yaw, tgt.y) * Math.min(1, dt * 14); } } op.stun = op.stunned ? .1 : 0; if ((sendT += wall) > .045) push(); }
-  else { op.stun = Math.max(0, op.stun - dt); if (D.phase === 'fight') think(dt); else { op.v.x *= Math.exp(-dt * 5); op.v.z *= Math.exp(-dt * 5); op.yaw += angDiff(op.yaw, Math.atan2(me.p.x - op.p.x, me.p.z - op.p.z)) * Math.min(1, dt * 6); } move(op, dt); }
+  else { op.stun = Math.max(0, op.stun - dt); if (D.phase === 'fight' && !D.noai) think(dt); else { op.v.x *= Math.exp(-dt * 5); op.v.z *= Math.exp(-dt * 5); op.yaw += angDiff(op.yaw, Math.atan2(me.p.x - op.p.x, me.p.z - op.p.z)) * Math.min(1, dt * 6); } move(op, dt); }
   if (D.phase === 'fight') rocks();
 }
 function draw(dt) {
@@ -141,6 +141,8 @@ export function startDuel(o) {
   if (!opRig) opRig = makeRig(scene, { skin: o.skin, trim: STYLES[o.style].c }); Object.assign(D, { on: true, online: !!o.online, first: o.first !== false, name: o.name, level: o.level || 0, round: 0, match: 0, wins: [0, 0] }); opRig.wear(o.skin); opRig.paint(STYLES[o.style].c); opRig.show(true); op.style = o.style; seen = o.online ? 0 : seen; evN = 0; n = 0; tgt = null; G.mode = 'duel'; G.unbound = 0; G.rebuild(o.arena); stage();
 }
 export function rematch(arena) { D.match++; D.round = 0; D.wins = [0, 0]; G.rebuild(arena); stage(); }
+/** For tests: the rival uses a power now. */
+export const asRival = (s, i) => { op.style = s; op.aim.p.set(me.p.x, me.p.y + 1, me.p.z); turnAim(); ctx.as(1, null, () => perform(s, i)); };
 /** The rival has asked for another match and is waiting for you. */
 export const wanted = () => D.online && !!tgt && tgt.m > D.match;
 export function endDuel() { if (!D.on) return; D.on = D.hold = false; D.phase = 'off'; if (D.online) stop(); foes.length = 0; opRig?.show(false); shields.forEach(s => s.visible = false); me.flash = 0; me.block = false; me.stun = 0; me.down = false; rig.mat.emissive.setRGB(0, 0, 0); G.mode = null; G.heat = 0; }
