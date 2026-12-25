@@ -45,11 +45,22 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
+// The other ways to throw. Each starts the disc at its own tilt, and the same air and ground do the rest: nothing about where they end up is scripted
+// tilt: where the disc starts, by hand, and give: how far either way it can lean from there. loft: lowest, highest and where it starts. high: how far up it leaves the hand. pace: speed next to a flat throw. spin: turns, next to a flat throw
+export const WAYS = {
+  roll: { name: 'roller', tilt: 62, give: 22, loft: [0, 25, 4], high: 1.25, pace: .86, spin: 1 },
+  tomahawk: { name: 'Tomahawk', hand: -1, tilt: -90, give: 40, loft: [5, 60, 28], high: 2, pace: .9, spin: .28 },
+  thumber: { name: 'Thumber', hand: 1, tilt: 90, give: 40, loft: [5, 60, 28], high: 2, pace: .9, spin: .28 },
+  grenade: { name: 'Grenade', hand: -1, tilt: 180, give: 40, loft: [30, 75, 55], high: 1.4, pace: .85, spin: .6 },
+};
+export const FLAT = { tilt: 0, give: 70, loft: [0, 30, 5], high: 1.25, pace: 1, spin: 1 }, wayOf = t => WAYS[t.way] || FLAT, baseOf = t => t.way === 'roll' ? WAYS.roll.tilt * t.hand : wayOf(t).tilt, highOf = t => t.putt ? 1.3 : wayOf(t).high;
+
+// way: one of WAYS, or nothing for a flat throw
 // throw: { disc, power 0-1, aim in degrees (0 is the way from the tee to the pin, right is +), tilt in degrees (right edge down is +), loft in degrees above level, hand 1 backhand or -1 forehand, putt: a soft push from standing }
 // from: { x, z } where it is thrown from. The tee is 0, 0
-export const PUTT = [3.2, 16.6], pace = t => t.putt ? PUTT[0] + (PUTT[1] - PUTT[0]) * t.power : DISCS[t.disc].speed * (.3 + .7 * t.power);
+export const PUTT = [3.2, 16.6], pace = t => t.putt ? PUTT[0] + (PUTT[1] - PUTT[0]) * t.power : DISCS[t.disc].speed * (.3 + .7 * t.power) * wayOf(t).pace;
 export function release(t, from = { x: 0, z: 0 }, hole) {
-  const aim = t.aim * Math.PI / 180, tilt = t.tilt * Math.PI / 180, loft = t.loft * Math.PI / 180, speed = pace(t), y = (hole ? hole.height(from.x, from.z) : 0) + (t.putt ? 1.3 : 1.25);
+  const aim = t.aim * Math.PI / 180, tilt = t.tilt * Math.PI / 180, loft = t.loft * Math.PI / 180, speed = pace(t), y = (hole ? hole.height(from.x, from.z) : 0) + highOf(t);
   const f = [Math.sin(aim) * Math.cos(loft), Math.sin(loft), -Math.cos(aim) * Math.cos(loft)], r = [Math.cos(aim), 0, Math.sin(aim)], u = cross(r, f);
   return { p: [from.x, y, from.z], v: f.map(k => k * speed), n: unit(u.map((k, i) => k * Math.cos(tilt) + r[i] * Math.sin(tilt) - f[i] * .02)), t: 0, air: true };
 }
@@ -60,7 +71,8 @@ function air(s, d, hand, wind, dt = STEP, spin = SPIN) {
   const f = rel.map(k => k / V), a = Math.asin(Math.max(-1, Math.min(1, -dot(f, s.n)))), q = .5 * RHO * V * V * AREA;
   const up = unit(s.n.map((k, i) => k - dot(s.n, f) * f[i])), right = unit(cross(f, s.n));
   const lift = q * Math.max(-.9, Math.min(1.1, d.cl + 2 * a)) / MASS, drag = q * (d.cd + 1.5 * (a + .06) ** 2) / MASS;
-  const roll = q * WIDTH * (-d.turn + d.fade * Math.max(-.15, Math.min(.5, a))) / (INERTIA * spin);
+  const settle = s.n[1] < 0 ? Math.max(.04, 1 + s.n[1] * 1.05) : 1;   // the twist dies away as a disc turns onto its back, so an overhead throw settles upside down
+  const roll = settle * q * WIDTH * (-d.turn + d.fade * Math.max(-.15, Math.min(.5, a))) / (INERTIA * spin);
   for (let i = 0; i < 3; i++) { s.v[i] += (up[i] * lift - f[i] * drag - (i === 1 ? G : 0)) * dt; s.n[i] -= hand * right[i] * roll * dt; }
   s.n = unit(s.n);
 }
@@ -68,7 +80,7 @@ function air(s, d, hand, wind, dt = STEP, spin = SPIN) {
 /* Touching things. In clean air a disc needs only the flight above. Near the ground, a tree or the basket it is a solid spinning plate: each touch is a push at the exact spot on the rim that touched, with grip,
    and the spin decides how it answers. Skips, cut rolls, flips and spit-outs all come out of that, none of them are special cases. L: how much it spins and about which line. n: which way its top faces */
 const RIM = .0885, EDGE = .017, DISC = RIM + EDGE, FINE = 8, H = STEP / FINE;
-const solid = (s, t) => { if (!s.L) { const w = -t.hand * (t.putt ? 55 : 70 + 45 * t.power); s.L = s.n.map(k => k * w * INERTIA); } };
+const solid = (s, t) => { if (!s.L) { const w = -t.hand * (t.putt ? 55 : (70 + 45 * t.power) * wayOf(t).spin); s.L = s.n.map(k => k * w * INERTIA); } };
 const spun = s => { const k = dot(s.L, s.n), a = 1 / INERTIA - 1 / TURN; return s.L.map((q, i) => q / TURN + a * k * s.n[i]); };
 export const spinOf = s => s.L ? dot(s.L, s.n) / INERTIA : 0;
 // A touch at r from the middle of the disc, pushing along N. e: bounce. grip: friction. Returns how hard it pushed
@@ -160,7 +172,7 @@ function woods(s, th, was, wood, speed, hear) {
 export function step(s, t, hole, hear = () => {}) {
   if (s.done) return false;
   const speed = Math.hypot(...s.v), was = [...s.p], d = DISCS[t.disc], pin = hole.pin; s.t += STEP;
-  const move = dt => { for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * dt; }, blow = dt => { const n = s.n, w = s.L && spinOf(s); air(s, d, s.L ? w > 0 ? -1 : 1 : t.hand, hole.wind, dt, s.L ? Math.max(30, Math.abs(w)) : SPIN); if (s.L) { const m = s.n; s.n = n; tilted(s, m); } };
+  const move = dt => { for (let i = 0; i < 3; i++) s.p[i] += s.v[i] * dt; }, blow = dt => { const n = s.n, w = s.L && spinOf(s); air(s, d, s.L ? w > 0 ? -1 : 1 : t.hand, s.roll ? hole.wind.map(k => k * .3) : hole.wind, dt, s.L ? Math.max(30, Math.abs(w)) : SPIN * wayOf(t).spin); if (s.L) { const m = s.n; s.n = n; tilted(s, m); } };
   const by = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z) < TRAY + DISC + speed * STEP + .02 && s.p[1] - pin.y < TOP + .4, g0 = hole.height(s.p[0], s.p[2]), low = s.p[1] - g0 < DISC + .04 + Math.max(0, -s.v[1]) * STEP * 1.5 + speed * STEP * .3;
   blow(STEP); if (!by && !low) { if (s.L) swing(s, STEP); move(STEP); }
   else {
@@ -210,9 +222,9 @@ export function putting(t, hole, from, y = MIDDLE) {
 export const rise = (hole, from) => Math.max(3, Math.min(28, Math.round(9 + Math.atan2(hole.pin.y - hole.height(from.x, from.z), Math.hypot(hole.pin.x - from.x, hole.pin.z - from.z)) * 180 / Math.PI)));
 // A putt pulled back dx, dy pixels, where reach is a full pull, d metres from the basket. x: metres right of the pole it points at. Pulling left points right, as a slingshot does
 export function pulled(dx, dy, reach, d) { const p = Math.max(0, Math.min(1, (dy - 12) / reach)); return { power: p, x: p ? -Math.max(-1.2, Math.min(1.2, dx / Math.max(dy, 50))) * (.55 + d * .12) : 0 }; }
-// The first half of the path (two thirds for a putt) a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. carry: how far away it comes down. The end, where a disc fades, is left for you to judge
+// The first half of the path (two thirds for a putt) a throw would take in still air with nothing in the way: points, with the tilt of the disc at each. carry: how far away it comes down, or for a roller, where it stops. The end, where a disc fades, is left for you to judge
 export function arch(t, hole, from) {
-  const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0;
-  for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && s.air; if (on && i % (t.putt ? 2 : 5) === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
-  const part = t.putt ? 2 / 3 : 1 / 2, path = all.filter(p => p[6] <= long * part).map(p => [...p.slice(0, 6), long ? p[6] / long / part : 0]); path.carry = Math.hypot(all.at(-1)[0] - all[0][0], all.at(-1)[2] - all[0][2]); return path;
+  const still = { ...hole, wind: [0, 0], near: () => [], wood: null, pin: { x: 1e4, y: 0, z: 1e4 } }, s = release(t, from, hole), all = [[...s.p, ...s.n, 0]]; let long = 0, land = 0;
+  for (let i = 1, on = true; on && i < 2400; i++) { on = step(s, t, still) && (s.air || t.way === 'roll'); if (on && i % (t.putt ? 2 : 5) === 0) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); if (s.L && !land) land = long; } }
+  const part = t.putt ? 2 / 3 : 1 / 2, shown = t.way === 'roll' && land ? land / part : long, path = all.filter(p => p[6] <= shown * part).map(p => [...p.slice(0, 6), shown ? p[6] / shown / part * (t.way === 'roll' ? .75 : 1) : 0]); path.carry = Math.hypot(all.at(-1)[0] - all[0][0], all.at(-1)[2] - all[0][2]); return path;
 }

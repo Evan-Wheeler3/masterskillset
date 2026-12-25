@@ -2,7 +2,7 @@
 // node test.mjs rounds <a> <b>  computer players play holes a to b, to see that every hole can be finished and how hard it is
 import assert from 'assert';
 import { readFileSync } from 'fs';
-import { release, step, BAG, DISCS, FT, arch, play, putting, pulled, rise, toDot } from './flight.js';
+import { release, step, BAG, DISCS, FT, arch, play, putting, pulled, rise, toDot, baseOf, wayOf } from './flight.js';
 import { BOTS, choose } from './bots.js';
 import { place } from './real.js';
 import * as R from './round.js';
@@ -33,6 +33,10 @@ if (process.argv[2] === 'rounds') {
   // Pulling back to putt: how many pixels of slack each distance leaves, for power and to the side
   for (const m of [3, 5, 8, 10, 13]) { const h = { ...calm, pin: { x: 0, y: 0, z: -m } }, o = { x: 0, z: 0 }, go = (dx, dy) => { const w = pulled(dx, dy, 240, m); return w.power > .04 && play({ disc: 0, tilt: 0, loft: rise(h, o), hand: 1, putt: true, power: w.power, aim: toDot(h, o, w.x) }, h, o).in; }, ys = [], xs = []; for (let y = 0; y < 252; y++) if (go(0, y)) ys.push(y); const mid = ys[ys.length >> 1]; for (let x = -90; x <= 90; x++) if (go(x, mid)) xs.push(x); console.log(`pull at ${Math.round(m * FT)} ft: ${ys[0]} to ${ys.at(-1)} px back goes in, ${xs[0]} to ${xs.at(-1)} px to the side`); assert(ys.length >= 8 && ys.length < 70 && xs.length >= 8, 'a fair putt'); }
   assert(pulled(-20, 100, 240, 5).x > 0 && !pulled(0, -50, 240, 5).power, 'like a slingshot');
+  // Overhead throws turn onto their backs and finish the right way, a roller rolls on, and a grenade stops where it lands
+  { const go = (way, hand, disc = 9, power = 1) => { const t = { disc, power, aim: 0, hand, way }; t.tilt = baseOf(t); t.loft = wayOf(t).loft[2]; const s = release(t, { x: 0, z: 0 }, calm); let land; while (step(s, t, calm)) if (!land && s.L) land = [...s.p, s.n[1]]; return { land, end: s.p }; }, a = go('tomahawk', -1), b = go('thumber', 1), r = go('roll', 1, 13), q = go('grenade', -1); console.log(`tomahawk ${Math.round(-a.land[2] * FT)} ft and ${Math.round(a.land[0] * FT)} right, thumber ${Math.round(b.land[0] * FT)}, roller lands ${Math.round(-r.land[2] * FT)} and rolls to ${Math.round(-r.end[2] * FT)}, grenade ${Math.round(-q.land[2] * FT)} to ${Math.round(-q.end[2] * FT)}`);
+    assert(a.land[3] < -.6 && b.land[3] < -.6 && a.land[0] > 2 && b.land[0] < -2 && r.end[2] < r.land[2] * 2 && Math.abs(q.end[2] - q.land[2]) < 5, 'throws of every kind');
+    const S = table(1, { list: 'one', hole: 1, wind: 'calm' }), h = land(S), t = { disc: 0, power: .5, aim: 0, hand: -1, tilt: -90, loft: 28, way: 'tomahawk' }; for (const wrong of [{ hand: 1 }, { tilt: 0 }, { way: 'toString' }, { way: 'moon' }, { putt: true }, { loft: 79 }]) bad('throw', () => R.act(S, 'p0', { do: 'throw', t: { ...t, ...wrong } }, h)); assert.equal(R.act(S, 'p0', { do: 'throw', t }, h).t.way, 'tomahawk'); }
   // The path you aim with: it follows the real flight in still air, stops halfway, and leans the right way
   { const far = d => play({ disc: d, tilt: 0, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, calm).s.p; for (let d = 0; d < DISCS.length; d++) { const u = { disc: d, tilt: 0, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, p = arch(u, calm, { x: 0, z: 0 }), k = -p.at(-1)[2] / -far(d)[2]; assert(p.length > 8 && p.length < 400 && k > .35 && k < .75, `path of disc ${d}: ${k}`); const s = release(u, { x: 0, z: 0 }, calm); for (let i = 0; i < 100; i++) step(s, u, calm); assert(Math.hypot(...[0, 1, 2].map(i => s.p[i] - p[20][i])) < .01, 'same as the flight'); } const end = tilt => arch({ disc: 3, tilt, loft: 8, hand: 1, putt: false, aim: 0, power: .8 }, calm, { x: 0, z: 0 }).at(-1)[0]; assert(end(-25) < end(0) && end(0) < end(25), 'tilt bends the path'); console.log(`path ends ${end(-25).toFixed(1)} m on hyzer, ${end(0).toFixed(1)} flat, ${end(25).toFixed(1)} on anhyzer`); }
   // Turns: tee order, then farthest from the pin, then honors

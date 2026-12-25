@@ -1,6 +1,6 @@
 // The rules of a round: who plays, whose turn it is, where each disc lies and what everyone has scored. No graphics and no network.
 // A solo round runs this on the phone, and a round with friends runs the same file on the server, so both play alike.
-import { BAG, DISCS, ROOM, play } from './flight.js';
+import { BAG, DISCS, ROOM, WAYS, baseOf, play, wayOf } from './flight.js';
 import { rng } from './hole.js';
 import { blocked } from './stand.js';
 import { MOODS, skyOf } from './mood.js';
@@ -64,8 +64,9 @@ export function drop(hole, [x, z]) {
 
 // Only a throw the page itself could make, rounded the way the page rounds it
 export function legal(t, p) {
-  if (!t || !p.bag.includes(t.disc) || t.hand !== 1 && t.hand !== -1 || !num(t.power, .02, 1) || !num(t.aim, -720, 720) || !num(t.tilt, -75, 75) || !num(t.loft, -5, 35)) foul('throw');
-  return { disc: t.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1), putt: !!t.putt };
+  if (!t || !p.bag.includes(t.disc) || t.hand !== 1 && t.hand !== -1 || !num(t.power, .02, 1) || !num(t.aim, -720, 720) || t.way !== undefined && (t.putt || !Object.hasOwn(WAYS, t.way)) || !num(t.tilt, -230, 230) || !num(t.loft, -5, 80)) foul('throw');
+  const w = wayOf(t); if (w.hand && t.hand !== w.hand || !num(t.tilt - baseOf(t), -w.give - 5, w.give + 5) || !num(t.loft, -5, w.loft[1] + 5)) foul('throw');
+  return { disc: t.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1), putt: !!t.putt, ...t.way && { way: t.way } };
 }
 const round = v => +v.toFixed(3);
 function thrown(S, p, raw, hole) {

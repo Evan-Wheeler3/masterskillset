@@ -46,9 +46,16 @@ const BACK = [   // backhand: side on to the target, reach back, pull across the
   pose({ hy: .94, hz: -.12, ct: 2, ht: -2, bend: 11, rx: .07, ry: 1.3, rz: -.68, lx: -.34, ly: 1.0, lz: .18, rfx: .08, rfz: -.17, rft: 0, lfx: -.12, lfy: .1, lfz: .16, lft: -8, flat: 1, head: 0, nod: -3 }),
   pose({ hy: .94, hz: -.12, ct: 6, ht: 0, bend: 8, rx: .1, ry: 1.52, rz: -.58, lx: -.34, ly: 1.02, lz: .14, rfx: .08, rfz: -.17, rft: 0, lfx: -.12, lfy: .08, lfz: .14, lft: -8, flat: 0, head: 0, nod: -3 }),
 ];
+const OVER = [   // overhead, for a tomahawk or a thumber: front foot toward the target, arm cocked behind the head, then over the top
+  pose({ hy: .9, ht: 26, ct: 30, bend: 3, rx: .4, ry: 1.72, rz: .02, lx: -.3, ly: 1.2, lz: -.36, rfx: .12, rfz: .22, rft: 40, lfx: -.1, lfz: -.24, lft: 0, flat: .3, head: 2, nod: 0 }),
+  pose({ hy: .87, hz: .1, ht: 44, ct: 58, bend: -9, side: -4, rx: .42, ry: 1.74, rz: .42, lx: -.26, ly: 1.5, lz: -.46, rfx: .12, rfz: .24, rft: 58, lfx: -.1, lfy: .05, lfz: -.28, lft: 4, flat: .3, head: 4, nod: -8 }),
+  pose({ hy: .87, hz: 0, ht: 18, ct: 26, bend: 0, side: -8, rx: .34, ry: 1.98, rz: .2, lx: -.34, ly: 1.2, lz: -.24, rfx: .12, rfz: .24, rft: 44, lfx: -.1, lfz: -.32, lft: 0, flat: .3, head: 0, nod: -4 }),
+  pose({ hy: .88, hz: -.1, ht: -4, ct: -6, bend: 10, side: -9, rx: .27, ry: 2.02, rz: -.3, lx: -.36, ly: 1.0, lz: .0, rfx: .11, rfy: .04, rfz: .2, rft: 16, lfx: -.1, lfz: -.32, lft: 0, flat: .3, head: 0, nod: 0 }),
+  pose({ hy: .88, hz: -.16, ht: -22, ct: -34, bend: 26, rx: -.02, ry: .98, rz: -.6, lx: -.38, ly: 1.0, lz: .14, rfx: .1, rfy: .08, rfz: .1, rft: -4, lfx: -.1, lfz: -.32, lft: -4, flat: 0, head: 0, nod: -8 }),
+];
 const BEAT = [0, .3, .42, .5, .74, 1.5], KEYS = Object.keys(STAND), blend = (a, b, k) => { const o = {}; for (const n of KEYS) o[n] = mix(a[n], b[n], k); return o; };
 export const RELEASE = .5;   // seconds from the start of a throw to when the disc leaves the hand
-const setFor = t => t.putt ? SOFT : t.hand > 0 ? BACK : FORE;
+const overhead = t => t?.way === 'tomahawk' || t?.way === 'thumber', setFor = t => t.putt ? SOFT : overhead(t) ? OVER : t.hand > 0 ? BACK : FORE;
 
 const X = V(), Y = V(), Z = V(), M = new THREE.Matrix4(), A = V(), B = V(), C = V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 export class Golfer {
@@ -73,7 +80,7 @@ export class Golfer {
   throw(t) { this.goal = null; this.throwing = t; this.mode = 'throw'; this.t = 0; this.from = { ...this.now }; this.root.visible = true; this.let = false; }
   feel(what) { if (this.mode === 'walk') return; this.mode = what; this.t = 0; }   // cheer or sigh
   // Where to stand so the disc leaves from the lie
-  static spot(lie, t) { const a = t.aim * D, s = t.putt ? -.05 : t.hand > 0 ? .32 : -.5; return [lie.x + Math.cos(a) * s, lie.z + Math.sin(a) * s, a]; }
+  static spot(lie, t) { const a = t.aim * D, s = t.putt ? -.05 : overhead(t) ? -.27 : t.hand > 0 ? .32 : -.5; return [lie.x + Math.cos(a) * s, lie.z + Math.sin(a) * s, a]; }
   want(dt) {   // the pose to be in right now
     const c = this.clock, breath = Math.sin(c * 1.7) * .006, carry = this.disc ? { rx: .3, ry: .9, rz: -.02, flat: .001 } : {};
     if (this.mode === 'walk') {
@@ -109,8 +116,8 @@ export class Golfer {
     const hip = V(p.hx, p.hy, p.hz), hq = turn(p.ht, p.bend * .35, p.side * .3); this.set(0, hip, hq); const sq = turn(mix(p.ht, p.ct, .5), p.bend * .7, p.side * .7), sp = on(hq, 1, 0, hip); this.set(1, sp, sq); const cq = turn(p.ct, p.bend, p.side), cp = on(sq, 2, 1, sp); this.set(2, cp, cq);
     let see = p.head, nod = p.nod; if (this.watch && this.mode !== 'throw' && this.mode !== 'cheer' && this.mode !== 'sigh') { const dx = this.watch.x - this.at.x, dz = this.watch.z - this.at.z, d = Math.hypot(dx, dz); if (d > .8) { see = ((Math.atan2(dx, -dz) - this.face) / D + 900) % 360 - 180; nod = clamp(-Math.atan2(this.watch.y - this.root.position.y - 1.6, d) / D, -35, 30); } } see = p.ct + clamp(((see - p.ct + 900) % 360) - 180, -78, 78); this.gaze = this.gaze === undefined ? see : this.gaze + (see - this.gaze) * .14; this.tip = (this.tip || 0) + (nod - (this.tip || 0)) * .14; const hp = on(cq, 3, 2, cp); this.set(3, hp, turn(this.gaze, this.tip, 0));
     for (const [side, i, x, y, z] of [[1, 4, p.rx, p.ry, p.rz], [-1, 7, p.lx, p.ly, p.lz]]) {
-      const from = on(cq, i, 2, cp), pole = V(side * .45, -.55, .75).applyQuaternion(cq), l1 = R[i + 1].distanceTo(R[i]), l2 = R[i + 2].distanceTo(R[i + 1]); if (p.flat > .5) pole.set(side * .5, .1, .8).applyQuaternion(cq); const [end, q] = this.limb(i, from, V(x, y, z), pole.normalize(), l1, l2, side); let hq = q;
-      if (side > 0 && this.disc) { const N = p.flat > .01 ? V(this.lean || 0, 1, 0).normalize() : V(1, 0, 0), fwd = V(1, 0, 0).applyQuaternion(q); if (p.flat <= .01) N.applyAxisAngle(V(0, 1, 0), 0); Z.copy(N).negate(); X.copy(fwd).addScaledVector(N, -fwd.dot(N)).normalize(); Y.crossVectors(Z, X); hq = new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(X, Y, Z)); this.disc.position.copy(end).add(V(.1, -.085, 0).applyQuaternion(hq)); this.disc.quaternion.setFromUnitVectors(V(0, 1, 0), N); this.disc.scale.setScalar(k); } this.set(i + 2, end, hq);
+      const from = on(cq, i, 2, cp), pole = V(side * .45, -.55, .75).applyQuaternion(cq), l1 = R[i + 1].distanceTo(R[i]), l2 = R[i + 2].distanceTo(R[i + 1]); if (p.flat > .5) pole.set(side * .5, .1, .8).applyQuaternion(cq); else if (p.flat > .1 && side > 0) pole.set(.8, -.1, -.5).applyQuaternion(cq); const [end, q] = this.limb(i, from, V(x, y, z), pole.normalize(), l1, l2, side); let hq = q;
+      if (side > 0 && this.disc) { const lean = (this.mode === 'aim' || this.mode === 'throw') && this.throwing && !this.throwing.putt ? (this.throwing.tilt || 0) * D : 0, N = p.flat > .01 ? V(Math.sin(lean), Math.cos(lean), 0) : V(1, 0, 0), fwd = V(1, 0, 0).applyQuaternion(q); if (p.flat <= .01) N.applyAxisAngle(V(0, 1, 0), 0); Z.copy(N).negate(); X.copy(fwd).addScaledVector(N, -fwd.dot(N)).normalize(); Y.crossVectors(Z, X); hq = new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(X, Y, Z)); this.disc.position.copy(end).add(V(.1, -.085, 0).applyQuaternion(hq)); this.disc.quaternion.setFromUnitVectors(V(0, 1, 0), N); this.disc.scale.setScalar(k); } this.set(i + 2, end, hq);
     }
     for (const [i, x, y, z, t] of [[10, p.rfx, p.rfy, p.rfz, p.rft], [13, p.lfx, p.lfy, p.lfz, p.lft]]) { const from = on(hq, i, 0, hip), a = t * D, to = V(x, R[i + 2].y + y + this.up(x, z) * k, z), pole = V(Math.sin(a * .6 + p.ht * D * .4), 0, -Math.cos(a * .6 + p.ht * D * .4)); const [end] = this.limb(i, from, to, pole, R[i + 1].distanceTo(R[i]), R[i + 2].distanceTo(R[i + 1]), 0); this.set(i + 2, end, turn(t, -y * 120, 0)); }
   }
