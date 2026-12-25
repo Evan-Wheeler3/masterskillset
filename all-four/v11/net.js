@@ -1,10 +1,10 @@
 // Carries both fighters' state between two phones.
-// On the web the two are joined by a private link (link.js). Inside Claude it uses the page's own room. Each player keeps one small state object that the
+// On the web the two are joined by a room code (link.js). Inside Claude it uses the page's own room. Each player keeps one small state object that the
 // platform shares, so there is no server and nothing to resend: a lost update is replaced by the next one.
 import { open } from './link.js';
 let room = null, asked = null, mine = {}, tick = 0; const hooks = { status() { }, found() { }, state() { }, left() { } };
 export const web = !window.claude;
-export const net = { ok: null, line: '', to: null, mode: 'off', here: 0, hooks, get id() { return room?.peers().find(p => p.sameTab)?.peer || null; } };
+export const net = { ok: null, line: '', to: null, mode: 'off', here: 0, hooks, how: () => room?.how?.(), get id() { return room?.peers().find(p => p.sameTab)?.peer || null; } };
 const put = o => { Object.assign(mine, o); room?.presence(o).catch(() => { }); };
 const num = x => Number.isFinite(x) ? x : 0;
 export function connect() {
