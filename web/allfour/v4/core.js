@@ -14,6 +14,10 @@ export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export const G = { t: 0, dt: 0, slow: 1, shake: 0, el: 0, power: 0, unbound: 0, paused: true, adv: false, mode: null, calm: 1, feat() {}, chaos(n) { G.power = clamp(G.power + n / 260); } };
 
+/** Whose move is running. 0 you, 1 your rival. Everything a move starts later (jobs, shots, rocks) remembers it, and
+ *  as() puts that fighter back in charge while it runs. duel.js supplies the swap. */
+export const ctx = { who: 0, cast: null, swap() { }, as(who, cast, f) { const c = ctx.cast, turn = (who || 0) !== ctx.who; if (turn) ctx.swap(); ctx.cast = cast || null; try { return f(); } finally { ctx.cast = c; if (turn) ctx.swap(); } } };
+
 export function seeded(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const perm = new Float32Array(65536), sr = seeded(7);

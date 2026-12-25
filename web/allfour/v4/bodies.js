@@ -1,6 +1,6 @@
 // Everything solid that can move: rocks, planks, roofs, trees, ice. Own small physics so hundreds run on a phone.
-import { THREE, V, G, GR, HALF, PHONE, clamp, mix, rnd, noise, seeded, pick } from './core.js';
-import { ground, floorH, normalAt, waterH, wave, paint, paintAt, flats, ripple, dress, flowAt, cur } from './world.js';
+import { ctx, THREE, V, G, GR, HALF, PHONE, clamp, mix, rnd, noise, seeded, pick } from './core.js';
+import { place, ground, floorH, normalAt, waterH, wave, paint, paintAt, flats, ripple, dress, flowAt, cur } from './world.js';
 import { puff, sound } from './fx.js';
 import { crown, needles, leafSheet, greatTree } from './art.js';
 
@@ -38,7 +38,7 @@ const box = { isle: 1, box: 1, roof: 1, column: 1, slab: 1, pine: 1, blossom: 1,
 /** st: 0 standing (fixed until hit), 1 moving, 2 at rest. e = half size, r = collision radius. */
 export function add(type, p, e, o = {}) {
   const T = types[type]; if (o.life && bodies.length > (PHONE ? 620 : 900)) o.life *= .4; if (!T.free.length) { const old = bodies.find(b => b.type === type && b.tmp && b.st === 2) || bodies.find(b => b.type === type && b.tmp); if (!old) return null; remove(old); }
-  const b = { type, slot: T.free.pop(), p: p.clone(), v: V(), q: new THREE.Quaternion(), w: V(), e: e.isVector3 ? e : V(e, e, e), st: 1, m: 1, hard: 4, life: 0, burn: 0, char: 0, still: 0, age: 0, color: new THREE.Color('#fff'), tmp: true, grow: 1, ...o };
+  const b = { type, slot: T.free.pop(), p: p.clone(), v: V(), q: new THREE.Quaternion(), w: V(), e: e.isVector3 ? e : V(e, e, e), st: 1, m: 1, hard: 4, life: 0, burn: 0, char: 0, still: 0, age: 0, color: new THREE.Color('#fff'), tmp: true, grow: 1, who: ctx.who, cast: ctx.cast, ...o };
   if (typeof o.color === 'string') b.color = new THREE.Color(o.color); else if (type === 'blossom' && !o.color) b.color = new THREE.Color('#ff9dbf'); if (o.yaw !== undefined) b.q.setFromAxisAngle(V(0, 1, 0), o.yaw);
   const s = [b.e.x, b.e.y, b.e.z].sort((a, c) => a - c); b.box = !!box[type]; b.R = Math.hypot(...s); b.r = b.box ? s[1] * .85 : s[0] * .95; if (type === 'pine' || type === 'blossom') { b.r = .5; b.R = b.e.y; } b.m = o.m || Math.max(.15, s[0] * s[1] * s[2] * 5); b.flam = !!flam[type] && !o.stone; if (o.v) b.v = o.v.clone();
   T.im.count = Math.max(T.im.count, b.slot + 1); bodies.push(b); show(b); return b;
@@ -79,7 +79,7 @@ function hitGround(b, x, y, z, first) {      // one contact point; returns depth
   if (vn < 0) { if (vn < -9 && first) impact(b, -vn, x, g, z); cr.crossVectors(rv, n0); const e = vn < -3 ? .22 : 0, j = -(1 + e) * vn / (1 / b.m + cr.lengthSq() / I); tv.copy(cv).addScaledVector(n0, -vn); const vt = tv.length(); im.copy(n0).multiplyScalar(j); if (vt > .01) { tv.multiplyScalar(1 / vt); cr.crossVectors(rv, tv); im.addScaledVector(tv, -Math.min(j * .65 + b.m * .12, vt / (1 / b.m + cr.lengthSq() / I))); } b.v.addScaledVector(im, 1 / b.m); b.w.addScaledVector(cr.crossVectors(rv, im), 1 / I); }
   return pen;
 }
-function impact(b, sp, x, y, z) { const big = b.R * sp; if (b.type === 'jar') { shatter(b); return; } if (b.type === 'ice') { shatter(b); return; } if (sp > 13 && b.type === 'box' && Math.max(b.e.x, b.e.y, b.e.z) > .55 && bodies.length < (PHONE ? 560 : 800)) { split(b); return; } if (big > 9) { puff('dust', V(x, y + .2, z), V(0, 1.5, 0), 2.5, Math.min(6, big / 7), Math.min(2.4, .6 + b.r)); sound(b.type === 'rock' || b.type === 'column' ? 'thud' : 'wood', clamp(big / 45, .1, 1), b.p); if (b.boulder && sp > 12) { b.boulder(b, sp); } } }
+function impact(b, sp, x, y, z) { const big = b.R * sp; if (b.type === 'jar') { shatter(b); return; } if (b.type === 'ice') { shatter(b); return; } if (sp > 13 && b.type === 'box' && Math.max(b.e.x, b.e.y, b.e.z) > .55 && bodies.length < (PHONE ? 560 : 800)) { split(b); return; } if (big > 9) { puff('dust', V(x, y + .2, z), V(0, 1.5, 0), 2.5, Math.min(6, big / 7), Math.min(2.4, .6 + b.r)); sound(b.type === 'rock' || b.type === 'column' ? 'thud' : 'wood', clamp(big / 45, .1, 1), b.p); if (b.boulder && sp > 12) ctx.as(b.who, b.cast, () => b.boulder(b, sp)); } }
 /** Snaps a plank, post or slab in two across its longest side. */
 export function split(b, push) { if (b.gone || b.type !== 'box') return; const e = b.e.clone(), a = e.x >= e.y && e.x >= e.z ? 'x' : e.y >= e.z ? 'y' : 'z', L = e[a]; if (L < .3) return; sound('wood', .7, b.p); const k = rnd(.38, .62); for (const s of [-1, 1]) { const f = s < 0 ? k : 1 - k, h = e.clone(); h[a] = L * f * .98; const o = V(); o[a] = s * L * (1 - f); o.applyQuaternion(b.q); const v = b.v.clone().addScaledVector(o, 2 / L).add(V(rnd(-1.5, 1.5), rnd(0, 2), rnd(-1.5, 1.5))); if (push) v.addScaledVector(push, .5 + s * .2); const c = add('box', b.p.clone().add(o), h, { color: b.color, v, w: b.w.clone().add(V(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4))), stone: !b.flam, life: rnd(16, 30), char: b.char, burn: b.burn }); if (c) c.q.copy(b.q); } puff('dust', b.p, null, 2, 2, .7); if (b.st === 0) { b.st = 1; if (b.house) stress(b); } remove(b); }
 export function shatter(b) { if (b.gone) return; const ice = b.type === 'ice' || b.type === 'slab'; sound(ice ? 'ice' : 'clay', .8, b.p); if (ice) puff('snow', b.p, null, 5, 14, 1.4); else puff('dust', b.p, null, 2, 2); if (b.type === 'jar') { rubble(b.p, .16, 4, b.v, '#b5623c'); if (b.pop) b.pop(); } remove(b); }
@@ -126,12 +126,24 @@ function house([x, z, yaw, w, n, rc]) {
   if (n > 2) { put('box', 0, y + .5, 0, V(.12, 1.3, .12), '#e8b13a'); }
 }
 export const ISLES = [[-30, 33, -34], [26, 44, -40], [58, 29, 2], [-58, 41, 26], [4, 60, -62]];
+function isles() {
+  for (const [x, y, z] of ISLES) { for (let i = 0; i < 7; i++) { const a = i * 1.047, d = i ? 3.7 : 0; add('isle', V(x + Math.cos(a) * d, y - (i ? 2.5 + (i % 3) * .1 : 2.35), z + Math.sin(a) * d), V(2.35, 2.4 + (i % 2) * .5, 2.35), { st: 0, tmp: false, yaw: i, hard: 26, color: '#ffffff', isle: true }); } const u = add('isle', V(x, y - 6.6, z), V(2.9, 3, 2.9), { st: 0, tmp: false, hard: 26, color: '#d8c8b8', isle: true }); if (u) { u.q.setFromAxisAngle(V(1, 0, 0), Math.PI); show(u); } add('blossom', V(x + 3, y + 2.5, z + 2), V(1, 2.7, 1), { st: 0, tmp: false, hard: 3.6, m: 3 }); add('lamp', V(x - 3, y + .3, z), .32, { st: 0, tmp: false, hard: 1, m: .3 }); }
+}
+/** A few props per arena: cover to hide behind and break, and scenery round the rim. The same on both phones. */
+function dressArena(a, R) {
+  const y = a.h, o = { st: 0, tmp: false }, ring = (n, r, f, t = 0) => { for (let i = 0; i < n; i++) { const g = i / n * 6.283 + t; f(Math.cos(g) * r, Math.sin(g) * r, g, i); } }, lamp = (x, h, z) => add('lamp', V(x, h, z), .3, { ...o, hard: 1, m: .3 });
+  const gate = z => { for (const s of [-1, 1]) add('box', V(s * 3.2, y + 2.5, z), V(.3, 2.5, .3), { ...o, color: '#c23b2e', m: 3 }); add('box', V(0, y + 4.1, z), V(3.6, .18, .2), { ...o, color: '#c23b2e', m: 3 }); add('box', V(0, y + 5.2, z), V(4.6, .26, .45), { ...o, color: '#2a3f4a', m: 3 }); };
+  if (a.id === 'garden') { ring(4, 10.6, (x, z, g) => { add('column', V(x, y + .9, z), V(.75, 1.5, .75), { ...o, hard: 9, yaw: g, color: '#a89a84' }); lamp(x, y + 2.75, z); }, .785); ring(9, 17.4, (x, z, g, i) => { if (i % 3) add('blossom', V(x, y + 2.4 + R(), z), V(1, 2.6 + R(), 1), { ...o, hard: 3.6, m: 3 }); else add('rock', V(x, y + .3, z), .8 + R() * .4, { ...o, hard: 4, color: '#8d8378' }); }, .52); gate(-17.6); gate(17.6); }
+  if (a.id === 'frost') { ring(5, 9.8, (x, z, g, i) => add('ice', V(x, y + 1.2, z), V(1.1, 2.3 + (i % 2) * .7, 1.1), { ...o, hard: 4, yaw: g }), .3); ring(10, 17.6, (x, z, g, i) => i % 2 ? add('pine', V(x, y + 2.6, z), V(1, 2.8 + R() * 1.4, 1), { ...o, hard: 3.6, m: 3 }) : add('rock', V(x, y + .25, z), .7 + R() * .5, { ...o, hard: 4, color: '#dcecf5' })); }
+  if (a.id === 'ember') { ring(6, 9.4, (x, z, g, i) => add('column', V(x, y + .8, z), V(.8, 1.3 + (i % 3) * .5, .8), { ...o, hard: 9, yaw: g, color: '#51474b' })); ring(8, 16.7, (x, z, g, i) => add('rock', V(x, y + .3, z), .7 + R() * .7, { ...o, hard: 5, color: '#3b3337' }), .2); ring(4, 14.6, (x, z) => { add('column', V(x, y + .4, z), V(.35, 1, .35), { ...o, hard: 6, color: '#6d5a50' }); lamp(x, y + 1.75, z); }, .785); }
+  if (a.id === 'sky') { ring(8, 15.6, (x, z, g, i) => { add('box', V(x, y + 1.9, z), V(.5, 1.9, .5), { ...o, hard: 6, stone: true, yaw: -g, color: '#efe4d0', m: 4 }); add('box', V(x, y + 3.95, z), V(.72, .16, .72), { ...o, hard: 4, stone: true, yaw: -g, color: '#d9a441', m: 2 }); if (i % 2) lamp(x, y + 4.5, z); }, .39); ring(3, 7.6, (x, z, g) => add('column', V(x, y + .6, z), V(.8, 1.1, .8), { ...o, hard: 9, yaw: g, color: '#d8ccb8' }), .5); isles(); }
+}
 export function populate() {
-  while (bodies.length) remove(bodies[0]); houses.forEach(house); const R = seeded(11);
+  while (bodies.length) remove(bodies[0]); const R = seeded(11); if (place.a) { dressArena(place.a, R); return; } houses.forEach(house);
   // Gate at the village edge
   const g = { floors: [{ left: 0, total: 3 }, { left: 0, total: 9 }] }, gp = (a, y, e, c, F) => { add('box', V(a, y, 24), e, { st: 0, tmp: false, color: c, house: g, floor: F, m: 3 }); g.floors[F].left++; }; gp(-3.4, 5.6, V(.32, 2.7, .32), '#b8392c', 0); gp(3.4, 5.6, V(.32, 2.7, .32), '#b8392c', 0); g.floors[0].total = 2; gp(0, 7.4, V(3.9, .2, .22), '#b8392c', 1); gp(0, 8.5, V(5, .28, .5), '#2a3f4a', 1); g.floors[1].total = 2;
   // Floating islands, hung from nothing. Hit one hard enough and it comes down.
-  for (const [x, y, z] of ISLES) { for (let i = 0; i < 7; i++) { const a = i * 1.047, d = i ? 3.7 : 0; add('isle', V(x + Math.cos(a) * d, y - (i ? 2.5 + (i % 3) * .1 : 2.35), z + Math.sin(a) * d), V(2.35, 2.4 + (i % 2) * .5, 2.35), { st: 0, tmp: false, yaw: i, hard: 26, color: '#ffffff', isle: true }); } const u = add('isle', V(x, y - 6.6, z), V(2.9, 3, 2.9), { st: 0, tmp: false, hard: 26, color: '#d8c8b8', isle: true }); if (u) { u.q.setFromAxisAngle(V(1, 0, 0), Math.PI); show(u); } add('blossom', V(x + 3, y + 2.5, z + 2), V(1, 2.7, 1), { st: 0, tmp: false, hard: 3.6, m: 3 }); add('lamp', V(x - 3, y + .3, z), .32, { st: 0, tmp: false, hard: 1, m: .3 }); }
+  isles();
   // Bridge over the river
   for (let i = 0; i < 9; i++) { const f = i / 8 * 2 - 1; add('box', V(-39 + f * 7.6, 4.1 - f * f * 1.1, 20), V(.92, .12, 1.7), { st: 0, tmp: false, color: '#a8453a', hard: 4, m: 1.2 }); if (i % 2 === 0) for (const s of [-1, 1]) add('box', V(-39 + f * 7.6, 4.7 - f * f * 1.1, 20 + s * 1.6), V(.1, .5, .1), { st: 0, tmp: false, color: '#8a332c', hard: 2 }); }
   // Trader's cart
