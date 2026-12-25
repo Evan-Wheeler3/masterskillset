@@ -9,15 +9,15 @@ export async function loadScene(renderer, scene, small, progress) {
   async function bytes(u) { let r; for (let i = 0; ; i++) { try { r = await fetch(u); if (r.ok) break; } catch { } if (i > 2) { progress(0, 'A file did not arrive. Check the connection and reload.'); throw new Error(u); } await new Promise(q => setTimeout(q, 600 * (i + 1))); } if (!r.body) { const b = await r.arrayBuffer(); got += b.byteLength; tick(); return new Uint8Array(b); } const rd = r.body.getReader(), p = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; p.push(value); n += value.length; got += value.length; tick(); } const o = new Uint8Array(n); n = 0; for (const q of p) { o.set(q, n); n += q.length; } return o; }
   progress(0, 'Opening the doors');
   const J = JSON.parse(new TextDecoder().decode(await bytes(B + 'scene.json'))); total = J.total; got = 0; ready = true; SUN.fromArray(J.sun).normalize(); U.sunD.value = SUN;
-  const aniso = Math.min(small ? 4 : 8, renderer.capabilities.getMaxAnisotropy()), tex = {}, names = Object.keys(J.pics);
+  const aniso = Math.min(small ? 4 : 8, renderer.capabilities.getMaxAnisotropy()), tex = {}, names = J.pics;
   const load = async n => {
-    const [at, len] = J.pics[n], b = new Blob([pics.subarray(at, at + len)], { type: 'image/webp' }), lm = n.startsWith('lm_'); let im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const b = new Blob([await bytes(`${B}tex/${n}.webp`)], { type: 'image/webp' }), lm = n.startsWith('lm_'); let im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     if (small && !lm && im.width >= 1024 && !/^(window|sky)$/.test(n)) { const s = await createImageBitmap(im, { resizeWidth: im.width / 2, resizeHeight: im.height / 2, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); im.close(); im = s; }
     const t = new THREE.Texture(im); t.flipY = false; t.premultiplyAlpha = false; t.wrapS = t.wrapT = lm || n === 'window' || n === 'spine_diff' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (n === 'sky') t.wrapT = THREE.ClampToEdgeWrapping;
     t.colorSpace = /_nor$|_arm$|^lm_|^sky$|^window$|^pane$/.test(n) ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = lm ? 1 : aniso; t.needsUpdate = true; renderer.initTexture(t); im.close?.(); tex[n] = t;
   };
   const jobs = names.slice(); const run = async () => { while (jobs.length) await load(jobs.shift()); };
-  await MeshoptDecoder.ready; let [bin, pics] = await Promise.all([bytes(B + 'mesh.bin'), bytes(B + 'tex.bin')]); tick('Hanging the pictures'); await Promise.all([run(), run(), run(), run()]); pics = null; tick('Shelving the books'); await new Promise(r => setTimeout(r, 20));
+  await MeshoptDecoder.ready; const [bin] = await Promise.all([bytes(B + 'mesh.bin'), run(), run(), run(), run(), run(), run()]); tick('Shelving the books'); await new Promise(r => setTimeout(r, 20));
   U.lmD.value = tex.lm_day; U.lmDR.value = tex.lm_day_dir; U.lmN.value = tex.lm_night; U.lmNR.value = tex.lm_night_dir; U.glass.value = tex.window;
   const unpack = (r, T, index) => { const o = new Uint8Array(r.n * r.s); index ? MeshoptDecoder.decodeIndexBuffer(o, r.n, r.s, bin.subarray(r.o, r.o + r.b)) : MeshoptDecoder.decodeVertexBuffer(o, r.n, r.s, bin.subarray(r.o, r.o + r.b)); return new T(o.buffer); };
   const LEAF = { tree_leaves: { leaf: '1.3', sway: .05 }, blossom: { leaf: '1.25', sway: .055 }, flora: { leaf: '1.2', sway: .018, swayY: '.29,1.6' }, fern_02: { leaf: '1.2', sway: .012, swayY: '.5,1.6' }, periwinkle_plant: { leaf: '1.1', sway: .012, swayY: '.5,1.6' }, dutch_ship_medium_sails: { leaf: '.9' }, dutch_ship_medium_rigging: {} };

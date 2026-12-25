@@ -14,4 +14,4 @@ python3 "$tools/tree.py"; python3 "$tools/geo.py"
 python3 "$tools/bake.py" "${1:-full}"
 python3 "$tools/export.py"
 cp "$tools/pack.mjs" node/; (cd node; npm install --silent --no-save meshoptimizer; node pack.mjs)
-rm -rf "$tools/../build"; mkdir "$tools/../build"; cp -r out/scene.json out/mesh.bin out/tex.bin out/snd "$tools/../build/"
+rm -rf "$tools/../build"; cp -r out "$tools/../build"

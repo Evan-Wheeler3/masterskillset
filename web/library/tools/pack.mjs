@@ -9,6 +9,4 @@ for(const m of J.meshes){
   m.i=put(E.encodeIndexBuffer(new Uint8Array(ix.buffer),ix.length,4),{n:ix.length,s:4})}
 for(const k of['m','a']){const r=J.books[k];J.books[k]=put(E.encodeVertexBuffer(get(r),r.n,r.s),r)}
 fs.writeFileSync('../out/scene.json',JSON.stringify(J));fs.writeFileSync('../out/mesh.bin',Buffer.concat(out.map(u=>Buffer.from(u))));console.log('packed MB',off/1e6);
-// every picture in one file: a phone then makes two large requests, not two hundred
-const T='../out/tex/',pics={},blob=[];let at=0;for(const f of fs.readdirSync(T).sort()){const b=fs.readFileSync(T+f);pics[f.replace('.webp','')]=[at,b.length];blob.push(b);at+=b.length}
-fs.writeFileSync('../out/tex.bin',Buffer.concat(blob));J.pics=pics;J.total=off+at;fs.writeFileSync('../out/scene.json',JSON.stringify(J));console.log('download MB',J.total/1e6);
+const T='../out/tex/';J.pics=fs.readdirSync(T).sort().map(f=>f.replace('.webp',''));J.total=J.pics.reduce((a,n)=>a+fs.statSync(T+n+'.webp').size,off);fs.writeFileSync('../out/scene.json',JSON.stringify(J));console.log('download MB',J.total/1e6);
