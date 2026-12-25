@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a one-thumb 3D flight game for phone browsers |
+| [web/forge/](web/forge) | First Heat, a knife-forging simulator for phone and desktop browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -123,3 +124,19 @@ Coast Road is not on the site: the licence of its BlenderKit models does not all
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## First Heat
+
+`web/forge/` is a forging simulator, so far with the first two stations: the fire and the anvil. You heat a bar of 1084 steel, read its colour, forge the point, draw it out, hammer the bevel and get a report that explains each result. Hold to raise the hammer and let go to strike. It runs in phone and desktop browsers.
+
+    pip install bpy pillow pyoidn scikit-image scipy    # plus Node.js and ffmpeg
+    python3 web/forge/build.py       # models, textures and baked light; --draft is quicker and noisier
+    web/forge/media.sh               # three.js and the sounds; needs a Freesound key in FREESOUND_TOKEN
+    python3 -m http.server -d web/forge
+
+- `steel.js`: the simulated bar, with no graphics. Every cell keeps its volume, so thinner always means longer or wider. Cooling uses real physical constants; the fire heats 4.6 times faster than a real one, to save waiting.
+- `balance.mjs`: robot smiths with good and bad habits forge blades and print their scores. Run it after changing `steel.js`.
+- `smithy.js`: the room, fire, tools, sparks and glowing steel. `main.js`: steps, input, cameras and screens. `audio.js`: sound.
+- `build.py`: fetches the models, sculpts the anvil, tongs and brick forge, and bakes daylight and firelight separately so the fire can flicker.
+
+Models and textures are from Poly Haven; the anvil, tongs, bricks and stump are made by `build.py`. Sounds are from Freesound: "Hammering metall" by jokallset, "Hammer and anvil" by Duasun, "fire2" by tc630. All CC0. `build/` is not in Git, so run both build steps before `scripts/publish_pages.sh forge web/forge`.
