@@ -7,6 +7,7 @@ import { NAMES, skyOf } from '../mood.js';
 import { place } from '../real.js';
 import { change, windFor } from './winds.js';
 import { EMPTY, enter, groupsOf, leave, peek, start } from './groups.js';
+import { answer, clear, leave as toGoogle, ready } from './google.js';
 import { ask as remind, fits, key as signer, rounds, stop, zoned } from './remind.js';
 
 const LAND = {}, OB = 1e6, TOP = 50;
@@ -33,7 +34,7 @@ class Refused extends Error { constructor(status, code) { super(code); this.stat
 const named = (s, most) => { const n = tidy(s, most); if (!/[\p{L}\p{N}]/u.test(n)) throw new Refused(400, 'name'); if (rude.hasMatch(n)) throw new Refused(422, 'rude'); return n; };
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const COOKIE = 'ctp', keyOf = req => (req.headers.get('cookie') || '').match(/(?:^|;\s*)ctp=([\w-]{40,60})(?:;|$)/)?.[1];
-const whoIs = async (req, env) => { const k = keyOf(req); return k ? env.DB.prepare('SELECT id, name, hidden, owner, gone, EXISTS (SELECT 1 FROM passkeys WHERE player = players.id) saved FROM players WHERE key = ?1 OR id = (SELECT player FROM devices WHERE hash = ?1)').bind(await hash(k)).first() : null; };
+const whoIs = async (req, env) => { const k = keyOf(req); return k ? env.DB.prepare('SELECT id, name, hidden, owner, gone, EXISTS (SELECT 1 FROM passkeys WHERE player = players.id) face, EXISTS (SELECT 1 FROM googles WHERE player = players.id) google FROM players WHERE key = ?1 OR id = (SELECT player FROM devices WHERE hash = ?1)').bind(await hash(k)).first().then(p => p && { ...p, saved: p.face || p.google }) : null; };
 const fresh = () => b64(crypto.getRandomValues(new Uint8Array(32))), b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function join(env) {
   const key = fresh(), id = crypto.randomUUID();
@@ -41,6 +42,19 @@ async function join(env) {
 }
 const cookie = (url, key) => ({ 'set-cookie': `${COOKIE}=${key}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}` });
 
+// This browser stops being whoever it was. A saved account can always be signed in to again
+const part = async (env, req) => { const h = await hash(keyOf(req) || ''); return [env.DB.prepare('DELETE FROM devices WHERE hash = ?').bind(h), env.DB.prepare('UPDATE players SET key = ? WHERE key = ?').bind(await hash(fresh()), h)]; };
+const holds = async (env, me) => !!(await env.DB.prepare('SELECT 1 WHERE EXISTS (SELECT 1 FROM scores WHERE player = ?1) OR EXISTS (SELECT 1 FROM members WHERE player = ?1)').bind(me.id).first());
+// Signs this browser in to an account. What it had played joins that account only if nobody has saved it and the person says it is theirs, so signing in on a friend's phone never takes the friend's scores. Being an owner is never handed on
+async function signIn(env, req, url, me, to, mine, more = []) {
+  const key = fresh(), S = (q, ...a) => env.DB.prepare(q).bind(...a), work = [...more]; let join = me && me.id !== to && !me.saved; if (join && me.owner) throw new Refused(409, 'owner'); if (join && !mine && await holds(env, me)) throw new Refused(409, 'whose');
+  if (me && !join) work.push(...await part(env, req));
+  if (join) work.push(
+    S('INSERT INTO deals (player, day, mph, deg) SELECT ?1, day, mph, deg FROM deals d WHERE player = ?2 AND EXISTS (SELECT 1 FROM scores s WHERE s.player = ?2 AND s.day = d.day) AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.player = ?1 AND s.day = d.day) ON CONFLICT (player, day) DO UPDATE SET mph = excluded.mph, deg = excluded.deg', to, me.id),
+    S('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) SELECT day, ?1, throw, ft, zone, place, at, air, lie FROM scores WHERE player = ?2 ON CONFLICT DO NOTHING', to, me.id),
+    S('UPDATE players SET name = coalesce(name, ?1) WHERE id = ?2', me.gone ? null : me.name, to), S('UPDATE devices SET player = ?1 WHERE player = ?2', to, me.id), S('INSERT INTO members (crew, player, at) SELECT crew, ?1, at FROM members WHERE player = ?2 ON CONFLICT DO NOTHING', to, me.id), S('UPDATE reminders SET player = ?1 WHERE player = ?2', to, me.id), ...['scores', 'deals', 'members'].map(t => S(`DELETE FROM ${t} WHERE player = ?`, me.id)), S('DELETE FROM players WHERE id = ?', me.id), S('DELETE FROM boards'));
+  work.push(S('INSERT INTO devices (hash, player) VALUES (?, ?)', await hash(key), to)); await env.DB.batch(work); return cookie(url, key);
+}
 // The day's leaderboard is worked out once and kept, so opening the page costs the same few rows however many play. The more players, the longer it is kept: other people's scores may be a little late, a player's own never is
 const KEEP = n => Math.max(10, n * .12) * 1000;
 async function rebuild(env, day, now) {
@@ -68,7 +82,7 @@ async function state(env, me, day, fresh = false) {   // wind: this player's for
   const [log, dealt] = own, mine = log?.results.find(r => r.day === day), list = b.top.filter(r => r.player !== me?.id); if (mine && me.name && !me.hidden) list.push({ ...mine, player: me.id, name: me.name }); list.sort((x, y) => x.place - y.place || x.at - y.at); let rank = 0;
   const rows = list.map((r, i) => { if (!i || r.place !== list[i - 1].place) rank = i + 1; return { rank, name: r.name, ft: r.ft, zone: r.zone, ...(r.player === me?.id && { me: true }) }; }), at = rows.findIndex(r => r.me), shown = rows.slice(0, TOP);
   if (at >= TOP) shown.push({ ...rows[at], rank: 1 + b.places.reduce((s, [p, n]) => s + (p < mine.place ? n : 0), 0) });
-  return { day, rows: shown, players: Math.max(b.n, rows.length), ...(mine && { beat: beat(b, mine.place) }), name: me?.name ?? null, ...(me?.owner && { owner: true }), ...(me?.saved && { saved: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
+  return { day, rows: shown, players: Math.max(b.n, rows.length), ...(mine && { beat: beat(b, mine.place) }), name: me?.name ?? null, ...(me?.owner && { owner: true }), ...(me?.saved && { saved: true, ways: { face: !!me.face, google: !!me.google } }), ...(env.GOOGLE_ON && { google: true }), wind: dealt?.results[0] || null, days: Object.fromEntries((log?.results || []).map(r => [r.day, { t: { ...JSON.parse(r.throw), ...(r.air && { air: JSON.parse(r.air) }) }, wind: { mph: r.mph ?? 5, deg: r.deg ?? 0 }, ...(r.lie && { lie: JSON.parse(r.lie) }), ft: r.ft, zone: r.zone, at: r.at }])) };
 }
 // Visitor numbers. Only totals for a day are kept: nothing says who did what. Owners are left out
 const EVENTS = ['open', 'new', 'learn', 'share', 'video', 'from share', 'from direct', 'from reddit', 'from facebook', 'from instagram', 'from search', 'from other'];
@@ -84,6 +98,19 @@ async function body(req, most = 1000) {
   const o = req.headers.get('origin'); if (!o || o !== new URL(req.url).origin) throw new Refused(403, 'origin'); if (!/^application\/json\b/.test(req.headers.get('content-type') || '')) throw new Refused(415, 'type');
   if (!(+req.headers.get('content-length') <= most)) throw new Refused(413, 'size'); const s = await req.text(); try { const b = JSON.parse(s); if (b && typeof b === 'object') return b; } catch {} throw new Refused(400, 'json');
 }
+// Back from Google. Always ends on the game's own page, with a word for how it went
+async function google(req, env, url, now) {
+  const end = (word, set) => { const h = new Headers({ location: `/?account=${word}`, 'cache-control': 'no-store' }); h.append('set-cookie', clear(url)); if (set) h.append('set-cookie', set['set-cookie']); return new Response(null, { status: 302, headers: h }); };
+  if (!ready(env, url) || !(await env.CROWD.limit({ key: req.headers.get('cf-connecting-ip') || 'local' })).success) return end('error'); if (url.searchParams.get('error') === 'access_denied') return end('stopped');
+  try {
+    const who = await answer(req, env, url); if (!who) return end('error'); const [me, g] = await Promise.all([whoIs(req, env), env.DB.prepare('SELECT player FROM googles WHERE id = ?').bind(who.id).first()]);
+    const tie = p => env.DB.batch([env.DB.prepare('INSERT INTO googles (id, player, made) VALUES (?, ?, ?)').bind(who.id, p.id, now), env.DB.prepare('UPDATE players SET gone = NULL WHERE id = ?').bind(p.id)]);
+    if (who.how === 'link') { if (!me) return end('error'); if (g) return end(g.player === me.id ? 'in' : 'taken'); if (me.google) return end('has'); await tie(me); return end('linked'); }
+    if (g) return end('in', g.player === me?.id ? null : await signIn(env, req, url, me, g.player, who.how === 'mine'));
+    if (me && !me.saved) { if (who.how !== 'mine' && (me.owner || await holds(env, me))) return end('whose'); await tie(me); return end('saved'); }
+    const j = await join(env); await tie(j.me); if (me) await env.DB.batch(await part(env, req)); return end('new', cookie(url, j.key));
+  } catch (e) { if (e instanceof Refused) return end(e.message); console.error(JSON.stringify({ path: url.pathname, error: String(e?.stack || e) })); return end('error'); }
+}
 async function api(req, env, url) {
   const now = Date.now(), post = req.method === 'POST', path = url.pathname.slice(5), whole = d => { if (!Number.isInteger(d) || d < 1 || d > newest(now)) throw new Refused(400, 'day'); return d; };
   if (post) { const k = keyOf(req); if (!(await env.CROWD.limit({ key: req.headers.get('cf-connecting-ip') || 'local' })).success || k && !(await env.LIMIT.limit({ key: await hash(k) })).success) throw new Refused(429, 'slow down'); }   // each player has their own allowance, so a crowd on one wifi can all play
@@ -98,6 +125,7 @@ async function api(req, env, url) {
   if (path === 'group' && req.method === 'GET') return json(await peek(env, await whoIs(req, env), url.searchParams.get('code'), Refused));
   if (path === 'groups' && req.method === 'GET') { const me = await whoIs(req, env), day = whole(+url.searchParams.get('day')); return json({ groups: me ? await groupsOf(env, me, day) : [] }); }
   if (path === 'remind' && req.method === 'GET') return json({ key: (await signer(env)).open });
+  if (path === 'google/back' && req.method === 'GET') return google(req, env, url, now);
   if (!post) throw new Refused(404, 'none');
   if (path === 'group/start' || path === 'group/join') {   // a name is needed, because friends see each other's
     const b = await body(req), day = whole(b.day), title = path === 'group/start' && named(b.title, 24); let me = await whoIs(req, env), more = {}; const name = me?.name ? null : named(b.name); if (!title) await peek(env, me, b.code, Refused);
@@ -130,14 +158,12 @@ async function api(req, env, url) {
   if (path === 'passkey/enter') {
     const b = await body(req, 8000), k = typeof b.id === 'string' && await env.DB.prepare('SELECT id, player, public, counter FROM passkeys WHERE id = ?').bind(b.id).first(); if (!k) throw new Refused(404, 'no account');
     const v = await check(() => verifyAuthenticationResponse({ response: b, expectedChallenge: asked, expectedOrigin: url.origin, expectedRPID: RP.id, requireUserVerification: false, credential: { id: k.id, publicKey: un64(k.public), counter: k.counter } })); if (!v.verified) throw new Refused(400, 'passkey');
-    // Whatever this browser had played before signing in joins the account, on days the account has no throw. One day can never hold two
-    const me = await whoIs(req, env), key = fresh(), to = k.player, S = (q, ...a) => env.DB.prepare(q).bind(...a), work = [S('UPDATE passkeys SET counter = ? WHERE id = ?', v.authenticationInfo.newCounter, k.id), S('INSERT INTO devices (hash, player) VALUES (?, ?)', await hash(key), to)];
-    if (me && me.id !== to) work.push(
-      S('INSERT INTO deals (player, day, mph, deg) SELECT ?1, day, mph, deg FROM deals d WHERE player = ?2 AND EXISTS (SELECT 1 FROM scores s WHERE s.player = ?2 AND s.day = d.day) AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.player = ?1 AND s.day = d.day) ON CONFLICT (player, day) DO UPDATE SET mph = excluded.mph, deg = excluded.deg', to, me.id),
-      S('INSERT INTO scores (day, player, throw, ft, zone, place, at, air, lie) SELECT day, ?1, throw, ft, zone, place, at, air, lie FROM scores WHERE player = ?2 ON CONFLICT DO NOTHING', to, me.id),
-      S('UPDATE players SET name = coalesce(name, ?1), owner = max(owner, ?2) WHERE id = ?3', me.gone ? null : me.name, me.owner, to), ...['UPDATE passkeys SET player = ?1 WHERE player = ?2', 'UPDATE devices SET player = ?1 WHERE player = ?2'].map(q => S(q, to, me.id)), S('INSERT INTO members (crew, player, at) SELECT crew, ?1, at FROM members WHERE player = ?2 ON CONFLICT DO NOTHING', to, me.id), S('UPDATE reminders SET player = ?1 WHERE player = ?2', to, me.id), ...['scores', 'deals', 'members'].map(t => S(`DELETE FROM ${t} WHERE player = ?`, me.id)), S('DELETE FROM players WHERE id = ?', me.id), S('DELETE FROM boards'));
-    await env.DB.batch(work); return json({ ok: true }, 200, cookie(url, key));
+    return json({ ok: true }, 200, await signIn(env, req, url, await whoIs(req, env), k.player, b.mine === true, [env.DB.prepare('UPDATE passkeys SET counter = ? WHERE id = ?').bind(v.authenticationInfo.newCounter, k.id)]));
   }
+  if (path === 'google') {   // how: link adds Google to the account this browser is in. enter signs in. mine signs in and says the throws on this browser are theirs
+    const b = await body(req); if (!ready(env, url)) throw new Refused(404, 'off'); if (!['link', 'enter', 'mine'].includes(b.how)) throw new Refused(400, 'how'); const o = await toGoogle(env, url, b.how); return json({ to: o.to }, 200, { 'set-cookie': o.cookie });
+  }
+  if (path === 'out') { await body(req); const me = await whoIs(req, env); if (me && !me.saved) throw new Refused(409, 'not saved'); if (me) await env.DB.batch(await part(env, req)); return json({ ok: true }, 200, cookie(url, '')); }
   if (path === 'deal') {   // the start of a player's day: their wind, which stays the same however often they ask
     const b = await body(req), day = whole(b.day); if (day < oldest(now)) throw new Refused(409, 'day over'); const over = 'SELECT id FROM players WHERE gone < ?';
     await env.DB.batch([`DELETE FROM scores WHERE player IN (${over})`, `DELETE FROM deals WHERE player IN (${over})`, `DELETE FROM devices WHERE player IN (${over})`, 'DELETE FROM players WHERE gone < ?'].map(q => env.DB.prepare(q).bind(oldest(now))));
@@ -166,7 +192,7 @@ async function api(req, env, url) {
   }
   if (path === 'forget') {   // deletes the player and every score. A day already started keeps its wind and throw, without a name, until it is over: deleting is not a way to throw again
     await body(req); const me = await whoIs(req, env); if (!me) return json({ ok: true }); const from = oldest(now);
-    await env.DB.batch([env.DB.prepare('DELETE FROM scores WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('DELETE FROM deals WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('UPDATE players SET name = NULL, gone = (SELECT max(day) FROM deals WHERE player = ?1) WHERE id = ?1').bind(me.id), env.DB.prepare('DELETE FROM players WHERE id = ? AND gone IS NULL').bind(me.id), ...['passkeys', 'members', 'reminders'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(me.id)), env.DB.prepare(EMPTY), env.DB.prepare('DELETE FROM devices WHERE player = ?1 AND NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)').bind(me.id), env.DB.prepare('DELETE FROM boards')]);
+    await env.DB.batch([env.DB.prepare('DELETE FROM scores WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('DELETE FROM deals WHERE player = ? AND day < ?').bind(me.id, from), env.DB.prepare('UPDATE players SET name = NULL, gone = (SELECT max(day) FROM deals WHERE player = ?1) WHERE id = ?1').bind(me.id), env.DB.prepare('DELETE FROM players WHERE id = ? AND gone IS NULL').bind(me.id), ...['passkeys', 'googles', 'members', 'reminders'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE player = ?`).bind(me.id)), env.DB.prepare(EMPTY), env.DB.prepare('DELETE FROM devices WHERE player = ?1 AND NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)').bind(me.id), env.DB.prepare('DELETE FROM boards')]);
     return json({ ok: true, today: !!(await whoIs(req, env)) });
   }
   if (path === 'count') {
@@ -179,6 +205,6 @@ export default {
   async scheduled(e, env) { await rounds(env, Date.now(), 'https://dailyctp.com'); },
   async fetch(req, env) {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
-    try { return await api(req, env, url); } catch (e) { if (e instanceof Refused) return json({ error: e.message }, e.status); console.error(JSON.stringify({ path: url.pathname, error: String(e?.stack || e) })); return json({ error: 'server' }, 500); }
+    env = { ...env, GOOGLE_ON: ready(env, url) }; try { return await api(req, env, url); } catch (e) { if (e instanceof Refused) return json({ error: e.message }, e.status); console.error(JSON.stringify({ path: url.pathname, error: String(e?.stack || e) })); return json({ error: 'server' }, 500); }
   },
 };

@@ -32,3 +32,5 @@ CREATE TABLE IF NOT EXISTS reminders (endpoint TEXT PRIMARY KEY, player TEXT NOT
 CREATE INDEX IF NOT EXISTS due ON reminders (due);
 CREATE INDEX IF NOT EXISTS reminded ON reminders (player);
 CREATE TABLE IF NOT EXISTS secrets (name TEXT PRIMARY KEY, data TEXT NOT NULL) WITHOUT ROWID;
+-- googles: which player a Google sign-in belongs to. id: Google's number for the person, scrambled. No email or name is ever asked for
+CREATE TABLE IF NOT EXISTS googles (id TEXT PRIMARY KEY, player TEXT NOT NULL UNIQUE, made INTEGER NOT NULL) WITHOUT ROWID;
