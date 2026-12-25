@@ -29,13 +29,14 @@ function shape(x, z) {
   if (z > -83 && z < -58) { const d = Math.abs(x - spring.x); h -= 4.5 * (1 - smooth(1.6, 4, d)) * smooth(-83, -79, z) * smooth(-58, -64, z); if (z > -67) h = mix(Math.min(h, .3), h, smooth(4, 8, Math.hypot(x - spring.x, z + 62))); }
   return h;
 }
+let made = false;
 export function resetGround() {
-  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+  if (made) H.set(H0); else for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
     const x = i * S - HALF, z = j * S - HALF; let h = shape(x, z);
     for (const [fx, fz, fr, fh] of flats) h = mix(fh, h, smooth(fr, fr + 5, Math.hypot(x - fx, z - fz)));
     H[j * M + i] = H0[j * M + i] = h;
   }
-  P.fill(0); hot = false; hT.needsUpdate = pT.needsUpdate = true; resetWater();
+  made = true; P.fill(0); hot = false; hT.needsUpdate = pT.needsUpdate = true; resetWater();
 }
 export function ground(x, z) {
   const u = (x + HALF) / S, v = (z + HALF) / S, i = Math.floor(u), j = Math.floor(v);
