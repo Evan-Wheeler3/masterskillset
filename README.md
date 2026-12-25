@@ -10,6 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
+| [web/museum/](web/museum) | "Nothing moves": a night guard, a wall of old televisions, and exhibits that creep up on you |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -99,3 +100,21 @@ Swipe to swing, tap to jab, hold to block, flick to dodge. Tap, then hold and le
 The fighters are "Stylized gladiator" by count_zero and "Gladiator" by Andy Woodhead (CC BY 4.0, adapted), and the moves are by Quaternius (CC0, links in [assets/FIGHTER.md](assets/FIGHTER.md)). The gladius, scutum, legion helmet, plate and your own arms and bracers are from Andy Woodhead's "Roman", the oval shield from his "Celt", and the parma, murmillo helmet and arm guard from his "Gladiator" (all CC BY 4.0, adapted). The emperor and the Colosseum's statues and spectators are adapted from the same three figures. The other weapons, the kite shield, room props, lion heads, horses, sand, stone and sky are from Poly Haven (CC0).
 
 Add `#quick` to the page's address to skip the walk through the tunnel.
+
+## Nothing moves
+
+`web/museum/` is the first step of a prop hunt game: you are the museum's night guard, watching eight cameras on black-and-white televisions. Some exhibits are intruders, played by the computer for now, and creep towards the control room when their camera is not on your main screen. It runs in phone and computer browsers.
+
+```
+pip install bpy pillow pyoidn        # plus Node.js, used to compact the mesh
+python3 scripts/download_assets.py --res 1k $(python3 web/museum/build.py --assets)
+python3 web/museum/build.py          # under a minute, 7 MB
+python3 -m http.server -d web/museum
+```
+
+- `game.js`: the rules, with no graphics. The numbers to tune are in `RULES` and `NIGHTS`. Only `Game.players` knows who is an intruder, so that an online version can keep it on the server.
+- `balance.mjs`: plays hundreds of shifts with robot guards of different skill and prints how often each wins. Their eyesight is a guess, not measured from people.
+- `world.js`: the rooms, lights, cameras and control room. `index.html`: the televisions, controls and sound.
+- `sounds/`: recordings from [Freesound](https://freesound.org), all CC0: [drag](https://freesound.org/s/578488/) by PostProdDog, [creak](https://freesound.org/s/607912/) by IENBA, [zap](https://freesound.org/s/540012/) by birdswkaren, [static](https://freesound.org/s/335203/) by dotY21, [click](https://freesound.org/s/384701/) by bassmosphere, [hum](https://freesound.org/s/733736/) by chungus43A, [slam](https://freesound.org/s/406197/) by kyles, [stinger](https://freesound.org/s/725223/) by zombieallen.
+
+The models and surfaces are from Poly Haven (CC0). `scripts/publish_pages.sh` publishes only the arena, not this game.

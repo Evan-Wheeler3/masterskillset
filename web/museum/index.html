@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Nothing moves</title>
+<meta name="claude:search" content="A 3D horror-comedy game for phones and computers. You are the night guard of a museum, watching eight security cameras on a wall of old black-and-white televisions. Some exhibits are intruders in disguise that creep towards you when nobody looks: catch them before one gets through your door. Like prop hunt mixed with red light, green light and Five Nights at Freddy's. Built with three.js.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+:root { color-scheme: dark; --bg: #0a0d0c; --ink: #e3ece6; --dim: #9aa8a0; --red: #ef3a2d; --panel: #1b2220; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; font: 500 17px/1.45 "Barlow", system-ui, sans-serif; }
+body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+[hidden] { display: none !important; }
+button { font: 600 17px/1.1 "Barlow Condensed", "Barlow", system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 0; border-radius: 4px; min-height: 52px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; box-shadow: inset 0 1px rgb(255 255 255 / .09), 0 2px 0 #000; }
+button:active { transform: translateY(1px); }
+button:disabled { color: #66716b; cursor: default; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); margin-top: 3px; }
+#top { position: absolute; inset: 0 0 auto; display: flex; gap: 18px; align-items: center; font: 600 20px/1 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 1px 4px #000;
+  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); }
+#top > :last-child { margin-left: auto; }
+#power { width: 96px; height: 16px; border: 2px solid var(--ink); border-radius: 3px; padding: 2px; }
+#power i { display: block; height: 100%; background: var(--ink); width: 100%; }
+#power.low { border-color: var(--red); } #power.low i { background: var(--red); }
+#say { position: absolute; inset: auto 16px calc(var(--bar, 90px) + 10px); text-align: center; pointer-events: none; text-shadow: 0 1px 5px #000, 0 0 2px #000; transition: opacity .4s; opacity: 0; }
+#bar { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr; gap: 8px; max-width: 760px; margin: auto; padding: 8px calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
+#bar button { padding: 6px 4px; }
+#zap:not(:disabled) { background: var(--red); color: #fff; } #zap:not(:disabled) small { color: #ffe0dc; }
+#black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+section { position: absolute; inset: 0; overflow-y: auto; display: grid; align-content: end; justify-items: start; gap: 14px; background: linear-gradient(transparent 12%, rgb(10 13 12 / .93) 66%);
+  padding: 24px max(24px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); touch-action: pan-y; }
+#end { align-content: center; background: rgb(10 13 12 / .86); }
+h1 { font: 700 clamp(44px, 12vw, 84px)/.92 "Barlow Condensed", sans-serif; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 35em; }
+ul { margin: 0; padding: 0; list-style: none; width: min(100%, 460px); font-size: 17px; }
+li { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid #323c38; } li span { margin-left: auto; color: var(--dim); text-align: right; } li.killer, li.killer span { color: #ff7468; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row button { min-width: 88px; } .row button[aria-pressed=true] { background: var(--ink); color: #0a0d0c; } .row button[aria-pressed=true] small { color: #3b4641; }
+.go { font-size: 22px; min-width: 200px; min-height: 58px; background: var(--red); color: #fff; position: relative; overflow: hidden; }
+.go:disabled { background: #35201d; color: var(--ink); } .go i { position: absolute; inset: 0 auto 0 0; width: 0; background: #8c2a21; } .go span { position: relative; }
+#keys { color: var(--dim); font-size: 15px; } @media (pointer: coarse) { #keys { display: none; } }
+@media (max-height: 480px) { #start { background: rgb(10 13 12 / .74); } section { gap: 8px; padding-top: 12px; } h1 { font-size: 40px; } p { font-size: 15px; } #bar button { min-height: 44px; } #bar small { display: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500&family=VT323&display=swap">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The control room, with nine televisions"></canvas>
+<div id="black"></div>
+<div id="hud" hidden>
+  <div id="top"><span id="clock">12:00 AM</span><span id="power" role="img" aria-label="Battery"><i></i></span><span id="left"></span></div>
+  <div id="say" role="status"></div>
+  <div id="bar">
+    <button id="wall">All<small>screens</small></button><button id="rew">Rewind<small>20 seconds</small></button><button id="zap">Capture<small>tap an exhibit</small></button>
+    <button id="ping">Motion<small>sensor</small></button><button id="turn">Turn<small>round</small></button>
+  </div>
+</div>
+<section id="start">
+  <h1>Nothing moves</h1>
+  <p>You guard the museum until 6 AM. Some of the exhibits are intruders, and they move when their camera is not on your main screen.</p>
+  <p>Tap a television to watch it. See something move? Tap it, then capture it. If your door creaks, turn round and tap what comes in, but not too early or it slips away.</p>
+  <div class="row" id="nights" role="group" aria-label="Difficulty"><button aria-pressed="true">Night 1<small>4 intruders</small></button><button aria-pressed="false">Night 2<small>5 intruders</small></button><button aria-pressed="false">Night 3<small>6 intruders</small></button></div>
+  <button class="go" id="go" disabled><i></i><span>Loading</span></button>
+  <p id="keys">Keys: 1 to 8 cameras, Esc all screens, Space capture, R rewind, M motion, T turn round</p>
+</section>
+<section id="end" hidden><h1 id="verdict"></h1><p id="why"></p><ul id="fates"></ul><div class="row"><button class="go" id="again">Play again</button><button id="menu">Change night</button></div></section>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<script type="module">
+const $ = id => document.getElementById(id);
+addEventListener('unhandledrejection', e => { console.error(e.reason); if (!$('hud').hidden) return; $('go').lastElementChild.textContent = 'Could not load. Reload the page.'; });
+
+const THREE = await import('three');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+const { Game, CAMERAS, ROOMS, GUARD, ENTRIES, KINDS, RULES, FOV, sees, project, roomAt } = await import('./game.js');
+const { buildWorld } = await import('./world.js');
+const a = text => (/^[aeiou]/.test(text) ? 'an ' : 'a ') + text;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- Loading, with real progress
+const info = await (await fetch('build/museum.json')).json(), blobs = {}, queue = [...info.files];
+let bytes = 0;
+await Promise.all(Array.from({ length: 8 }, async () => {
+  while (queue.length) {
+    const f = queue.shift(), res = await fetch('build/' + f);
+    if (!res.ok) throw new Error(f + ' ' + res.status);
+    blobs[f] = await res.blob(); bytes += blobs[f].size;
+    const part = Math.min(1, bytes / info.bytes);
+    $('go').firstElementChild.style.width = part * 100 + '%'; $('go').lastElementChild.textContent = `Loading ${Math.round(part * 100)}%`;
+  }
+}));
+await Promise.race([document.fonts.load('40px VT323'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.25;
+let sharp = Math.min(devicePixelRatio, 2);
+
+async function texture(f, colour) {
+  const bmp = await createImageBitmap(blobs[f], { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new THREE.Texture(bmp);
+  t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true; renderer.initTexture(t); bmp.close(); return t;
+}
+const surface = {};
+await Promise.all(Object.entries(info.materials).map(async ([name, m]) => {
+  const [map, normalMap, arm] = await Promise.all([texture(m.b, true), texture(m.n), texture(m.a)]);
+  surface[name] = new THREE.MeshStandardMaterial({ name, map, normalMap, normalScale: new THREE.Vector2(1, -1), roughnessMap: arm, metalnessMap: arm, metalness: 1, roughness: 1 });
+}));
+const art = await Promise.all(info.art.map(async f => { const t = await texture(f, true); t.repeat.y = -1; return t; }));
+const glb = await new GLTFLoader().parseAsync(await blobs['scene.glb'].arrayBuffer(), ''), models = {};
+glb.scene.traverse(o => { if (o.isMesh) { o.material = surface[o.material.name] || new THREE.MeshStandardMaterial({ color: '#111', roughness: .2 }); o.castShadow = o.receiveShadow = true; } });
+for (const o of [...glb.scene.children]) if (o.name.startsWith('prop_')) { const g = new THREE.Group(); g.add(o); models[o.name.slice(5)] = g; }
+for (const f in blobs) delete blobs[f];
+
+const world = buildWorld({ renderer, models, surface, art }), { scene, cams, screens, TV } = world;
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .075; pm.dispose();
+
+// ---- Televisions: a camera picture goes through a shader that makes an old tube of it
+const target = (w, h, samples) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
+const small = cams.map(() => target(256, 192, 0));
+let big = target(800, 600, 4);
+const overlays = screens.map((_, i) => { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { g: c.getContext('2d'), t, key: '' }; });
+const seconds = { value: 0 };
+const tube = i => new THREE.ShaderMaterial({
+  toneMapped: false,
+  uniforms: { map: { value: small[i]?.texture ?? null }, text: { value: overlays[i].t }, time: seconds, snow: { value: 0 }, rewind: { value: 0 }, live: { value: i < 8 ? 1 : 0 }, glow: { value: 1 }, seed: { value: i * 17.3 }, big: { value: 0 } },
+  vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+  fragmentShader: `
+    uniform sampler2D map, text; uniform float time, snow, rewind, live, glow, seed, big; varying vec2 v;
+    float hash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+    float grey( vec2 p ) { vec3 c = texture2D( map, p ).rgb; float l = 1. - exp( - dot( c, vec3( .3, .59, .11 ) ) * 3.4 ); l = pow( l, .5 ); return mix( l, l * l * ( 3. - 2. * l ), .55 ); }
+    void main() {
+      vec2 c = v - .5; float r2 = dot( c, c );
+      vec2 p = .5 + c * ( 1. + .13 * r2 );
+      float line = floor( p.y * 240. ), t = floor( time * 24. );
+      p.x += ( hash( vec2( line, t + seed ) ) - .5 ) * ( .0022 + snow * .05 );
+      p.x += rewind * .03 * sin( p.y * 9. + time * 7. ) * step( .72, fract( p.y * 1.3 - time * .7 ) );
+      float l = live > .5 ? grey( p ) * .86 + grey( p - vec2( .006, 0. ) ) * .1 : 0.;
+      if ( live > .5 && big > .5 ) l += ( grey( p ) - grey( p + vec2( .0025, 0. ) ) ) * .4;
+      float n = hash( floor( p * vec2( 320., 240. ) ) + t * .37 + seed );
+      l += ( n - .5 ) * .13 * ( 1. - l * .5 );
+      l = mix( l, n * .85, clamp( snow + rewind * .1 * step( .9, fract( p.y * 1.3 - time * .7 ) ) * 6., 0., 1. ) );
+      l *= 1. + .07 * sin( ( p.y - time * .11 ) * 6.283 );
+      vec4 o = texture2D( text, p ); l = mix( l, o.r, o.a );
+      l *= .87 + .13 * sin( p.y * 240. * 6.283 ) * ( big > .5 ? 1. : .35 );
+      l *= 1. - 1.35 * r2;
+      vec2 e = smoothstep( .5, .478, abs( c ) ); l *= e.x * e.y;
+      vec3 k = mix( vec3( .012, .017, .017 ), vec3( .8, .93, .9 ), clamp( l, 0., 1. ) * glow );
+      gl_FragColor = vec4( k * k, 1. );
+      #include <colorspace_fragment>
+    }`,
+});
+screens.forEach((s, i) => { s.material = tube(i); });
+const hits = screens.map((s, i) => { const h = new THREE.Mesh(new THREE.PlaneGeometry(.62, .5)); h.position.set(.06, 0, .02); h.visible = false; s.add(h); h.userData.i = i; return h; });
+
+function write(i, key, draw) { const o = overlays[i]; if (o.key === key) return; o.key = key; o.g.clearRect(0, 0, 512, 384); draw(o.g); o.t.needsUpdate = true; }
+const outlined = (g, text, x, y, size, align = 'left') => { g.font = `${size}px VT323, monospace`; g.textAlign = align; g.lineWidth = 5; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.strokeText(text, x, y); g.fillText(text, x, y); };
+
+// ---- Sound
+let ac, master; const sounds = {}, loops = {};
+async function wake() {
+  if (ac) { ac.resume(); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination); ac.resume();
+  await Promise.all(['hum', 'static', 'click', 'drag', 'creak', 'zap', 'slam', 'stinger'].map(async n => { try { sounds[n] = await ac.decodeAudioData(await (await fetch(`sounds/${n}.mp3`)).arrayBuffer()); } catch (e) { console.warn('no sound', n, e); } }));
+  loops.hum = loop('hum', .05); loops.drag = loop('drag', 0);
+}
+function play(name, gain = 1, pan = 0, rate = 1, length) {
+  if (!sounds[name]) return; const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = sounds[name]; s.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan;
+  s.connect(g).connect(p).connect(master); s.start(0, 0, length); return s;
+}
+function loop(name, gain) { if (!sounds[name]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sounds[name]; s.loop = true; s.loopStart = .1; s.loopEnd = s.buffer.duration - .2; g.gain.value = gain; s.connect(g).connect(master); s.start(); return g.gain; }
+function tone(f, at, long, gain, type = 'sine') { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + long); o.connect(g).connect(master); o.start(t); o.stop(t + long); }
+const bell = (at = 0) => { for (const [m, g] of [[1, .16], [2.01, .08], [2.76, .06], [5.4, .02]]) tone(220 * m, at, 2.6 / Math.sqrt(m), g); };
+
+// ---- State of the view
+const eye = new THREE.PerspectiveCamera(60, 1, .05, 40), E = { x: GUARD.x, y: 1.62, z: GUARD.z, yaw: 0, pitch: 0, fov: 60, up: 0 };
+let night = 0, game = new Game(0, info.sizes), playing = false, aim = null, over = 0, creaker = null, drag = 0, said = 0, width = 0, height = 0;
+world.exhibits(game.objects);
+const watching = () => typeof game.look === 'number' ? game.look : -1;
+const say = (text, time = 3) => { $('say').textContent = text; $('say').style.opacity = 1; said = seconds.value + time; };
+const snow = (i, v) => { const u = screens[i].material.uniforms.snow; u.value = Math.max(u.value, v); };
+
+function look(to) {
+  if (!playing || game.over || to === game.look) return;
+  const old = watching(); game.setLook(to); aim = null;
+  if (old >= 0) { screens[old].material.uniforms.map.value = small[old].texture; screens[old].material.uniforms.big.value = 0; }
+  if (typeof to === 'number') { screens[to].material.uniforms.map.value = big.texture; screens[to].material.uniforms.big.value = 1; snow(to, .9); play('click', .6); play('static', .13, 0, 1, .3); }
+  if (to === 'back') { drag = creaker === null ? 0 : (creaker ? -1 : 1) * (width < height ? .8 : .2); play('click', .25, 0, .6); }
+}
+function capture() {
+  if (!playing || game.over) return;
+  if (game.look === 'back') { aim = nearest(0, 0, 9); }
+  if (aim === null) { say(game.look === 'wall' ? 'Tap a television first' : game.look === 'back' ? 'Nobody there' : 'Tap an exhibit first'); return; }
+  if (game.battery < RULES.hit) { game.emit('empty'); return; }
+  game.capture(aim); aim = null;
+}
+
+/** The exhibit under a point of the picture (-1 to 1 each way), or the closest one. */
+const ray = new THREE.Raycaster(), bounds = new THREE.Box3(), hit = new THREE.Vector3(), turnBack = new THREE.Matrix4();
+function nearest(x, y, reach = .16) {
+  const back = game.look === 'back', cam = back ? eye : cams[game.look].cam; let best = null, score = Infinity;
+  ray.setFromCamera({ x, y }, cam);
+  for (const o of game.objects) {
+    if (o.out || (back ? roomAt(o.x, o.z) !== 'G' && !game.atDoor(o) : !sees(CAMERAS[game.look], o))) continue;
+    const [w, h, d] = o.size, r = ray.ray.clone(); turnBack.makeRotationY(o.rot).setPosition(o.x, 0, o.z).invert(); r.applyMatrix4(turnBack);
+    bounds.min.set(-w / 2 - .04, 0, -d / 2 - .04); bounds.max.set(w / 2 + .04, h + .04, d / 2 + .04);
+    const at = r.intersectBox(bounds, hit); let s;
+    if (at) s = at.distanceTo(r.origin) - 1000;
+    else { const p = new THREE.Vector3(o.x, h / 2, o.z).project(cam); s = Math.hypot(p.x - x, p.y - y); if (s > reach || p.z > 1) continue; }
+    if (s < score) { score = s; best = o.id; }
+  }
+  return best;
+}
+
+function tap(px, py) {
+  const n = { x: px / width * 2 - 1, y: 1 - py / height * 2 };
+  if (game.look === 'back') { const id = nearest(n.x, n.y, .3); if (id !== null) { aim = id; game.battery < RULES.hit ? game.emit('empty') : game.capture(id); aim = null; } return; }
+  ray.setFromCamera(n, eye);
+  const cur = watching();
+  if (cur >= 0) {
+    const h = ray.intersectObject(screens[cur])[0];
+    if (h) { const cx = h.uv.x - .5, cy = h.uv.y - .5, k = (1 + .13 * (cx * cx + cy * cy)) * 2; aim = nearest(cx * k, cy * k); if (aim !== null) { play('click', .4, 0, 1.6); } return; }
+  }
+  for (const h of hits) h.visible = true;
+  const h = ray.intersectObjects(hits)[0]; for (const m of hits) m.visible = false;
+  if (h && h.object.userData.i < 8) look(h.object.userData.i);
+}
+
+// ---- Input
+let finger = null;
+$('view').addEventListener('pointerdown', e => { finger = { x: e.clientX, y: e.clientY, d: drag, far: false }; $('view').setPointerCapture(e.pointerId); });
+$('view').addEventListener('pointermove', e => { if (!finger) return; if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > 12) finger.far = true; if (finger.far && game.look === 'back') drag = Math.max(-1, Math.min(1, finger.d + (e.clientX - finger.x) / Math.min(width, 700) * 1.6)); });
+$('view').addEventListener('pointerup', e => { if (finger && !finger.far && playing) tap(e.clientX, e.clientY); finger = null; });
+$('view').addEventListener('pointercancel', () => { finger = null; });
+$('wall').onclick = () => look('wall'); $('zap').onclick = capture; $('ping').onclick = () => playing && game.ping();
+$('rew').onclick = () => { if (!playing) return; if (watching() < 0) say('Tap a television first'); else { aim = null; game.rewind(); } };
+$('turn').onclick = () => look(game.look === 'back' ? 'wall' : 'back');
+addEventListener('keydown', e => {
+  if (!playing || e.repeat || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '8') look(k - 1); else if (k === 'escape') look('wall'); else if (k === ' ') { e.preventDefault(); capture(); }
+  else if (k === 'r') $('rew').click(); else if (k === 'm') $('ping').click(); else if (k === 't') $('turn').click();
+});
+[...$('nights').children].forEach((b, i, all) => { b.onclick = () => { night = i; all.forEach((c, j) => c.setAttribute('aria-pressed', i === j)); }; });
+
+function fresh() {
+  const old = watching(); if (old >= 0) { screens[old].material.uniforms.map.value = small[old].texture; screens[old].material.uniforms.big.value = 0; }
+  game = new Game(night, info.sizes); world.exhibits(game.objects); aim = null; over = 0; creaker = null; drag = 0;
+}
+function begin() {
+  wake(); fresh(); playing = true;
+  $('start').hidden = $('end').hidden = true; $('hud').hidden = false; $('black').style.opacity = 0; $('view').focus(); resize();
+  for (let i = 0; i < 9; i++) snow(i, 1);
+  say(`Look round while it is quiet. Things start moving in ${RULES.quiet} seconds.`, 7); setTimeout(() => bell(), 400);
+}
+$('go').onclick = $('again').onclick = begin;
+$('menu').onclick = () => { fresh(); $('end').hidden = true; $('start').hidden = false; $('black').style.opacity = 0; };
+
+function finish() {
+  const o = game.over, name = id => KINDS[game.objects[id].kind].toLowerCase(), caught = game.players.filter(p => p.o.out).length;
+  $('verdict').textContent = o.why === 'killed' ? `Killed by ${a(name(o.killer))}` : o.why === 'dawn' ? '6 AM. You made it' : 'All captured';
+  $('why').textContent = o.why === 'killed' ? `It reached you at ${o.clock}. You had caught ${caught} of ${game.players.length}.` : o.why === 'dawn' ? `You caught ${caught} of ${game.players.length} before the day shift came.` : `The museum was quiet again by ${o.clock}.`;
+  $('fates').replaceChildren(...game.players.map(p => {
+    const li = document.createElement('li'), s = document.createElement('span'); li.textContent = KINDS[p.o.kind];
+    s.textContent = p.o.out ? `caught ${p.when}, ${p.where.toLowerCase()}` : p.o.id === o.killer ? 'got you' : `loose, ${ROOMS[roomAt(p.o.x, p.o.z)].name.toLowerCase()}`;
+    if (p.o.id === o.killer) li.className = 'killer'; li.append(s); return li;
+  }));
+  $('hud').hidden = true; $('end').hidden = false; playing = false;
+}
+
+function events() {
+  for (const e of game.events.splice(0)) {
+    if (e.type === 'creak') { creaker = e.entry; play('creak', .95, e.entry ? -.8 : .5, .9 + Math.random() * .2); say('A door is opening behind you', 3); }
+    if (e.type === 'fled') { play('slam', .35, e.entry ? .6 : -.5, 1.3); if (creaker === e.entry) creaker = null; say('It slipped away. You turned too early'); }
+    if (e.type === 'caught') { const w = watching(); play('zap', .9); if (w >= 0) snow(w, .8); creaker = null; const o = game.objects[e.id]; say(`Got it: the ${KINDS[o.kind].toLowerCase()} was an intruder`); }
+    if (e.type === 'missed') { const w = watching(); play('zap', .35, 0, .6); tone(110, 0, .5, .2, 'square'); if (w >= 0) snow(w, .6); say(`Just ${a(KINDS[game.objects[e.id].kind].toLowerCase())}. The capture tool has jammed`); }
+    if (e.type === 'empty') { tone(140, 0, .25, .15, 'square'); say('Not enough battery'); }
+    if (e.type === 'ping') { tone(880, 0, .3, .12); tone(1320, .12, .5, .1); say(e.rooms.length ? 'Movement in the last 5 seconds: ' + e.rooms.map(r => ROOMS[r].name).join(', ') : 'No movement in the last 5 seconds', 4.5); }
+    if (e.type === 'rewind') { play('static', .3, 0, 1.4, .5); play('click', .5); }
+    if (e.type === 'over') { over = seconds.value; said = 0; if (e.why === 'killed') { play('stinger', 1); play('slam', .8, 0, .8); } else [0, 1.3, 2.6].forEach(bell); }
+  }
+}
+
+// ---- Pictures
+let turn = 0, due = 0;
+function shoot(i, to) {
+  scene.environmentIntensity = .22;
+  const c = cams[i], room = CAMERAS[i].room; world.rig(room); c.body.visible = c.led.visible = world.wall.visible = false;
+  renderer.setRenderTarget(to); renderer.render(scene, c.cam); renderer.setRenderTarget(null); c.body.visible = c.led.visible = world.wall.visible = true;
+}
+function labels() {
+  const t = game.clock, alarm = seconds.value % .6 < .3 && game.time - game.pinged < RULES.pingFor, w = watching();
+  CAMERAS.forEach((c, i) => {
+    const moved = alarm && game.pingRooms.has(c.room), main = i === w, back = main && game.time - game.rewound < RULES.rewindFor;
+    let mark = null;
+    if (main && aim !== null && !back) {
+      const o = game.objects[aim], [ww, h, d] = o.size, r = Math.hypot(ww, d) / 2.4, ps = [[-r, 0, 0], [r, 0, 0], [0, 0, -r], [0, 0, r], [-r, h, 0], [r, h, 0], [0, h, -r], [0, h, r]].map(q => project(c, o.x + q[0], q[1], o.z + q[2]));
+      // The tube bulges, so undo its bend to line the marks up
+      const bend = p => { const k = 1 / (1 + .13 * (p.x * p.x + p.y * p.y) / 4); return [256 + p.x * k * 256, 192 - p.y * k * 192]; }, q = ps.map(bend);
+      mark = [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))].map(Math.round);
+      if (!sees(c, o)) { aim = null; mark = null; }
+    }
+    write(i, [main, main && t, moved, back, mark, aim].join(), g => {
+      const s = main ? 24 : 46; outlined(g, `CAM ${i + 1}`, main ? 34 : 40, main ? 46 : 62, s); outlined(g, c.name.toUpperCase(), main ? 34 : 40, main ? 68 : 344, main ? 24 : 40);
+      if (main) outlined(g, back ? `REW -${RULES.rewindBack}s` : t, 478, 46, 24, 'right');
+      if (moved) { g.fillStyle = '#fff'; g.fillRect(100, 150, 312, 84); g.fillStyle = '#000'; g.font = '76px VT323, monospace'; g.textAlign = 'center'; g.fillText('MOTION', 256, 215); }
+      if (mark) {
+        const [x0, y0, x1, y1] = mark, l = 16; g.lineWidth = 3; g.strokeStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 4; g.beginPath();
+        for (const [x, y, a, b] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { g.moveTo(x + a * l, y); g.lineTo(x, y); g.lineTo(x, y + b * l); } g.stroke(); g.shadowBlur = 0;
+        outlined(g, KINDS[game.objects[aim].kind].toUpperCase(), (x0 + x1) / 2, y0 > 90 ? y0 - 9 : y1 + 24, 26, 'center');
+      }
+    });
+  });
+  const low = Math.round(game.battery);
+  write(8, [t, low, game.left].join(), g => { outlined(g, t, 256, 150, 118, 'center'); outlined(g, `BATTERY ${low}%`, 256, 226, 54, 'center'); outlined(g, `${game.left} STILL LOOSE`, 256, 290, 54, 'center'); });
+}
+
+function resize() {
+  width = innerWidth; height = innerHeight; renderer.setPixelRatio(sharp); renderer.setSize(width, height, false);
+  document.documentElement.style.setProperty('--bar', $('bar').offsetHeight + 'px');
+}
+addEventListener('resize', resize); resize();
+
+/** Point the guard's head: at the wall, at one television, or at the doors. */
+function pose(dt) {
+  const aspect = width / height, bar = playing ? $('bar').offsetHeight : 0, free = height - bar - (playing ? 48 : 0), w = watching();
+  let want;
+  if (over && game.over.why === 'killed') {
+    const o = game.objects[game.over.killer], t = seconds.value - over, dx = o.x - GUARD.x, dz = o.z - GUARD.z;
+    want = { x: GUARD.x, y: Math.min(1.62, o.size[1] * .6 + .35), z: GUARD.z, yaw: Math.atan2(-dx, -dz), pitch: -.1, fov: Math.max(38, 74 - t * 26) * (aspect < 1 ? 1.1 : 1), up: 0 };
+  } else if (game.look === 'back') want = { x: GUARD.x, y: 1.62, z: GUARD.z, yaw: -.4 + drag * .85, pitch: -.12, fov: aspect < 1 ? 82 : 66, up: 0 };
+  else {
+    const s = w >= 0 ? { cx: TV.x + (1 - w % 3) * TV.dx + .0655, cy: TV.y + (2 - (w / 3 | 0)) * TV.dy + .259, w: .415, h: .325, z: TV.z - .2 } : { cx: TV.x, cy: TV.y + TV.dy + .23, w: 2.12, h: 1.74, z: TV.z - .2 };
+    const d = w >= 0 ? .62 : 1.72, tall = Math.max(s.h * height / free, s.w / aspect);
+    want = { x: s.cx, y: s.cy, z: s.z - d, yaw: Math.PI, pitch: 0, fov: 2 * Math.atan(tall / 2 / d) * 180 / Math.PI, up: playing ? (bar - 48) / 2 : 0 };
+  }
+  while (want.yaw - E.yaw > Math.PI) E.yaw += Math.PI * 2; while (E.yaw - want.yaw > Math.PI) E.yaw -= Math.PI * 2;
+  const k = 1 - Math.exp(-dt * (over ? 16 : 13)); for (const q in want) E[q] += (want[q] - E[q]) * k;
+  const shake = over && game.over.why === 'killed' && !calm ? .02 : 0, r = () => (Math.random() - .5) * shake;
+  eye.position.set(E.x + r(), E.y + r(), E.z); eye.rotation.set(E.pitch + r(), E.yaw, r() * 2, 'YXZ'); eye.fov = E.fov; eye.aspect = aspect; eye.setViewOffset(width, height, 0, E.up, width, height); eye.updateProjectionMatrix();
+}
+
+let last = 0, left = 0, slow = 0, frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; tick(dt);
+  // Lower the sharpness once if the device cannot keep up
+  if (playing && dt < .1) { frames++; slow += dt; if (frames === 90) { if (slow / 90 > .03 && sharp > 1) { sharp = Math.max(1, sharp - .5); big.setSize(560, 420); resize(); } frames = 0; slow = 0; } }
+}
+function tick(dt) {
+  seconds.value = (seconds.value + dt) % 3600; const w = watching();
+  if (playing && !game.over) { left += dt; while (left > 1 / 30) { game.step(1 / 30); left -= 1 / 30; } }
+  events(); world.place(game.objects, dt);
+  world.leaves.forEach((l, i) => { l.rotation.y = l.userData.dir * game.doors[i] * 1.45 * (i ? 1 : 1); });
+  cams.forEach((c, i) => c.led.material.color.set(i === w ? '#ff2a12' : '#200'));
+
+  // One small picture at a time, so each is choppy; the main picture is smooth
+  due += dt; const lit = game.look !== 'back' && !(over && game.over.why === 'killed');
+  if (lit && due > 1 / 26) { due = 0; turn = (turn + 1) % 8; if (turn === w) turn = (turn + 1) % 8; shoot(turn, small[turn]); }
+  if (w >= 0) {
+    const back = playing && game.time - game.rewound < RULES.rewindFor, past = back && game.past(RULES.rewindBack), undo = past ? world.rewound(past) : null;
+    shoot(w, big); undo?.(); screens[w].material.uniforms.rewind.value = back ? 1 : 0;
+    const o = playing && game.players.some(p => !p.o.out && p.moved && game.time - p.moved < .12 && sees(CAMERAS[w], p.o));
+    if (loops.drag) loops.drag.setTargetAtTime(o && !back ? .3 : 0, ac.currentTime, .05);
+  } else if (loops.drag) loops.drag.setTargetAtTime(playing && !game.over && game.players.some(p => p.state === 'inside' && game.time - p.moved < .12) ? .6 : 0, ac.currentTime, .05);
+  screens.forEach((s, i) => { const u = s.material.uniforms; u.snow.value = Math.max(i < 8 && !calm && Math.random() < .0006 ? .5 : 0, u.snow.value - dt * 2.4); if (i !== w) u.rewind.value = 0; });
+  labels(); pose(dt);
+
+  // The control room itself
+  scene.environmentIntensity = .09; world.rig('G'); const [tvs, lamp, top] = world.lights.G, dark = game.dark && !game.over;
+  tvs.intensity = tvs.userData.power * (.92 + (calm ? 0 : Math.random() * .12)) * (dark ? .12 : 1); lamp.intensity = dark ? 0 : lamp.userData.power; top.intensity = dark ? 0 : top.userData.power * (over && game.over.why === 'killed' ? 1.6 : 1);
+  renderer.render(scene, eye);
+
+  if (playing) {
+    $('clock').textContent = game.clock; $('left').textContent = `${game.left} still loose`; $('power').firstElementChild.style.width = game.battery + '%'; $('power').classList.toggle('low', game.battery < RULES.hit * 1.5);
+    if (seconds.value > said) $('say').style.opacity = 0;
+    const jam = game.time < game.jammed; $('zap').disabled = jam; $('zap').lastElementChild.textContent = jam ? 'jammed' : game.look === 'back' ? 'tap what comes in' : aim !== null ? KINDS[game.objects[aim].kind].toLowerCase() : 'tap an exhibit';
+    $('wall').disabled = game.look === 'wall'; $('rew').disabled = w < 0;
+  }
+  if (over) { const t = seconds.value - over; if (game.over.why === 'killed') $('black').style.opacity = t > 1.5 ? 1 : 0; if (t > (game.over.why === 'killed' ? 2.4 : 1.8) && playing) finish(); }
+}
+for (let i = 0; i < 8; i++) shoot(i, small[i]);
+$('go').disabled = false; $('go').firstElementChild.style.width = 0; $('go').lastElementChild.textContent = 'Start the shift';
+window.debug = { get game() { return game; }, look, tick, tap, capture, world, renderer, eye, E, begin, stop() { frame = () => {}; } };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
