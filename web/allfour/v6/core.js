@@ -12,7 +12,7 @@ export const pick = a => a[Math.random() * a.length | 0];
 export const damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt));
 export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-export const G = { t: 0, dt: 0, slow: 1, shake: 0, el: 0, power: 0, unbound: 0, paused: true, adv: false, mode: null, calm: 1, feat() {}, chaos(n) { G.power = clamp(G.power + n / 260); } };
+export const G = { t: 0, dt: 0, slow: 1, shake: 0, el: 0, power: 0, unbound: 0, paused: true, adv: false, mode: null, calm: 1, feat() {}, chaos(n) { G.power = clamp(G.power + n / 260, 0, 2); } };
 
 /** Whose move is running. 0 you, 1 your rival. Everything a move starts later (jobs, shots, rocks) remembers it, and
  *  as() puts that fighter back in charge while it runs. duel.js supplies the swap. */

@@ -20,6 +20,7 @@ export const POSE = {
   surf: { h: .3, hp: [.12, 1.05, 0], ch: [.1, -.25, 0], L: [-.9, 1.15, 0, -.4], R: [.3, 1.2, 0, -.6], l: [-.6, .5, 1], r: [-.35, .55, .95] },
   jet: { h: 0, hp: [1.05, 0, 0], ch: [-.25, 0, 0], L: [.45, .32, 0, -.08], R: [.45, .32, 0, -.08], l: [.1, .06, .12], r: [.2, .06, .3] },
   ball: { h: .28, hp: [.15, 0, 0], ch: [.1, 0, 0], L: [-.7, .9, 0, -.7], R: [-.7, .9, 0, -.7], l: [-1.15, .55, 1.9], r: [-1.15, .55, 1.9] },
+  wind: { h: .3, hp: [.14, .4, 0], ch: [.12, .35, 0], L: [-.75, .3, -.5, -1.7], R: [.55, .3, 0, -2], l: [-.75, .4, 1], r: [.2, .5, .75] },
   hit: { h: .1, hp: [-.7, 0, 0], ch: [-.3, 0, 0], L: [-1.6, .7, 0, -.4], R: [-1.6, .7, 0, -.4], l: [-1, .2, .6], r: [-.6, .2, .4] },
   // Earth: low, square, heavy
   eHold: { h: .32, hp: [0, 0, 0], ch: [-.08, 0, 0], L: [-2.1, .25, 0, -.75], R: [-2.1, .25, 0, -.75], l: [-.75, .62, 1.15], r: [-.75, .62, 1.15] },
@@ -64,14 +65,53 @@ export function makeRig(scene, pal) {
 }
 const eyeG = new THREE.SphereGeometry(.05, 10, 8);
 const clone = o => JSON.parse(JSON.stringify(o)), n = V();
-/** Moves a rig toward a pose. o: pose, act, run (0–1), sp speed, pitch, face, dt, p, yaw, v, t, free (legs stay in the base pose) */
+
+// ---- Recorded motion: clips keyed by an animator (Quaternius), turned into rotations for these thirteen bones
+const NB = TREE.length, IX = Object.fromEntries(TREE.map((b, i) => [b[0], i])); let clips = {}, data = null;
+export const loadMoves = () => fetch(new URL('./assets/moves.json', import.meta.url)).then(r => { if (!r.ok) throw new Error('moves'); return r.json(); }).then(o => { data = new Int16Array(Uint8Array.from(atob(o.d), c => c.charCodeAt(0)).buffer); clips = o.clips; });
+const quats = () => Array.from({ length: NB }, () => new THREE.Quaternion()), pose = () => ({ q: quats(), p: V() }), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), UP = V(0, 1, 0), W = NB * 4 + 3;
+function sample(name, t, loop, o) { const [s, c, d] = clips[name]; let f = t / d * (c - 1); f = loop ? ((f % (c - 1)) + c - 1) % (c - 1) : clamp(f, 0, c - 1); const a = Math.floor(f), k = f - a, A = (s + a) * W, B = (s + Math.min(a + 1, c - 1)) * W; for (let i = 0; i < NB; i++) o.q[i].fromArray(data, A + i * 4).normalize().slerp(qa.fromArray(data, B + i * 4).normalize(), k); for (let i = 0; i < 3; i++) o.p.setComponent(i, mix(data[A + NB * 4 + i], data[B + NB * 4 + i], k) / 8000); return o; }
+const LEGS = new Set(['hip', 'lL', 'kL', 'lR', 'kR'].map(k => IX[k]));
+/** Mixes b into a. legs: how much of it the hips and legs take. */
+function blend(a, b, k, legs = 1) { for (let i = 0; i < NB; i++) { const w = LEGS.has(i) ? k * legs : k; if (w > .001) a.q[i].slerp(b.q[i], w); } a.p.lerp(b.p, k * legs); }
+/** Bending moves that play a recorded clip: [clip, start, end, legs]. The rest are poses driven by springs. */
+const ACTS = { fA: ['hitA', .12, 1, .9], fB: ['hitB', .12, 1, .9], fSky: ['cast1', .1, .95], aUp: ['cast2', .12, .92] };
+const P0 = pose(), P1 = pose(), P2 = pose();
+/** The pose table as a body on springs: hips lead, then the chest, then the arms, so a strike snaps, overshoots and settles. */
+function spring(R, o, A, dt) {
+  const T = clone(POSE[o.pose]), cur = R.cur, vel = R.vel ||= clone(POSE.idle, 0); if (!R.vz) { R.vz = 1; for (const q in vel) vel[q] = Array.isArray(vel[q]) ? vel[q].map(() => 0) : 0; }
+  if (A) { const heavy = R.hv, u = R.tt < heavy ? -1 : 1; if (u > 0) { T.ch = A.ch; T.L = A.L; T.R = A.R; if (!o.free) { T.h = A.h; T.hp = A.hp; T.l = A.l; T.r = A.r; } } else { T.h = A.h + .1; T.hp = [A.hp[0] * .3, -A.hp[1] * .8 - .12, 0]; T.ch = [A.ch[0] * -.4 - .06, -A.ch[1] * .9 - .15, 0]; for (const q of ['L', 'R']) T[q] = [A[q][0] * .35 + .35, A[q][1] + .3, 0, -1.75]; if (!o.free) { T.l = A.l; T.r = A.r; } } }
+  const m = Math.min(dt, .034), go = (x, i, to, w) => { const v = (i === null ? vel[x] : vel[x][i]) + ((to - (i === null ? cur[x] : cur[x][i])) * w * w - 1.25 * w * (i === null ? vel[x] : vel[x][i])) * m; if (i === null) { vel[x] = v; cur[x] += v * m; } else { vel[x][i] = v; cur[x][i] += v * m; } }, f = A ? 1 : .55;
+  go('h', null, T.h, 22 * f); for (const [q, w] of [['hp', 25], ['ch', 22], ['L', 18], ['R', 18], ['l', 21], ['r', 21]]) for (let i = 0; i < T[q].length; i++) go(q, i, T[q][i], w * f);
+}
+function euler(cur, o, face, out) {
+  const e = (k, x, y, z, ord) => out.q[IX[k]].setFromEuler(eu.set(x, y, z, ord || 'XYZ')); e('hip', ...cur.hp); e('ch', ...cur.ch); e('hd', -(cur.hp[0] + cur.ch[0]) * .85, -(cur.hp[1] + cur.ch[1]) * .85, 0); out.p.set(0, -cur.h * .9, 0);
+  for (const [q, sg] of [['L', 1], ['R', -1]]) { const a = cur[q], l = cur[q === 'L' ? 'l' : 'r']; e('a' + q, a[0] - (face && a[0] < -.9 ? o.pitch * .8 : 0), a[2], sg * a[1], 'ZXY'); e('e' + q, Math.min(a[3], .05), 0, 0); out.q[IX['h' + q]].identity(); e('l' + q, l[0], sg * l[1] * .7, sg * l[1], 'ZXY'); e('k' + q, Math.max(0, l[2]), 0, 0); }
+}
+/** What being hit, thrown down or rolling does to the whole body: [clip, time] or nothing. */
+export function clipOf(F, dt) {
+  if (F.down) { F.downT = (F.downT || 0) + dt; return ['down', F.downT * 1.1]; } F.downT = 0;
+  if (F.dashT > 0 && !(F.rollT > 0)) F.rollT = .42; if (F.rollT > 0) { F.rollT -= dt; return ['roll', (1 - F.rollT / .42) * .8]; }
+  if (F.hurtT > 0) { F.hurtT -= dt; return [F.hurtC, (.42 - F.hurtT) * 1.4, .4]; } return null;
+}
+const ease = x => x * x * (3 - 2 * x);
+/** Moves a rig. o: pose, act, an (changes when a move starts), dur, run (0–1), sp speed, pitch, face, dt, p, yaw, v, t, free (legs stay in the base pose), clip [name, seconds] to play whole */
 export function stepRig(R, o) {
-  const { dt } = o, A = o.act && POSE[o.act], K = 1 - Math.exp(-dt * (A ? 21 : 11)), T = clone(POSE[o.pose]), J = R.J, cur = R.cur; R.ph += o.sp * dt * 1.55; const s = Math.sin(R.ph), c = Math.cos(R.ph), k = o.run;
-  if (k > .05) { const x = (a, b) => mix(a, b, k); T.h = x(T.h, .05 + .05 * Math.abs(c)); T.hp = [x(0, .2), x(.25, s * .16), 0]; T.ch = [x(.03, .14), x(.1, -s * .34), 0]; T.L = [x(T.L[0], s * 1.0), .16, 0, x(-1, -1.4)]; T.R = [x(T.R[0], -s * 1.0), .16, 0, x(-1, -1.4)]; T.l = [x(T.l[0], -s * 1.0 - .15), .04, x(.2, .3 + Math.max(0, c) * 1.45)]; T.r = [x(T.r[0], s * 1.0 - .15), .04, x(.2, .3 + Math.max(0, -c) * 1.45)]; } else if (o.pose === 'idle') T.ch[0] += Math.sin(o.t * 2) * .025;
-  if (A) { T.ch = A.ch; T.L = A.L; T.R = A.R; if (!o.free && k < .4) { T.h = A.h; T.hp = A.hp; T.l = A.l; T.r = A.r; } else if (k) T.hp = [T.hp[0], A.hp[1] * .4, 0]; }
-  cur.h = mix(cur.h, T.h, K); for (const q of ['hp', 'ch', 'L', 'R', 'l', 'r']) for (let i = 0; i < T[q].length; i++) cur[q][i] = mix(cur[q][i], T[q][i], K);
-  R.g.position.copy(o.p); R.g.rotation.y = o.yaw; J.hip.position.y = R.H - cur.h * R.k; J.hip.rotation.set(cur.hp[0], cur.hp[1], cur.hp[2] - (o.lean || 0)); J.ch.rotation.set(...cur.ch); J.hd.rotation.set(-(cur.hp[0] + cur.ch[0]) * .85 - (o.face ? o.pitch * .5 : 0), -(cur.hp[1] + cur.ch[1]) * .85, 0);
-  for (const [q, sg] of [['L', 1], ['R', -1]]) { const a = cur[q], l = cur[q === 'L' ? 'l' : 'r']; J['a' + q].rotation.set(a[0] - (A && o.face && a[0] < -.9 ? o.pitch * .8 : 0), a[2], sg * a[1], 'ZXY'); J['e' + q].rotation.x = a[3]; J['l' + q].rotation.set(l[0], sg * l[1] * .7, sg * l[1], 'ZXY'); J['k' + q].rotation.x = l[2]; }
+  const { dt } = o, J = R.J, k = o.run; if (R.an !== o.an) { R.an = o.an; R.tt = 0; R.act = o.act; R.hv = clamp((o.dur || .3) * .22, .045, .13); R.swing?.(); } R.tt = (R.tt || 0) + dt;
+  const C = o.act && !o.clip && ACTS[o.act], A = o.act && !C && POSE[o.act];
+  // Ground: a guard stance into a run, with the hips turned the way the body travels
+  const speed = clamp(o.sp / 7.5, .55, 1.7); R.ph += dt * speed; let rel = o.sp > 1 ? Math.atan2(Math.sin(Math.atan2(o.v.x, o.v.z) - o.yaw), Math.cos(Math.atan2(o.v.x, o.v.z) - o.yaw)) : 0, back = Math.abs(rel) > 1.85; if (back) rel -= Math.sign(rel) * Math.PI; R.rel = mix(R.rel || 0, rel * k, 1 - Math.exp(-dt * 12)); R.pr = (R.pr || 0) + dt * speed * (back ? -1 : 1);
+  const base = sample('guard', o.t + (R.off ||= Math.random() * 9), true, P0); if (k > .02) blend(base, sample('run', R.pr, true, P1), ease(k));
+  spring(R, o, A, dt); const want = o.pose !== 'idle' || A ? 1 : 0; R.wp = mix(R.wp || 0, want, 1 - Math.exp(-dt * (want ? 24 : 9))); if (R.wp > .01) { euler(R.cur, o, o.face && A, P1); blend(base, P1, R.wp, o.pose !== 'idle' ? 1 : 1 - k * .85); }
+  // Recorded moves over the top. Each is played to last as long as the move does.
+  R.wc = mix(R.wc || 0, C ? 1 : 0, 1 - Math.exp(-dt * (C ? 26 : 10))); if (C) R.lc = [C, Math.min(1, R.tt / Math.max(.18, o.dur || .4))]; if (R.wc > .01 && R.lc) { const [[c, a, b, l], u] = R.lc; blend(base, sample(c, mix(a, b, u), false, P1), R.wc, o.free || o.pose !== 'idle' ? 0 : (l ?? 1) * (1 - k * .9)); }
+  // Falls and knockbacks take the whole body
+  R.ww = mix(R.ww || 0, o.clip ? 1 : 0, 1 - Math.exp(-dt * (o.clip ? 28 : 8))); if (o.clip) R.lw = o.clip; if (R.ww > .01 && R.lw) blend(base, sample(R.lw[0], R.lw[1], false, P2), R.ww * (R.lw[2] || 1));
+  // The body leans into its own acceleration
+  const lv = R.lv ||= V(), ac = R.ac ||= V(); n.subVectors(o.v, lv).divideScalar(Math.max(dt, .004)).clampLength(0, 60); lv.copy(o.v); ac.lerp(n, 1 - Math.exp(-dt * 7)); const sy = Math.sin(o.yaw), cy = Math.cos(o.yaw), fw = (ac.x * sy + ac.z * cy) * .007, sd = (ac.x * cy - ac.z * sy) * .007;
+  R.g.position.copy(o.p); R.g.rotation.y = o.yaw; J.hip.position.set(base.p.x * R.H, R.H * (1 + base.p.y), clamp(base.p.z, -1, 1) * R.H); TREE.forEach(([b], i) => J[b].quaternion.copy(base.q[i]));
+  J.hip.quaternion.premultiply(qb.setFromAxisAngle(UP, R.rel)).premultiply(qb.setFromEuler(eu.set(clamp(fw, -.3, .3), 0, clamp(-sd, -.3, .3) - (o.lean || 0)))); J.ch.quaternion.premultiply(qb.setFromAxisAngle(UP, -R.rel * .8)); if (o.face) { J.ch.quaternion.premultiply(qb.setFromEuler(eu.set(-o.pitch * .25, 0, 0))); }
+  if (o.debug) sample(o.debug[0], o.debug[1], false, P0).q.forEach((q, i) => J[TREE[i][0]].quaternion.copy(q));
   R.g.updateMatrixWorld(true); J.hL.getWorldPosition(R.lh); J.hR.getWorldPosition(R.rh); R.fl.set(0, -R.leg, 0).applyMatrix4(J.kL.matrixWorld); R.fr.set(0, -R.leg, 0).applyMatrix4(J.kR.matrixWorld);
   for (const q2 of R.sash) { const P2 = q2.p, O = q2.o; P2[0].set(q2.s * .05, .02, -.17).applyMatrix4(J.ch.matrixWorld); if (!q2.init || P2[1].distanceTo(P2[0]) > 5) { q2.init = true; for (let i = 0; i < P2.length; i++) { P2[i].copy(P2[0]); O[i].copy(P2[0]); } } for (let i = 1; i < P2.length; i++) { const a = P2[i], b = O[i]; n.subVectors(a, b).multiplyScalar(.93); n.y -= 7 * dt * dt; n.x += (Math.sin(o.t * 5 + i + q2.s) * 5 - o.v.x * .8) * dt * dt; n.z += (Math.cos(o.t * 4.3 + i * 1.2) * 4 - o.v.z * .8) * dt * dt; b.copy(a); a.add(n); } for (let q = 0; q < 3; q++) for (let i = 1; i < P2.length; i++) { n.subVectors(P2[i], P2[i - 1]); const d = n.length() || 1; P2[i].copy(P2[i - 1]).addScaledVector(n, .15 / d); } const at = q2.m.geometry.attributes.position, sx = Math.cos(o.yaw), sz = -Math.sin(o.yaw); P2.forEach((a, i) => { const w = .028 + i * .008; at.setXYZ(i * 2, a.x - sx * w, a.y, a.z - sz * w); at.setXYZ(i * 2 + 1, a.x + sx * w, a.y, a.z + sz * w); }); at.needsUpdate = true; q2.m.geometry.computeVertexNormals(); }
 }

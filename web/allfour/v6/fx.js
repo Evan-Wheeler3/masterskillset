@@ -7,7 +7,7 @@ import { uniforms as U, waterH, ground } from './world.js';
 const MAX = PHONE ? 1300 : 3000, pa = [], A = new Float32Array(MAX * 4), B = new Float32Array(MAX * 4), C = new Float32Array(MAX * 4), E = new Float32Array(MAX * 4);
 let aA, aB, aC, aE, pg; export const fxq = { k: PHONE ? .62 : 1 };
 const kinds = {        // life, size start→end, drag, lift, additive, colours over life
-  fire: { st: .05, l: .75, a: .5, b: 1.5, d: 2.2, g: 5, add: .3, c: [[1.9, .86, .15], [1.6, .38, .035], [.36, .06, .025]] },
+  fire: { st: .05, l: .75, a: .5, b: 1.5, d: 2.2, g: 5, add: .3, c: [[1.9, .72, .1], [1.45, .27, .02], [.3, .045, .02]] },
   blue: { st: .05, l: .5, a: .4, b: 1.2, d: 2.2, g: 4, add: .4, c: [[.8, 1.7, 2.6], [.15, .7, 2.2], [.05, .1, .6]] },
   smoke: { l: 2.6, a: .8, b: 3.6, d: 1.2, g: 2.2, add: 0, c: [[.09, .08, .08], [.13, .12, .12], [.2, .19, .19]], o: .5 },
   steam: { l: 2.2, a: .8, b: 3.8, d: 1.4, g: 3, add: 0, c: [[.95, .97, 1], [.85, .9, .95], [.8, .85, .9]], o: .42 },
@@ -44,7 +44,7 @@ function particleMesh() {
   pg = new THREE.InstancedBufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]);
   const at = (n, a) => { const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); pg.setAttribute(n, b); return b; }; aA = at('A', A); aB = at('B', B); aC = at('C', C); aE = at('E', E); pg.instanceCount = 0;
   const m = new THREE.Mesh(pg, new THREE.ShaderMaterial({ ...blend, uniforms: U,
-    vertexShader: `uniform float uN; attribute vec4 A,B,C,E; varying vec2 q, up; varying vec4 c,e; varying float near; void main(){ q=position.xy; c=B; e=C; vec4 m=viewMatrix*vec4(A.xyz,1.); float s=sin(C.x),k=cos(C.x); if(E.w>0.){ vec2 d=(viewMatrix*vec4(E.xyz,0.)).xy; float L=length(d); d=L>.01?d/L:vec2(0.,1.); m.xy+=(d*q.y*(1.+min(2.2,L*E.w))+vec2(d.y,-d.x)*q.x*.82)*A.w; } else m.xy+=mat2(k,s,-s,k)*q*A.w; up=mat2(k,s,-s,k)*q; near=smoothstep(uN*.27,uN,-m.z)*(uN>5.?.6:1.); gl_Position=projectionMatrix*m; }`,
+    vertexShader: `uniform float uN; attribute vec4 A,B,C,E; varying vec2 q, up; varying vec4 c,e; varying float near; void main(){ q=position.xy; c=B; e=C; vec4 m=viewMatrix*vec4(A.xyz,1.); float s=sin(C.x),k=cos(C.x); if(E.w>0.){ vec2 d=(viewMatrix*vec4(E.xyz,0.)).xy; float L=length(d); d=L>.01?d/L:vec2(0.,1.); m.xy+=(d*q.y*(1.+min(2.2,L*E.w))+vec2(d.y,-d.x)*q.x*.82)*A.w; } else m.xy+=mat2(k,s,-s,k)*q*A.w; up=mat2(k,s,-s,k)*q; near=smoothstep(uN*.27,uN,-m.z)*(uN>5.?.4:1.); gl_Position=projectionMatrix*m; }`,
     fragmentShader: `uniform sampler2D nT; uniform vec3 uAmb,uSunC; varying vec2 q, up; varying vec4 c,e; varying float near; void main(){ float r=length(q); if(r>1.) discard; float a, k0=1.; if(e.w>=10.) a=smoothstep(1.,.35,r); else { float n=texture2D(nT,q*.16+e.w*vec2(7.3,3.1)+vec2(0.,-e.y*.12)).g; float s=1.-r*r; float w=smoothstep(.25,.75,texture2D(nT,q*.3+e.w*vec2(3.1,9.7)-vec2(0.,e.y*.2)).b); a=smoothstep(e.y*.6+.06,e.y*.6+.3,n*.5+w*.22+s*.5-.2)*min(1.,s*1.6); a*=1.-e.y*e.y; if(e.z>.05) k0=mix(.45,1.35,smoothstep(.3,.95,n*.5+w*.35+s*.35)); else k0=mix(.62,1.4,smoothstep(-.55,.75,up.y*.7+up.x*.25+(n-.5)*1.7)); }
       a*=c.a*near; vec3 k=c.rgb*k0; if(e.z<.05) k*=(uAmb*.55+uSunC*.42); gl_FragColor=vec4(k*a, a*(1.-e.z)); }` }));
   m.frustumCulled = false; m.renderOrder = 6; return m;
@@ -95,7 +95,7 @@ export function bolt(a, b, w = .16, life = .34, forks = 3) {
 export function shock(p, r, color = [1, 1, 1], life = .55, tilt) { if (r > 9) warp(p, r, life * 1.3); const m = new THREE.Mesh(ringG, new THREE.ShaderMaterial({ ...blend, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Vector4(...color, 1) } }, vertexShader: `varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `uniform vec4 c; varying vec2 q; void main(){ float a=pow(sin(q.x*3.1416),2.)*c.a; gl_FragColor=vec4(c.rgb*a,a*.25); }` }));
   m.position.copy(p); if (tilt) m.quaternion.setFromUnitVectors(V(0, 1, 0), tilt); m.renderOrder = 5; scene.add(m); rings.push({ m, t: 0, l: life, r }); }
 const ringG = (() => { const p = [], uv = [], ix = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * 6.2832; for (const k of [0, 1]) { const r = k ? 1 : .72; p.push(Math.cos(a) * r, k ? 0 : .06, Math.sin(a) * r); uv.push(k, i / 48); } if (i < 48) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; })();
-export function flash(p, color, power) { const l = lights.reduce((a, b) => a.intensity < b.intensity ? a : b); l.position.copy(p); l.color.set(color); l.intensity = Math.max(l.intensity, power); }
+export function flash(p, color, power) { if (G.mode === 'duel') power *= .4; const l = lights.reduce((a, b) => a.intensity < b.intensity ? a : b); l.position.copy(p); l.color.set(color); l.intensity = Math.max(l.intensity, power); }
 
 export function buildFx(s) { scene = s; s.add(particleMesh(), ribbonMesh()); for (let i = 0; i < 2; i++) { const l = new THREE.PointLight('#fff', 0, 70, 1.6); lights.push(l); s.add(l); } }
 export function stepFx(dt, cam) {

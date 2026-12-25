@@ -4,18 +4,19 @@
 // hit by what you see on your screen, and the other side hears your health.
 import { THREE, V, G, GR, ctx, clamp, rnd, damp, angDiff, pick } from './core.js';
 import { place, floorH } from './world.js';
-import { puff, sound, shock } from './fx.js';
+import { puff, sound, shock, trail } from './fx.js';
 import { near, touch } from './bodies.js';
 import { foes, hitFoes, hurt } from './foes.js';
 import { me, rig, COL } from './player.js';
-import { aim, press, release, unleash, swapHands, ready, holding } from './powers.js';
-import { SKILLS, skill } from './moves.js';
-import { makeRig, stepRig } from './rig.js';
+import { windup, aim, press, release, unleash, swapHands, ready, holding } from './powers.js';
+import { SKILLS, skill, wait } from './moves.js';
+import { makeRig, stepRig, clipOf } from './rig.js';
+import { ring, star, shell, wash, HUE, KIND } from './vfx.js';
 import { net, send, stop } from './net.js';
 
 export const STYLES = COL, WINS = 2;
 const xyz = (v, k = 100) => [Math.round(v.x * k) / k, Math.round(v.y * k) / k, Math.round(v.z * k) / k], num = (x, d = 0) => Number.isFinite(x) ? x : d;
-const body = () => ({ p: V(), v: V(), yaw: 0, on: true, ride: null, stun: 0, air: 0, jumps: 0, act: null, at: 0, face: 0, hand: V(), lh: V(), rh: V(), fl: V(), fr: V(), blink: 0, hitT: -9, rt: 0, hp: 100, style: 0 });
+const body = () => ({ p: V(), v: V(), yaw: 0, on: true, ride: null, stun: 0, air: 0, jumps: 0, act: null, at: 0, an: 0, dur: 0, face: 0, hand: V(), lh: V(), rh: V(), fl: V(), fr: V(), blink: 0, hitT: -9, rt: 0, hp: 100, style: 0 });
 /** Fighting state both sides have beside their body. */
 const fresh = () => ({ hp: 100, stun: 0, inv: 0, dashT: 0, dashCd: 0, flash: 0, dash: V(), ice: 0, reel: 0, unb: 0 });
 export const op = Object.assign(body(), fresh(), { aim: { p: V(), d: V(0, 0, 1), foe: null, dist: 10, f: V(0, 0, 1) } });
@@ -25,9 +26,13 @@ let scene, opRig, av, ev = [], evN = 0, seen = 0, n = 0, sendT = 0, tgt = null, 
 // ---- Swapping places
 const KEYS = Object.keys(body()).filter(k => k !== 'style' && k !== 'hp'), AK = ['p', 'd', 'foe', 'dist', 'f'], real = { p: me.p, v: me.v };
 const proxy = { rival: true, k: 1, up: 0, dead: false, froz: 0, burn: 0, down: 0, air: false, spin: V(), rot: new THREE.Quaternion(), hp: 1e9, onHurt: (v, d) => take(me, v, d) };
-let kept = [], els = null, other = 0;
+let kept = [], els = null, other = 0, pw = 0;
+/** Charge for the giant moves belongs to a fighter, whoever is in charge at the moment. */
+const fill = (w, x) => { if (ctx.who === w) G.power = clamp(G.power + x, 0, 2); else pw = clamp(pw + x, 0, 2); }, elOf = w => w ? op.style : ctx.who ? els[0] : G.el;
+/** What a landed blow looks like: a star, a burst of the attacker's element, and a held breath. */
+function impact(F, q) { const e = elOf(F === me ? 1 : 0), at = V(F.p.x, F.p.y + 1.1, F.p.z), big = clamp(q / 14); star(at, .9 + big * 2.4, HUE[e], .14 + big * .1); shell(at, .8 + big * 1.8, KIND[e], .28 + big * .2); if (q > 6) wash(V(F.p.x, floorH(F.p.x, F.p.z), F.p.z), 2 + big * 3, HUE[e], .45); G.stop = Math.max(G.stop || 0, .025 + big * .065); if (F === op && q > 3) G.hit = .13; if (q > 7) { F.hurtT = .42; F.hurtC = Math.random() < .5 ? 'hurt' : 'hurt2'; } }
 ctx.swap = () => {
-  if (!D.on) return; const into = ctx.who === 0; ctx.who = into ? 1 : 0; swapHands(); [G.unbound, other] = [other, G.unbound];
+  if (!D.on) return; const into = ctx.who === 0; ctx.who = into ? 1 : 0; swapHands(); [G.unbound, other] = [other, G.unbound]; [G.power, pw] = [pw, G.power];
   if (into) { proxy.p = real.p = me.p; proxy.v = real.v = me.v; proxy.froz = proxy.burn = 0; }
   for (const k of KEYS) { const a = me[k]; me[k] = op[k]; op[k] = a; } for (const k of AK) { const a = aim[k]; aim[k] = op.aim[k]; op.aim[k] = a; }
   if (into) { kept = foes.splice(0); foes.push(proxy); els = [G.el, G.adv]; G.el = op.style; G.adv = false; } else { foes.length = 0; foes.push(...kept); [G.el, G.adv] = els; if (proxy.froz > 0) chill(me); }
@@ -37,15 +42,15 @@ function chill(F) { if (F.ice > 0 || F.inv > 0 || D.phase !== 'fight') return; F
 // ---- Being hit
 /** What an attack may still do. Everything a fighter does draws on one reserve that refills, so holding a button down
  *  or firing every power at once is never worth more than fighting well. */
-const reserve = () => ({ left: 28, max: 28, rate: 9, t: 0 }), pools = [reserve(), reserve()], steady = [0, 1].map(w => ({ left: 1e9, o: null, w }));
+const reserve = () => ({ left: 20, max: 20, rate: 4.6, t: 0 }), pools = [reserve(), reserve()], steady = [0, 1].map(w => ({ left: 1e9, o: null, w }));
 G.pool = () => D.on ? steady[ctx.who] : null;
 const cast = n => ({ left: n, o: null, w: ctx.who, mega: n > 30 });
 function take(F, v, d) {
-  if (F === op && D.online) { if (G.t - (op.sp || 0) > .1) { op.sp = G.t; puff('spark', V(op.p.x, op.p.y + 1.1, op.p.z), null, 4, 3); } return; }
+  if (F === op && D.online) { if (G.t - (op.sp || 0) > .1) { op.sp = G.t; puff('spark', V(op.p.x, op.p.y + 1.1, op.p.z), null, 4, 3); if (D.phase === 'fight') impact(op, Math.min(2.4, d) * 5); } return; }
   const c = ctx.cast; if (D.phase !== 'fight' || F.inv > 0 || !c || c.left <= 0) return; const near = G.t - (c.hit ?? -9) < .11; if (near && d <= c.big) return; const D0 = d; if (near) d -= c.big; const P = pools[F === me ? 1 : 0]; P.left = Math.min(P.max, P.left + (G.t - P.t) * P.rate); P.t = G.t; if (!c.mega && P.left < .3) return; if (!near) c.hit = G.t; c.big = D0;
-  let q = Math.min(Math.min(d, 2.4) * 12, c.left, c.mega ? 99 : P.left); c.left -= q; if (!c.mega) P.left -= q; if (F.unb > 0) q *= .5; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
-  F.hp = Math.max(0, F.hp - q); F.flash = 1; if (F === me) G.power = Math.min(1, G.power + q / 160); else G.power = Math.min(1, G.power + q / 110); puff('spark', at, null, 5, Math.min(4, 1 + q)); F.v.addScaledVector(v, q > 2 ? .62 : .2); if (F.v.y > 3) { F.on = false; F.p.y += .08; } const h = Math.hypot(F.v.x, F.v.z); if (h > 19) { F.v.x *= 19 / h; F.v.z *= 19 / h; } F.v.y = Math.min(F.v.y, 13);
-  if (q > 3) { if (G.t > F.reel) { F.stun = Math.max(F.stun, q > 7 ? .38 : .16); F.reel = G.t + 1; if (q > 7) F.ride = null; } sound('thud', .8, at); if (F === me) { G.pain = Math.min(1, (G.pain || 0) + .25 + q / 50); G.shake = Math.max(G.shake, .4); navigator.vibrate?.(30); } }
+  let q = Math.min(Math.min(d, 2.4) * 12, c.left, c.mega ? 99 : P.left); c.left -= q; if (!c.mega) P.left -= q; if (F.unb > 0) q *= .5; if (!D.online) q *= F === me ? .55 + D.level * .13 : 1.12 - D.level * .09; const at = V(F.p.x, F.p.y + 1.1, F.p.z);
+  F.hp = Math.max(0, F.hp - q); F.flash = 1; if (!c.mega) { fill(F === me ? 0 : 1, q / 120); fill(F === me ? 1 : 0, q / 90); } puff('spark', at, null, 5, Math.min(4, 1 + q)); F.v.addScaledVector(v, q > 2 ? .62 : .2); if (F.v.y > 3) { F.on = false; F.p.y += .08; } const h = Math.hypot(F.v.x, F.v.z); if (h > 19) { F.v.x *= 19 / h; F.v.z *= 19 / h; } F.v.y = Math.min(F.v.y, 13);
+  if (q > 2 || G.t - (F.imp || 0) > .3) { F.imp = G.t; impact(F, q); } if (q > 3) { if (G.t > F.reel) { F.stun = Math.max(F.stun, q > 7 ? .38 : .16); F.reel = G.t + 1; if (q > 7) F.ride = null; } sound('thud', .8, at); if (F === me) { G.pain = Math.min(1, (G.pain || 0) + .25 + q / 50); G.shake = Math.max(G.shake, .4); navigator.vibrate?.(30); } }
   if (F.hp <= 0) ko(F);
 }
 function ringOut(F) { sound('gong', .5); F.hp = Math.max(0, F.hp - 20); F.flash = 1; if (F === me) G.say('Ring out'); if (F.hp <= 0) { ko(F); } F.ride = null; F.v.set(0, 0, 0); F.p.set(0, place.a.h + 5, 0); F.stun = .3; F.inv = 1.2; F.on = false; puff('wind', F.p, null, 4, 10); }
@@ -55,16 +60,19 @@ function finish() { D.phase = 'end'; D.t = 2.7; drop(); const [a, b] = D.wins, o
 // ---- Moves
 export const styleOf = () => G.el + (G.adv ? 4 : 0);
 // Every button is a numbered action, so the other phone can repeat it: 0–2 powers, then these.
-const HIT = 10, HIT_UP = 11, RAISE = 12, RAISE_UP = 13, MEGA = 14, ALL = 15, SIZE = [18, 22, 26];
+const HIT = 10, HIT_UP = 11, RAISE = 12, RAISE_UP = 13, MEGA = 14, ALL = 15, CHARGE = 16, CHARGE4 = 17, SIZE = [18, 22, 26];
 /** Does an action for whoever is in charge. far: it was already allowed on the other phone. */
 function act1(k, far) {
+  if (k >= CHARGE) { if (far) { me.stun = 0; ready(); windup(k === CHARGE4 ? 'four' : 'mega'); } return true; }
   if (far) { me.stun = 0; ready(); } if (k < 3) return ctx.as(ctx.who, cast(SIZE[k]), () => far ? (sound('drum', .6), SKILLS[styleOf()][k][1](), true) : skill(k));
   if (k === HIT_UP) { release('strike'); return true; } if (k === RAISE_UP) { release('raise'); return true; }
   return ctx.as(ctx.who, k === MEGA ? cast(36) : k === ALL ? cast(16) : k === RAISE ? cast(24) : steady[ctx.who], () => k === HIT ? press('strike') : k === RAISE ? press('raise') : k === MEGA ? press('mega') : unleash(far));
 }
 /** Your own buttons. */
 export function doit(k) { if (k !== HIT_UP && k !== RAISE_UP && D.phase !== 'fight') return false; const ok = act1(k); if (ok) note(k); return ok; }
-export const duelPress = k => doit({ strike: HIT, raise: RAISE, mega: MEGA, four: ALL }[k]), duelRelease = k => doit({ strike: HIT_UP, raise: RAISE_UP }[k]);
+/** A giant move is gathered first, which the other phone also shows. */
+const big = k => { if (D.phase !== 'fight') return false; const f = k === 'four', ok = windup(k, () => doit(f ? ALL : MEGA)); if (ok) note(f ? CHARGE4 : CHARGE); return ok; };
+export const duelPress = k => k === 'mega' || k === 'four' ? big(k) : doit({ strike: HIT, raise: RAISE }[k]), duelRelease = k => doit({ strike: HIT_UP, raise: RAISE_UP }[k]);
 /** Lets go of whatever is held. */
 export function drop() { if (holding('strike')) doit(HIT_UP); if (holding('raise')) doit(RAISE_UP); }
 function dodge(F, x, z) { F.dash.set(x, 0, z).normalize(); F.dashT = .2; F.dashCd = 1.1; F.inv = .3; sound('whoosh', .8, F.p); puff('wind', F.p, null, 3, 6, 1.2); puff('dust', F.p, null, 2, 4, .8); }
@@ -76,8 +84,8 @@ const push = () => { sendT = 0; send({ n: ++n, m: D.match, r: D.round, l: D.wins
 const vec = (a, out) => Array.isArray(a) && a.length >= 3 ? out.set(clamp(num(a[0]), -200, 200), clamp(num(a[1]), -40, 200), clamp(num(a[2]), -200, 200)) : out;
 net.hooks.state = s => {
   if (!D.on || !D.online) return; tgt = { m: num(s.m), r: num(s.r), l: num(s.l), p: vec(s.p, V()), v: vec(s.v, V()), y: num(s.y), at: performance.now() }; op.on = !!s.o; op.stunned = !!s.t; op.lock = !!s.k; op.ride = RIDES.includes(s.w) ? s.w : null; op.unb = s.u ? 1 : 0; setOp(s.e);
-  vec(s.a, op.aim.p); if (tgt.m === D.match && tgt.r === D.round) { const h = clamp(num(s.h, 100), 0, 100); if (h < op.hp - .3) { op.flash = 1; G.power = Math.min(1, G.power + (op.hp - h) / 110); } op.hp = h; }
-  if (Array.isArray(s.x)) for (const e of s.x) { if (!Array.isArray(e) || num(e[0]) <= seen) continue; seen = num(e[0]); if (tgt.m !== D.match || tgt.r !== D.round || D.phase !== 'fight') continue; const k = e[1] | 0; if (!(k >= 0 && k < 3 || k >= HIT && k <= ALL)) continue; vec(e.slice(2, 5), op.aim.p); setOp(e[8]); op.lock = !!e[9]; turnAim(); op.v.copy(tgt.v); ctx.as(1, null, () => act1(k, true)); }
+  vec(s.a, op.aim.p); if (tgt.m === D.match && tgt.r === D.round) { const h = clamp(num(s.h, 100), 0, 100); if (h < op.hp - .3) { op.flash = 1; fill(0, (op.hp - h) / 90); } op.hp = h; }
+  if (Array.isArray(s.x)) for (const e of s.x) { if (!Array.isArray(e) || num(e[0]) <= seen) continue; seen = num(e[0]); if (tgt.m !== D.match || tgt.r !== D.round || D.phase !== 'fight') continue; const k = e[1] | 0; if (!(k >= 0 && k < 3 || k >= HIT && k <= CHARGE4)) continue; vec(e.slice(2, 5), op.aim.p); setOp(e[8]); op.lock = !!e[9]; turnAim(); op.v.copy(tgt.v); ctx.as(1, null, () => act1(k, true)); }
   if (tgt.m === D.match && tgt.l > D.wins[0]) { D.wins[0] = tgt.l; if (D.phase === 'fight') { op.hp = 0; op.down = true; G.slowmo = .8; sound('boom'); shock(op.p, 14, [2, 1.8, 1.2], .8); finish(); } }
 };
 const RIDES = ['surf', 'skate', 'flash', 'fly', 'ice', 'jet', 'ball'], setOp = e => { const st = clamp(num(e) | 0, 0, 3); if (st !== op.style) { op.style = st; opRig.paint(STYLES[st].c); } };
@@ -91,12 +99,11 @@ function think(dt) {
   F.lock = false; const go = clamp((dist - (b.want || 9)) / 3, -1, 1), sp = 5.6 + L * .55; let vx = x * go - z * b.s * .85, vz = z * go + x * b.s * .85; const R = place.a.R - 2.5; if (Math.hypot(F.p.x + vx * 2, F.p.z + vz * 2) > R) { b.s *= -1; vx -= F.p.x / R * 1.2; vz -= F.p.z / R * 1.2; } const m = Math.max(1, Math.hypot(vx, vz));
   if (F.stun <= 0) { F.v.x = damp(F.v.x, vx / m * sp, F.on ? 9 : 2, dt); F.v.z = damp(F.v.z, vz / m * sp, F.on ? 9 : 2, dt); }
   // It aims where you were a moment ago; better opponents are less late and lead you a little.
-  F.aim.p.lerp(V(me.p.x + me.v.x * L * .035, me.p.y + 1, me.p.z + me.v.z * L * .035), Math.min(1, dt * (4 + L * 3))); turnAim(); F.aim.foe = F.aim.p.distanceTo(V(me.p.x, me.p.y + 1, me.p.z)) < 1.5 ? proxy : null; F.yaw += angDiff(F.yaw, Math.atan2(x, z)) * Math.min(1, dt * 10);
+  const lead = L * .25 * Math.min(.55, dist / 40); F.aim.p.lerp(V(me.p.x + me.v.x * lead, me.p.y + 1, me.p.z + me.v.z * lead), Math.min(1, dt * (4 + L * 3))); turnAim(); F.aim.foe = F.aim.p.distanceTo(V(me.p.x, me.p.y + 1, me.p.z)) < 1.5 ? proxy : null; F.yaw += angDiff(F.yaw, Math.atan2(x, z)) * Math.min(1, dt * 10);
   b.seen = Math.max(0, (b.seen || 0) - dt); if (b.seen <= 0 && F.stun <= 0) for (const s of G.shots) { if (s.who) continue; const q = V(F.p.x, F.p.y + 1, F.p.z).sub(s.p), l = q.length(); if (l < 7 && q.dot(s.v) > 0) { b.seen = .7; if (Math.random() < .08 + L * .09 && F.dashCd <= 0) dodge(F, -z * b.s, x * b.s); break; } }
-  const go1 = k => ctx.as(1, null, () => act1(k)); b.cd = (b.cd ?? 1) - dt; if (b.hold > 0) { if ((b.hold -= dt) <= 0) { go1(HIT_UP); b.cd = (2 - L * .3) * rnd(.7, 1.3); } }
-  else if (b.cd < 0 && F.stun <= 0 && F.dashT <= 0) { const q = Math.random(); if (q < .14 + L * .04) { ctx.as(1, null, () => { me.stun = 0; act1(Math.random() * 3 | 0); }); b.cd = 1.6 - L * .15; } else if (q < .26 + L * .04) { go1(RAISE); b.free = .4; b.cd = 1.3; } else if (L > 1 && q < .3 + L * .04) { go1(MEGA); b.cd = 2; } else { go1(HIT); b.hold = rnd(.25, .7 + L * .15); } }
+  const go1 = k => ctx.as(1, null, () => act1(k)); if (pw >= 1 && F.stun <= 0 && Math.random() < dt * (.12 + L * .12)) ctx.as(1, null, () => { const f = G.power >= 2; windup(f ? 'four' : 'mega', () => act1(f ? ALL : MEGA)); }); b.cd = (b.cd ?? 1) - dt; if (b.hold > 0) { if ((b.hold -= dt) <= 0) { go1(HIT_UP); b.cd = (2 - L * .3) * rnd(.7, 1.3); } }
+  else if (b.cd < 0 && F.stun <= 0 && F.dashT <= 0) { const q = Math.random(); if (q < .14 + L * .04) { ctx.as(1, null, () => { me.stun = 0; const free = [0, 1, 2].filter(i => wait[op.style][i] <= 0); if (free.length) act1(pick(free)); }); b.cd = 1.6 - L * .15; } else if (q < .26 + L * .04) { go1(RAISE); b.free = .4; b.cd = 1.3; } else { go1(HIT); b.hold = rnd(.25, .7 + L * .15); } }
   if (b.free > 0 && (b.free -= dt) <= 0) go1(RAISE_UP);
-  if (L > 2 && Math.random() < dt * .1) { go1(MEGA); }
 }
 const nn = V(), qq = V();
 function move(F, dt) {
@@ -117,7 +124,7 @@ export function stepDuel(dt, wall) {
   if (D.phase === 'fight' || D.phase === 'end') { edge(me); if (!D.online) edge(op); }
   if (D.online) { if (tgt) { const age = Math.min(.2, (performance.now() - tgt.at) / 1000), w = qq.copy(tgt.p).addScaledVector(tgt.v, age); if (tgt.r === D.round && tgt.m === D.match || D.phase === 'end') { const far = op.p.distanceTo(w) > 5; if (far && op.ride === 'flash') { const a = V(op.p.x, op.p.y + 1, op.p.z), z = V(w.x, w.y + 1, w.z); ctx.as(1, steady[1], () => G.blink(a, z)); } op.p.lerp(w, far ? 1 : 1 - Math.exp(-dt * 16)); op.v.copy(tgt.v); op.yaw += angDiff(op.yaw, tgt.y) * Math.min(1, dt * 14); } } op.stun = op.stunned ? .1 : 0; if ((sendT += wall) > .045) push(); }
   else { op.stun = Math.max(0, op.stun - dt); if (D.phase === 'fight' && !D.noai) think(dt); else { op.v.x *= Math.exp(-dt * 5); op.v.z *= Math.exp(-dt * 5); op.yaw += angDiff(op.yaw, Math.atan2(me.p.x - op.p.x, me.p.z - op.p.z)) * Math.min(1, dt * 6); } move(op, dt); }
-  if (D.phase === 'fight') { rocks(); if (op.ride) riding(dt); }
+  if (D.phase === 'fight') { fill(0, dt / 32); if (!D.online) fill(1, dt / (44 - D.level * 4)); rocks(); if (op.ride) riding(dt); }
 }
 /** The other player on a ride: what you see of it, and being run over by it. */
 function riding(dt) {
@@ -125,10 +132,15 @@ function riding(dt) {
   puff({ surf: 'dust', skate: 'snow', ice: 'snow', jet: 'fire', ball: 'wind', fly: 'wind', flash: 'zap' }[w], foot, back, 1, w === 'jet' ? 1.6 : .7, w === 'jet' ? .5 : 1);
   if ((w === 'surf' || w === 'skate') && op.on && sp > 8) ctx.as(1, steady[1], () => hitFoes(V(op.p.x + h.x * 1.2, op.p.y + 1, op.p.z + h.z * 1.2), 1.9, h, 15, .6, .6));
 }
+/** Ribbons of the element that follow the hands through a move. */
+export const swing = (R, el) => () => { if (R.st && G.t - R.st < .16) return; R.st = G.t; const c = HUE[el()]; for (const h of [R.lh, R.rh]) trail(.075, c, .7, 1, (t, p) => { p.copy(h); return t < .3; }); };
+/** The rival stands in a ring of their colour and glows a little, so they never get lost in the smoke. */
+const RIM = HUE.map(c => { const m = Math.max(...c); return c.map(x => x / m * 1.8); });
 const POSES = { surf: 'surf', skate: 'surf', ice: 'surf', jet: 'jet', ball: 'ball', fly: 'fly', flash: 'fall' };
 function draw(dt) {
-  const sp = Math.hypot(op.v.x, op.v.z); stepRig(opRig, { pose: op.down || op.stun > .1 && !op.on ? 'hit' : op.unb > 0 ? 'all' : op.ride ? POSES[op.ride] : !op.on ? 'fall' : 'idle', act: op.at > 0 && !op.down ? op.act : null, free: !!op.ride, run: op.on && !op.down && !op.ride ? clamp(sp / 7) : 0, sp, pitch: 0, face: true, dt, p: op.p, yaw: op.yaw, v: op.v, t: G.t, lean: 0 });
-  op.lh.copy(opRig.lh); op.rh.copy(opRig.rh); op.hand.addVectors(op.lh, op.rh).multiplyScalar(.5); op.fl.copy(opRig.fl); op.fr.copy(opRig.fr); opRig.mat.emissive.setRGB(op.flash * .9, op.flash * .4, op.flash * .3); rig.mat.emissive.setRGB(me.flash * .7, me.flash * .2, me.flash * .15); if (op.ice > 3) opRig.mat.emissive.setRGB(.1, .4, .6); if (me.ice > 3) rig.mat.emissive.setRGB(.1, .4, .6);
+  const sp = Math.hypot(op.v.x, op.v.z); stepRig(opRig, { clip: clipOf(op, dt), pose: op.down || op.stun > .1 || op.hurtT > .1 ? 'hit' : op.unb > 0 ? 'all' : op.ride ? POSES[op.ride] : !op.on ? 'fall' : 'idle', act: op.at > 0 && !op.down ? op.act : null, an: op.an, dur: op.dur, free: !!op.ride, run: op.on && !op.down && !op.ride ? clamp(sp / 7) : 0, sp, pitch: 0, face: true, dt, p: op.p, yaw: op.yaw, v: op.v, t: G.t, lean: 0 });
+  if (D.phase !== 'over' && !op.down) ring(V(op.p.x, Math.max(floorH(op.p.x, op.p.z), op.p.y - 6), op.p.z), 1.15, RIM[op.style], 0);
+  op.lh.copy(opRig.lh); op.rh.copy(opRig.rh); op.hand.addVectors(op.lh, op.rh).multiplyScalar(.5); op.fl.copy(opRig.fl); op.fr.copy(opRig.fr); { const c = RIM[op.style], f = op.flash; opRig.mat.emissive.setRGB(c[0] * .1 + f * .9, c[1] * .1 + f * .5, c[2] * .1 + f * .4); } rig.mat.emissive.setRGB(me.flash * .4, me.flash * .08, me.flash * .06); if (op.ice > 3) opRig.mat.emissive.setRGB(.1, .4, .6); if (me.ice > 3) rig.mat.emissive.setRGB(.1, .4, .6);
   if (op.unb > 0) { puff('fire', op.lh, null, 1, .6, .5); puff('spray', op.rh, null, 1, .6, .7); puff('wind', op.p, null, 2, .6, 1); }
 }
 
@@ -140,11 +152,11 @@ export function buildDuel(s) {
 /** Puts both fighters in place for the round. */
 function stage() {
   G.rebuild(place.a.id); const z = D.first ? 1 : -1, y = place.a.h; ctx.who = 0; G.unbound = other = 0; for (const p of pools) Object.assign(p, reserve(), { t: G.t }); Object.assign(me, fresh(), { ice: 0, down: false, ride: null, yaw: z > 0 ? Math.PI : 0 }); me.p.set(0, y, 8 * z); me.v.set(0, 0, 0); Object.assign(op, fresh(), { down: false, stunned: false, act: null, yaw: z > 0 ? 0 : Math.PI, on: true }); op.p.set(0, y, -8 * z); op.v.set(0, 0, 0); op.aim.p.copy(me.p); op.ride = null; op.lock = false; if (!D.online) opRig.paint(STYLES[op.style = D.first1 ?? op.style].c); brain = {}; ev = [];
-  foes.length = 0; foes.push(av); G.look(me.yaw, -.12); D.phase = 'wait'; G.heat = 1; turnAim(); if (D.online) push();
+  foes.length = 0; foes.push(av); me.hurtT = op.hurtT = me.rollT = op.rollT = 0; me.en = 1; G.look(me.yaw, -.3); D.phase = 'wait'; G.heat = 1; turnAim(); if (D.online) push();
 }
 /** o: { online, first, name, skin, style, level, arena } */
 export function startDuel(o) {
-  if (!opRig) opRig = makeRig(scene, { skin: o.skin, trim: STYLES[o.style].c }); Object.assign(D, { on: true, online: !!o.online, first: o.first !== false, name: o.name, level: o.level || 0, round: 0, match: 0, wins: [0, 0] }); opRig.wear(o.skin); opRig.paint(STYLES[o.style].c); opRig.show(true); op.style = o.style; D.first1 = o.online ? undefined : o.style; G.power = 0; seen = o.online ? 0 : seen; evN = 0; n = 0; tgt = null; G.mode = 'duel'; G.unbound = 0; G.rebuild(o.arena); stage();
+  if (!opRig) opRig = makeRig(scene, { skin: o.skin, trim: STYLES[o.style].c }); Object.assign(D, { on: true, online: !!o.online, first: o.first !== false, name: o.name, level: o.level || 0, round: 0, match: 0, wins: [0, 0] }); opRig.wear(o.skin); opRig.paint(STYLES[o.style].c); opRig.show(true); op.style = o.style; D.first1 = o.online ? undefined : o.style; G.power = pw = 0; opRig.swing = swing(opRig, () => op.style); seen = o.online ? 0 : seen; evN = 0; n = 0; tgt = null; G.mode = 'duel'; G.unbound = 0; G.rebuild(o.arena); stage();
 }
 export function rematch(arena) { D.match++; D.round = 0; D.wins = [0, 0]; G.rebuild(arena); stage(); }
 /** For tests: the rival uses a power now. */
