@@ -20,6 +20,9 @@ if (src / 'build/arena.json').exists():     # the arena's build folder also hold
     keep = {*json.load(open(src / 'build/arena.json'))['files'], 'arena.json', 'moves.json'}
     for f in (dst / 'build').iterdir():
         if f.name not in keep: shutil.rmtree(f) if f.is_dir() else f.unlink()
+if (src / 'build/game.bin').exists():       # On the Fly packs everything it loads into game.bin
+    for f in (dst / 'build').iterdir():
+        if f.is_file() and f.name not in ('game.bin', 'game.json'): f.unlink()
 PY
 fi
 cd "$site"; git add -Af .
