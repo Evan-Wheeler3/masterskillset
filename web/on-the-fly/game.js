@@ -12,12 +12,13 @@ const touch = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefe
 $('how').textContent = touch ? 'Left thumb flies, right thumb steers. Touch anything to land on it.' : 'W A S D flies, the mouse steers, Space dashes and takes off, Tab opens your list. Touch anything to land on it.';
 
 // ---- Loading
-const data = await (await fetch('build/game.json')).json(), files = new Map(), queue = [...data.files]; let bytes = 0;
-await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) {
-  const f = queue.shift(), res = await fetch('build/' + f); if (!res.ok) throw new Error(f + ' ' + res.status); const parts = [], rd = res.body.getReader();
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); bytes += value.length; const k = Math.min(1, bytes / data.bytes); $('play').firstElementChild.style.width = k * 100 + '%'; $('play').lastElementChild.textContent = `Loading ${Math.round(k * 100)}%`; }
-  files.set(f, new Blob(parts, { type: f.endsWith('webp') ? 'image/webp' : '' }));
-} }));
+const get = async f => { const r = await fetch('build/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r; }, data = await (await get('game.json')).json(), files = new Map();
+{
+  const reader = (await get('game.bin')).body.getReader(), parts = []; let bytes = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); bytes += value.length; const k = Math.min(1, bytes / data.bytes); $('play').firstElementChild.style.width = k * 100 + '%'; $('play').lastElementChild.textContent = `Loading ${Math.round(k * 100)}%`; }
+  const all = new Blob(parts); let from = 0; if (all.size !== data.bytes) throw new Error('The download was cut short');
+  for (const [f, n] of data.files) files.set(f, all.slice(from, from += n, f.endsWith('webp') ? 'image/webp' : ''));
+}
 $('play').lastElementChild.textContent = 'Waking Grandpa';
 const blob = f => files.get(f), canvas = $('view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 let ratio = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.8; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;

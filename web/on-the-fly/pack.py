@@ -34,6 +34,9 @@ Image.fromarray((v * 255 + .5).astype(np.uint8)).save(OUT / "sky.webp", quality=
 
 room, gran, snd = (json.loads((OUT / f).read_text()) for f in ("scene.json", "grandpa.json", "sounds.json"))
 files = [*room["files"], "sky.webp", "grandpa.bin", *(p["map"] for p in gran["parts"]), *(n + ".mp3" for n in snd["names"])]
-total = sum((OUT / f).stat().st_size for f in files)
-(OUT / "game.json").write_text(json.dumps(dict(room=room, grandpa=gran, sounds=snd, files=files, bytes=total)))
+sizes, blobs = [], []
+for f in files: blobs.append((OUT / f).read_bytes()); sizes.append([f, len(blobs[-1])])
+(OUT / "game.bin").write_bytes(b"".join(blobs))  # one download: the page cuts it up again with these sizes
+total = sum(n for _, n in sizes)
+(OUT / "game.json").write_text(json.dumps(dict(room=room, grandpa=gran, sounds=snd, files=sizes, bytes=total)))
 print("done", len(files), "files", round(total / 1e6, 1), "MB")
