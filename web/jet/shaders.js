@@ -4,6 +4,7 @@ export const U = {
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Vector3() }, amb: { value: new THREE.Vector3() }, zen: { value: new THREE.Vector3() }, hor: { value: new THREE.Vector3() },
   haze: { value: 1 / 16000 }, night: { value: 0 }, time: { value: 0 }, px: { value: 1000 }, noise: { value: null }, waterFar: { value: null }, waterNear: { value: null }, waterInfo: { value: new THREE.Vector4(1, 1, 1, 1) },
   mist: { value: 0 }, eye: { value: new THREE.Vector3() }, probe: { value: null }, open: { value: null }, boom: { value: new THREE.Vector4(0, -9999, 0, 0) }, shade0: { value: null }, shade1: { value: null }, shade2: { value: null }, sun0: { value: new THREE.Matrix4() }, sun1: { value: new THREE.Matrix4() }, sun2: { value: new THREE.Matrix4() },
+  space: { value: 0 }, earth: { value: null }, veil: { value: null }, cityPic: { value: null }, high: { value: new THREE.Vector4(0, 0, 1, 0) }, home: { value: new THREE.Matrix3() }, scars: { value: Array.from({ length: 12 }, () => new THREE.Vector3(0, 0, 0)) }, scarN: { value: 0 },
   expo: { value: 1 }, warm: { value: new THREE.Vector3() }, cool: { value: new THREE.Vector3() }, sat: { value: 1 }, shafts: { value: 0 }, bloom: { value: .1 },
 };
 // Four times of day. The day sun stands where it stood when the photos were taken, so their shadows agree with it.
@@ -25,11 +26,12 @@ vec3 waves(vec3 w, float l, float k) { vec2 a = texture(noise, w.xz / 61. + time
 
 const COMMON = `
 precision highp float;
-uniform vec3 sunDir, sunCol, amb, zen, hor; uniform float haze, night, time, px, mist; uniform sampler2D noise;
+uniform vec3 sunDir, sunCol, amb, zen, hor; uniform float haze, night, time, px, mist, space; uniform sampler2D noise;
 vec3 sky(vec3 d) {
   float y = max(d.y, 0.), s = max(dot(d, sunDir), 0.);
   vec3 c = mix(hor, zen, 1. - exp(-y * 4.2));
-  return c + sunCol * (pow(s, 6.) * .10 + pow(s, 60.) * .22) * (1. - night * .8);
+  c += sunCol * (pow(s, 6.) * .10 + pow(s, 60.) * .22) * (1. - night * .8);
+  return space > 0. ? mix(c, mix(vec3(.10, .20, .42) * (1. - night * .9), vec3(.002, .003, .006), smoothstep(-.35, .10, d.y)) + sunCol * pow(s, 200.) * .25, space) : c;
 }
 // haze that melts the far ground into the horizon, and mist that lies in the valley and glows towards the sun
 vec3 air(vec3 c, vec3 p) {
@@ -53,7 +55,7 @@ float shadow(vec3 w, vec3 N) {
   float s = 1., slope = 1. + 2. * (1. - max(dot(N, sunDir), 0.)); vec3 b = (sun1 * vec4(w + N * 2.0 * slope, 1.)).xyz, e = abs(b - .5); float k = smoothstep(.5, .44, max(e.x, e.y)); if (k > 0.) s = mix(1., tap(shade1, b - vec3(0., 0., .00012), .0009), k);
   vec3 a = (sun0 * vec4(w + N * .42 * slope, 1.)).xyz; e = abs(a - .5); k = smoothstep(.5, .45, max(e.x, e.y)); if (k > 0.) s = mix(s, tap(shade0, a - vec3(0., 0., .00004 + .00016 * (slope - 1.)), .0011), k);
   vec3 j = (sun2 * vec4(w, 1.)).xyz; e = abs(j - .5); if (max(e.x, e.y) < .49) s *= tap(shade2, j - vec3(0., 0., .00012), .010);
-  vec2 q = (w.xz - sunDir.xz / max(sunDir.y, .2) * 1700.) / 11000. + time * .0011; return s * mix(1., .52, smoothstep(.54, .74, texture(noise, q).r * .72 + texture(noise, q * 3.1).g * .28) * (1. - night) * step(.4, sunDir.y));
+  vec2 q = (w.xz - sunDir.xz / max(sunDir.y, .2) * 1700.) / 11000. + time * .0011; return s * mix(1., .52, smoothstep(.54, .74, texture(noise, q).r * .72 + texture(noise, q * 3.1).g * .28) * (1. - night) * (1. - space) * step(.4, sunDir.y));
 }
 // light from the sky and the ground. the "open" map knows how built-up each spot is: between towers there is less sky, and more light thrown back by sunny walls.
 vec3 fireLight(vec3 N, vec3 w) { if (boom.w <= 0.) return vec3(0.); vec3 b = boom.xyz - w; float d = dot(b, b); return vec3(1., .50, .17) * boom.w * (.3 + .7 * max(dot(N, b) / sqrt(d + 1e-3), 0.)) / (1. + d / 700.); }
@@ -64,22 +66,40 @@ vec3 mirror(vec3 R, float rough) { vec3 a = sky(normalize(vec3(R.x, max(R.y, .0)
 // The picture's alpha says how much of a pixel is open water, so see-through things must leave it alone.
 const OVER = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, ADD = { ...OVER, blendDst: THREE.OneFactor };
 export const overlay = m => Object.assign(m, OVER, { blendDst: THREE.OneFactor });
+// The Earth from above, worked out for each pixel: a line of sight against a ball 6371 km in radius. `high` is where the camera hangs over the city (km) and how far the
+// real city has given way to this picture. Near the middle the city's own photo is laid in at true scale, so one turns into the other without a seam.
+const GLOBE = `uniform sampler2D earth, veil, cityPic; uniform vec4 high; uniform mat3 home;
+vec3 globe(vec3 d) {
+  const float R = 6371.; float H = high.z, b = (R + H) * d.y, q = H * (2. * R + H), disc = b * b - q, thick = 1. - exp(-H / 9.); vec3 blue = vec3(.20, .43, 1.);
+  if (disc < 0. || b > 0.) { float h = b > 0. ? H : -disc / (sqrt(R * R - disc) + R); vec3 n = normalize(vec3(0., R + H, 0.) - d * min(b, 0.)); float lit = smoothstep(-.12, .35, dot(n, sunDir)) * (1. - night * .93); return blue * (exp(-h / 11.) * 1.0 + exp(-h / 42.) * .20) * lit * thick * mix(1., .4, smoothstep(0., .35, d.y)); }
+  float t = q / (-b + sqrt(disc)); vec3 P = vec3(0., R + H, 0.) + d * t, n = P / R; vec2 at = high.xy + d.xz * t; vec3 g = home * n; float slant = max(dot(n, -d), .02);
+  vec2 uv = vec2(atan(g.y, g.x) / 6.28318 + .5, .5 - asin(clamp(g.z, -1., 1.)) / 3.14159); float lod = max(0., log2(t / px / slant / 9.8));
+  vec3 c = pow(textureLod(earth, uv, lod).rgb, vec3(2.2)) * 1.75; float grain = texture(noise, at / 90.).r * .6 + texture(noise, at / 23.).g * .4; c *= mix(1., .72 + .56 * grain, exp(-H / 160.)); vec2 l = at / 49.152; float near = max(abs(l.x), abs(l.y));
+  if (near < .5) c = mix(c, pow(texture(cityPic, l + .5).rgb, vec3(2.2)), smoothstep(.5, .28, length(l) + (grain - .5) * .22) * (1. - .72 * smoothstep(20., 160., H)));
+  vec4 v = textureLod(veil, uv, max(0., lod - 1.)); float cloud = smoothstep(.12, .85, v.r + (texture(noise, at / 310.).r - .5) * .30 * v.r) * smoothstep(14., 70., H + min(length(at), 900.) * .05);
+  float nl = dot(n, sunDir), day = smoothstep(-.08, .30, nl) * (1. - night * .97); vec3 light = amb * .9 + sunCol * max(nl, 0.) * .95; float sea = smoothstep(.02, .07, c.b - c.r) * step(.5, near);
+  c = c * light + sunCol * sea * pow(max(dot(reflect(d, n), sunDir), 0.), 60.) * .35 * day; c += vec3(1., .70, .36) * pow(v.g, 1.6) * (1. - day) * 1.6 * (1. - cloud * .7); c = mix(c, vec3(.92) * (amb * .8 + sunCol * max(nl, .02) * .8), cloud * .92);
+  return mix(c, blue * .72 * day, thick * (.05 + .85 * pow(1. - slant, 4.5))); }
+vec3 stars(vec3 v) { vec3 q = v * 210., i = floor(q); float h = hash(i.xy + i.z * 17.), k = fract(h * 731.); vec3 q2 = v * 90., i2 = floor(q2); float h2 = hash(i2.yz + i2.x * 31.); return mix(vec3(1., .85, .7), vec3(.7, .85, 1.), k) * (step(.985, h) * (.25 + k) * smoothstep(.45, 0., length(fract(q) - .5)) + step(.993, h2) * 2.2 * smoothstep(.30, 0., length(fract(q2) - .5))) + vec3(.10, .11, .16) * pow(max(0., 1. - abs(dot(v, normalize(vec3(.45, .35, .82)))) * 2.6), 2.) * (.3 + .7 * texture(noise, v.xz * .9 + v.y).r) * .22; }
+`;
 const mat = ({ lit, ...o }) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, ...o, uniforms: { ...U, ...o.uniforms }, vertexShader: COMMON + o.vertexShader, fragmentShader: COMMON + (lit ? LIGHT : '') + 'out vec4 col;\n' + o.fragmentShader });
 
 export const skyMat = () => mat({ side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: `out vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
-  fragmentShader: `in vec3 d; void main() { vec3 v = normalize(d), c = sky(v); float s = dot(v, sunDir);
+  fragmentShader: GLOBE + `in vec3 d; void main() { vec3 v = normalize(d), c = sky(v); float s = dot(v, sunDir);
     c += sunCol * smoothstep(.99972, .99984, s) * mix(14., 9., night);
     if (v.y > 0.) { vec2 q = v.xz / (v.y + .12); float n = texture(noise, q * .045 + time * .0003).r * .6 + texture(noise, q * .16).g * .4; c = mix(c, hor * .55 + sunCol * .42 + amb * .3, smoothstep(.52, .86, n) * (.42 - .3 * night) * smoothstep(0., .22, v.y)); }
     if (night > .5 && v.y > 0.) { vec3 q = v * 190.; vec3 i = floor(q); float h = hash(i.xy + i.z * 17.); c += vec3(.8, .9, 1.) * step(.9965, h) * smoothstep(.45, .0, length(fract(q) - .5)) * smoothstep(.02, .3, v.y) * night * .9; }
+    if (space > 0. || high.w > 0.) { vec3 e = globe(v); bool open = (6371. + high.z) * v.y > 0. || pow((6371. + high.z) * v.y, 2.) < high.z * (12742. + high.z); if (open) e += stars(v) + sunCol * (smoothstep(.99972, .99984, s) * 14. + pow(max(s, 0.), 900.) * .8); c = mix(c, e, mix(space, high.w, smoothstep(.04, -.08, v.y))); }
     col = vec4(show(c), 1.); }` });
 
 export const groundMat = () => mat({ lit: true, uniforms: { map: { value: null }, box: { value: new THREE.Vector3() }, waterFar: U.waterFar, waterNear: U.waterNear, waterInfo: U.waterInfo },
   vertexShader: `uniform vec3 box; in vec3 nor; out vec2 uv_; out vec3 w, n; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = nor; uv_ = (w.xz - box.xy) / box.z; gl_Position = projectionMatrix * viewMatrix * p; }`,
-  fragmentShader: `in vec2 uv_; in vec3 w, n; uniform sampler2D map, waterFar, waterNear; uniform vec4 waterInfo;` + WATER_WAVES + `
+  fragmentShader: GLOBE + `uniform vec3 scars[12]; uniform int scarN; in vec2 uv_; in vec3 w, n; uniform sampler2D map, waterFar, waterNear; uniform vec4 waterInfo;` + WATER_WAVES + `
     void main() {
       vec3 c = pow(texture(map, uv_).rgb, vec3(2.2)), N = normalize(n), v = w - cameraPosition; float l = length(v); v /= l;
       float near = 1. - smoothstep(500., 2600., l), g = texture(noise, w.xz / 23.).r * .6 + texture(noise, w.xz / 5.3).g * .4; c *= mix(1., .55 + .9 * g, near * .55);
       float fine = 1. - smoothstep(60., 260., l), rough = .8; if (fine > 0.) { float grass = smoothstep(.0, .05, c.g - max(c.r, c.b) * .97), t1 = texture(noise, w.xz / 1.9).b, t2 = texture(noise, w.xz / .62).a, t3 = texture(noise, w.xz / 7.).g; /* turf stands up in tufts, tar and concrete are grainy with worn patches */ float relief = mix(t2 * .008 + t3 * .012, t1 * .07 + t2 * .025, grass); N = normalize(mix(N, bump(N, w, relief), fine * .8)); c *= mix(1., mix(.88 + .24 * t2, .80 + .40 * t1, grass), fine); rough = mix(.55 + .3 * t3, .95, grass); }
+      for (int i = 0; i < scarN; i++) { float d = length(w.xz - scars[i].xy) / scars[i].z; if (d < 1.) { float t = texture(noise, w.xz / 37.).g; c = mix(c, vec3(.030, .026, .022) * (.6 + g), smoothstep(1., .55, d + (t - .5) * .5) * .88); } }
       float flat_ = max(sunDir.y, .12), nl = max(dot(N, sunDir), 0.); float dark = dot(c, vec3(.3, .55, .15)), sh = shadow(w, N); sh = mix(1., sh, night > .5 || sunDir.y < .3 ? 1. : smoothstep(.012, .085, dark) * .9); /* the photo has its own shadows by day */ vec3 lit = c * (vec3(1., .62, .32) * night * .085 * (.35 + dark * 3.) + around(N, w) * .95 + sunCol * mix(flat_, nl, .75) * sh) + sunCol * sh * ggx(N, v, rough) * .035 * fine;
       vec2 q = w.xz / waterInfo.x + .5, r = w.xz / waterInfo.z + .5; float inside = step(max(abs(w.x), abs(w.z)), waterInfo.z * .497);
       float s = inside > .5 ? (texture(waterNear, r).r - .502) * 2. * waterInfo.w : (texture(waterFar, q).r - .502) * 2. * waterInfo.y;
@@ -90,14 +110,22 @@ export const groundMat = () => mat({ lit: true, uniforms: { map: { value: null }
         vec3 wc = mix(deep, sky(R), min(f, .8)) + sunCol * sh * pow(max(dot(R, sunDir), 0.), mix(520., 110., smoothstep(0., 5000., l))) * mix(5., 3., night);
         lit = mix(lit, wc, wet);
       }
-      col = vec4(air(lit, w), 1. - wet); }` });
+      col = vec4(air(lit, w), 1. - wet); if (high.w > 0.) col = vec4(mix(col.rgb, globe(v), high.w), mix(col.a, 1., high.w)); }` });
 
 const TREE_V = `uniform float reach; uniform vec3 eye; in vec4 at; in vec3 leaf; out vec2 q; flat out vec3 c; flat out float s; out vec3 w; void main() { vec4 p = modelMatrix * vec4(at.xyz, 1.); float d = distance(p.xyz, eye), z = at.w * (1. - smoothstep(reach * .8, reach, d)); p.y += z * .34; q = position.xy; c = leaf; s = fract(at.x * 7.13 + at.z * 3.71); w = p.xyz; vec4 m = viewMatrix * p; m.xy += position.xy * z * .62; m.z += z * .3; gl_Position = projectionMatrix * m; }`;
 const solidShadow = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: `out vec4 col; void main() { col = vec4(1.); }` });
 
 // Buildings, bridges, landmarks and the jet. kind: 0 house 1 brick 2 office 3 glass 4 shed, 5 roof, 6 plain, 7 shiny, 8 glowing
-export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side ?? THREE.FrontSide, defines: o.jet ? { JET: 1 } : {}, uniforms: o.uniforms || {},
-  vertexShader: `in vec4 nk, tint; in vec2 fac; out vec3 w, n, l3; flat out vec4 c; flat out float k; out vec2 f; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; l3 = position; k = floor(nk.w + .5); c = tint; f = fac * .1; gl_Position = projectionMatrix * viewMatrix * p; }`,
+export const solidMat = (o = {}) => /* kinds: 0-4 walls, 5 roofs, 6 plain, 7 lacquer, 8 lamps, 9 rubble */ Object.assign(mat({ lit: true, side: o.side ?? THREE.FrontSide, defines: o.jet ? { JET: 1 } : {}, uniforms: o.uniforms || {},
+  vertexShader: `in vec4 nk, tint; in vec2 fac;
+#ifdef JET
+ in vec3 rest;
+#endif
+ out vec3 w, n, l3; flat out vec4 c; flat out float k; out vec2 f; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; l3 = position;
+#ifdef JET
+ l3 = rest;
+#endif
+ k = floor(nk.w + .5); c = tint; f = fac * .1; gl_Position = projectionMatrix * viewMatrix * p; }`,
   fragmentShader: `in vec3 w, n, l3; flat in vec4 c; flat in float k; in vec2 f;
 #ifdef JET
     uniform sampler2D mark; uniform vec3 under; uniform float hot;
@@ -149,6 +177,9 @@ export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side 
         glow += a * vec3(1., .66, .36) * night * .16 * exp(-max(f.y, 0.) / 9.);
       } else if (k < 5.5) { float s = texture(noise, w.xz / 11.).r; float fine = texture(noise, w.xz / 2.7).g; o = a * day * (.74 + .34 * s + .18 * fine) + sunCol * sh * ggx(N, v, rough) * .045; }
       else if (k < 6.5) o = a * day;
+      else if (k > 9.5) { // cut open: floors, columns and dark rooms
+        float y = fract(l3.y / 3.6), x = fract((l3.x + l3.z) / 6.5), slab = smoothstep(.20, .16, y), post = smoothstep(.10, .07, x), t = texture(noise, l3.xy / 5. + l3.z * .13).r, r = hash(floor(vec2((l3.x + l3.z) / 6.5, l3.y / 3.6))); vec3 room = mix(vec3(.045, .042, .04), vec3(.20, .17, .13), r * r) * (.4 + y * .5); bool top = abs(N.y) > .7 && abs(n.y) > .5; o = mix(room, a, max(slab, post)) * (.55 + .8 * t); if (top) o = a * (.45 + .8 * t); o *= day; }
+      else if (k > 8.5) { float t1 = texture(noise, w.xz / 9. + w.y * .11).r, t2 = texture(noise, w.xz / 2.3 + w.y * .4).g, t3 = texture(noise, w.zx / .7 + w.y).b; N = normalize(N + vec3(t2 - .5, .35, t3 - .5) * 1.6); nl = max(dot(N, sunDir), 0.); day = around(N, w) + sunCol * nl * shadow(w, vec3(0., 1., 0.)); o = mix(a, vec3(.022, .020, .018), smoothstep(.38, .66, t1) * .8) * (.45 + 1.1 * t2) * day + vec3(2.4, .50, .06) * smoothstep(.70, .80, t3 * .5 + t1 * .5) * (.35 + night) * (.6 + .4 * sin(time * 1.7 + t2 * 40.)); }
 #ifdef JET
       else if (k < 7.5) { // the jet: weathered satin paint; the nozzles are heat-stained metal
         if (dot(N, v) > 0.) N = -N; vec3 q; float metal = c.a < .1 ? 1. : 0.; vec3 pa = a; if (metal < .5) { a = airframe(a, l3, N, px_, q); N = normalize(mix(N, bump(N, w, q.z), 1. - smoothstep(.02, .07, px_))); } else { float n4 = texture(noise, vec2(atan(l3.y, abs(l3.x) - .5) * .9, l3.z * .25)).r; a = mix(vec3(.13, .12, .12), mix(vec3(.22, .14, .08), vec3(.11, .11, .15), n4), smoothstep(6.2, 7.5, l3.z)) * (.5 + n4); q = vec3(.42, 1., 0.); }
@@ -182,16 +213,23 @@ export const cloudMat = () => mat({ ...OVER, vertexShader: `in vec4 at; in float
   fragmentShader: `in vec2 q; flat in float s; in vec3 w; in float fade; void main() { float r = dot(q, q); if (r > 1.) discard; float n = texture(noise, q * .13 + s).r * .6 + texture(noise, q * .37 + s * 3.).g * .3 + texture(noise, q * 1.1 + s).b * .1; float a = smoothstep(.32, .78, n + (1. - r) * .55 - .28) * fade * (1. - r * r); vec3 c = amb * .95 + sunCol * (.40 + .35 * q.y + .25 * n) + hor * .12; col = vec4(show(air(c, w)), a * .8); }` });
 
 // Reheat. Long burning streaks torn by noise, with the bright knots of a fast exhaust near the nozzle. layer 0 is the hot core, 1 the ragged outside.
-export const flameMat = layer => mat({ ...OVER, blendSrc: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { power: { value: 0 }, layer: { value: layer } }, vertexShader: `uniform float power, layer; out vec2 u; out vec3 n, v; void main() { u = uv; float d = uv.y, t = uv.x * 6.2832, len = (layer < .5 ? 4.6 : 11.) * (.16 + .84 * power), r = (layer < .5 ? .25 : .37) * mix(1., layer < .5 ? .25 : .5, pow(d, 1.3)) * (1. + (layer < .5 ? 0. : .5) * sin(min(d * 5., 1.57)) * power);
+const DYE = { value: new THREE.Vector3(1, 1, 1) }; export const dye = c => DYE.value.set(...c);
+export const flameMat = layer => mat({ ...OVER, blendSrc: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { power: { value: 0 }, layer: { value: layer }, dye: DYE }, vertexShader: `uniform float power, layer; out vec2 u; out vec3 n, v; void main() { u = uv; float d = uv.y, t = uv.x * 6.2832, len = (layer < .5 ? 4.6 : 11.) * (.16 + .84 * power), r = (layer < .5 ? .25 : .37) * mix(1., layer < .5 ? .25 : .5, pow(d, 1.3)) * (1. + (layer < .5 ? 0. : .5) * sin(min(d * 5., 1.57)) * power);
     float j = textureLod(noise, vec2(uv.x * 2., d * .8 - time * 2.6), 0.).r - .5; r *= 1. + j * d * 2.4 * layer; vec3 p = vec3(cos(t) * r, sin(t) * r + d * d * .12 * layer, d * len); vec4 m = modelViewMatrix * vec4(p, 1.); n = normalMatrix * vec3(cos(t), sin(t), .1); v = m.xyz; gl_Position = projectionMatrix * m; }`,
-  fragmentShader: `in vec2 u; in vec3 n, v; uniform float power, layer; void main() { float d = u.y, f = abs(dot(normalize(n), normalize(v))), a = texture(noise, vec2(u.x * 2., d * .55 - time * 3.1)).r, b = texture(noise, vec2(u.x * 5. + .3, d * 1.7 - time * 5.3)).g, k = texture(noise, vec2(u.x * 9., d * 3.1 - time * 7.7)).b, tear = a * .5 + b * .32 + k * .18;
-    if (layer < .5) { float knot = pow(.5 + .5 * cos(d * 6.2832 * 4.5), 3.) * exp(-d * 2.); vec3 c = mix(vec3(.45, .58, 1.), vec3(1., .55, .20), smoothstep(.05, .8, d)); col = vec4(c * pos(1. - d, 1.2) * f * (.9 + 3. * knot + .8 * (tear - .4)) * power * power * 5., .25 * f * power * pos(1. - d, 1.)); return; }
-    float bite = smoothstep(d * .62 + .10, d * .62 + .34, tear + .10), grit = smoothstep(.30, .72, b * .6 + k * .4); vec3 c = mix(vec3(1., .62, .24), vec3(1., .20, .035), smoothstep(.0, .62, d + (1. - tear) * .3)); float k2 = bite * f * pos(1. - d, .5) * power; col = vec4(c * k2 * (.5 + 2.2 * grit) * 2.6, k2 * .72); }` });
+  fragmentShader: `in vec2 u; in vec3 n, v; uniform float power, layer; uniform vec3 dye; void main() { float d = u.y, f = abs(dot(normalize(n), normalize(v))), a = texture(noise, vec2(u.x * 2., d * .55 - time * 3.1)).r, b = texture(noise, vec2(u.x * 5. + .3, d * 1.7 - time * 5.3)).g, k = texture(noise, vec2(u.x * 9., d * 3.1 - time * 7.7)).b, tear = a * .5 + b * .32 + k * .18;
+    if (layer < .5) { float knot = pow(.5 + .5 * cos(d * 6.2832 * 4.5), 3.) * exp(-d * 2.); vec3 c = mix(vec3(.45, .58, 1.), vec3(1., .55, .20), smoothstep(.05, .8, d)); col = vec4(c * pos(1. - d, 1.2) * f * (.9 + 3. * knot + .8 * (tear - .4)) * power * power * 5. * dye, .25 * f * power * pos(1. - d, 1.)); return; }
+    float bite = smoothstep(d * .62 + .10, d * .62 + .34, tear + .10), grit = smoothstep(.30, .72, b * .6 + k * .4); vec3 c = mix(vec3(1., .62, .24), vec3(1., .20, .035), smoothstep(.0, .62, d + (1. - tear) * .3)); float k2 = bite * f * pos(1. - d, .5) * power; if (dye.x < .99 || dye.y < .99) c = dye * (.35 + .9 * c.g); col = vec4(c * k2 * (.5 + 2.2 * grit) * 2.6, k2 * .72); }` });
 // a low ring of dust and pressure that runs out over the ground
 export const ringWave = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { power: { value: 0 } }, vertexShader: `out vec3 w; out float r; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; r = length(position.xy); gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: `in vec3 w; in float r; uniform float power; void main() { float n = texture(noise, w.xz / 23.).r; float a = smoothstep(.55, .9, r) * smoothstep(1., .94, r) * power * (.35 + .8 * n); col = vec4(air(vec3(.62, .56, .47) * (amb + sunCol * .4), w), a * .7); }` });
 // the canopy: tinted glass that mirrors the sky
 export const canopyMat = () => mat({ ...OVER, lit: true, side: THREE.DoubleSide, vertexShader: `in vec4 nk; out vec3 w, n; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: `in vec3 w, n; void main() { vec3 N = normalize(n), v = normalize(w - cameraPosition); if (dot(N, v) > 0.) N = -N; float f = .06 + .8 * pos(1. - max(dot(N, -v), 0.), 4.); vec3 c = mirror(reflect(v, N), .06) * f + sunCol * ggx(N, v, .14) * .16; float a = clamp(.26 + f, 0., 1.); col = vec4((c + vec3(.020, .026, .022) * amb) / a, a); }` });
 export const trailMat = () => mat({ ...OVER, side: THREE.DoubleSide, vertexShader: `in float a; out float o; void main() { o = a; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, fragmentShader: `in float o; void main() { col = vec4(show(amb * 1.1 + sunCol * .7), o * .5); }` });
+// flying pieces of wall, slab and frame: one small box each, all drawn in one go
+export const chipMat = () => mat({ lit: true, vertexShader: `in vec4 at, spin; in vec4 tone; out vec3 w, n; flat out vec3 c; void main() { vec3 a = spin.xyz; float s = sin(spin.w), k = cos(spin.w); vec3 z = position * vec3(1., .35 + fract(tone.w * 7.) * .5, .4 + fract(tone.w * 13.) * .7) * at.w, m = normal; z = z * k + cross(a, z) * s + a * dot(a, z) * (1. - k); m = m * k + cross(a, m) * s + a * dot(a, m) * (1. - k); w = at.xyz + z; n = m; c = tone.rgb; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+  fragmentShader: `in vec3 w, n; flat in vec3 c; void main() { vec3 N = normalize(n); float t = texture(noise, w.xz / 1.7 + w.y * .4).g; col = vec4(air(pow(c, vec3(2.2)) * (.5 + t) * (around(N, w) + sunCol * max(dot(N, sunDir), 0.)), w), 1.); }` });
+// anything made of light: shields, shock fronts, beams, the glow of coming home. Bright at the rim (soft > 0) or in the middle (soft < 0)
+export const shellMat = (tone = [1, .5, .2], soft = 2) => mat({ ...ADD, side: THREE.DoubleSide, uniforms: { tone: { value: new THREE.Vector3(...tone) }, power: { value: 0 }, soft: { value: soft } }, vertexShader: `out vec3 n, v, l; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); l = position; n = normalMatrix * normal; v = m.xyz; gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `in vec3 n, v, l; uniform vec3 tone; uniform float power, soft; void main() { float f = abs(dot(normalize(n), normalize(v))), k = soft > 0. ? pow(1. - f, soft) : pow(f, -soft), t = texture(noise, l.xy * .9 + l.z * .6 - time * .7).r; col = vec4(tone * k * power * (.55 + .9 * t), 1.); }` });
 export const ringMat = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { tone: { value: new THREE.Vector3(1, .3, .12) }, power: { value: 1 } }, vertexShader: `out vec3 n, v; void main() { float far = length((modelViewMatrix * vec4(0., 0., 0., 1.)).xyz); vec4 m = modelViewMatrix * vec4(position + normal * clamp(far * .0016 - .5, 0., 3.), 1.); n = normalMatrix * normal; v = m.xyz; gl_Position = projectionMatrix * m; }`, fragmentShader: `in vec3 n, v; uniform vec3 tone; uniform float power; void main() { float f = abs(dot(normalize(n), normalize(v))); col = vec4(show(tone * mix(1.15, .8, night) * (1. + 1.1 * pos(1. - f, 2.)) * (.8 + .2 * sin(time * 5.))), power); }` });
 
 // a friendly outline: your own best run, flown again beside you

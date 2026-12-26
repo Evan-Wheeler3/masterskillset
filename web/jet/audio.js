@@ -51,6 +51,14 @@ export class Sound {
   missile() { this.tone(140, .12, .25, 'square', 60); this.hiss(700, .2, .5, 3000); this.hiss(4200, 1.8, .85, 240, null, .2); }
   locked() { this.tone(1320, .07, .08, 'square'); this.tone(1320, .07, .08, 'square', 1320, .11); }
   ping() { this.tone(2100, .06, .07, 'triangle', 1500); }
+  rumble(at, v) { this.hiss(420, 3.2, Math.min(1.6, .5 + v * .5), 40, at, .1, 320); this.hiss(1500, 1.6, .35, 160, at, .5, 260); }
+  shot(rate) { rate > .5 ? (this.tone(1800, .22, .16, 'sawtooth', 90), this.hiss(7000, .3, .5, 500)) : this.tone(760, .10, .07, 'square', 240); }
+  zap(at) { this.hiss(3400, .12, .5, 700, at, 0, 120); }
+  hurt(shield) { shield ? this.tone(520, .16, .12, 'triangle', 260) : this.hiss(1500, .3, .7, 120); }
+  alarm() { for (const t of [0, .16, .32]) this.tone(980, .09, .09, 'square', 980, t); }
+  charge(k) { const l = k === 'sun' ? 2 : .8; this.tone(90, l, .3, 'sawtooth', 620); this.tone(180, l, .12, 'triangle', 1900); }
+  dock() { this.duck = .4; [294, 392, 440, 587].forEach((f, i) => this.tone(f, 1.6, .10, 'triangle', f, i * .16)); this.hiss(1200, 1.4, .35, 200, null, .5); }
+  buy() { [880, 1175, 1760].forEach((f, i) => this.tone(f, .25, .09, 'triangle', f, i * .07)); }
   splash() { this.duck = 0; this.mood = 0; this.hiss(5000, 1.6, 1.1, 300); this.tone(70, .7, .5, 'sine', 35); }
   pass(at) { this.hiss(2600, .6, .9, 240, at, 0, 26); }
   boom(at, cam, v = 1.1) { const d = Math.hypot(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z); if (d < 3500) this.burst(v, at, d / 340); } // sound takes its time
