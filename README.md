@@ -129,7 +129,7 @@ Add `?check` to the address to print shader errors.
 
 ## Low Pass
 
-`web/jet/` is a jet flying game over a real city, for phone and computer browsers. Fly freely and find landmarks, race through rings, start anywhere by tapping the map, and choose day, sunset or night. Drag to steer (or arrow keys, or a gamepad): pull down to climb, push up to dive, hold down for a loop. The map screen has a switch for the other way round. Finds and best times are saved in the browser.
+`web/jet/` is a jet flying game over a real city, for phone and computer browsers. Fly freely and find landmarks, race through rings, start anywhere by tapping the map, and choose day, sunset or night. Drag to steer (or arrow keys, or a gamepad): pull down to climb, push up to dive, hold down for a loop. The map screen has a switch for the other way round. The Roll button (Q and E, or the shoulder buttons) does barrel rolls. Free flight, also on the map screen, turns off self-leveling. Finds and best times are saved in the browser.
 
 The city is built from open data: the shape of the ground, aerial and satellite photos, every building outline with its height, roads, bridges, water, land use and neighborhood names. Where no aerial photo has been downloaded, the ground is painted from the 10 m satellite picture, the streets, the car parks and the land use. Trees stand where the pictures show canopy; which cars are parked where, window lights and some building heights are made up.
 
