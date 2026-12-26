@@ -4,7 +4,7 @@ import { rng } from './hole.js';
 import { lookOf, skyOf } from './mood.js';
 
 // Discs that are not fair on a hole when it snows or rains, from node fit.mjs
-const NOT = { 1: { snow: [9, 10], rain: [10] }, 2: { rain: [12] }, 3: { snow: [10] }, 8: { rain: [9, 10] }, 9: { rain: [13] }, 10: { rain: [15] }, 17: { rain: [12] }, 18: { rain: [12, 14, 15] } };
+const NOT = { 1: { snow: [9, 10] }, 3: { snow: [10] }, 7: { snow: [4] }, 10: { rain: [8, 9] } };
 // The holes in the rotation, and the discs each can be given. Only discs that can reach the pin in every wind they are dealt belong: node test.mjs survey. Holes 4 and 14 are longer than any disc here can fly, so they wait
 const PARK = 'Crockett Park', to = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const COURSES = Object.entries({ 1: to(9, 15), 2: to(11, 15), 3: [8, ...to(10, 15)], 5: to(4, 11), 6: to(4, 10), 7: to(4, 11), 8: [4, ...to(6, 10)], 9: [13, 15], 10: [...to(8, 12), 14, 15], 11: to(4, 12), 12: to(11, 15), 13: to(4, 12), 15: to(4, 12), 16: to(4, 11), 17: [12, 14, 15], 18: [12, 14, 15] }).map(([hole, discs]) => ({ id: `crockett-${hole}`, hole: +hole, park: PARK, discs, not: NOT[hole] }));
