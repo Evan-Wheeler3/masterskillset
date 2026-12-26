@@ -9,7 +9,7 @@ const BLUE = '#9db2ff', PINK = '#ff9fd0', MINT = '#7fe3c0', GOLD = '#ffd75a', WI
 // view: tee (behind the disc), sky (above the hole; top (higher still, where a flight with a lane is drawn as a straight line of its real length), pin, or rings (above the pin). demo: what the disc on the tee does
 export const PAGES = [
   { title: 'One throw a day', view: 'pin', text: 'Everyone gets the same hole and the same disc. You get one throw. Land closest to the pin.' },
-  { title: 'Aim', view: 'tee', demo: 'aim', text: 'Drag left or right to point the arrow.' },
+  { title: 'Aim', view: 'tee', demo: 'aim', text: 'Drag left or right to point your throw. The path shows how it leaves your hand.' },
   { title: 'Nose angle', view: 'top', html: '<p>The <b>Low</b> to <b>High</b> slider. A higher nose angle climbs more, but lands shorter.</p><p>A lower one goes farther. Just don\u2019t throw it into the ground.</p>', flights: [fly(2, 'High nose', BLUE, { power: .84, loft: 12, lane: -9 }), fly(2, 'Low nose', GOLD, { power: .84, loft: 3, lane: 9 })] },
   { title: 'Hyzer and anhyzer', view: 'sky', html: '<p><b>Hyzer</b> means a harder fade.</p><p><b>Anhyzer</b> means a harder turn.</p>', flights: [fly(2, 'Hyzer', BLUE, { tilt: -22, aim: 6 }), fly(2, 'Flat', GOLD), fly(2, 'Anhyzer', PINK, { tilt: 20, aim: -5 })] },
   { title: 'Throw', view: 'tee', demo: 'pull', text: 'Tap <b>Set line</b>. Then pull back for power and let go. Pull farther to throw harder.' },

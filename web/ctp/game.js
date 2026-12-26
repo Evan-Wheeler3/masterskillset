@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { DISCS, STEP, outcome, play as solve, release, step } from './flight.js';
-import { ALL, COURSES, SOLID, ZONES, challenge, dateOf, today, zone } from './day.js';
+import { arch, DISCS, outcome, play as solve, release, spinOf, step, STEP } from './flight.js';
+import { ALL, COURSES, ZONES, challenge, dateOf, rules, today, zone } from './day.js';
 import { blow, place } from './real.js';
 import { SEE } from './alive.js';
 import { blocked } from './stand.js';
@@ -26,7 +26,7 @@ let ratio = Math.min(2, devicePixelRatio || 1); gl.setPixelRatio(ratio);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .1, 900), eye = new THREE.Vector3(0, 3, 6), look = new THREE.Vector3(0, 1, -20), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(.105, 20), new THREE.MeshBasicMaterial({ color: '#0a1a10', transparent: true, opacity: .5, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 const stow = m => { m.rotation.order = 'YXZ'; m.visible = false; scene.add(m); return m; }; let discs = [];
-const arrow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fbf8ea', toneMapped: false, fog: false, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide })); arrow.frustumCulled = false; scene.add(arrow);
+const path = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); path.frustumCulled = false; path.renderOrder = 5; path.visible = false; scene.add(path);
 const TR = 420, trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
 trail.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 6), 3)); { const ix = []; for (let i = 0; i < TR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.geometry.setIndex(ix); }
 const tape = new THREE.Mesh(new THREE.BoxGeometry(1, .012, .07, 60), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); tape.visible = false; tape.frustumCulled = false; scene.add(tape); const tapeBase = tape.geometry.attributes.position.array.slice();
@@ -49,7 +49,7 @@ let page = 0, practice = false; const guide = lesson(scene, $('tags'));
 const drop = w => { scene.remove(w); w.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); }); };
 function setHole(c) {
   if (world) drop(world);
-  clear(); hole = place(real, board.wind || undefined, !TEST && day < SOLID, skyOf(moodNow())); hole.day = c; world = buildPhoto(hole, scans, moodNow()); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; scene.environmentIntensity = world.around; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
+  clear(); hole = place(real, board.wind || undefined, TEST ? 0 : rules(day), skyOf(moodNow())); hole.day = c; world = buildPhoto(hole, scans, moodNow()); scene.add(world); scene.fog = world.fog; scene.environment = world.environment; scene.environmentIntensity = world.around; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = world.exposure; discs[c.disc] ||= stow(proDisc(c.disc, DISCS[c.disc].name)); gl.shadowMap.needsUpdate = true;
   say(); line = { ...FRESH, hand: line.hand }; air();
 }
 // The wind is this player's own for the day. Until they start, the hole has a light one and nothing shows it
@@ -66,7 +66,7 @@ function show(m) {
   mode = m; const on = (id, k) => $(id).hidden = !k, setting = m === 'line', ready = m === 'pull', looking = m === 'scout' || m === 'free';
   on('home', m === 'home'); on('end', m === 'end'); on('kit', setting); on('back', ready); on('power', ready); on('top', m !== 'home' && m !== 'end' && m !== 'learn'); on('side', setting || looking); on('hint', setting || ready || looking || m === 'send'); on('say', m === 'rest'); on('leave', m === 'line' && !practice); on('gear', setting); on('learn', m === 'learn'); on('tags', m === 'learn'); on('quit', practice && (setting || ready));
   $('scout').textContent = setting ? 'See the pin' : m === 'free' ? 'Back to result' : 'Back to the tee'; $('hint').className = setting ? 'aim' : 'low'; $('hint').textContent = m === 'send' ? '' : looking ? 'Drag to look around' : setting ? save.aimed ? '' : 'Drag to aim' : 'Pull back for power, let go to throw';
-  discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); arrow.visible = setting || ready; if (m !== 'learn') guide.close(); shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
+  discs.forEach((d, i) => d.visible = (setting || ready || m === 'send') && i === hole.day.disc); path.visible = setting || ready || m === 'send' && !film || m === 'fly' && !!fly?.arc; if (ready) ticks(); if (m !== 'learn') guide.close(); shadow.visible = m === 'fly'; pull = null; meter(0); aimView();
 }
 const meter = p => { $('power').firstElementChild.style.clipPath = `inset(${(100 - p * 100).toFixed(1)}% 0 0 0)`; };
 function tee() { fly = null; clear(); kit(); show('line'); }
@@ -80,12 +80,12 @@ async function thrown(t) {
 }
 // Which part was hit decides the sound: the band is a wide sheet, the tray is wire, the pole is a pipe
 function hears(what, v) {
-  const s = fly.s, h = s.p[1] - hole.pin.y; if (what === 'slide') return; const w = what === 'metal' ? h > 1.3 ? 'band' : h > .48 ? 'tray' : 'pole' : what === 'chains' && s.ace ? 'ace' : what;
+  const s = fly.s, h = s.p[1] - hole.pin.y; if (what === 'slide') return; const w = what === 'metal' ? h > 1.3 ? 'band' : h > .48 ? 'tray' : 'pole' : what === 'chains' && fly.r.ace ? 'ace' : what; if (what === 'chains') world.kick = clamp(v / 5, .5, 2.4);
   sound.play(w, v); sound.tap(w === 'ace' ? [70, 50, 50, 40, 90] : w === 'ground' ? 9 : w === 'leaves' ? 12 : 32);
 }
 function launch() {
   const r = done, t = r.throw; sent = null; sound.play('throw', 18);
-  fly = { t, s: release(t), r, spin: 0, acc: 0, n: 0, slow: 1 }; trail.geometry.attributes.position.array.fill(0); trail.geometry.setDrawRange(0, 0); trail.material.color.set(DISCS[t.disc].color); trail.visible = true; show('fly'); discs[t.disc].visible = true;
+  fly = { t, arc: film ? null : arch(t, hole), s: release(t), r, spin: 0, acc: 0, n: 0, slow: 1 }; trail.geometry.attributes.position.array.fill(0); trail.geometry.setDrawRange(0, 0); trail.material.color.set(DISCS[t.disc].color); trail.visible = true; show('fly'); discs[t.disc].visible = true;
 }
 function burst(p, color, n, up, spread) { drops.material.color.set(color); bits = Array.from({ length: n }, () => ({ p: p.clone(), v: V((Math.random() - .5) * spread, Math.random() * up, (Math.random() - .5) * spread), t: 0 })); drops.visible = true; }
 function landed() {
@@ -115,7 +115,7 @@ $('sendIt').addEventListener('click', async () => {
 // Leaderboard and score log
 let tab = 'mine', why = '';
 // A throw as the server keeps it, with where the disc lies worked out again
-const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind, hole?.old, hole?.sky)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
+const lands = e => { const s = e.lie ? { p: e.lie.slice(0, 3), n: e.lie.slice(3) } : solve(e.t, place(real, e.wind, TEST ? 0 : rules(day), hole?.sky)).s; return { x: s.p[0], y: s.p[1], z: s.p[2], n: s.n, throw: e.t, wind: e.wind, ft: e.ft, zone: e.zone, ob: e.zone === 6, ace: e.zone === 0, at: e.at }; };
 const item = (cls, z, ...cells) => { const li = document.createElement('li'); li.className = cls; li.dataset.z = z; for (const [tag, t] of cells) { const e = document.createElement(tag); e.textContent = t; li.append(e); } return li; };
 const local = () => board.state === 'on' && done && !replay && !board.days[day] ? 'This throw is only on this device, so it is not on the leaderboard.' : '';
 function scores() {
@@ -315,9 +315,26 @@ addEventListener('resize', size); size(); document.fonts?.ready.then(aimView);
 
 const q = new THREE.Quaternion(), UP = V(0, 1, 0), tmp = V(0, 0, 0);
 function pose(m, n, spin) { q.setFromUnitVectors(UP, tmp.set(...n)); m.quaternion.setFromAxisAngle(UP, spin).premultiply(q); }
-function aimArrow(a) {
-  const pts = [], ix = [], w = .13, N = 16, s = Math.sin(a), c = Math.cos(a); for (let i = 0; i <= N; i++) { const d = 1.6 + i * .62, k = i < N - 3 ? w : i === N - 3 ? w * 3 : w * 3 * (N - i) / 3; for (const e of [-1, 1]) { const x = s * d + c * k * e, z = -c * d + s * k * e; pts.push(x, hole.height(x, z) + .1, z); } if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
-  arrow.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); arrow.geometry.setIndex(ix);
+// The path this throw would take in still air, feathering out halfway: the wind and the end are left to judge. Before the pull it shows a firm throw. During it, it grows with the power, and it stays up while the disc flies
+const FIRM = .8;
+function aimPath(t, power) {
+  const key = [t.disc ?? hole.day.disc, t.hand, t.aim.toFixed(2), t.tilt, t.loft, power.toFixed(3), eye.x.toFixed(1), eye.y.toFixed(1), eye.z.toFixed(1)].join(); if (key === aimed) return; aimed = key; ribbon(arch({ disc: hole.day.disc, ...t, power: Math.max(power, .02) }, hole));
+}
+function ribbon(p) {
+  const pts = [], col = [], ix = []; if (p.length < 3) return path.geometry.setIndex([]);
+  p.forEach((q, i) => {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], t = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), away = V(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z), d = away.length(), flat = t.clone().cross(V(q[3], q[4], q[5])).normalize(), face = t.clone().cross(away).normalize(); if (face.dot(flat) < 0) face.negate();
+    const show = clamp((Math.hypot(q[0] - p[0][0], q[2] - p[0][2]) - .25) / .5, 0, 1) * (1 - Math.max(0, (q[6] - .08) / .92)) ** 1.7;   // a wide band that leans with the disc, and a thin bright line that always faces you
+    for (const [v, w, o] of [[flat, .035 + d * .011, .5], [face, .008 + d * .0032, .95]]) for (const e of [-1, 1]) { pts.push(q[0] + v.x * w * e, q[1] + v.y * w * e, q[2] + v.z * w * e); col.push(1, .965, .78, show * o); }
+    if (i) for (const o of [0, 2]) { const n = i * 4 + o, m = n - 4; ix.push(m, m + 1, n, m + 1, n + 1, n); }
+  });
+  path.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); path.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); path.geometry.setIndex(ix);
+}
+// A line on the power gauge for every 100 feet this disc would carry on this line in still air, or every 50 for a short throw
+function ticks(t = line) {
+  const at = [0]; for (let i = 1; i <= 25; i++) at.push(arch({ ...t, disc: hole.day.disc, power: i / 25 }, hole).carry * 3.28); const out = [], tall = innerHeight * .4 - 6, by = Math.max(...at) < 230 ? 50 : 100; let low = -1;
+  for (let ft = by; ft < 700; ft += by) { const i = at.findIndex(c => c >= ft); if (i < 1) break; const p = (i - 1 + (ft - at[i - 1]) / (at[i] - at[i - 1])) / 25; if (low >= 0 && (p - low) * tall < 15) continue; low = p; const e = document.createElement('b'); e.textContent = ft; e.style.bottom = `${p * 100}%`; out.push(e); }
+  if (out.length) out.at(-1).textContent += ' ft'; $('ticks').replaceChildren(...out);
 }
 // Where to stand to see the tape: behind the disc and a little to one side, coming closer until no tree is in the way
 function vantage(r, n, ux, uz) {
@@ -370,23 +387,23 @@ function move(dt, raw = 16) {
     const p = demo ? line.power : sent ? sent.power + .3 * (1 - Math.exp(-sent.age * 6)) : pull?.power || 0, a = line.aim * Math.PI / 180, l = line.loft * Math.PI / 180, f = [Math.sin(a), -Math.cos(a)], g0 = hole.height(0, 0), back = W < H ? 1.95 : 1.8;
     E.set(-f[0] * back, g0 + 1.86, -f[1] * back); T.set(f[0] * 30, g0 + 1.86 - (W < H ? mode === 'pull' ? 4.6 : demo ? 9 : 7.6 : 4) + clamp(hole.drop, -4, 2) * .3, f[1] * 30); if (win.seat && !demo) T.y = E.y - 30 * Math.tan(Math.atan(.61 / back) - Math.atan((win.seat - H / 2) / (H / 2 / Math.tan(cam.fov * Math.PI / 360)))); ease = 1 - Math.exp(-dt * 9);
     const m = discs[hole.day.disc], t = line.tilt * Math.PI / 180, b = p * .5, n = Math.cos(t) * Math.cos(l); m.position.set(-f[0] * b + Math.cos(a) * -p * .16 * line.hand, g0 + 1.25 + (still ? 0 : Math.sin(clock * 1.7) * .012), -f[1] * b + Math.sin(a) * -p * .16 * line.hand); pose(m, [Math.sin(t) * Math.cos(a) - f[0] * Math.sin(l), n, Math.sin(t) * Math.sin(a) - f[1] * Math.sin(l)], .4);
-    if (demo) { m.visible = arrow.visible = true; const pull = PAGES[page].demo === 'pull'; $('power').hidden = !pull; if (pull) meter(p); } if (aimed !== a) { aimArrow(a); aimed = a; } if (sent?.ready && sent.age > .3) launch();
+    if (demo) { m.visible = path.visible = true; const pull = PAGES[page].demo === 'pull'; if (pull && $('power').hidden) ticks({ ...line }); $('power').hidden = !pull; if (pull) meter(p); aimPath(line, PAGES[page].demo === 'pull' ? p : FIRM); } else aimPath(line, sent ? sent.power : mode === 'pull' ? p : FIRM); if (sent?.ready && sent.age > .3) launch();
   }
   if (mode === 'fly') {
-    const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
+    if (fly.arc) ribbon(fly.arc); const { t, s, r } = fly, close = Math.hypot(s.p[0] - pin.x, s.p[2] - pin.z), goal = close < 9 && s.air && !still ? .42 : 1; fly.slow += (goal - fly.slow) * Math.min(1, dt * 6); fly.acc += dt * fly.slow; let alive = true;
     while (fly.acc >= STEP && alive) {
-      fly.acc -= STEP; fly.p = [...s.p]; fly.tn = [...s.n]; alive = step(s, t, hole, (what, v) => { hears(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#6f8c34', what === 'tree' ? 8 : 16, 2.2, 4); if (what === 'chains') fly.ring = world.ring = 1; });
-      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); fly.tip = i; }
+      fly.acc -= STEP; fly.p = [...s.p]; fly.tn = [...s.n]; alive = step(s, t, hole, (what, v) => { hears(what, v); if (what === 'leaves' || what === 'tree') burst(V(...s.p), '#6f8c34', what === 'tree' ? 8 : 16, 2.2, 4); });
+      if (fly.n % 5 === 0 && fly.n / 5 < TR && s.air && !(s.L && close < .6)) { const i = fly.n / 5, a = trail.geometry.attributes.position.array, [vx, , vz] = s.v, l = Math.hypot(vx, vz) || 1, rx = -vz / l, rz = vx / l, ry = -(s.n[0] * rx + s.n[2] * rz) / Math.max(.3, s.n[1]), k = .03 / Math.hypot(1, ry); a.set([s.p[0] - rx * k, s.p[1] - ry * k, s.p[2] - rz * k, s.p[0] + rx * k, s.p[1] + ry * k, s.p[2] + rz * k], i * 6); fly.tip = i; }
       fly.n++;
     }
     const k = alive ? fly.acc / STEP : 1, from = fly.p || s.p, was = fly.tn || s.n, at = s.p.map((v, i) => from[i] + (v - from[i]) * k), lean = s.n.map((v, i) => was[i] + (v - was[i]) * k);   // where the disc is right now, between two steps
-    if (s.air && fly.tip >= 0 && fly.tip < TR - 1) { const a = trail.geometry.attributes.position, b = a.array, o = fly.tip * 6, c = [0, 1, 2].map(i => (b[o + i] + b[o + i + 3]) / 2); for (let i = 0; i < 6; i++) b[o + 6 + i] = b[o + i] - c[i % 3] + at[i % 3]; a.needsUpdate = true; trail.geometry.setDrawRange(0, (fly.tip + 1) * 6); }
-    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin -= t.hand * dt * fly.slow * Math.min(40, sp * 2.4); m.position.set(...at); pose(m, lean, fly.spin); if (at[1] - hole.height(at[0], at[2]) < .3) PRESS[1].set(at[0], at[2], 0); else PRESS[1].set(999, 999, 0);
+    if (s.air && !(s.L && close < .6) && fly.tip >= 0 && fly.tip < TR - 1) { const a = trail.geometry.attributes.position, b = a.array, o = fly.tip * 6, c = [0, 1, 2].map(i => (b[o + i] + b[o + i + 3]) / 2); for (let i = 0; i < 6; i++) b[o + 6 + i] = b[o + i] - c[i % 3] + at[i % 3]; a.needsUpdate = true; trail.geometry.setDrawRange(0, (fly.tip + 1) * 6); }
+    const m = discs[t.disc], sp = Math.hypot(...s.v), hs = Math.hypot(s.v[0], s.v[2]) || 1; fly.spin += dt * fly.slow * (s.L ? clamp(spinOf(s), -40, 40) : -t.hand * Math.min(40, sp * 2.4)); m.position.set(...at); pose(m, lean, fly.spin); if (at[1] - hole.height(at[0], at[2]) < .3) PRESS[1].set(at[0], at[2], 0); else PRESS[1].set(999, 999, 0);
     const gy = hole.height(at[0], at[2]); shadow.position.set(at[0], gy + .012, at[2]); shadow.material.opacity = clamp(.6 - (at[1] - gy) * .04, .15, .6); shadow.scale.setScalar(1 + (at[1] - gy) * .1);
     if (sp > 2 && hs > 1) { fly.dx = s.v[0] / hs; fly.dz = s.v[2] / hs; } const near = clamp(1 - close / 22, 0, 1), dx = fly.dx ?? 0, dz = fly.dz ?? -1; const far = 3.5; E.set(at[0] - dx * far, Math.max(at[1] + .7, gy + .75), at[2] - dz * far); E.y = Math.max(E.y, hole.height(E.x, E.z) + .6); T.set(at[0] + dx * 8, at[1] - .4, at[2] + dz * 8).lerp(tmp.set(pin.x, pin.y + .9, pin.z), near * .55);
     // The camera rides with the disc, so uneven frames never shake it. Only its place around the disc is eased
     const mx = at[0] - (fly.lx ?? at[0]), mz = at[2] - (fly.lz ?? at[2]); fly.lx = at[0]; fly.lz = at[2]; eye.x += mx; eye.z += mz; look.x += mx; look.z += mz; ease = 1 - Math.exp(-dt * 6); const up = 1 - Math.exp(-dt * 7); eye.y += (E.y - eye.y) * up; look.y += (T.y - look.y) * up;
-    sound.slide(s.air || !alive ? 0 : Math.hypot(...s.v)); if (!alive) landed();
+    sound.slide(s.air || !alive ? 0 : sp * (s.roll ? .35 : 1)); if (!alive) landed();
   }
   if (mode === 'rest') {
     after += dt; const r = fly.r, x = (r.x + pin.x) / 2, z = (r.z + pin.z) / 2, n = Math.hypot(r.x - pin.x, r.z - pin.z), ux = n > .5 ? (r.x - pin.x) / n : .6, uz = n > .5 ? (r.z - pin.z) / n : .8;
@@ -408,7 +425,7 @@ function move(dt, raw = 16) {
   }
   world.tick?.(cam, clock, hole.wind);
   const F = world.basket.flag, a = F.geometry.attributes.position, b = F.base, blow = clamp(hole.mph / 12, .15, 1); F.rotation.y = Math.PI / 2 - hole.dir; for (let i = 0; i < a.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], w = Math.sin(x * 9 - clock * (3 + hole.mph * .7)) * .09 * x; a.setXYZ(i, x * (.45 + .55 * blow), y - x * (1 - blow) * .8, w); } a.needsUpdate = true;
-  world.ring = Math.max(0, (world.ring || 0) - dt * .8); world.basket.links.rotation.set(Math.sin(clock * 34) * .06 * world.ring, 0, Math.cos(clock * 29) * .06 * world.ring);
+  { const f = mode === 'fly' && fly?.s && (fly.s.L || fly.s.rattle) ? discs[fly.t.disc] : null; world.basket.sway(dt * (f ? fly.slow : 1), f && { p: V(0, 0, 0).copy(f.position).sub(world.basket.position), n: UP.clone().applyQuaternion(f.quaternion) }, world.kick); world.kick = 0; }   // the chains part around the disc, swing back and settle
   if (bits.length) { const p = drops.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const d = bits[i]; if (!d) { p.setXYZ(i, 0, -999, 0); continue; } d.v.y -= 7 * dt; d.p.addScaledVector(d.v, dt); d.t += dt; p.setXYZ(i, d.p.x, d.p.y, d.p.z); } p.needsUpdate = true; drops.material.opacity = clamp(1.4 - bits[0].t, 0, 1); if (bits[0].t > 1.4) bits = [], drops.visible = false; }
   // The wind arrow turns with the view: up means it blows away from you
   cam.getWorldDirection(tmp); $('arrow').setAttribute('transform', `rotate(${((hole.dir - Math.atan2(tmp.x, -tmp.z)) * 180 / Math.PI).toFixed(1)})`);

@@ -5,7 +5,7 @@ import { ALL } from '../day.js';
 import { MOODS } from '../mood.js';
 const at = p => new URL(p, import.meta.url), D = at('dist/'), SITE = 'https://dailyctp.com';
 rmSync(D, { recursive: true, force: true }); mkdirSync(new URL('vendor/', D), { recursive: true });
-for (const f of ['account.js', 'alive.js', 'basket.js', 'board.js', 'courses.js', 'day.js', 'disc.js', 'flight.js', 'game.js', 'hole.js', 'learn.js', 'mood.js', 'reel.js', 'friends.js', 'bell.js', 'photo.js', 'real.js', 'shapes.js', 'sound.js', 'stand.js']) cpSync(at(`../${f}`), new URL(f, D));
+for (const f of ['account.js', 'alive.js', 'basket.js', 'board.js', 'courses.js', 'day.js', 'disc.js', 'flight.js', 'game.js', 'hole.js', 'learn.js', 'mood.js', 'reel.js', 'friends.js', 'bell.js', 'photo.js', 'real.js', 'shapes.js', 'solid.js', 'sound.js', 'stand.js']) cpSync(at(`../${f}`), new URL(f, D));
 // The pictures are kept by browsers for a day, so their folder is named after what is in them: a new look never mixes with an old one
 const hash = createHash('sha256'); for (const f of readdirSync(at('../look')).sort()) hash.update(f).update(readFileSync(at(`../look/${f}`))); const LOOK = `look-${hash.digest('hex').slice(0, 8)}`;
 for (const f of ['photo.js']) writeFileSync(new URL(f, D), readFileSync(new URL(f, D), 'utf8').replaceAll('look/', `${LOOK}/`));

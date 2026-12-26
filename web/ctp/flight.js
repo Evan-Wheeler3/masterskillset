@@ -1,9 +1,11 @@
 // How a disc flies. No graphics, and no randomness: the same throw on the same hole always lands in the same place.
 // Metres and seconds. x is right, y is up, and the hole runs along -z.
 import { rng } from './hole.js';
+import { bark, STEP, spinOf, step as solidStep, tilted } from './solid.js';
 import { touch, trunk } from './stand.js';
 
-export const FT = 3.28084, MPH = 2.23694, STEP = 1 / 120;
+export { STEP, spinOf };
+export const FT = 3.28084, MPH = 2.23694;
 
 // Flight numbers, the four on every real disc. Speed: how fast it must be thrown. Glide: how long it stays up. Turn: how far it drifts right while fast, more when below 0. Fade: how hard it hooks left as it slows.
 // These become the numbers the air uses. speed: top release speed. cd, cl: drag and lift. turn, fade: how hard the air rolls it each way
@@ -29,6 +31,7 @@ export const DISCS = [
   disc('Falling Star', [13, 5, -1, 3], '#ff78c8'),
 ];
 
+// Days before RIGID in day.js were played with simpler skips, slides and chains, and keep them so every throw of a day is judged alike. Those rules are GROUND, basket and plain below. All later days use solid.js
 // How each kind of ground treats a disc. keep: speed left after a skip. up: how high it bounces. slide: how fast it stops, m/s2. rough: how uneven it is, so no two skips match
 export const GROUND = [
   { name: 'grass', keep: .62, up: .26, slide: 8.5, rough: .09 }, { name: 'pavement', keep: .8, up: .4, slide: 4, rough: .025 }, { name: 'leaves', keep: .5, up: .16, slide: 10.5, rough: .17 }, { name: 'long grass', keep: .42, up: .1, slide: 14, rough: .15 },
@@ -59,17 +62,18 @@ export function release(t) {
   return { p: [0, 1.25, 0], v: f.map(k => k * speed), n: unit(u.map((k, i) => k * Math.cos(tilt) + r[i] * Math.sin(tilt) - f[i] * .02)), t: 0, air: true };
 }
 
-function air(s, d, hand, wind) {
+function air(s, d, hand, wind, spin = 0) {   // spin: how fast it turns once it has touched something. A slower one is easier for the air to tip
   const rel = [s.v[0] - wind[0], s.v[1], s.v[2] - wind[1]], V = Math.hypot(...rel); if (V < .01) { s.v[1] -= G * STEP; return; }
   const f = rel.map(k => k / V), a = Math.asin(Math.max(-1, Math.min(1, -dot(f, s.n)))), q = .5 * RHO * V * V * AREA;
   const up = unit(s.n.map((k, i) => k - dot(s.n, f) * f[i])), right = unit(cross(f, s.n));
   const lift = q * Math.max(-.9, Math.min(1.1, d.cl + 2 * a)) / MASS, drag = q * (d.cd + 1.5 * (a + .06) ** 2) / MASS;
-  const roll = q * WIDTH * (-d.turn + d.fade * Math.max(-.15, Math.min(.5, a))) / (INERTIA * SPIN);
+  const roll = q * WIDTH * (-d.turn + d.fade * Math.max(-.15, Math.min(.5, a))) / (INERTIA * (spin || SPIN)) * (spin && s.n[1] < 0 ? Math.max(.04, 1 + s.n[1] * 1.05) : 1);
   for (let i = 0; i < 3; i++) { s.v[i] += (up[i] * lift - f[i] * drag - (i === 1 ? G : 0)) * STEP; s.n[i] -= hand * right[i] * roll * STEP; }
   s.n = unit(s.n);
 }
 
 function bounce(s, nx, nz, keep) {
+  if (s.L) return bark(s, null, nx, nz) > 0;   // already down: a spinning plate against a round wall
   const k = s.v[0] * nx + s.v[2] * nz; if (k >= 0) return false;
   s.v[0] = (s.v[0] - 1.6 * k * nx) * keep; s.v[2] = (s.v[2] - 1.6 * k * nz) * keep; s.v[1] *= .5;
   s.n = unit([s.n[0] + nx * .35, s.n[1], s.n[2] + nz * .35]); return true;
@@ -108,13 +112,26 @@ function woods(s, was, wood, speed, hear) {
       }
     }
     if (!s.air) continue; const c = touch(t, x, y, z); if (c > thick) thick = c;
-    if (c === 3) { const spot = t.id * 4096 + Math.floor((x - t.x) / t.sx * 2) * 97 + Math.floor((y - t.y) / t.sy * 2) * 31 + Math.floor((z - t.z) / t.sx * 2) * 7; if (spot !== s.twig) { s.twig = spot; const a = rng(spot >>> 0)(); if (a < .45 && s.t - (s.clip || -1) > .08) { const g = (a / .45 - .5) * .7, k = .66 + a * .3, [vx, , vz] = s.v; s.v[0] = (vx - vz * g) * k; s.v[2] = (vz + vx * g) * k; s.v[1] = s.v[1] * k - .4; s.n = unit([s.n[0] - vz / 60 * g, s.n[1], s.n[2] + vx / 60 * g]); s.clip = s.t; s.tree = true; hear('tree', speed * .6); } } }   // not every branch in a clump is in the way
+    if (c === 3) { const spot = t.id * 4096 + Math.floor((x - t.x) / t.sx * 2) * 97 + Math.floor((y - t.y) / t.sy * 2) * 31 + Math.floor((z - t.z) / t.sx * 2) * 7; if (spot !== s.twig) { s.twig = spot; const a = rng(spot >>> 0)(); if (a < .45 && s.t - (s.clip || -1) > .08) { const g = (a / .45 - .5) * .7, k = .66 + a * .3, [vx, , vz] = s.v; s.v[0] = (vx - vz * g) * k; s.v[2] = (vz + vx * g) * k; s.v[1] = s.v[1] * k - .4; { const n = unit([s.n[0] - vz / 60 * g, s.n[1], s.n[2] + vx / 60 * g]); if (s.L) tilted(s, n); else s.n = n; } s.clip = s.t; s.tree = true; hear('tree', speed * .6); } } }   // not every branch in a clump is in the way
   }
   if (thick) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-LEAF[thick] * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= Math.sqrt(k); }
 }
 
+function trees(s, was, hole, speed, hear) {
+  const [x, y, z] = s.p;
+  if (hole.wood && !hole.old) woods(s, was, hole.wood, speed, hear);
+  else for (const b of hole.near(x, z)) {
+    const dx = x - b.x, dz = z - b.z, r = Math.hypot(dx, dz), h = y - b.y;
+    if (h > b.h || h < 0) continue;
+    if (r < b.r + .1) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
+    const leaves = b.pine ? h > b.low && r < b.R * (1 - (h - b.low) / (b.h - b.low)) : b.v ? Math.hypot(r / b.R, (h - b.mid) / b.v) < 1 : Math.hypot(r, (h - b.mid) * 1.15) < b.R;
+    if (leaves && s.air) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-2.6 * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= k; }
+  }
+}
+
 // Advances one step. Calls hear(what, speed, ground) for each thing it touches. Returns false once the disc is at rest.
-export function step(s, t, hole, hear = () => {}) {
+export const step = (s, t, hole, hear = () => {}) => hole.plain ? plain(s, t, hole, hear) : solidStep(s, t, hole, hear, (part, hand, spin) => air(s, DISCS[t.disc], hand, windAt(t.air, hole.wind, s.t).map(w => w * part), spin), (was, speed) => trees(s, was, hole, speed, hear));
+function plain(s, t, hole, hear) {
   if (s.done) return false;
   const speed = Math.hypot(...s.v), was = [...s.p], on = (UNDER[hole.sky] || GROUND)[hole.surface?.(s.p[0], s.p[2]) || 0]; s.t += STEP;
   if (s.air) air(s, DISCS[t.disc], t.hand, windAt(t.air, hole.wind, s.t));
@@ -124,14 +141,7 @@ export function step(s, t, hole, hear = () => {}) {
   if (Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) < 1) { basket(s, was, hole.pin, hear); if (s.done) return false; }
   const [x, y, z] = s.p;
 
-  if (hole.wood && !hole.old) woods(s, was, hole.wood, speed, hear);
-  else for (const b of hole.near(x, z)) {
-    const dx = x - b.x, dz = z - b.z, r = Math.hypot(dx, dz), h = y - b.y;
-    if (h > b.h || h < 0) continue;
-    if (r < b.r + .1) { s.p[0] = b.x + dx / r * (b.r + .1); s.p[2] = b.z + dz / r * (b.r + .1); if (bounce(s, dx / r, dz / r, .38)) { s.tree = true; hear('tree', speed); } }
-    const leaves = b.pine ? h > b.low && r < b.R * (1 - (h - b.low) / (b.h - b.low)) : b.v ? Math.hypot(r / b.R, (h - b.mid) / b.v) < 1 : Math.hypot(r, (h - b.mid) * 1.15) < b.R;
-    if (leaves && s.air) { if (!s.leaf || s.t - s.leaf > .25) hear('leaves', speed); s.leaf = s.t; const k = Math.exp(-2.6 * STEP); s.v[0] *= k; s.v[2] *= k; s.v[1] *= k; }
-  }
+  trees(s, was, hole, speed, hear);
 
   const g = hole.height(x, z);
   if (y <= g + .02) {
@@ -153,3 +163,9 @@ export function outcome(s, hole) {
   return { ob: !!s.ob, ft: s.ace ? 0 : Math.max(.1, Math.hypot(s.p[0] - hole.pin.x, s.p[2] - hole.pin.z) - .1) * FT, ace: !!s.ace, tree: !!s.tree };
 }
 export function play(t, hole) { const s = release(t); while (step(s, t, hole)); return { ...outcome(s, hole), s }; }
+// The first half of the path a throw would take in still air with nothing in the way: points, each with the tilt of the disc there and how far along it is, 0 to 1. carry: how far away it first comes down, in metres. The end, where a disc fades, and the wind are left for the player to judge
+export function arch(t, hole) {
+  const s = release(t), all = [[...s.p, ...s.n, 0]], down = () => s.p[1] < hole.height(s.p[0], s.p[2]) + .1; let long = 0;
+  for (let i = 1; i < 1700 && !down(); i++) { air(s, DISCS[t.disc], t.hand, [0, 0]); for (let k = 0; k < 3; k++) s.p[k] += s.v[k] * STEP; if (i % 5 === 0 || down()) { const b = all.at(-1); long += Math.hypot(s.p[0] - b[0], s.p[1] - b[1], s.p[2] - b[2]); all.push([...s.p, ...s.n, long]); } }
+  const path = all.filter(p => p[6] <= long / 2).map(p => [...p.slice(0, 6), long ? p[6] / long * 2 : 0]); path.carry = Math.hypot(s.p[0], s.p[2]); return path;
+}
