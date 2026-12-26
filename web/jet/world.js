@@ -38,6 +38,9 @@ export class World {
     if (p.wait) return; p.used = this.frame; const a = p.at.get(`${t.l}/${t.x}/${t.y}`); if (!a) return; t.asked = true;
     createImageBitmap(new Blob([new Uint8Array(p.buf, ...a)], { type: 'image/webp' })).then(b => { this.uploads.push([t, b]); }).catch(() => { t.asked = false; });
   }
+  lost() { // the graphics card forgot everything: load the photos again
+    for (const t of this.live || []) { t.tex.dispose(); t.mesh.geometry.dispose(); t.mesh.material.dispose(); this.root.remove(t.mesh); t.tex = t.mesh = null; t.asked = false; } this.live?.clear(); this.shown = new Set();
+  }
   pump() { // hand finished pictures to the graphics card, a few per frame
     for (let k = 0; k < this.q.uploads && this.uploads.length; k++) {
       const [t, b] = this.uploads.shift(), x = new THREE.Texture(b); x.flipY = false; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = this.q.aniso; x.colorSpace = THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; x.needsUpdate = true; x.onUpdate = () => { b.close?.(); x.onUpdate = null; };
@@ -59,7 +62,7 @@ export class World {
       t.used = this.frame; const dx = Math.max(t.x0 - c.x, 0, c.x - t.x0 - t.s), dz = Math.max(t.z0 - c.z, 0, c.z - t.z0 - t.s), dy = Math.max(0, c.y - 160), d = Math.hypot(dx, dz, dy);
       if (d < t.s * K && this.split(t)) { let ready = true; for (const k of t.kids) { k.used = this.frame; if (!k.tex) { ready = false; ask.push([k, d / k.s]); } } if (ready) { t.kids.forEach(visit); return; } }
       if (t.mesh) next.add(t);
-    }; visit(this.top);
+    }; if (!this.top.tex) this.request(this.top); visit(this.top);
     for (const t of this.shown) if (!next.has(t)) t.mesh && (t.mesh.visible = false); for (const t of next) t.mesh.visible = true; this.shown = next;
     ask.sort((a, b) => a[1] - b[1]); let n = 0; for (const [t] of ask) { if (this.uploads.length + n > 8) break; if (!t.asked) { this.request(t); n++; } } this.pending = ask.length;
     if (this.live?.size > this.q.tiles) { const old = [...this.live].filter(t => t.used < this.frame - 60 && t.l > 1).sort((a, b) => a.used - b.used).slice(0, 8); for (const t of old) { t.tex.dispose(); t.mesh.geometry.dispose(); t.mesh.material.dispose(); this.root.remove(t.mesh); t.tex = t.mesh = null; t.asked = false; this.live.delete(t); } }

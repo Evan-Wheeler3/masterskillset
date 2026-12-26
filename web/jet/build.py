@@ -285,7 +285,7 @@ def painted(f):
     for i in near:
         h = min(solid[i][2], 60); r = solid[i][0]; to = r + np.array([-.33, .72]) * h * .75; hull = shapely.convex_hull(shapely.MultiPoint(np.vstack([r, to]))) if len(r) < 9 else shapely.Polygon(to).buffer(0)
         for p in shapely.get_parts(hull):
-            if p.geom_type == 'Polygon': v.polygon(q(p.exterior.coords), fill=120)
+            if p.geom_type == 'Polygon': v.polygon(q(p.exterior.coords), fill=60)          # faint: the game casts the real ones, and these serve the far ground
     a = np.asarray(big_).astype(np.float32) * (1 - np.asarray(veil)[..., None].astype(np.float32) / 255); im = Image.fromarray(a.astype(np.uint8)); d = ImageDraw.Draw(im)
     for i in near: d.polygon(q(solid[i][0]), fill=(128, 126, 120))
     return np.asarray(im.resize((1024, 1024), Image.BOX))
@@ -350,6 +350,8 @@ roofcol = sample(); log('roof colours')
 def blocked(cx, cy):
     x0, y1 = -HALF + cx * CHUNK, HALF - cy * CHUNK; block = Image.new('1', (1024, 1024)); d = ImageDraw.Draw(block); box = shapely.box(x0, y1 - CHUNK, x0 + CHUNK, y1); f = lambda c: [((x - x0) / 1.5, (y1 - y) / 1.5) for x, y in c]
     for i in roofs.query(box): d.polygon(f(solid[i][0]), fill=1, outline=1)
+    for o in city.get('landmarks', []):          # no trees growing in the stands
+        if o['name'].split()[-1] in ('Stadium', 'Park', 'Speedway') and o['h'] < 80 and any(k in o['name'] for k in ('Stadium', 'GEODIS', 'First Horizon', 'Speedway')): (a, b), = f([o['at']]); d.ellipse([a - 76, b - 76, a + 76, b + 76], fill=1)
     for i in road_t.query(box): d.line(f(sg[lanes_[i]].coords), fill=1, width=int(PAVED.get(sc[lanes_[i]], 6) / 1.5) + 4)
     for i in rail_t.query(box): d.line(f(sg[rail_[i]].coords), fill=1, width=7)
     for i in tar_t.query(box): d.polygon(f(tar[i][0].exterior.coords), fill=1)

@@ -13,7 +13,7 @@ export class Style {
   add(kind, n) { const k = this.kinds[kind] = (this.kinds[kind] || 0) + 1; this.pts += n / (1 + (k - 1) * .35); this.what = kind; this.idle = 0; }
   lose() { const n = this.pts * this.times; this.clear(); return n; }
   step(dt, o) { // o: height, speed, whether a wall is close
-    if (o.h < 32 && o.speed > 95) { if (!this.low) this.kinds['Low flying'] = (this.kinds['Low flying'] || 0) + 1; this.low += dt; if (this.low > .7) { this.pts += dt * (o.h < 16 ? 160 : 80) * o.speed / 200; this.what = o.h < 16 ? 'Very low flying' : 'Low flying'; this.idle = 0; } } else this.low = 0;
+    if (o.h < 32 && o.speed > 95) { if (!this.low) this.kinds['Low flying'] = (this.kinds['Low flying'] || 0) + 1; this.low += dt; if (this.low > .7) { this.pts += dt * (o.h < 16 ? 160 : 80) * o.speed / 200 / (1 + this.low / 6); this.what = o.h < 16 ? 'Very low flying' : 'Low flying'; this.idle = 0; } } else this.low = 0;
     if (o.wall && this.near <= 0) { this.near = 1.1; this.add('Close call', 180); o.pass(o.wall); } this.near -= dt;
     if (this.pts && (this.idle += dt) > 3) { const n = this.lose(); if (n > 60) this.done(n); }
   }
@@ -22,8 +22,8 @@ export class Style {
 // One thing at a time, and the next only after you have done it.
 export class Lessons {
   constructor(el, steps, end) { Object.assign(this, { el, steps, end, i: -1, got: 0, t: 0 }); this.next(); }
-  next() { this.i++; this.got = this.t = 0; const s = this.steps[this.i]; if (!s) { this.el.style.opacity = 0; this.over = true; this.end(); return; } this.el.textContent = s.text; this.el.style.opacity = 1; }
-  step(dt) { if (this.over) return; const s = this.steps[this.i]; this.t += dt; if (s.did()) this.got += dt; if ((this.got >= s.hold && this.t > 1.2) || this.t > 24) this.next(); }
+  next() { this.i++; this.got = this.t = 0; const s = this.steps[this.i]; if (!s) { this.el.classList.remove('on'); this.over = true; this.end(); return; } this.el.textContent = s.text; }
+  step(dt) { if (this.over) return; this.el.classList.add('on'); const s = this.steps[this.i]; this.t += dt; if (s.did()) this.got += dt; if ((this.got >= s.hold && this.t > 1.2) || this.t > 24) this.next(); }
 }
 
 export class Puffs {

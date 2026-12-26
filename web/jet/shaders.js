@@ -39,6 +39,7 @@ vec3 air(vec3 c, vec3 p) {
   float s = max(dot(v, sunDir), 0.); return mix(c, hor * .62 + amb * .4 + sunCol * (.04 + .16 * pow(s, 6.)), g * .9);
 }
 vec3 show(vec3 c) { return c; }
+float pos(float a, float n) { return pow(clamp(a, 0., 1.), n); }
 vec3 lampOut(vec3 c) { return pow(max(c, 0.), vec3(1.7)) * 3.4; }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 `;
@@ -79,7 +80,7 @@ export const groundMat = () => mat({ lit: true, uniforms: { map: { value: null }
       float s = inside > .5 ? (texture(waterNear, r).r - .502) * 2. * waterInfo.w : (texture(waterFar, q).r - .502) * 2. * waterInfo.y;
       float e = 1.2 + l * .0012, wet = smoothstep(-e, e, s);
       if (wet > 0.) {
-        vec3 m = waves(w, l, 1.), R = reflect(v, m); R.y = abs(R.y); float f = .03 + .97 * pow(1. - max(dot(-v, m), 0.), 5.);
+        vec3 m = waves(w, l, 1.), R = reflect(v, m); R.y = abs(R.y); float f = .03 + .97 * pos(1. - max(dot(-v, m), 0.), 5.);
         vec3 deep = mix(vec3(.016, .040, .036), c * .5, .35) * (amb * 1.1 + sunCol * flat_ * mix(.4, 1., sh));
         vec3 wc = mix(deep, sky(R), min(f, .8)) + sunCol * sh * pow(max(dot(R, sunDir), 0.), mix(520., 110., smoothstep(0., 5000., l))) * mix(5., 3., night);
         lit = mix(lit, wc, wet);
@@ -100,7 +101,7 @@ export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side 
       if (k < 4.5) {
         vec2 cs = k < .5 ? vec2(3.6, 2.9) : k < 1.5 ? vec2(2.9, 3.5) : k < 2.5 ? vec2(3.1, 3.7) : k < 3.5 ? vec2(1.7, 3.9) : vec2(9., 7.), wd = k < .5 ? vec2(.34, .44) : k < 1.5 ? vec2(.44, .52) : k < 2.5 ? vec2(.70, .54) : k < 3.5 ? vec2(.93, .86) : vec2(.3, .1);
         vec2 g = f / cs, d = fwidth(g); float m = cover(g.x, wd.x, d.x) * cover(g.y, wd.y, d.y), far = smoothstep(.5, 1.5, max(d.x, d.y));
-        vec2 id = floor(g); float h = hash(id + c.a * 91.), fr = .05 + .95 * pow(1. - abs(dot(N, v)), 4.);
+        vec2 id = floor(g); float h = hash(id + c.a * 91.), fr = .05 + .95 * pos(1. - abs(dot(N, v)), 4.);
         vec3 R = reflect(v, N); vec3 low = mix(hor, vec3(.16, .17, .15) * (amb + sunCol * .5), .62) * .8, env = mix(low, mirror(R, .12), smoothstep(-.45, .02, R.y));
         vec3 pane = k > 2.5 && k < 3.5 ? mix(a * day * .55, env * mix(vec3(1.), c.rgb * 1.5, .5), .42 + .5 * fr) * (.86 + .28 * mix(h, .5, far)) : mix(vec3(.030, .038, .048) * (.6 + day), env, .16 + .7 * fr);
         float p = night * (k < .5 ? .22 : k < 1.5 ? .20 : k < 2.5 ? .26 : k < 3.5 ? .24 : .1), on = mix(step(1. - p, h), p, far);
@@ -114,15 +115,15 @@ export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side 
       } else if (k < 5.5) { float s = texture(noise, w.xz / 11.).r; float fine = texture(noise, w.xz / 2.7).g; o = a * day * (.74 + .34 * s + .18 * fine); }
       else if (k < 6.5) o = a * day;
       else if (k < 7.5) { // paint under clear lacquer; dark colours are bare metal
-        if (dot(N, v) > 0.) N = -N; nl = max(dot(N, sunDir), 0.); sh = nl > 0. ? shadow(w, N) : 0.; day = around(N) + sunCol * nl * sh; vec3 R = reflect(v, N); float fr = .04 + .96 * pow(1. - max(dot(N, -v), 0.), 5.), metal = smoothstep(.10, .02, max(a.r, max(a.g, a.b)));
-        o = a * day * (1. - metal * .5) + mirror(R, mix(.10, .32, metal)) * mix(min(fr, .4) * vec3(1., .9, .8), vec3(.22 + .5 * fr), metal) * .7 + sunCol * sh * (ggx(N, v, .22) * .10 + ggx(N, v, .5) * .06) + a * night * .10; }
+        if (dot(N, v) > 0.) N = -N; nl = max(dot(N, sunDir), 0.); sh = nl > 0. ? shadow(w, N) : 0.; day = around(N) + sunCol * nl * sh; vec3 R = reflect(v, N); float fr = .04 + .96 * pos(1. - max(dot(N, -v), 0.), 5.), metal = smoothstep(.10, .02, max(a.r, max(a.g, a.b)));
+        o = a * day * (1. - metal * .5) + mirror(R, mix(.10, .32, metal)) * mix(min(fr, .4) * vec3(1., .9, .8), vec3(.07 + .4 * fr), metal) * .7 + sunCol * sh * (ggx(N, v, .22) * .10 + ggx(N, v, .5) * .06) + a * night * .10; }
       else { o = a * mix(2.2, 6., night); }
       col = vec4(show(air(o + glow, w)), 1.); }` }), { shadow: solidShadow });
 
 export const treeMat = () => { const m = mat({ lit: true, uniforms: { reach: { value: 2400 } },
   vertexShader: TREE_V,
   fragmentShader: `in vec2 q; flat in vec3 c; flat in float s; in vec3 w; void main() { vec2 t = q * .17 + s * 7.; float n = texture(noise, t).r, r = length(q) + (n - .5) * .75; if (r > .86) discard; vec3 V = normalize(cameraPosition - w), X = normalize(cross(vec3(0., 1., 0.), V) + 1e-4), Y = cross(V, X); vec3 N = normalize(X * q.x + Y * q.y + V * sqrt(max(.05, 1. - dot(q, q))) + (n - .5) * .7);
-    float nl = clamp(dot(N, sunDir) * .75 + .25, 0., 1.), sh = shadow(w + V * 1.5, V), thru = pow(max(dot(-V, sunDir), 0.), 3.) * (1. - dot(q, q) * .6); vec3 a = pow(c, vec3(2.2)); a = mix(vec3(dot(a, vec3(.3, .55, .15))), a, .74) * (.75 + .7 * n); a *= .62 + .38 * smoothstep(-.9, .5, q.y); col = vec4(show(air(a * (around(N) + sunCol * sh * (nl * 1.05 + thru * vec3(1.5, 1.25, .5)))  , w)), 1.); }` }); m.shadow = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: m.uniforms, vertexShader: COMMON + TREE_V, fragmentShader: COMMON + `in vec2 q; flat in float s; out vec4 col; void main() { if (length(q) + (texture(noise, q * .17 + s * 7.).r - .5) * .75 > .80) discard; col = vec4(1.); }` }); return m; };
+    float nl = clamp(dot(N, sunDir) * .75 + .25, 0., 1.), sh = shadow(w + V * 1.5, V), thru = pow(max(dot(-V, sunDir), 0.), 3.) * (1. - dot(q, q) * .6); vec3 a = pow(c, vec3(2.2)); a = mix(vec3(dot(a, vec3(.3, .55, .15))), a, .74) * (.75 + .7 * n); a *= .62 + .38 * smoothstep(-.9, .5, q.y); col = vec4(show(air(a * (around(N) + sunCol * sh * (nl * 1.05 + thru * vec3(.75, .62, .28) * smoothstep(0., .5, sunDir.y + .18)))  , w)), 1.); }` }); m.shadow = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: m.uniforms, vertexShader: COMMON + TREE_V, fragmentShader: COMMON + `in vec2 q; flat in float s; out vec4 col; void main() { if (length(q) + (texture(noise, q * .17 + s * 7.).r - .5) * .75 > .80) discard; col = vec4(1.); }` }); return m; };
 
 export const lampMat = () => mat({ ...ADD, uniforms: { reach: { value: 6500 } },
   vertexShader: `in float kind; out vec3 c; out float core; void main() { vec4 p = modelMatrix * vec4(position, 1.), m = viewMatrix * p; float d = length(m.xyz), r = kind > 2.5 ? 30. : kind > 1.5 ? 40. : kind > .5 ? 34. : 25.; gl_Position = projectionMatrix * m; float s = r * px / d; gl_PointSize = clamp(s, 2., 220.); core = clamp(4. / gl_PointSize, .05, 1.); c = (kind > 2.5 ? vec3(1., .06, .03) * (.25 + 1.6 * pow(.5 + .5 * sin(time * 2.6 + position.x), 6.)) / max(night, .3) * .6 : kind > 1.5 ? vec3(1., .74, .46) : fract(position.x * .37) > .6 ? vec3(.82, .9, 1.) : vec3(1., .64, .32)) * night * exp(-d * haze * 1.4) * min(1., s * .5) * (kind > .5 ? 1. : .8); }`,
@@ -140,9 +141,9 @@ export const cloudMat = () => mat({ ...OVER, vertexShader: `in vec4 at; in float
   fragmentShader: `in vec2 q; flat in float s; in vec3 w; in float fade; void main() { float r = dot(q, q); if (r > 1.) discard; float n = texture(noise, q * .13 + s).r * .6 + texture(noise, q * .37 + s * 3.).g * .3 + texture(noise, q * 1.1 + s).b * .1; float a = smoothstep(.32, .78, n + (1. - r) * .55 - .28) * fade * (1. - r * r); vec3 c = amb * .95 + sunCol * (.40 + .35 * q.y + .25 * n) + hor * .12; col = vec4(show(air(c, w)), a * .8); }` });
 
 export const flameMat = () => mat({ ...ADD, side: THREE.DoubleSide, uniforms: { power: { value: 0 } }, vertexShader: `uniform float power; out vec2 u; void main() { u = uv; vec3 p = position; p.z *= .25 + power; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-  fragmentShader: `in vec2 u; uniform float power; void main() { float d = u.y, b = .72 + .28 * sin(d * 34. - time * 60.), k = pow(1. - d, 1.5) * power; col = vec4(mix(vec3(1., .42, .12), vec3(.62, .72, 1.), clamp(1.1 - d * 2.2, 0., 1.)) * k * b * 2.6, 1.); }` });
+  fragmentShader: `in vec2 u; uniform float power; void main() { float d = u.y, b = .72 + .28 * sin(d * 34. - time * 60.), k = pos(1. - d, 1.5) * power; col = vec4(mix(vec3(1., .42, .12), vec3(.62, .72, 1.), clamp(1.1 - d * 2.2, 0., 1.)) * k * b * (.35 + 2.4 * smoothstep(.2, 1.1, power)), 1.); }` });
 export const trailMat = () => mat({ ...OVER, side: THREE.DoubleSide, vertexShader: `in float a; out float o; void main() { o = a; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, fragmentShader: `in float o; void main() { col = vec4(show(amb * 1.1 + sunCol * .7), o * .5); }` });
-export const ringMat = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { tone: { value: new THREE.Vector3(1, .3, .12) }, power: { value: 1 } }, vertexShader: `out vec3 n, v; void main() { float far = length((modelViewMatrix * vec4(0., 0., 0., 1.)).xyz); vec4 m = modelViewMatrix * vec4(position + normal * clamp(far * .0016 - .5, 0., 3.), 1.); n = normalMatrix * normal; v = m.xyz; gl_Position = projectionMatrix * m; }`, fragmentShader: `in vec3 n, v; uniform vec3 tone; uniform float power; void main() { float f = abs(dot(normalize(n), normalize(v))); col = vec4(show(tone * mix(1.15, .8, night) * (1. + 1.1 * pow(1. - f, 2.)) * (.8 + .2 * sin(time * 5.))), power); }` });
+export const ringMat = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { tone: { value: new THREE.Vector3(1, .3, .12) }, power: { value: 1 } }, vertexShader: `out vec3 n, v; void main() { float far = length((modelViewMatrix * vec4(0., 0., 0., 1.)).xyz); vec4 m = modelViewMatrix * vec4(position + normal * clamp(far * .0016 - .5, 0., 3.), 1.); n = normalMatrix * normal; v = m.xyz; gl_Position = projectionMatrix * m; }`, fragmentShader: `in vec3 n, v; uniform vec3 tone; uniform float power; void main() { float f = abs(dot(normalize(n), normalize(v))); col = vec4(show(tone * mix(1.15, .8, night) * (1. + 1.1 * pos(1. - f, 2.)) * (.8 + .2 * sin(time * 5.))), power); }` });
 
 export function makeNoise() { // tiling smooth noise, four independent channels
   const n = 256, d = new Uint8Array(n * n * 4); let s = 1234567; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -153,5 +154,5 @@ export function makeNoise() { // tiling smooth noise, four independent channels
 }
 
 // Spray, dust and smoke.
-export const puffMat = () => mat({ ...OVER, vertexShader: `in float size; in vec4 tone; out vec4 c; out vec3 w; void main() { w = position; c = tone; vec4 v = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; gl_PointSize = min(size * px / max(-v.z, 1.), 340.); if (tone.a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
+export const puffMat = () => mat({ ...OVER, vertexShader: `in float size; in vec4 tone; out vec4 c; out vec3 w; void main() { w = position; c = tone; vec4 v = viewMatrix * vec4(position, 1.); v.xyz *= 1. - min(size * .45 / max(length(v.xyz), 1.), .6); /* nearer than it is, so walls do not cut it */ gl_Position = projectionMatrix * v; gl_PointSize = min(size * px / max(-(viewMatrix * vec4(position, 1.)).z, 1.), 340.); if (tone.a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
   fragmentShader: `in vec4 c; in vec3 w; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q) + (texture(noise, gl_PointCoord * .4 + c.a).r - .5) * .7, a = smoothstep(1., .15, r) * c.a; if (a < .004) discard; col = vec4(air(c.rgb * (amb + sunCol * (.45 - q.y * .25)), w), a); }` });

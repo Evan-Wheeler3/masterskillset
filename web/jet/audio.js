@@ -22,7 +22,7 @@ export class Sound {
     s(this.roar.g.gain, .13 + r * .22 + o.boost * .2 + o.low * .14); s(this.roar.k.frequency, 260 + r * 700 + o.boost * 500); s(this.burn.g.gain, o.boost * .62); s(this.wind.g.gain, .02 + r * .09 + o.pull * .13); s(this.wind.k.frequency, 900 + r * 1500 + o.pull * 700); for (const w of this.whine) { s(w.o.frequency, (900 + r * 1100 + o.boost * 200) * w.m, .25); s(w.g.gain, .005 + r * .005); }
     s(this.city.g.gain, o.town * .34, .5); s(this.river.g.gain, o.water * .09, .3); const L = c.listener, q = o.cam.matrixWorld.elements; if (L.positionX) { L.positionX.value = q[12]; L.positionY.value = q[13]; L.positionZ.value = q[14]; L.forwardX.value = -q[8]; L.forwardY.value = -q[9]; L.forwardZ.value = -q[10]; L.upX.value = q[4]; L.upY.value = q[5]; L.upZ.value = q[6]; } else { L.setPosition(q[12], q[13], q[14]); L.setOrientation(-q[8], -q[9], -q[10], q[4], q[5], q[6]); }
     [o.plane, o.boat].forEach((p, i) => { const f = this.far[i]; if (p) this.move(f.p, p); s(f.g.gain, p ? [1.3, .5][i] : 0, .3); if (i) s(f.beat.gain, p ? .4 : 0); });
-    this.mood += (o.heat - this.mood) * .012; this.duck += (1 - this.duck) * .02; s(this.tune.gain, this.music ? .5 * this.duck : 0, .15); s(this.soft.frequency, 700 + this.mood * 5200 - o.night * 250, .4); this.play(o.night > .5 ? 'night' : 'day');
+    this.mood += (o.heat - this.mood) * (1 - Math.exp(-o.dt * .72)); this.duck += (1 - this.duck) * (1 - Math.exp(-o.dt * 1.2)); s(this.tune.gain, this.music ? .5 * this.duck : 0, .15); s(this.soft.frequency, 700 + this.mood * 5200 - o.night * 250, .4); this.play(o.night > .5 ? 'night' : 'day');
   }
   // music at 96 beats a minute, written a moment ahead: chords always, then bass, then plucked notes, then drums as things heat up
   play(key) {
