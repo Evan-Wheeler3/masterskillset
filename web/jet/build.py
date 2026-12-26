@@ -421,6 +421,19 @@ def clear(x, y, h, r):
         if not len(hit): break
         h = float(hit.max()) + r * .8 + 1
     return h
+def fair(p):
+    """Shift rings sideways, or up where that is not enough, so that the straight line from each to the next misses every building by a wing's width."""
+    cell = 3; x0, y1 = p[:, 0].min() - 120, p[:, 1].max() + 120; W, H = (int((np.ptp(p[:, k]) + 240) / cell) + 1 for k in (0, 1)); im = Image.new('F', (W, H), -999); d = ImageDraw.Draw(im)
+    ids = tree.query(shapely.box(x0, y1 - H * cell, x0 + W * cell, y1)); mid = np.array([solid[i][0].mean(0) for i in ids]); top = tops[ids] + ground(mid[:, 0], mid[:, 1])
+    for k in np.argsort(top): d.polygon([((x - x0) / cell, (y1 - y) / cell) for x, y in solid[ids[k]][0]], fill=float(top[k]), outline=float(top[k]))
+    wall = ndimage.maximum_filter(np.asarray(im), 9); t = np.linspace(0, 1, max(40, int(np.hypot(*np.diff(p[:, :2], axis=0).T).max() / 5)))
+    side = np.gradient(p[:, :2], axis=0); side = np.column_stack([-side[:, 1], side[:, 0]]) / np.hypot(*side.T)[:, None]; S = np.array([(o, u) for o in range(-42, 43, 6) for u in (0, 10, 25, 50, 90)], float)
+    at = [np.column_stack([q[:2] + S[:, :1] * v, ground(*(q[:2] + S[:, :1] * v).T) + q[2] + S[:, 1]]) for q, v in zip(p, side)]; own = abs(S[:, 0]) * .12 + S[:, 1] * .5; cost, back = own.copy(), []
+    for a, b in zip(at, at[1:]):
+        l = a[:, None, None] * (1 - t[:, None]) + b[None, :, None] * t[:, None]; w = wall[((y1 - l[..., 1]) / cell).astype(int), ((l[..., 0] - x0) / cell).astype(int)]; c = cost[:, None] + np.maximum(0, w + 7 - l[..., 2]).sum(-1) * 3 + abs(S[:, None, 0] - S[None, :, 0]) * .1; k = c.argmin(0); back.append(k); cost = c.min(0) + own
+    k = int(cost.argmin()); path = [k]
+    for b in back[::-1]: k = int(b[k]); path.append(k)
+    log('course cost', round(float(cost.min()))); return [[round(float(q[k][0])), round(float(q[k][1])), round(float(z[2] + S[k, 1]))] for q, k, z in zip(at, path[::-1], p)]
 def along(c):
     """Ring positions as x, y, height above the ground: evenly spaced on a curve through the course's points, clear of buildings."""
     if 'line' in c:
@@ -434,7 +447,7 @@ def along(c):
     P = np.array(c['points'], float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); t = np.linspace(0, 1, 60, endpoint=False)[:, None]
     q = np.vstack([.5 * (2 * P[i] + (P[i + 1] - P[i - 1]) * t + (2 * P[i - 1] - 5 * P[i] + 4 * P[i + 1] - P[i + 2]) * t ** 2 + (3 * P[i] - P[i - 1] - 3 * P[i + 1] + P[i + 2]) * t ** 3) for i in range(1, len(P) - 2)] + [P[-2:-1]])
     L = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]; n = round(L[-1] / c['every']); at = np.linspace(0, L[-1], n + 1); r = np.column_stack([np.interp(at, L, q[:, k]) for k in range(3)])
-    return [[round(x), round(y), round(clear(x, y, h, 17))] for x, y, h in r]
+    return fair(np.array([[x, y, clear(x, y, h, 17)] for x, y, h in r]))
 courses = [dict(title=c['title'], note=c['note'], over=c.get('over', 'ground'), pace=c['pace'], points=along(c)) for c in city.get('courses', [])]
 for b in bridges: b.update(city.get('bridges', {}).get(b['name'], {}))
 log('places', len(places), 'courses', [(c['title'], len(c['points'])) for c in courses])
