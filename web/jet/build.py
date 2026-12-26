@@ -450,7 +450,11 @@ def along(c):
     q = np.vstack([.5 * (2 * P[i] + (P[i + 1] - P[i - 1]) * t + (2 * P[i - 1] - 5 * P[i] + 4 * P[i + 1] - P[i + 2]) * t ** 2 + (3 * P[i] - P[i - 1] - 3 * P[i + 1] + P[i + 2]) * t ** 3) for i in range(1, len(P) - 2)] + [P[-2:-1]])
     L = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]; n = round(L[-1] / c['every']); at = np.linspace(0, L[-1], n + 1); r = np.column_stack([np.interp(at, L, q[:, k]) for k in range(3)])
     return fair(np.array([[x, y, clear(x, y, h, 17)] for x, y, h in r]))
-courses = [dict(title=c['title'], note=c['note'], over=c.get('over', 'ground'), pace=c['pace'], points=along(c)) for c in city.get('courses', [])]
+def room(x, y, h, over):
+    """1 where a ring may swing from side to side at the harder levels: nothing solid beside it, and over the river only water."""
+    if over == 'river': return int(WATER.contains(shapely.Point(x, y).buffer(20)))
+    near = tops[tree.query(shapely.Point(x, y).buffer(20), predicate='intersects')]; return int(not (near > h - 14).any())
+courses = [dict(title=c['title'], note=c['note'], over=c.get('over', 'ground'), gold=c['gold'], points=[[*p, room(*p, c.get('over'))] for p in along(c)]) for c in city.get('courses', [])]
 for b in bridges: b.update(city.get('bridges', {}).get(b['name'], {}))
 log('places', len(places), 'courses', [(c['title'], len(c['points'])) for c in courses])
 

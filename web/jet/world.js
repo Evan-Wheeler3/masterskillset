@@ -85,10 +85,10 @@ export class World {
   }
 
   // ---------- land chunks
-  *buildings(v, o, id, cx = 0, cz = 0, counts = null) {
+  *buildings(v, o, id, cx = 0, cz = 0, counts = null, mine = []) {
     const wide = id === 'tall', nb = counts ? counts[0] : v.getUint32(0, true), nv = counts ? counts[1] : v.getUint32(4, true); if (!counts) o = 8; let p = o + nb * 14; const st = wide ? 8 : 4, rd = wide ? i => v.getInt32(i, true) / 20 : i => v.getInt16(i, true) / 20;
     let V = 0, X = 0; for (let i = 0; i < nb; i++) { const k = v.getUint8(o + i * 14 + 6), n = v.getUint8(o + i * 14 + 7); V += n * 4 + (k >> 4 ? 14 : n + 80); X += n * 6 + (k >> 4 ? 18 : (n - 2) * 3 + 120); }
-    const pos = new Float32Array(V * 3), nk = new Int8Array(V * 4), tint = new Uint8Array(V * 4), fac = new Int16Array(V * 2), idx = V > 65535 ? new Uint32Array(X) : new Uint16Array(X), y0 = this.ground(cx, cz), mine = []; let a = 0, b = 0;
+    const pos = new Float32Array(V * 3), nk = new Int8Array(V * 4), tint = new Uint8Array(V * 4), fac = new Int16Array(V * 2), idx = V > 65535 ? new Uint32Array(X) : new Uint16Array(X), y0 = this.ground(cx, cz); let a = 0, b = 0;
     const put = (x, y, z, nx, ny, nz, k, c0, c1, c2, s, u, w) => { pos[a * 3] = x; pos[a * 3 + 1] = y - y0; pos[a * 3 + 2] = z; nk[a * 4] = nx * 127; nk[a * 4 + 1] = ny * 127; nk[a * 4 + 2] = nz * 127; nk[a * 4 + 3] = k; tint[a * 4] = c0; tint[a * 4 + 1] = c1; tint[a * 4 + 2] = c2; tint[a * 4 + 3] = s; fac[a * 2] = u * 10; fac[a * 2 + 1] = w * 10; return a++; };
     for (let i = 0; i < nb; i++) {
       const q = o + i * 14, base = v.getUint16(q, true) / 10, h = v.getUint16(q + 2, true) / 10, m = v.getUint16(q + 4, true) / 10, kr = v.getUint8(q + 6), k = kr & 15, roof = kr >> 4, n = v.getUint8(q + 7), c = [0, 1, 2, 3, 4, 5].map(j => v.getUint8(q + 8 + j)), seed = (i * 97 + 31) & 255, top = base + h, lo = m > 0 ? base + m : base - 2.5, R = new Float32Array(n * 2); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
@@ -116,8 +116,8 @@ export class World {
     if (nb) { const mesh = new THREE.Mesh(g, this.solid); mesh.layers.enable(1); mesh.layers.enable(3); this.version++; mesh.position.set(cx, y0, cz); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false; this.scene.add(mesh); this.made = { mesh, mine, end: p }; } else this.made = { mesh: null, mine, end: p };
   }
   *build(id, ch, v, o) {
-    const [X, Y] = id.split('_').map(Number), cx = -HALF + (X + .5) * CHUNK, cz = -HALF + (Y + .5) * CHUNK, n = [0, 1, 2, 3, 4].map(i => v.getUint32(o + i * 4, true)); ch.parts = [];
-    yield* this.buildings(v, o + 20, id, cx, cz, n); const { mesh, mine, end } = this.made; if (mesh) ch.parts.push(mesh); ch.mine = mine; yield; let p = end;
+    const [X, Y] = id.split('_').map(Number), cx = -HALF + (X + .5) * CHUNK, cz = -HALF + (Y + .5) * CHUNK, n = [0, 1, 2, 3, 4].map(i => v.getUint32(o + i * 4, true)); ch.parts = []; ch.mine = []; // known from the start, so that a block dropped half-built is cleared away too
+    yield* this.buildings(v, o + 20, id, cx, cz, n, ch.mine); const { mesh, end } = this.made; if (mesh) ch.parts.push(mesh); yield; let p = end;
     const add = (o3, y0) => { o3.position.set(cx, y0, cz); o3.updateMatrixWorld(); o3.matrixAutoUpdate = false; this.scene.add(o3); ch.parts.push(o3); return o3; }, y0 = this.ground(cx, cz), ball = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CHUNK * .75);
     if (n[2]) { const at = new Float32Array(n[2] * 4), leaf = new Uint8Array(n[2] * 3); for (let i = 0; i < n[2]; i++) { const q = p + i * 8, x = v.getUint16(q, true) / 40 - CHUNK / 2, z = v.getUint16(q + 2, true) / 40 - CHUNK / 2, c = v.getUint16(q + 6, true); at.set([x, this.ground(x + cx, z + cz) - y0, z, v.getUint16(q + 4, true) / 100], i * 4); leaf[i * 3] = (c >> 11) * 8; leaf[i * 3 + 1] = (c >> 5 & 63) * 4; leaf[i * 3 + 2] = (c & 31) * 8; if (i % 3000 === 2999) yield; }
       const g = new THREE.InstancedBufferGeometry(); g.index = this.quad.index; g.setAttribute('position', this.quad.attributes.position); g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute('leaf', new THREE.InstancedBufferAttribute(leaf, 3, true)); g.instanceCount = n[2]; g.boundingSphere = ball; ch.trees = add(new THREE.Mesh(g, this.tree), y0); ch.trees.layers.enable(1); this.version++; }

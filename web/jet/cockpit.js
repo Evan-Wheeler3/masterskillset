@@ -2,21 +2,23 @@
 import * as THREE from 'three';
 import { Builder } from './models.js';
 import { solidMat, glassMat, screenMat } from './shaders.js';
+// everything in the cockpit is drawn in a thin slice at the very front of the depth range, so no wall outside can cut into it
+const near = m => { m.vertexShader = m.vertexShader.replace(/\}\s*$/, ' gl_Position.z = (gl_Position.z + gl_Position.w) * .001 - gl_Position.w; }'); return m; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), W = 1056, H = 400;
 export class Cockpit {
   constructor(scene) {
     const m = new Builder(), dark = [34, 36, 40], mid = [58, 61, 66], pale = [92, 96, 100], g = this.group = new THREE.Group();
     m.box(0, -.225, -.90, .60, .018, .12, 0, 6, dark); m.beam(V(-.60, -.225, -.785), V(.60, -.225, -.785), .016, 6, mid); // hood over the panel
-    m.at.makeRotationX(-.22).setPosition(0, -.355, -.825); m.box(0, 0, 0, .60, .15, .014, 0, 6, mid); m.box(0, .099, .016, .262, .006, .004, 0, 6, pale); m.box(0, -.099, .016, .262, .006, .004, 0, 6, pale); for (const s of [-1, 1]) { m.box(s * .257, 0, .016, .006, .099, .004, 0, 6, pale); for (let i = 0; i < 4; i++) m.box(s * .335, .085 - i * .055, .018, .016, .012, .008, 0, 6, i === 1 ? [150, 60, 30] : dark); for (let i = 0; i < 2; i++) m.tube(s * .43, .02, -.02 - i * .1, .03 - i * .1, .03, .03, 6, dark, 14); } m.at.identity();
+    const face = m, desk = new Builder(); m.at.makeRotationX(-.22).setPosition(0, -.355, -.825); m.box(0, 0, 0, .60, .15, .014, 0, 6, mid); desk.box(0, .099, .002, .262, .006, .006, 0, 6, pale); desk.box(0, -.099, .002, .262, .006, .006, 0, 6, pale); for (const s of [-1, 1]) { desk.box(s * .257, 0, .002, .006, .099, .006, 0, 6, pale); for (let i = 0; i < 4; i++) m.box(s * .335, .085 - i * .055, .018, .016, .012, .008, 0, 6, i === 1 ? [150, 60, 30] : dark); for (let i = 0; i < 2; i++) m.tube(s * .43, .02, -.02 - i * .1, .03 - i * .1, .03, .03, 6, dark, 14); } m.at.identity();
     m.box(0, -.68, -.72, .60, .16, .10, 0, 6, dark); for (const s of [-1, 1]) { m.box(s * .60, -.27, -.35, .05, .035, .60, 0, 6, dark); m.box(s * .56, -.40, -.35, .02, .12, .60, 0, 6, mid); m.beam(V(s * .115, -.21, -.90), V(s * .115, .11, -.93), .005, 6, dark); }
-    const bow = [], n = 14; for (let i = 0; i <= n; i++) { const t = Math.PI * i / n; bow.push(V(-Math.cos(t) * .64, -.24 + Math.sin(t) * .98, -1.0 + Math.sin(t) * .16)); } for (let i = 0; i < n; i++) m.beam(bow[i], bow[i + 1], .017, 6, dark);
-    const shell = new THREE.Mesh(m.geometry(), solidMat({ side: THREE.DoubleSide })); shell.frustumCulled = false; g.add(shell);
+    const bow = [], n = 14; for (let i = 0; i <= n; i++) { const t = Math.PI * i / n; bow.push(V(-Math.cos(t) * .64, -.24 + Math.sin(t) * .98, -1.0 + Math.sin(t) * .16)); } for (let i = 0; i < n; i++) { const e = bow[i + 1].clone().sub(bow[i]).multiplyScalar(.09); m.beam(bow[i].clone().sub(e), bow[i + 1].clone().add(e), .017, 6, i % 5 === 2 ? mid : dark); } for (const s of [-1, 1]) { m.beam(V(s * .64, -.24, -1.0), V(s * .60, -.235, -.785), .018, 6, dark); m.box(s * .52, -.30, -.70, .035, .05, .02, 0, 6, pale); m.tube(s * .52, -.70, -.25, -.20, .012, .012, 6, [150, 60, 30], 10); }
+    const shell = new THREE.Mesh(face.geometry(), near(solidMat({ side: THREE.DoubleSide }))); shell.frustumCulled = false; g.add(shell);
     const c = this.canvas = document.createElement('canvas'); c.width = W; c.height = H; this.g = c.getContext('2d'); this.tex = new THREE.CanvasTexture(c); this.tex.generateMipmaps = true; this.tex.minFilter = THREE.LinearMipmapLinearFilter; this.tex.anisotropy = 4;
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(.503, .1905), screenMat(this.tex)); s.rotation.x = -.22; s.position.set(0, -.355, -.825).add(V(0, 0, .0155).applyEuler(s.rotation)); s.frustumCulled = false; g.add(s);
-    this.glass = new THREE.Mesh(new THREE.PlaneGeometry(.23, .31), glassMat()); this.glass.position.set(0, -.045, -.92); this.glass.renderOrder = 8; this.glass.frustumCulled = false; g.add(this.glass);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(.503, .1905), near(screenMat(this.tex))), rim = new THREE.Mesh(desk.geometry(), shell.material); const d = this.desk = new THREE.Group(); d.add(s, rim); d.rotation.x = -.22; d.position.copy(this.seat = V(0, -.355, -.825).add(V(0, 0, .0155).applyEuler(d.rotation))); s.frustumCulled = rim.frustumCulled = false; g.add(d);
+    this.glass = new THREE.Mesh(new THREE.PlaneGeometry(.23, .31), near(glassMat())); this.glass.position.set(0, -.045, -.92); this.glass.renderOrder = 8; this.glass.frustumCulled = false; g.add(this.glass);
     g.scale.setScalar(5); g.visible = false; scene.add(g); this.n = 0; // five times life size and five times as far: looks the same, and clears the near edge of the view
   }
-  show(on, cam) { this.group.visible = on; if (on) { this.group.position.copy(cam.position); this.group.quaternion.copy(cam.quaternion); } }
+  show(on, cam, tall) { this.group.visible = on; if (on) { const k = tall ? .60 : 1; /* on an upright phone the buttons take the right side, so the screens move left */ if (this.desk.scale.x !== k) { this.desk.scale.set(k, k, 1); this.desk.position.copy(this.seat); if (tall) { this.desk.position.x = -.095; this.desk.position.y += .022; } } this.group.position.copy(cam.position); this.group.quaternion.copy(cam.quaternion); } }
   // s: speed, height, heading, up (world up as the pilot sees it), boost, pull, line, sub, x, z, maps, marks, goal
   draw(s) {
     this.glass.material.uniforms.up.value.copy(s.up); if (this.n++ % 3) return; const g = this.g, font = (n, w = 800) => { g.font = `${w} ${n}px Overpass, sans-serif`; }, text = (t, x, y, n, col = '#eaf4f2', al = 'center', w) => { font(n, w); g.textAlign = al; g.fillStyle = col; g.fillText(t, x, y); }; g.textBaseline = 'alphabetic'; g.fillStyle = '#05080a'; g.fillRect(0, 0, W, H);
