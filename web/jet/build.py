@@ -412,7 +412,7 @@ log('land', total // 1000, 'kB,', ntree, 'trees')
 dt, dg = overture('divisions', 'division'); BLAND = re.compile(r'apartments?|condominium|townhom|estates|villas|villages? of|at |park$|court|square|homes|county|annex|meadows|woods$', re.I); places = []
 for nm, k, p in zip(name(dt), col(dt, 'subtype'), shapely.get_coordinates(dg)):
     nm = re.sub(r' Nashville,? ?(TN)?$', '', nm)
-    if k in ('neighborhood', 'macrohood', 'locality') and nm not in city.get('hide', []) and max(abs(p)) < HALF and (math.hypot(*p) < 9000 or not BLAND.search(nm)): places.append([nm, round(p[0]), round(p[1])])
+    if k in ('neighborhood', 'macrohood', 'locality') and nm not in city.get('hide', []) and max(abs(p)) < HALF and (math.hypot(*p) < 9000 or not BLAND.search(nm)): places.append([city.get('rename', {}).get(nm, nm), round(p[0]), round(p[1])])
 tree = shapely.STRtree([shapely.Polygon(b[0]) for b in solid]); tops = np.array([b[2] for b in solid])
 def clear(x, y, h, r):
     """The lowest height, from h up, with nothing solid within r metres."""

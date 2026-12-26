@@ -1,8 +1,8 @@
 {
  "nashville": {
   "hide": ["Nashville"],
-    "rename": {"East": "East Nashville"},
-    "title": "Nashville",
+  "rename": {"East": "East Nashville"},
+  "title": "Nashville",
   "lat": 36.1622,
   "lon": -86.7785,
   "detail": [
