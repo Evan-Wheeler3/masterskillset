@@ -18,7 +18,8 @@ export class Builder {
 }
 
 // ---------- the jet: nose towards -z, metres, about 15 m long
-export const PAINTS = { red: { name: 'Signal red', a: [172, 12, 6], b: [240, 238, 232], c: [40, 42, 46] }, white: { name: 'White', a: [236, 236, 232], b: [24, 92, 150], c: [40, 42, 46] }, grey: { name: 'Grey', a: [132, 140, 146], b: [104, 112, 120], c: [44, 48, 54] } };
+export const PAINTS = { red: { name: 'Signal red', a: [158, 8, 5], b: [240, 238, 232], c: [40, 42, 46] }, white: { name: 'White', a: [236, 236, 232], b: [24, 92, 150], c: [40, 42, 46] }, grey: { name: 'Grey', a: [132, 140, 146], b: [104, 112, 120], c: [44, 48, 54] },
+  navy: { name: 'Navy and gold', rank: 1, a: [14, 34, 92], b: [236, 176, 36], c: [40, 42, 46] }, sun: { name: 'Sunburst', rank: 2, a: [232, 112, 18], b: [28, 30, 36], c: [40, 42, 46] }, black: { name: 'Black', rank: 3, a: [30, 31, 35], b: [196, 24, 18], c: [26, 27, 30] }, gold: { name: 'Gold', rank: 4, a: [206, 146, 44], b: [246, 240, 222], c: [40, 42, 46] } };
 export function jet(paint) {
   const m = new Builder(), { a: A, b: B, c: C } = paint, S = 20;
   // fuselage: height of the middle, half width, half height at stations along the length
