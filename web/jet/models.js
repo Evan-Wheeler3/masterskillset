@@ -21,13 +21,16 @@ export class Builder {
 export const PAINTS = { red: { name: 'Signal red', a: [158, 8, 5], b: [240, 238, 232], c: [40, 42, 46] }, white: { name: 'White', a: [236, 236, 232], b: [24, 92, 150], c: [40, 42, 46] }, grey: { name: 'Grey', a: [132, 140, 146], b: [104, 112, 120], c: [44, 48, 54] },
   navy: { name: 'Navy and gold', rank: 1, a: [14, 34, 92], b: [236, 176, 36], c: [40, 42, 46] }, sun: { name: 'Sunburst', rank: 2, a: [232, 112, 18], b: [28, 30, 36], c: [40, 42, 46] }, black: { name: 'Black', rank: 3, a: [30, 31, 35], b: [196, 24, 18], c: [26, 27, 30] }, gold: { name: 'Gold', rank: 4, a: [206, 146, 44], b: [246, 240, 222], c: [40, 42, 46] } };
 export function jet(paint) {
-  const m = new Builder(), { a: A, b: B, c: C } = paint, S = 20;
+  const m = new Builder(), { a: A, b: B, c: C } = paint, S = 28, both_ = f => { f(1); f(-1); };
   // fuselage: height of the middle, half width, half height at stations along the length
   const st = [[-8.0, -.12, .03, .03], [-7.5, -.10, .17, .16], [-6.7, -.04, .36, .34], [-5.6, .04, .54, .52], [-4.4, .08, .66, .64], [-3.0, .06, .78, .70], [-1.4, .0, 1.02, .70], [.4, -.04, 1.20, .68], [2.4, -.04, 1.24, .66], [4.4, -.02, 1.20, .62], [5.9, 0, 1.08, .56], [6.7, .02, .98, .48]];
   const row = ([z, y, w, h], boxy) => Array.from({ length: S }, (_, j) => { const t = -j / S * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), e = 1 - .34 * boxy; return V(Math.sign(c) * Math.abs(c) ** e * w, y + Math.sign(s) * Math.abs(s) ** e * h, z); });
-  m.skin(st.map((s, i) => row(s, Math.min(1, i / 6))), 7, (u, v, p) => p.z < -7.2 ? C : p.y < -.22 ? B : A);
-  // canopy
-  m.skin([[-5.5, .42, .05, .05], [-5.0, .52, .32, .34], [-4.2, .62, .42, .56], [-3.3, .66, .43, .60], [-2.3, .64, .38, .44], [-1.2, .62, .24, .18], [-.4, .62, .05, .05]].map(s => row(s, 0)), 7, [16, 22, 30]); m.beam(V(-.42, .74, -3.6), V(0, 1.27, -3.6), .025, 6, A); m.beam(V(.42, .74, -3.6), V(0, 1.27, -3.6), .025, 6, A);
+  m.skin(st.map((s, i) => row(s, Math.min(1, i / 6))), 7, (u, v, p) => p.z < -7.2 ? C : [...A, 255]); // 255: the shader paints the belly along a clean line
+  // the pilot in the seat, seen through the glass, and the frame that holds it
+  m.box(0, .72, -3.55, .30, .05, 1.0, 0, 6, [24, 25, 28]); m.box(0, .92, -2.95, .17, .24, .07, 0, 6, [38, 40, 38]); m.box(0, 1.10, -2.98, .12, .10, .08, 0, 6, [70, 30, 24]); m.box(0, .78, -3.22, .20, .12, .13, 0, 6, [64, 72, 50]); m.dome(0, .98, -3.26, .135, .17, 6, [214, 212, 204], 12, 5); m.box(0, .97, -3.37, .10, .055, .05, 0, 6, [12, 14, 18]); m.box(0, .80, -4.35, .22, .10, .16, 0, 6, [20, 21, 24]);
+  for (const [z, h, w] of [[-4.55, 1.10, .37], [-2.75, 1.18, .40]]) { const n = 8; for (let i = 0; i < n; i++) { const f = t => V(-Math.cos(t) * w, .66 + Math.sin(t) * (h - .66), z); m.beam(f(Math.PI * i / n), f(Math.PI * (i + 1) / n), .022, 6, [30, 31, 34]); } }
+  m.beam(V(0, -.10, -8.0), V(0, -.10, -8.9), .018, 7, [...C, 77]); for (const [y, z, h, l] of [[.70, -.2, .30, .30], [-.62, -3.4, -.26, .34], [.72, 1.7, .22, .22]]) { m.quad(V(.02, y, z), V(.02, y, z + l), V(.02, y + h, z + l), V(.02, y + h, z + l * .55), 6, [60, 62, 66]); m.quad(V(-.02, y, z + l), V(-.02, y, z), V(-.02, y + h, z + l * .55), V(-.02, y + h, z + l), 6, [60, 62, 66]); } // probe and aerials
+  both_(s => { for (const x of [2.5, 3.5]) m.box(s * x, -.24, 1.5, .045, .18, .75, 0, 6, [96, 100, 104]); }); // pylons for the missiles
   // a thin surface with a rounded nose: four corners in plan, and its thickness
   const wing = (p, th, colr, tip = colr) => { const [a, b, c, d] = p.map(q => V(...q)), up = V(0, 0, 0).crossVectors(b.clone().sub(a), d.clone().sub(a)).normalize(), prof = [[0, 0], [.03, .55], [.12, .95], [.4, 1], [.75, .5], [1, .04], [.75, -.4], [.4, -.7], [.12, -.7], [.03, -.45]], line = (l, t, k) => prof.map(([x, y]) => l.clone().lerp(t, x).addScaledVector(up, y * th * k)), rows = [0, .25, .5, .75, .93, 1].map(f => line(a.clone().lerp(b, f), d.clone().lerp(c, f), f === 1 ? .1 : 1 - .6 * f)); m.skin(rows, 7, u => u > .8 ? tip : colr); m.skin([...rows].reverse().slice(0, 0).concat([line(b, c, .1), line(b.clone().lerp(b, 1), c, 0)]), 7, tip); };
   const both = f => { f(1); f(-1); }, pair = (p, th, c, t) => { wing(p, th, c, t); wing(p.map(([x, y, z]) => [-x, y, z]), -th, c, t); };
@@ -38,11 +41,16 @@ export function jet(paint) {
   both(s => { // intakes, nozzles and wingtip rails
     const R = (z, w, h, x = 1.0, y = -.22) => Array.from({ length: 12 }, (_, j) => { const t = -j / 12 * Math.PI * 2, c = Math.cos(t), q = Math.sin(t); return V(s * x + Math.sign(c) * Math.abs(c) ** .6 * w, y + Math.sign(q) * Math.abs(q) ** .6 * h, z); });
     m.skin([R(-1.75, .26, .36), R(-1.9, .34, .46), R(-1.2, .36, .50), R(1.2, .32, .48, .9), R(3.2, .1, .3, .9)], 7, A); m.skin([R(-1.0, .02, .02), R(-1.78, .28, .38)], 6, [10, 11, 13]);
-    const N = (z, r) => Array.from({ length: 16 }, (_, j) => { const t = -j / 16 * Math.PI * 2; return V(s * .5 + Math.cos(t) * r, .02 + Math.sin(t) * r, z); }); m.skin([N(6.2, .50), N(6.9, .49), N(7.55, .40)], 7, C); m.skin([N(7.55, .40), N(7.52, .36), N(6.7, .34), N(6.7, .01)], 6, [34, 28, 26]); m.beam(V(s * 5.62, -.12, 2.3), V(s * 5.62, -.12, 4.7), .07, 7, C);
+    const N = (z, r) => Array.from({ length: 16 }, (_, j) => { const t = -j / 16 * Math.PI * 2; return V(s * .5 + Math.cos(t) * r, .02 + Math.sin(t) * r, z); }); m.skin([N(6.2, .50), N(6.9, .49), N(7.55, .40)], 7, [...C, 10]); m.skin([N(7.55, .40), N(7.52, .36), N(6.7, .34), N(6.7, .01)], 7, [34, 28, 26, 10]); for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2, P = (r, z) => V(s * .5 + Math.cos(t) * r, .02 + Math.sin(t) * r, z); m.beam(P(.498, 6.72), P(.405, 7.62), .022, 7, [...C, 10]); } m.beam(V(s * 5.62, -.12, 2.3), V(s * 5.62, -.12, 4.7), .07, 7, C);
   });
   return m.geometry();
 }
-export function flame() { const g = new THREE.ConeGeometry(.36, 5.2, 14, 6, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 2.6); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setY(i, p.getZ(i) / 5.2); return g; }
+export function canopy() { const m = new Builder(), S = 20, row = ([z, y, w, h]) => Array.from({ length: S }, (_, j) => { const t = -j / S * Math.PI * 2; return V(Math.cos(t) * w, y + Math.sin(t) * h, z); }); m.skin([[-5.5, .44, .05, .05], [-5.2, .50, .22, .20], [-4.8, .56, .34, .38], [-4.2, .62, .42, .53], [-3.6, .65, .44, .59], [-3.0, .66, .43, .58], [-2.3, .64, .38, .44], [-1.6, .62, .30, .26], [-1.0, .62, .18, .14], [-.4, .62, .05, .05]].map(row), 7, [16, 22, 30]); return m.geometry(); }
+export function missile() { // 3 m long, nose towards -z
+  const m = new Builder(), W = [222, 222, 216], D = [60, 62, 66], r = (z, q) => Array.from({ length: 10 }, (_, j) => { const t = -j / 10 * Math.PI * 2; return V(Math.cos(t) * q, Math.sin(t) * q, z); }); m.skin([r(-1.75, .01), r(-1.6, .06), r(-1.35, .095), r(1.45, .095), r(1.5, .07)], 7, (u, v, p) => p.z < -1.3 ? D : Math.abs(p.z + .6) < .5 ? [186, 150, 40] : W); for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a), y = Math.sin(a); for (const [z0, z1, h] of [[-1.05, -.75, .26], [.95, 1.45, .34]]) { const P = [V(x * .09, y * .09, z0), V(x * h, y * h, z1 - .08), V(x * h, y * h, z1), V(x * .09, y * .09, z1)]; m.quad(...P, 6, D); m.quad(...[...P].reverse(), 6, D); } } return m.geometry();
+}
+// a tube from nozzle to tip; the shader gives it its shape
+export function flame() { const g = new THREE.CylinderGeometry(1, 1, 1, 24, 18, true), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setY(i, p.getY(i) + .5); return g; }
 
 // ---------- landmarks. Positions are metres east and south of the city centre; `w` gives the ground height.
 const LIME = [214, 204, 186], STONE = [206, 196, 176], GLASS = [70, 98, 112];

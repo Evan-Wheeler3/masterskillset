@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const U = {
   sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Vector3() }, amb: { value: new THREE.Vector3() }, zen: { value: new THREE.Vector3() }, hor: { value: new THREE.Vector3() },
   haze: { value: 1 / 16000 }, night: { value: 0 }, time: { value: 0 }, px: { value: 1000 }, noise: { value: null }, waterFar: { value: null }, waterNear: { value: null }, waterInfo: { value: new THREE.Vector4(1, 1, 1, 1) },
-  mist: { value: 0 }, eye: { value: new THREE.Vector3() }, probe: { value: null }, open: { value: null }, shade0: { value: null }, shade1: { value: null }, shade2: { value: null }, sun0: { value: new THREE.Matrix4() }, sun1: { value: new THREE.Matrix4() }, sun2: { value: new THREE.Matrix4() },
+  mist: { value: 0 }, eye: { value: new THREE.Vector3() }, probe: { value: null }, open: { value: null }, boom: { value: new THREE.Vector4(0, -9999, 0, 0) }, shade0: { value: null }, shade1: { value: null }, shade2: { value: null }, sun0: { value: new THREE.Matrix4() }, sun1: { value: new THREE.Matrix4() }, sun2: { value: new THREE.Matrix4() },
   expo: { value: 1 }, warm: { value: new THREE.Vector3() }, cool: { value: new THREE.Vector3() }, sat: { value: 1 }, shafts: { value: 0 }, bloom: { value: .1 },
 };
 // Four times of day. The day sun stands where it stood when the photos were taken, so their shadows agree with it.
@@ -45,7 +45,7 @@ float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33
 `;
 // Light for solid things: soft sun shadows from three maps, drifting cloud shadows, and light from the whole sky and from the ground.
 const LIGHT = `
-precision highp sampler2DShadow; uniform sampler2DShadow shade0, shade1, shade2; uniform mat4 sun0, sun1, sun2; uniform samplerCube probe; uniform sampler2D open;
+precision highp sampler2DShadow; uniform sampler2DShadow shade0, shade1, shade2; uniform mat4 sun0, sun1, sun2; uniform samplerCube probe; uniform sampler2D open; uniform vec4 boom;
 // surface relief from a height in metres, without any stored normal map
 vec3 bump(vec3 N, vec3 w, float h) { vec3 a = dFdx(w), b = dFdy(w), p = cross(b, N), q = cross(N, a); float d = dot(a, p); return normalize(abs(d) * N - sign(d) * (dFdx(h) * p + dFdy(h) * q) + N * 1e-9); }
 float tap(sampler2DShadow m, vec3 p, float r) { float a = hash(gl_FragCoord.xy) * 6.283; vec2 d = vec2(cos(a), sin(a)) * r, e = vec2(-d.y, d.x); return (texture(m, p) + texture(m, vec3(p.xy + d, p.z)) + texture(m, vec3(p.xy - d, p.z)) + texture(m, vec3(p.xy + e * .6, p.z)) + texture(m, vec3(p.xy - e * .6, p.z))) * .2; }
@@ -56,7 +56,8 @@ float shadow(vec3 w, vec3 N) {
   vec2 q = (w.xz - sunDir.xz / max(sunDir.y, .2) * 1700.) / 11000. + time * .0011; return s * mix(1., .52, smoothstep(.54, .74, texture(noise, q).r * .72 + texture(noise, q * 3.1).g * .28) * (1. - night) * step(.4, sunDir.y));
 }
 // light from the sky and the ground. the "open" map knows how built-up each spot is: between towers there is less sky, and more light thrown back by sunny walls.
-vec3 around(vec3 N, vec3 w) { vec4 u = texture(open, w.xz / 8192. + .5); float deep = clamp((u.g + u.r * 1.7 - w.y) / (u.r * 1.7 + 4.), 0., 1.) * clamp(u.r / 34., 0., .62); vec3 back = sunCol * vec3(.17, .135, .10) * deep * (1. - night); vec3 flat_ = normalize(vec3(sunDir.x, 0., sunDir.z)); return amb * (.70 + .30 * N.y) * (1. + .22 * dot(N, flat_) * vec3(1., .85, .7)) + sunCol * max(sunDir.y, .1) * vec3(.115, .10, .08) * (1. - N.y) * .9 * (1. - deep * .5) + back - amb * .70 * deep; }
+vec3 fireLight(vec3 N, vec3 w) { if (boom.w <= 0.) return vec3(0.); vec3 b = boom.xyz - w; float d = dot(b, b); return vec3(1., .50, .17) * boom.w * (.3 + .7 * max(dot(N, b) / sqrt(d + 1e-3), 0.)) / (1. + d / 700.); }
+vec3 around(vec3 N, vec3 w) { vec4 u = texture(open, w.xz / 8192. + .5); float deep = clamp((u.g + u.r * 1.7 - w.y) / (u.r * 1.7 + 4.), 0., 1.) * clamp(u.r / 34., 0., .62); vec3 back = sunCol * vec3(.17, .135, .10) * deep * (1. - night); vec3 flat_ = normalize(vec3(sunDir.x, 0., sunDir.z)); return amb * (.70 + .30 * N.y) * (1. + .22 * dot(N, flat_) * vec3(1., .85, .7)) + sunCol * max(sunDir.y, .1) * vec3(.115, .10, .08) * (1. - N.y) * .9 * (1. - deep * .5) + back - amb * .70 * deep + fireLight(N, w); }
 float ggx(vec3 N, vec3 v, float rough) { vec3 H = normalize(sunDir - v); float a = rough * rough, d = max(dot(N, H), 0.); d = d * d * (a * a - 1.) + 1.; float nl = max(dot(N, sunDir), 0.), nv = max(dot(N, -v), .05), k = a * .5; return a * a / (3.1416 * d * d) * nl / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k)); }
 vec3 mirror(vec3 R, float rough) { vec3 a = sky(normalize(vec3(R.x, max(R.y, .0), R.z))); vec4 p = textureLod(probe, R, rough * 5.); return mix(a, p.rgb, p.a * smoothstep(.55, .2, R.y)); }
 `;
@@ -95,9 +96,27 @@ const TREE_V = `uniform float reach; uniform vec3 eye; in vec4 at; in vec3 leaf;
 const solidShadow = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: `out vec4 col; void main() { col = vec4(1.); }` });
 
 // Buildings, bridges, landmarks and the jet. kind: 0 house 1 brick 2 office 3 glass 4 shed, 5 roof, 6 plain, 7 shiny, 8 glowing
-export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side ?? THREE.FrontSide,
-  vertexShader: `in vec4 nk, tint; in vec2 fac; out vec3 w, n; flat out vec4 c; flat out float k; out vec2 f; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; k = floor(nk.w + .5); c = tint; f = fac * .1; gl_Position = projectionMatrix * viewMatrix * p; }`,
-  fragmentShader: `in vec3 w, n; flat in vec4 c; flat in float k; in vec2 f;
+export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side ?? THREE.FrontSide, defines: o.jet ? { JET: 1 } : {}, uniforms: o.uniforms || {},
+  vertexShader: `in vec4 nk, tint; in vec2 fac; out vec3 w, n, l3; flat out vec4 c; flat out float k; out vec2 f; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; l3 = position; k = floor(nk.w + .5); c = tint; f = fac * .1; gl_Position = projectionMatrix * viewMatrix * p; }`,
+  fragmentShader: `in vec3 w, n, l3; flat in vec4 c; flat in float k; in vec2 f;
+#ifdef JET
+    uniform sampler2D mark; uniform vec3 under; uniform float hot;
+    float groove(float d, float p) { return (1. - smoothstep(.006, .006 + p * 1.1, abs(d))) * clamp(.016 / p, .10, 1.); }
+    // the skin of the jet, in its own metres: panels, hinges, fasteners, soot, wear. Gives the paint, and in q: roughness, bare metal, groove depth
+    vec3 airframe(vec3 a, vec3 L, vec3 M, float p, out vec3 q) {
+      float X = abs(L.x), s = 0., worn = 0., base = max(a.r, max(a.g, a.b)); bool wing = X > 1.28 && L.y < .3 && L.z < 5. && L.z > -1.25 + (X - 1.) * .891, tail = X > 1.1 && L.y < .3 && L.z > 4.97 + (X - 1.) * .91, fin = L.y > .62 && L.z > 3., body = !wing && !tail && !fin; vec2 id;
+      if (body) { float belly = smoothstep(-.012, .012, -.17 - .012 * L.z - L.y); if (c.a > .7) a = mix(a, under, belly); float z = L.z + .16 * sin(floor(L.z / .85) * 2.3), t = atan(L.y - .05, X); id = vec2(floor(z / .85), floor(t / .42)); s = max(groove((fract(z / .85) - .5) * .85, p), groove((fract(t / .42) - .5) * .42 * .8, p) * step(.45, hash(id + 3.))); vec2 h = abs(vec2(L.z + 2.2, L.y + .02)) - vec2(.34, .16); s = max(s, groove(max(h.x, h.y), p)); }
+      else if (wing) { float te = 4.72 - .111 * X, le = -1.2 + (X - 1.) * .891, z = te - L.z, y = L.z - le; id = vec2(floor(X / .92), floor(z / 1.05)); s = max(groove(z - .98, p) * step(1.45, X) * step(X, 5.3), groove(y - .42, p)); s = max(s, groove(X - 3.35, p) * step(z, .98)); s = max(s, groove((fract(X / .92) - .5) * .92, p) * step(.98, z)); s = max(s, groove((fract(z / 1.05) - .93) * 1.05, p) * step(.98, z) * .8); worn = smoothstep(.10, .0, y); a *= z < .98 ? .93 : 1.; }
+      else if (fin) { float y = L.y; id = vec2(floor(y / .7), 5.); s = max(groove((fract(y / .7) - .5) * .7, p), groove(L.z - (5.55 + (y - .42) * .28) + .55, p)); worn = smoothstep(.08, 0., L.z - (3.3 + (y - .42) * .946)); }
+      else { id = vec2(floor(X / .8), 9.); s = groove((fract(X / .8) - .5) * .8, p); worn = smoothstep(.07, 0., L.z - (5. + (X - 1.) * .91)); }
+      float n1 = texture(noise, vec2(L.x * .9 + L.y * .7, L.z * .11)).r, n2 = texture(noise, L.xz * .37 + L.y * .3).g, n3 = texture(noise, L.zy * 2.1 + L.x).b, line = s;
+      vec2 rv = fract(vec2(L.z, L.x + L.y) / .11) - .5; float rivet = (1. - smoothstep(.06, .10, length(rv))) * (1. - smoothstep(.004, .012, p)) * step(.62, hash(floor(vec2(L.z, L.x + L.y) / .11) * vec2(1., 0.) + id));
+      a *= .93 + .14 * hash(id + 11.); a = mix(a, vec3(dot(a, vec3(.35, .5, .15))) * 1.05, .03 + .06 * n2); /* sun-bleached, never one flat color */ a *= 1. - .34 * smoothstep(.48, .80, n1) ; a = mix(a, vec3(.035, .031, .028), smoothstep(3.6, 6.4, L.z + n1 * 1.4 - .7) * (body ? .62 : .16)); a *= 1. - .62 * line - .3 * rivet;
+      a = mix(a, vec3(.02), (1. - smoothstep(.0, .5, length((L - vec3(.52, .30, -5.7)) * vec3(1., 1., .28)))) * .8 * step(0., L.x)); /* powder behind the gun */
+      float chip = smoothstep(.60, .66, n3 + worn * .22 - .06) * max(worn, line * .2); a = mix(a, vec3(.42, .42, .43), chip * .8);
+      float side = fin ? sign(cross(dFdx(L), dFdy(L)).x) : sign(L.x); vec2 e = vec2(side > 0. ? -L.z : L.z, L.y), d = fin ? (e - vec2(side > 0. ? -5.95 : 4.55, 1.35)) / vec2(1.4, .7) : (e - vec2(side > 0. ? 3.05 : -4.35, -.02)) / vec2(1.3, .36); if (X > .3 && (fin || body) && d.x > 0. && d.y > 0. && d.x < 1. && d.y < 1.) { float m = texture(mark, d).r; a = mix(a, base > .45 ? vec3(.03, .035, .05) : vec3(.80, .79, .75), m * (.88 - .4 * n3)); }
+      q = vec3(.40 + .22 * n2 + .12 * n1, chip, -line * .010 + n2 * .010); return a; }
+#endif
     float I(float x, float a) { return floor(x) * a + clamp(fract(x) - (1. - a) * .5, 0., a); }
     float cover(float x, float a, float d) { d = max(d, .001); return (I(x + d * .5, a) - I(x - d * .5, a)) / d; }
     // height of a wall's own surface, in metres: clapboard, brickwork, cast panels, ribbed steel
@@ -130,11 +149,17 @@ export const solidMat = (o = {}) => Object.assign(mat({ lit: true, side: o.side 
         glow += a * vec3(1., .66, .36) * night * .16 * exp(-max(f.y, 0.) / 9.);
       } else if (k < 5.5) { float s = texture(noise, w.xz / 11.).r; float fine = texture(noise, w.xz / 2.7).g; o = a * day * (.74 + .34 * s + .18 * fine) + sunCol * sh * ggx(N, v, rough) * .045; }
       else if (k < 6.5) o = a * day;
+#ifdef JET
+      else if (k < 7.5) { // the jet: weathered satin paint; the nozzles are heat-stained metal
+        if (dot(N, v) > 0.) N = -N; vec3 q; float metal = c.a < .1 ? 1. : 0.; vec3 pa = a; if (metal < .5) { a = airframe(a, l3, N, px_, q); N = normalize(mix(N, bump(N, w, q.z), 1. - smoothstep(.02, .07, px_))); } else { float n4 = texture(noise, vec2(atan(l3.y, abs(l3.x) - .5) * .9, l3.z * .25)).r; a = mix(vec3(.13, .12, .12), mix(vec3(.22, .14, .08), vec3(.11, .11, .15), n4), smoothstep(6.2, 7.5, l3.z)) * (.5 + n4); q = vec3(.42, 1., 0.); }
+        nl = max(dot(N, sunDir), 0.); sh = nl > 0. ? shadow(w, N) : 0.; day = around(N, w) + sunCol * nl * sh; vec3 R = reflect(v, N); float fr = .03 + .20 * pos(1. - max(dot(N, -v), 0.), 5.), m = max(metal, q.y);
+        o = a * day * (1. - m * .6) + mirror(R, q.x) * mix(vec3(fr * .75), a * 1.4 + .06, m) + sunCol * sh * ggx(N, v, q.x) * mix(.07, .30, m) + a * night * .10; o += vec3(1.6, .42, .08) * hot * metal * smoothstep(6.6, 7.55, l3.z) * .5; }
+#endif
       else if (k < 7.5) { // paint under clear lacquer; dark colours are bare metal
         if (dot(N, v) > 0.) N = -N; nl = max(dot(N, sunDir), 0.); sh = nl > 0. ? shadow(w, N) : 0.; day = around(N, w) + sunCol * nl * sh; vec3 R = reflect(v, N); float fr = .04 + .96 * pos(1. - max(dot(N, -v), 0.), 5.), metal = smoothstep(.10, .02, max(a.r, max(a.g, a.b)));
         o = a * day * (1. - metal * .5) + mirror(R, mix(.10, .32, metal)) * mix(min(fr, .4) * vec3(1., .9, .8), vec3(.07 + .4 * fr), metal) * .7 + sunCol * sh * (ggx(N, v, .22) * .10 + ggx(N, v, .5) * .06) + a * night * .10; }
       else { o = a * mix(2.2, 6., night); }
-      col = vec4(show(air(o + glow, w)), 1.); }` }), { shadow: solidShadow });
+      col = vec4(clamp(air(o + glow, w), 0., 60.), 1.); }` }), { shadow: solidShadow });
 
 export const treeMat = () => { const m = mat({ lit: true, uniforms: { reach: { value: 2400 } },
   vertexShader: TREE_V,
@@ -156,8 +181,16 @@ export const autoMat = () => mat({ lit: true, side: THREE.DoubleSide, vertexShad
 export const cloudMat = () => mat({ ...OVER, vertexShader: `in vec4 at; in float seed; out vec2 q; flat out float s; out vec3 w; out float fade; void main() { vec4 p = vec4(at.xyz, 1.); p.x = mod(p.x + time * 6. + 24000., 48000.) - 24000.; w = p.xyz; q = position.xy; s = seed; vec4 m = viewMatrix * p; float d = length(m.xyz); fade = smoothstep(.55, 1.7, d / at.w) * (1. - smoothstep(15000., 22000., d)); m.xy += position.xy * at.w * vec2(1., .62); gl_Position = projectionMatrix * m; }`,
   fragmentShader: `in vec2 q; flat in float s; in vec3 w; in float fade; void main() { float r = dot(q, q); if (r > 1.) discard; float n = texture(noise, q * .13 + s).r * .6 + texture(noise, q * .37 + s * 3.).g * .3 + texture(noise, q * 1.1 + s).b * .1; float a = smoothstep(.32, .78, n + (1. - r) * .55 - .28) * fade * (1. - r * r); vec3 c = amb * .95 + sunCol * (.40 + .35 * q.y + .25 * n) + hor * .12; col = vec4(show(air(c, w)), a * .8); }` });
 
-export const flameMat = () => mat({ ...ADD, side: THREE.DoubleSide, uniforms: { power: { value: 0 } }, vertexShader: `uniform float power; out vec2 u; void main() { u = uv; vec3 p = position; p.z *= .25 + power; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`,
-  fragmentShader: `in vec2 u; uniform float power; void main() { float d = u.y, b = .72 + .28 * sin(d * 34. - time * 60.), k = pos(1. - d, 1.5) * power; col = vec4(mix(vec3(1., .42, .12), vec3(.62, .72, 1.), clamp(1.1 - d * 2.2, 0., 1.)) * k * b * (.35 + 2.4 * smoothstep(.2, 1.1, power)), 1.); }` });
+// Reheat. Long burning streaks torn by noise, with the bright knots of a fast exhaust near the nozzle. layer 0 is the hot core, 1 the ragged outside.
+export const flameMat = layer => mat({ ...OVER, blendSrc: THREE.OneFactor, side: THREE.DoubleSide, uniforms: { power: { value: 0 }, layer: { value: layer } }, vertexShader: `uniform float power, layer; out vec2 u; out vec3 n, v; void main() { u = uv; float d = uv.y, t = uv.x * 6.2832, len = (layer < .5 ? 4.6 : 11.) * (.16 + .84 * power), r = (layer < .5 ? .25 : .37) * mix(1., layer < .5 ? .25 : .5, pow(d, 1.3)) * (1. + (layer < .5 ? 0. : .5) * sin(min(d * 5., 1.57)) * power);
+    float j = textureLod(noise, vec2(uv.x * 2., d * .8 - time * 2.6), 0.).r - .5; r *= 1. + j * d * 2.4 * layer; vec3 p = vec3(cos(t) * r, sin(t) * r + d * d * .12 * layer, d * len); vec4 m = modelViewMatrix * vec4(p, 1.); n = normalMatrix * vec3(cos(t), sin(t), .1); v = m.xyz; gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `in vec2 u; in vec3 n, v; uniform float power, layer; void main() { float d = u.y, f = abs(dot(normalize(n), normalize(v))), a = texture(noise, vec2(u.x * 2., d * .55 - time * 3.1)).r, b = texture(noise, vec2(u.x * 5. + .3, d * 1.7 - time * 5.3)).g, k = texture(noise, vec2(u.x * 9., d * 3.1 - time * 7.7)).b, tear = a * .5 + b * .32 + k * .18;
+    if (layer < .5) { float knot = pow(.5 + .5 * cos(d * 6.2832 * 4.5), 3.) * exp(-d * 2.); vec3 c = mix(vec3(.45, .58, 1.), vec3(1., .55, .20), smoothstep(.05, .8, d)); col = vec4(c * pos(1. - d, 1.2) * f * (.9 + 3. * knot + .8 * (tear - .4)) * power * power * 5., .25 * f * power * pos(1. - d, 1.)); return; }
+    float bite = smoothstep(d * .62 + .10, d * .62 + .34, tear + .10), grit = smoothstep(.30, .72, b * .6 + k * .4); vec3 c = mix(vec3(1., .62, .24), vec3(1., .20, .035), smoothstep(.0, .62, d + (1. - tear) * .3)); float k2 = bite * f * pos(1. - d, .5) * power; col = vec4(c * k2 * (.5 + 2.2 * grit) * 2.6, k2 * .72); }` });
+// a low ring of dust and pressure that runs out over the ground
+export const ringWave = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { power: { value: 0 } }, vertexShader: `out vec3 w; out float r; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; r = length(position.xy); gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: `in vec3 w; in float r; uniform float power; void main() { float n = texture(noise, w.xz / 23.).r; float a = smoothstep(.55, .9, r) * smoothstep(1., .94, r) * power * (.35 + .8 * n); col = vec4(air(vec3(.62, .56, .47) * (amb + sunCol * .4), w), a * .7); }` });
+// the canopy: tinted glass that mirrors the sky
+export const canopyMat = () => mat({ ...OVER, lit: true, side: THREE.DoubleSide, vertexShader: `in vec4 nk; out vec3 w, n; void main() { vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; n = mat3(modelMatrix) * nk.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: `in vec3 w, n; void main() { vec3 N = normalize(n), v = normalize(w - cameraPosition); if (dot(N, v) > 0.) N = -N; float f = .06 + .8 * pos(1. - max(dot(N, -v), 0.), 4.); vec3 c = mirror(reflect(v, N), .06) * f + sunCol * ggx(N, v, .14) * .16; float a = clamp(.26 + f, 0., 1.); col = vec4((c + vec3(.020, .026, .022) * amb) / a, a); }` });
 export const trailMat = () => mat({ ...OVER, side: THREE.DoubleSide, vertexShader: `in float a; out float o; void main() { o = a; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, fragmentShader: `in float o; void main() { col = vec4(show(amb * 1.1 + sunCol * .7), o * .5); }` });
 export const ringMat = () => mat({ ...OVER, side: THREE.DoubleSide, uniforms: { tone: { value: new THREE.Vector3(1, .3, .12) }, power: { value: 1 } }, vertexShader: `out vec3 n, v; void main() { float far = length((modelViewMatrix * vec4(0., 0., 0., 1.)).xyz); vec4 m = modelViewMatrix * vec4(position + normal * clamp(far * .0016 - .5, 0., 3.), 1.); n = normalMatrix * normal; v = m.xyz; gl_Position = projectionMatrix * m; }`, fragmentShader: `in vec3 n, v; uniform vec3 tone; uniform float power; void main() { float f = abs(dot(normalize(n), normalize(v))); col = vec4(show(tone * mix(1.15, .8, night) * (1. + 1.1 * pos(1. - f, 2.)) * (.8 + .2 * sin(time * 5.))), power); }` });
 
@@ -179,6 +212,8 @@ export function makeNoise() { // tiling smooth noise, four independent channels
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-// Spray, dust and smoke.
-export const puffMat = () => mat({ ...OVER, vertexShader: `in float size; in vec4 tone; out vec4 c; out vec3 w; void main() { w = position; c = tone; vec4 v = viewMatrix * vec4(position, 1.); v.xyz *= 1. - min(size * .45 / max(length(v.xyz), 1.), .6); /* nearer than it is, so walls do not cut it */ gl_Position = projectionMatrix * v; gl_PointSize = min(size * px / max(-(viewMatrix * vec4(position, 1.)).z, 1.), 340.); if (tone.a < .004) gl_Position = vec4(2., 2., 2., 1.); }`,
-  fragmentShader: `in vec4 c; in vec3 w; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q) + (texture(noise, gl_PointCoord * .4 + c.a).r - .5) * .7, a = smoothstep(1., .15, r) * c.a; if (a < .004) discard; col = vec4(air(c.rgb * (amb + sunCol * (.45 - q.y * .25)), w), a); }` });
+// Fire, smoke, dust and spray: soft lumps that turn as they grow. Heat makes them glow; as it goes, only the smoke is left.
+export const puffMat = () => mat({ ...OVER, blendSrc: THREE.OneFactor, vertexShader: `in vec4 at, tone; in vec2 heat; out vec4 c; out vec3 w; out vec2 q, h, sun; void main() { w = at.xyz; c = tone; q = position.xy; h = heat; float a = heat.y * 40. + time * (.15 + .3 * fract(heat.y * 7.)), s = sin(a), k = cos(a); vec4 v = viewMatrix * vec4(at.xyz, 1.); float d = length(v.xyz); c.a *= smoothstep(at.w * .35 + 1., at.w * 1.1 + 5., d); vec3 L = mat3(viewMatrix) * sunDir; sun = mat2(k, -s, s, k) * L.xy; v.xy += mat2(k, s, -s, k) * position.xy * at.w * .5; v.xyz *= 1. - min(at.w * .4 / max(d, 1.), .5); /* nearer than it is, so walls do not cut it */ gl_Position = projectionMatrix * v; }`,
+  fragmentShader: `in vec4 c; in vec3 w; in vec2 q, h, sun; void main() { float r = length(q); if (r > 1.) discard; vec2 o = vec2(h.y * 9.1, h.y * 5.7); float a = texture(noise, q * .10 + o).r, b = texture(noise, q * .26 + o * 1.7 + vec2(0., time * .03)).g, d = texture(noise, q * .70 + o * 2.3).b, n = a * .52 + b * .32 + d * .16, body = n * 1.25 + (1. - r) * .75 - .62, k = smoothstep(.0, .34, body) * smoothstep(1., .72, r) * c.a; if (k < .004) discard;
+    float lit = .5 + .5 * dot(q, sun) + (n - .5) * 1.2; vec3 smoke = air(c.rgb * (amb * (.7 + .5 * n) + sunCol * max(lit, .05) * .75), w);
+    float t = h.x * smoothstep(.02, .62, body + (d - .5) * .5) * (.35 + 1.3 * b); vec3 fire = vec3(1., .30, .045) * smoothstep(.10, .9, t) * 2.2 + vec3(1., .72, .25) * smoothstep(.6, 1.7, t) * 3.2 + vec3(1., .95, .8) * smoothstep(1.7, 3.6, t) * 9.; col = vec4(smoke * k * (1. - min(t, .9)) + fire * k, k); }` });

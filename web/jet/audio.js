@@ -12,6 +12,7 @@ export class Sound {
     this.far = [['lowpass', 520, .8], ['bandpass', 380, .5]].map(([t, f, r]) => { const p = this.spot(900); p.connect(this.fx); const o = loop(t, f, .7, r, p); o.p = p; return o; });
     { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1.6; g.gain.value = .5; o.connect(g).connect(this.far[1].g.gain); o.start(); this.far[1].beat = g; g.gain.value = 0; }
     this.whine = [1, 1.503].map(m => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; g.gain.value = 0; o.connect(g).connect(this.air); o.start(); return { o, g, m }; }); this.beat = 0; this.next = c.currentTime + .2;
+    { const g = this.gun = loop('lowpass', 1500, 1.2, .8, this.fx), a = c.createGain(), o = c.createOscillator(), m = c.createGain(); g.g.disconnect(); g.g.connect(a).connect(this.fx); a.gain.value = .5; o.type = 'sawtooth'; o.frequency.value = -20; m.gain.value = .5; o.connect(m).connect(a.gain); o.start(); const b = c.createOscillator(); b.type = 'square'; b.frequency.value = 20; const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 190; const v = c.createGain(); v.gain.value = .55; b.connect(l).connect(v).connect(g.g); b.start(); }
   }
   spot(ref = 40) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.4; return p; }
   move(p, v) { if (p.positionX) { p.positionX.value = v.x; p.positionY.value = v.y; p.positionZ.value = v.z; } else p.setPosition(v.x, v.y, v.z); }
@@ -44,8 +45,13 @@ export class Sound {
   bank(n) { const k = Math.min(4, 1 + n / 1500 | 0); for (let i = 0; i <= k; i++) this.tone(587.33 * 2 ** ([0, 4, 7, 9, 12][i] / 12), .28, .08, 'triangle', undefined, i * .06); }
   count(go) { this.tone(go ? 880 : 440, go ? .6 : .18, .16, 'triangle'); }
   win() { this.duck = .15; [587, 740, 880, 1175, 1480].forEach((f, i) => { this.tone(f, 1, .13, 'triangle', f, i * .12); this.tone(f / 2, 1, .08, 'sine', f / 2, i * .12); }); }
-  crash() { this.duck = 0; this.mood = 0; this.hiss(3000, 2.2, 1.6, 50); this.tone(90, 1.6, .9, 'sine', 28); this.tone(1800, .09, .3, 'square', 300); }
+  crash() { this.duck = 0; this.mood = 0; this.burst(1.5); [.13, .3, .52].forEach(w => this.hiss(1300, .9, .7, 60, null, w)); for (let i = 0; i < 9; i++) this.tone(700 + Math.random() * 1900, .07, .05, 'square', 300, .5 + Math.random() * 1.3); }
+  burst(v, at, wait = 0) { this.hiss(9000, .16, v, 700, at, wait, 260); this.hiss(1900, 1.5, v * 1.2, 55, at, wait, 260); this.hiss(320, 3, v * .9, 38, at, wait + .08, 260); if (!at) this.tone(78, 1.8, .9, 'sine', 24, wait); }
+  gunfire(on) { if (!this.ctx || this.shooting === on) return; this.shooting = on; this.gun.g.gain.setTargetAtTime(on ? .75 : 0, this.ctx.currentTime, on ? .006 : .025); if (!on) this.hiss(900, .5, .25, 90); }
+  missile() { this.tone(140, .12, .25, 'square', 60); this.hiss(700, .2, .5, 3000); this.hiss(4200, 1.8, .85, 240, null, .2); }
+  locked() { this.tone(1320, .07, .08, 'square'); this.tone(1320, .07, .08, 'square', 1320, .11); }
+  ping() { this.tone(2100, .06, .07, 'triangle', 1500); }
   splash() { this.duck = 0; this.mood = 0; this.hiss(5000, 1.6, 1.1, 300); this.tone(70, .7, .5, 'sine', 35); }
   pass(at) { this.hiss(2600, .6, .9, 240, at, 0, 26); }
-  boom(at, cam) { const d = Math.hypot(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z); if (d < 3500) { this.hiss(1100, 1.1, 1.3, 60, at, d / 340, 260); } } // sound takes its time
+  boom(at, cam, v = 1.1) { const d = Math.hypot(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z); if (d < 3500) this.burst(v, at, d / 340); } // sound takes its time
 }
