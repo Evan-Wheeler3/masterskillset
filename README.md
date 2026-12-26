@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/jet/](web/jet) | Low Pass, a jet flying game over real cities, starting with Nashville |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,23 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Low Pass
+
+`web/jet/` is a jet flying game over a real city, for phone and computer browsers. Fly freely and find landmarks, race through rings, start anywhere by tapping the map, and choose day, sunset or night. Drag to steer (or arrow keys, or a gamepad), hold up for a loop. Finds and best times are saved in the browser.
+
+The city is built from open data: the shape of the ground, aerial and satellite photos, every building outline with its height, roads, bridges, water, land use and neighborhood names. Where no aerial photo has been downloaded, the ground is painted from the 10 m satellite picture, the streets, the car parks and the land use. Trees stand where the pictures show canopy; which cars are parked where, window lights and some building heights are made up.
+
+    pip install numpy pillow scipy shapely pyproj pyarrow rasterio
+    python3 web/jet/build.py nashville          # writes web/jet/build/nashville (not in Git)
+    python3 -m http.server -d web/jet
+    scripts/publish_pages.sh jet web/jet        # puts it on the games site
+
+- `cities.json`: the cities. A new one needs a centre, its cloud-free Sentinel-2 scenes, and the places that deserve sharper photos; landmarks, races and corrections are optional. The USGS photos cover the US only.
+- `build.py` and `imagery.py`: download the data and pack it. The USGS photo server can be very slow. `--now` builds with the photos that have arrived and paints the rest from the satellite picture and the street map; run it again later for more.
+- `world.js`: loads ground, photos, buildings, trees, lights and traffic around the jet, and knows what is solid. `shaders.js`: all drawing. `models.js`: the jet and the hand-made landmarks. `main.js`: flying, camera, races and screens. `audio.js`: synthesised sound.
+- `lib/` is three.js 0.180 (MIT).
+
+Add `?debug` to the address to reach the game from the browser console as `game`.
+
+Data: aerial photos USGS NAIP (public domain); satellite photos contain modified Copernicus Sentinel data 2026; ground from AWS Terrain Tiles (USGS 3DEP); buildings, roads, water and places from Overture Maps, which includes © OpenStreetMap contributors (ODbL), Esri and Microsoft.
