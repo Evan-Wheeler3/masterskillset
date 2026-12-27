@@ -7,7 +7,7 @@ import SwiftUI
 @main
 struct HouseScanApp: App {
     @StateObject private var store = HouseStore()
-    var body: some Scene {
+    var body: some SwiftUI.Scene {  // RealityKit has a Scene too
         WindowGroup {
             HomeView().environmentObject(store)
         }
@@ -60,7 +60,7 @@ struct HomeView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Delete this house and all its scans?", isPresented: .constant(deleting != nil), titleVisibility: .visible, presenting: deleting) { house in
+        .confirmationDialog("Delete this house and all its scans?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { house in
             Button("Delete \(house.name)", role: .destructive) {
                 do { try store.deleteHouse(house.id) } catch { problem = error.localizedDescription }
                 deleting = nil

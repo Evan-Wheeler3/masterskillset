@@ -10,6 +10,7 @@ final class ObjectScan: ObservableObject {
     @Published var session: ObjectCaptureSession?
     /// Too big for the box, like a sofa or a wardrobe: no box, and the background is kept.
     @Published var large = false
+    @Published private(set) var canRetry = false
 
     let folder: URL
     private let work: URL
@@ -69,7 +70,12 @@ final class ObjectScan: ObservableObject {
                     default: break
                     }
                 }
-            } catch { stage = .failed("The model couldn't be built: \(error.localizedDescription)") }
+            } catch is CancellationError {
+            } catch {
+                building = nil
+                canRetry = FileManager.default.fileExists(atPath: images.path())
+                stage = .failed("The model couldn't be built: \(error.localizedDescription)")
+            }
         }
     }
 
@@ -117,7 +123,10 @@ struct ObjectScanView: View {
                     Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
                 }.foregroundStyle(.white)
             case .failed(let message):
-                Text(message).foregroundStyle(.white).multilineTextAlignment(.center).padding(40)
+                VStack(spacing: 16) {
+                    Text(message).multilineTextAlignment(.center)
+                    if scan.canRetry { Button("Try again with the same photos", action: build).buttonStyle(.borderedProminent) }
+                }.foregroundStyle(.white).padding(40)
             }
         }
         .overlay(alignment: .topTrailing) {

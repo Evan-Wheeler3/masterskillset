@@ -13,6 +13,7 @@ The asset files themselves are not in Git.
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
+| [ios/HouseScan/](ios/HouseScan) | House Scan, an iPhone app for scanning a house into rooms and separate items |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
 ## Download

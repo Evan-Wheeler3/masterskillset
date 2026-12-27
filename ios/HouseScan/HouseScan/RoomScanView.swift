@@ -17,6 +17,7 @@ final class RoomScan: NSObject, ObservableObject, RoomCaptureSessionDelegate {
     private(set) var room: CapturedRoom?
     private var locating: Timer?
     private var layoutRunning = false
+    private var keepFiles = false
 
     var folder: URL { HouseStore.folder(house.id).appending(path: "rooms/\(id.uuidString)") }
 
@@ -113,7 +114,8 @@ final class RoomScan: NSObject, ObservableObject, RoomCaptureSessionDelegate {
             end()
             return true
         } catch {
-            stage = .failed("Could not save the room: \(error.localizedDescription)")
+            keepFiles = true
+            stage = .failed("Could not save the room: \(error.localizedDescription)\n\nIts photos are kept. Find them in the Files app under House Scan, \(folder.lastPathComponent).")
             return false
         }
     }
@@ -125,7 +127,7 @@ final class RoomScan: NSObject, ObservableObject, RoomCaptureSessionDelegate {
             layoutView.captureSession.stop()
         }
         session.pause()
-        try? FileManager.default.removeItem(at: folder)
+        if !keepFiles { try? FileManager.default.removeItem(at: folder) }
         end()
     }
 
