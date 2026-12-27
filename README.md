@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/touchdown/](web/touchdown) | Touchdown, a tornado game in a breakable voxel town |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,19 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Touchdown
+
+`web/touchdown/` is a tornado game for phone and desktop browsers. Steer the tornado through a voxel farm town and tear it apart. Destruction gives energy, which always drains, and grows the storm from EF0 to EF5. Whatever you pick up circles you, and Throw hurls it ahead. There are no upgrades yet, and it is not on the games site yet.
+
+Drag (or W A S D) to steer, Throw button (or Space) to throw, P to pause. There are no models, textures or sound files, so there is nothing to build.
+
+    python3 -m http.server -d web/touchdown
+
+- `main.js`: game loop, steering, camera, scoring and screens. `STEPS` and `TUNE` at the top set the pace.
+- `storm.js`: funnel, clouds, lightning, rain, sparks and the picture passes. The funnel and clouds are drawn at reduced resolution.
+- `wreck.js`: destruction. The wind removes voxels weaker than it; anything no longer connected to the ground comes away as one body.
+- `town.js`: voxel models, their place on the map, and the painted ground.
+- `voxel.js`: colours and strength of each material, the mesher and the shared material. `audio.js`: synthesised sound.
+
+Add `?test` to the address to stop the loop and step the game by hand through `window.game`.
