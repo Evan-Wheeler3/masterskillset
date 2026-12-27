@@ -28,3 +28,5 @@ export function whoosh() { burst('bandpass', 260, 1900, .55, .9, 1.2); }
 export function moo() { if (limit('moo', .5)) return; const p = .85 + Math.random() * .4; tone('sawtooth', [150 * p, 205 * p, 190 * p, 130 * p], .95, .16); }
 export function siren() { if (!A) return; tone('triangle', [180, 520, 540, 540, 200], 9, .07); tone('triangle', [178, 512, 533, 533, 196], 9, .06, .2); }
 export function rank() { [220, 330, 440].forEach((f, i) => tone('sawtooth', [f, f], .5, .06, i * .09)); }
+export function buy() { [392, 523, 659].forEach((f, i) => tone('triangle', [f, f], .22, .13, i * .06)); }
+export function gust() { burst('bandpass', 180, 1200, .8, 1.3, .8); burst('lowpass', 300, 50, .9, 1); }

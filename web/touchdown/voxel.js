@@ -91,19 +91,18 @@ export function mesh(g, geo = new THREE.BufferGeometry()) {
 }
 
 // The glow along the horizon: the sky ends in it and distant things fade into it.
-export const HORIZON = `vec3 horizon(vec3 d){
-  vec2 h = normalize(d.xz + 1e-5), s = normalize(uSun.xz); float a = max(dot(h, s), 0.);
-  vec3 c = mix(vec3(.155,.215,.215), vec3(.46,.40,.27), a);
-  return c + vec3(1.05,.56,.20) * pow(a, 5.) * .95;
-}
-`;
+export const HORIZON = `uniform vec3 uHz, uHzm, uHzg;
+vec3 horizon(vec3 d){
+  float a = max(dot(normalize(d.xz + 1e-5), normalize(uSun.xz)), 0.), g = a * a;
+  return mix(uHz, uHzm, a) + uHzg * g * g * a;
+}`;
 export const FOG = `{ vec3 w = vWp - cameraPosition; float l = length(w); gl_FragColor.rgb = mix(gl_FragColor.rgb, horizon(w / l), 1. - exp(-pow(l / 620., 1.7))); }`;
 
 // Shared by every solid material. main.js updates the values each frame.
 export const shared = {
   uTor: { value: new THREE.Vector4(0, 0, 5, 40) },   // x, z, core radius, top wind
   uSunH: { value: new THREE.Vector2(1, 0) }, uLen: { value: 150 }, uTime: { value: 0 },
-  uScar: { value: null }, uSun: { value: new THREE.Vector3(1, .5, 0) }, uFire: { value: 0 }, uWorld: { value: 640 },
+  uScar: { value: null }, uSun: { value: new THREE.Vector3(1, .5, 0) }, uDrop: { value: 0 }, uHz: { value: new THREE.Color() }, uHzm: { value: new THREE.Color() }, uHzg: { value: new THREE.Color() }, uShade: { value: new THREE.Vector2(60, 0) }, uFire: { value: 0 }, uWorld: { value: 640 },
 };
 const VERT = `
 varying vec3 vVox; varying vec3 vVN; varying vec3 vWp;
@@ -111,7 +110,7 @@ uniform vec4 uTor; uniform float uTime; uniform float uWorld; uniform sampler2D 
 `;
 const FRAG = `
 varying vec3 vVox; varying vec3 vVN; varying vec3 vWp;
-uniform vec4 uTor; uniform vec2 uSunH; uniform float uLen; uniform float uTime; uniform float uFire; uniform float uWorld; uniform sampler2D uScar; uniform vec3 uSun;
+uniform vec4 uTor; uniform vec2 uSunH; uniform float uLen; uniform float uTime; uniform float uFire; uniform float uWorld; uniform sampler2D uScar; uniform vec3 uSun; uniform float uDrop; uniform vec2 uShade;
 ${HORIZON}
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 `;
@@ -160,6 +159,7 @@ export function solid({ sway = 0, extra = '', head = '', uniforms = {}, ...o } =
         float w = uTor.z * (1. + max(al, 0.) / uLen * 1.8);
         float sh = smoothstep(w * 1.9, w * .5, ac) * smoothstep(-uTor.z * 1.5, uTor.z, al) * smoothstep(uLen * 1.3, uLen * .5, al);
         sh = max(sh * .72, .55 * smoothstep(uTor.z * 3.4, uTor.z * .4, length(r)));
+        sh *= smoothstep(.3, 1., uDrop); sh = max(sh, uShade.y * smoothstep(uShade.x, uShade.x * .35, length(r)));
         reflectedLight.directDiffuse *= 1. - sh; reflectedLight.indirectDiffuse *= 1. - sh * .3; }
     `);
   };

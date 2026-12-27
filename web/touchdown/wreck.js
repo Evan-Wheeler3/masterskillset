@@ -15,15 +15,21 @@ function compose(a, o, p, q, s, cx, cy, cz) {      // translate(p) * rotate(q) *
 }
 export function windAt(t, d) { const x = d / t.R; return x < 1 ? t.V * (.55 + .45 * x) : t.V * Math.pow(x, -1.1); }
 
+// What a voxel is worth in dollars of damage; tougher is dearer.
+const VALUE = PAL.map(p => p && p.strength < 900 ? Math.round((p.strength / 10) ** 2 * 3) : 0);
+export const WORTH = { oak: 700, maple: 700, pine: 600, bush: 90, car: 9000, truck: 12000, tractor: 24000, cow: 1500, bale: 240, fence: 130, rail: 110, pole: 2800, bin: 160, mail: 120, bench: 260, lamp: 1400, plane: 60000 };
+const FAR = { bush: 230, fence: 200, rail: 220, bin: 130, mail: 120, bench: 150, bale: 260, lamp: 260 };
+
 export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on) {
   const matB = solid(), matI = solid(), matS = solid({ sway: 1 }), root = new THREE.Group(); scene.add(root);
   // ---- buildings, and a map of which one stands on each square metre
-  const map = new Int16Array(WORLD * WORLD), buildings = []; let voxTotal = 0, voxGone = 0;
+  const map = new Int16Array(WORLD * WORLD), buildings = []; let voxTotal = 0, voxGone = 0, dollars = 0;
   for (const b of plan.B) {
     const g = b.g, m = new THREE.Mesh(mesh(g), matB); m.position.set(b.ox, 0, b.oz); m.scale.setScalar(VOX); m.castShadow = m.receiveShadow = true; root.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
     let n = 0; for (let i = g.nx * g.nz; i < g.d.length; i++) if (g.d[i]) n++; voxTotal += n;
     const B = { ...b, id: buildings.length, mesh: m, n, n0: n, w: g.nx * VOX, h: g.ny * VOX, d: g.nz * VOX, dirty: false, loose: false, wait: 0, acc: 0, peeled: false, down: false, cx: b.ox + g.nx * VOX / 2, cz: b.oz + g.nz * VOX / 2 };
-    B.top = g.ny; buildings.push(B);
+    { let sum = 0, k = 0; for (let e = b.roof * g.nx * g.nz; e < g.d.length; e++) if (g.d[e]) { sum += PAL[g.d[e]].strength; k++; } B.holds = Math.max(37 + b.roof * .16, k ? sum / k * .98 : 0); }   // wind that lifts the roof off
+    buildings.push(B);
     for (let z = 0; z < B.d; z++) for (let x = 0; x < B.w; x++) map[(b.ox + x + HALF | 0) + WORLD * (b.oz + z + HALF | 0)] = B.id + 1;
   }
   const buildingAt = (x, z) => { const i = x + HALF | 0, k = z + HALF | 0; return i < 0 || k < 0 || i >= WORLD || k >= WORLD ? null : buildings[map[i + WORLD * k] - 1] || null; };
@@ -48,21 +54,32 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
   }
 
   // ---- whole objects: props and torn-off sections share one kind of body
-  const props = [], sets = {};
+  const props = [], sets = {}, packs = [];
   for (const p of plan.props) (sets[p.type] ||= []).push(p);
   for (const [type, list] of Object.entries(sets)) {
-    const T = PROPS[type], geo = mesh(T.g), im = new THREE.InstancedMesh(geo, T.sway ? matS : matI, list.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im);
+    const T = PROPS[type], geo = mesh(T.g), im = new THREE.InstancedMesh(geo, T.sway ? matS : matI, list.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); const src = new Float32Array(list.length * 16), set = { im, src, list: [], far: FAR[type] || 460 }; packs.push(set);
     const cols = [...T.g.d].filter(Boolean); T.vox = cols.length; T.cols = Array.from({ length: 24 }, () => PAL[cols[R() * cols.length | 0]].rgb);
     list.forEach((p, i) => {
       const s = T.s * p.k, g = T.g, q = new THREE.Quaternion().setFromAxisAngle(UP, p.r), b = { T, type, im, i, s, p: new THREE.Vector3(p.x, g.ny * s / 2, p.z), q, c: [g.nx / 2, g.ny / 2, g.nz / 2], rad: Math.min(g.nx, g.ny, g.nz) * s * .5, mass: T.mass, state: 0, tint: null, plan: p };
-      compose(im.instanceMatrix.array, i * 16, b.p, q, s, ...b.c); const c = new THREE.Color(T.color ? T.color[rnd() * T.color.length | 0] : '#ffffff'); if (T.tint) c.setRGB(.88 + rnd() * .24, .88 + rnd() * .2, .85 + rnd() * .2); b.tint = [c.r, c.g, c.b]; im.setColorAt(i, c); p.body = b; props.push(b);
+      b.src = src; set.list.push(b); compose(src, i * 16, b.p, q, s, ...b.c); const c = new THREE.Color(T.color ? T.color[rnd() * T.color.length | 0] : '#ffffff'); if (T.tint) c.setRGB(.88 + rnd() * .24, .88 + rnd() * .2, .85 + rnd() * .2); b.tint = [c.r, c.g, c.b]; im.setColorAt(i, c); p.body = b; props.push(b);
     });
   }
   const grid = new Map(), key = (x, z) => (x + HALF >> 4) + 64 * (z + HALF >> 4); for (const b of props) { const k = key(b.p.x, b.p.z); (grid.get(k) || grid.set(k, []).get(k)).push(b); }
   const bodies = [];
-  const show = b => { if (b.im) { compose(b.im.instanceMatrix.array, b.i * 16, b.p, b.q, b.s, ...b.c); b.im.instanceMatrix.needsUpdate = true; } else { compose(b.mesh.matrix.elements, 0, b.p, b.q, b.s, ...b.c); b.mesh.matrixWorldNeedsUpdate = true; } };
+  // Only what the camera or the shadow can see goes to the graphics card.
+  function pack(cam, fx, fz, x, z) {
+    for (const { im, src, list, far } of packs) {
+      const A = im.instanceMatrix.array, K = im.instanceColor.array; let n = 0;
+      for (const b of list) {
+        if (b.state === 3) continue; const dx = b.p.x - cam.x, dz = b.p.z - cam.z, f = dx * fx + dz * fz, d = Math.hypot(dx, dz), t = Math.hypot(b.p.x - x, b.p.z - z);
+        if (t > 90 && (d > far || f < d * .5 - 12)) continue; const o = n * 16, e = b.i * 16; for (let i = 0; i < 16; i++) A[o + i] = src[e + i]; K[n * 3] = b.tint[0]; K[n * 3 + 1] = b.tint[1]; K[n * 3 + 2] = b.tint[2]; n++;
+      }
+      im.count = n; im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true;
+    }
+  }
+  const show = b => { if (b.im) { compose(b.src, b.i * 16, b.p, b.q, b.s, ...b.c); } else { compose(b.mesh.matrix.elements, 0, b.p, b.q, b.s, ...b.c); b.mesh.matrixWorldNeedsUpdate = true; } };
   function loosen(b, v) { Object.assign(b, { state: 1, v: v || new THREE.Vector3(), w: new THREE.Vector3((R() - .5) * 5, (R() - .5) * 5, (R() - .5) * 5), life: 9 + R() * 12, goR: 1.05 + R() * .9 + (b.rad > 3 ? .5 : 0), goH: 6 + R() * 40, hits: 0, rest: 0, thrown: 0, held: false }); bodies.push(b); }
-  function remove(b) { b.state = 3; if (b.im) { b.im.instanceMatrix.array.fill(0, b.i * 16, b.i * 16 + 16); b.im.instanceMatrix.needsUpdate = true; } else { root.remove(b.mesh); b.mesh.geometry.dispose(); } }
+  function remove(b) { b.state = 3; if (!b.im) { root.remove(b.mesh); b.mesh.geometry.dispose(); } }
   function burst(b, f = .5) {
     const n = Math.min(b.T ? 26 : 90, (b.T ? b.T.vox * .1 : b.n * .5) | 0) + 3, g = b.g;
     for (let i = 0; i < n; i++) {
@@ -79,14 +96,14 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
     const g = B.g, r2 = r * r; let hit = 0, best = 0; const kinds = {};
     for (let j = Math.max(1, Math.floor(y - r)); j <= y + r && j < g.ny; j++) for (let k = Math.max(0, Math.floor(z - r)); k <= z + r && k < g.nz; k++) for (let i = Math.max(0, Math.floor(x - r)); i <= x + r && i < g.nx; i++) {
       const q = (i - x) ** 2 + (j - y) ** 2 + (k - z) ** 2; if (q > r2 + R() * r) continue; const e = i + g.nx * (k + g.nz * j), c = g.d[e]; if (!c) continue; const m = PAL[c]; if (m.strength > force) continue;
-      g.d[e] = 0; hit++; kinds[m.kind] = (kinds[m.kind] || 0) + 1; if (kinds[m.kind] > best) best = kinds[m.kind], B.kind = m.kind;
+      g.d[e] = 0; hit++; dollars += VALUE[c]; kinds[m.kind] = (kinds[m.kind] || 0) + 1; if (kinds[m.kind] > best) best = kinds[m.kind], B.kind = m.kind;
       if (budget > 0 && (hit < 8 || R() < .4)) { budget--; piece(B.ox + (i + .5) * VOX, (j + .5) * VOX, B.oz + (k + .5) * VOX, push.x + (R() - .5) * 9, push.y + R() * 8, push.z + (R() - .5) * 9, m.rgb, VOX, m.kind === 'wood' && R() < .45); }
     }
     if (hit) { B.n -= hit; voxGone += hit; B.dirty = B.loose = true; on.dust(B.g, B.kind, hit); if (R() < .3 + hit * .02) { _v.set(B.ox + x * VOX, y * VOX, B.oz + z * VOX); on.crack(_v, clamp(hit / 40, .08, .7), B.kind); } if (R() < .2) on.puff(B.ox + x * VOX, y * VOX, B.oz + z * VOX, 2.5, .35); }
     return hit;
   }
   function release(B, cells, v) {                        // cells leave the building as one body, or as crumbs
-    const g = B.g, n = cells.length; if (!n) return; B.n -= n; voxGone += n; B.dirty = true;
+    const g = B.g, n = cells.length; if (!n) return; for (const e of cells) dollars += VALUE[g.d[e]]; B.n -= n; voxGone += n; B.dirty = true;
     if (n < 10 || bodies.length >= maxBodies) { const keep = Math.min(n, 60); for (let i = 0; i < n; i++) { const e = cells[i], c = g.d[e]; g.d[e] = 0; if (R() * n < keep) { const x = e % g.nx, zy = e / g.nx | 0; piece(B.ox + x * VOX, (zy / g.nz | 0) * VOX, B.oz + zy % g.nz * VOX, v.x + (R() - .5) * 4, v.y + R() * 3, v.z + (R() - .5) * 4, PAL[c].rgb); } } return; }
     let a = [1e9, 1e9, 1e9], b = [-1, -1, -1]; for (const e of cells) { const x = e % g.nx, zy = e / g.nx | 0, z = zy % g.nz, y = zy / g.nz | 0; a = [Math.min(a[0], x), Math.min(a[1], y), Math.min(a[2], z)]; b = [Math.max(b[0], x), Math.max(b[1], y), Math.max(b[2], z)]; }
     const s = new Grid(b[0] - a[0] + 1, b[1] - a[1] + 1, b[2] - a[2] + 1), own = []; for (const e of cells) { const x = e % g.nx, zy = e / g.nx | 0, i = s.i(x - a[0], (zy / g.nz | 0) - a[1], zy % g.nz - a[2]); s.d[i] = g.d[e]; own.push(i); g.d[e] = 0; }
@@ -102,10 +119,10 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
     if (!n) for (let i = L; i < 2 * L; i++) if (D[i]) { seen[i] = 1; stack[n++] = i; } spread();
     for (let e = L; e < len; e++) if (D[e] && !seen[e]) { const part = []; seen[e] = 1; stack[n++] = e; spread(part); release(B, part, new THREE.Vector3((R() - .5) * 2, wind > 45 ? 5 : 0, (R() - .5) * 2)); }
   }
-  function peel(B, tor) {                                // the roof goes in two or three big sections
+  function peel(B, tor) {                                   // the roof goes in two or three big sections
     const g = B.g, y0 = B.roof, long = g.nx >= g.nz, len = long ? g.nx : g.nz, k = len > 60 ? 4 : len > 28 ? 3 : 2, parts = Array.from({ length: k }, () => []); B.peeled = true;
     for (let e = y0 * g.nx * g.nz; e < g.d.length; e++) if (g.d[e]) { const u = long ? e % g.nx : (e / g.nx | 0) % g.nz; parts[Math.min(k - 1, u * k / len | 0)].push(e); }
-    parts.forEach(p => release(B, p, new THREE.Vector3((tor.x - B.cx) * .1, 9 + R() * 5, (tor.z - B.cz) * .1))); B.loose = true; on.puff(B.cx, y0 * VOX, B.cz, 7, .6);
+    parts.forEach(p => release(B, p, new THREE.Vector3((tor.x - B.cx) * .1, 9 + R() * 5, (tor.z - B.cz) * .1))); B.loose = true; on.puff(B.cx, y0 * VOX, B.cz, 7, .6); on.roof(B);
   }
   function blast(x, y, z, r, force = 500) {
     for (const B of buildings) if (!(x < B.ox - r || z < B.oz - r || x > B.ox + B.w + r || z > B.oz + B.d + r)) carve(B, (x - B.ox) / VOX, y / VOX, (z - B.oz) / VOX, r / VOX * (.7 + R() * .3), { x: 0, y: 14, z: 0 }, force);
@@ -115,18 +132,18 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
   let props0 = props.length; const near = [];
   function step(dt, tor) {
     budget = Math.min(260, budget + dt * 1500); let throws = 14;
-    const { x: tx, z: tz, R: r, V } = tor, reach = r * Math.pow(V / 30, .92) + 2;
+    const { x: tx, z: tz, R: r, V } = tor, soft = 1 + tor.hail; let load = 0; for (const b of bodies) if (b.held) load++; const reach = r * Math.pow(V / 30, .92) + 2;
     // wind on buildings
     for (const B of buildings) {
       B.wait -= dt; const qx = clamp(tx, B.ox, B.ox + B.w) - tx, qz = clamp(tz, B.oz, B.oz + B.d) - tz, d = Math.hypot(qx, qz);
       if (d < reach && B.n > 0 && tor.on) {
-        const w = windAt(tor, d); if (!B.peeled && w > 37 + B.roof * .16 && Math.hypot(B.cx - tx, B.cz - tz) < r * 1.2 + Math.min(B.w, B.d) * .55) peel(B, tor);
+        const w = windAt(tor, d) * soft; if (!B.peeled && w > B.holds && Math.hypot(B.cx - tx, B.cz - tz) < r * 1.2 + Math.min(B.w, B.d) * .55) peel(B, tor);
         const g = B.g; B.acc += dt * (12 + (w - 28) * .95) * clamp(Math.sqrt(B.n0 / 1500), .7, 2.6) * (tor.fire > 0 ? 1.4 : 1); let n = Math.min(12, B.acc | 0); B.acc -= n;
         while (n-- > 0) {
           let x = R() * g.nx | 0, y = 1 + R() * (g.ny - 1) | 0, z = R() * g.nz | 0; const a = R();
           if (a < .45) { for (y = g.ny - 1; y > 0 && !g.get(x, y, z); y--); if (y < 1) continue; }
           else if (a < .73) { const s = R() < .5 ? 1 : -1; for (x = s > 0 ? 0 : g.nx - 1; x >= 0 && x < g.nx && !g.get(x, y, z); x += s); } else { const s = R() < .5 ? 1 : -1; for (z = s > 0 ? 0 : g.nz - 1; z >= 0 && z < g.nz && !g.get(x, y, z); z += s); }
-          const c = g.get(x, y, z); if (!c) continue; const wx = B.ox + x * VOX - tx, wz = B.oz + z * VOX - tz, dd = Math.hypot(wx, wz) + .1, ww = windAt(tor, dd) * (1 + Math.min(.15, y * .004)), s = PAL[c].strength;
+          const c = g.get(x, y, z); if (!c) continue; const wx = B.ox + x * VOX - tx, wz = B.oz + z * VOX - tz, dd = Math.hypot(wx, wz) + .1, ww = windAt(tor, dd) * soft * (1 + Math.min(.15, y * .004)), s = PAL[c].strength;
           if (R() < (ww - s) / s * 1.6 + .02 * (ww > s * .85)) carve(B, x, y, z, 1 + tor.power * .2 + R() * .8, { x: wz / dd * 12, y: 6, z: -wx / dd * 12 }, ww * 1.15);
         }
       }
@@ -145,14 +162,15 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
     // wind on standing props
     if (tor.on) for (let k = (tz - reach + HALF >> 4); k <= (tz + reach + HALF >> 4); k++) for (let i = (tx - reach + HALF >> 4); i <= (tx + reach + HALF >> 4); i++) { const l = grid.get(i + 64 * k); if (l) for (const b of l) if (b.state === 0) {
       const w = windAt(tor, Math.hypot(b.p.x - tx, b.p.z - tz)); if (b.T.sway && w > 31 && R() < dt * 5 && budget > 0) { budget--; piece(b.p.x + (R() - .5) * 5, b.p.y + R() * 3, b.p.z + (R() - .5) * 5, 0, 5, 0, b.T.cols[R() * 24 | 0], .4); }
-      if (w > b.T.wind * .72 && R() < dt * 3.5 * (w / b.T.wind)) { if (bodies.length >= maxBodies) { b.v = new THREE.Vector3(0, 8, 0); burst(b); } else loosen(b, new THREE.Vector3(0, 6, 0)); on.taken(b); }
+      if (w > b.T.wind * .72 && load < tor.grip && R() < dt * 3.5 * (w / b.T.wind)) { if (bodies.length >= maxBodies) { b.v = new THREE.Vector3(0, 8, 0); burst(b); } else { loosen(b, new THREE.Vector3(0, 6, 0)); load++; } on.taken(b); }
     } }
+    load = 0;
     // bodies in the air
     const vt = 15 + V * .27;
     for (let i = bodies.length - 1; i >= 0; i--) {
       const b = bodies[i]; if (b.state === 3) { bodies.splice(i, 1); continue; }
       const p = b.p, v = b.v, c = tor.axis(p.y), dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz) + .01, w = windAt(tor, d); b.life -= dt; b.thrown -= dt; if (b.grace) b.grace = Math.max(0, b.grace - dt);
-      const lift = 22 + b.mass * 2.4; b.held = tor.on && b.life > 0 && b.thrown <= 0 && w > lift && p.y < tor.H * .85;
+      const lift = 22 + b.mass * 2.4; b.held = tor.on && b.life > 0 && b.thrown <= 0 && w > lift && p.y < tor.H * .85 && load < tor.grip; if (b.held) load++;
       if (b.held) {
         b.rest = 0; const ro = r * b.goR * (1 + p.y / tor.H * .7) + 1, k = Math.min(1, dt * 5 / (1 + b.mass * .12)), nx = dx / d, nz = dz / d, vr = clamp((ro - d) * 2.4, -24, 20), up = clamp((b.goH - p.y) * .9, -8, 15);
         v.x += (-nz * -vt + nx * vr + tor.vx - v.x) * k - nx * vt * vt / Math.max(d, r) * dt; v.z += (nx * -vt + nz * vr + tor.vz - v.z) * k - nz * vt * vt / Math.max(d, r) * dt; v.y += (up - v.y) * k;
@@ -188,12 +206,24 @@ export function createWreck(scene, plan, { pieces = 4500, maxBodies = 150 }, on)
     inst.instanceMatrix.needsUpdate = true; if (colorDirty) { inst.instanceColor.needsUpdate = true; colorDirty = false; }
   }
   function fling(tor, dir) {                             // everything in the funnel leaves towards one point ahead
-    const ax_ = tor.x + dir.x * 75, az = tor.z + dir.z * 75, sp = 48 + tor.power * 6; let n = 0;
+    const ax_ = tor.x + dir.x * 75, az = tor.z + dir.z * 75, sp = tor.fling; let n = 0;
     const aim = (x, y, z) => { _v.set(ax_ - x + (R() - .5) * 34, 0, az - z + (R() - .5) * 34); const t = _v.length() / sp; _v.multiplyScalar(1 / t); _v.y = (3 + R() * 8 - y) / t + 12 * t; return _v; };
     for (const b of bodies) if (b.held) { b.v.copy(aim(b.p.x, b.p.y, b.p.z)); b.thrown = 2.6; b.life = Math.max(b.life, 3); b.held = false; n += 1 + b.mass; }
     for (let i = 0; i < N; i++) if (st[i] === 2 && R() < .8) { aim(px[i], py[i], pz[i]); vx[i] = _v.x; vy[i] = _v.y; vz[i] = _v.z; st[i] = 4; life[i] = 2.4; n += .15; }
     return n;
   }
-  return { root, step, fling, blast, buildings, props, bodies, buildingAt, held: () => { let n = 0; for (const b of bodies) if (b.held) n++; return n; }, pieces: () => { let n = 0; for (let i = 0; i < N; i++) if (st[i] === 2) n++; return n; }, share: () => voxGone / voxTotal, gone: () => voxGone, total: voxTotal,
+  function gust(tor, reach, force) {                     // a ring of wind: strips what faces it and scatters what is loose
+    const { x, z } = tor;
+    for (const B of buildings) { const qx = clamp(x, B.ox, B.ox + B.w) - x, qz = clamp(z, B.oz, B.oz + B.d) - z, d = Math.hypot(qx, qz); if (d > reach || !B.n) continue;
+      for (let i = 0; i < 9; i++) { const ux = B.cx - x + (R() - .5) * B.w, uz = B.cz - z + (R() - .5) * B.d, l = Math.hypot(ux, uz) + .1, h = 1 + R() * Math.min(26, B.g.ny - 1); for (let q = Math.max(0, d - 1); q < d + Math.max(B.w, B.d); q += .5) { const X = (x + ux / l * q - B.ox) / VOX, Z = (z + uz / l * q - B.oz) / VOX; if (B.g.get(X | 0, h | 0, Z | 0)) { carve(B, X, h, Z, 1.6 + force / 60, { x: ux / l * 24, y: 7, z: uz / l * 24 }, force * soft_(tor) * (1.15 - .4 * d / reach)); break; } } } }
+    for (const b of props) if (b.state === 0) { const dx = b.p.x - x, dz = b.p.z - z, d = Math.hypot(dx, dz) + .1; if (d < reach && force > b.T.wind * .8 && bodies.length < maxBodies) { loosen(b, new THREE.Vector3(dx / d * 30, 8 + R() * 7, dz / d * 30)); b.thrown = 1.6; on.taken(b); } }
+    for (const b of bodies) { const dx = b.p.x - x, dz = b.p.z - z, d = Math.hypot(dx, dz) + .1; if (d < reach && b.state !== 3) { b.v.x += dx / d * 26; b.v.z += dz / d * 26; b.thrown = 1.2; b.rest = 0; } }
+    for (let i = 0; i < N; i++) if (st[i]) { const dx = px[i] - x, dz = pz[i] - z, d = Math.hypot(dx, dz) + .1; if (d < reach) { vx[i] += dx / d * 34; vz[i] += dz / d * 34; vy[i] += 7 * R(); st[i] = 1; life[i] = Math.min(life[i], .2); } }
+  }
+  const soft_ = t => 1 + t.hail;
+  function topAt(x, z) { const B = buildingAt(x, z); if (!B) return 0; const i = (x - B.ox) / VOX | 0, k = (z - B.oz) / VOX | 0; for (let y = B.g.ny - 1; y > 0; y--) if (B.g.get(i, y, k)) return (y + 1) * VOX; return 0; }
+  const solidAt = (x, y, z) => { const B = buildingAt(x, z); return !!B && B.g.get((x - B.ox) / VOX | 0, y / VOX | 0, (z - B.oz) / VOX | 0) > 0; };
+  function stone(x, y, z) { const i = piece(x, y, z, 6, -34, 3, [.86, .92, .96], .42); life[i] = 0; }
+  return { root, step, pack, gust, topAt, solidAt, stone, dollars: () => dollars, fling, blast, buildings, props, bodies, buildingAt, held: () => { let n = 0; for (const b of bodies) if (b.held) n++; return n; }, pieces: () => { let n = 0; for (let i = 0; i < N; i++) if (st[i] === 2) n++; return n; }, share: () => voxGone / voxTotal, gone: () => voxGone, total: voxTotal,
     dispose() { scene.remove(root); root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); } };
 }
