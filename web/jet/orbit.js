@@ -32,9 +32,9 @@ export function buildStation(level) {
 }
 function wheel() { const m = new Builder(), W = [176, 180, 184], D = [70, 74, 80], N = 48, ring = (r0, r, k, c) => { const rows = []; for (let i = 0; i <= N; i++) { const a = i / N * 6.2832; rows.push(Array.from({ length: 10 }, (_, j) => { const t = j / 10 * 6.2832, q = r0 + Math.cos(t) * r; return V(Math.cos(a) * q, Math.sin(t) * r, Math.sin(a) * q); })); } m.skin(rows, k, c); }; ring(128, 9, 6, W); ring(128, 4, 6, D); for (let i = 0; i < N; i++) { const a = (i + .5) / N * 6.2832; if (i % 4) m.box(Math.cos(a) * 137.2, 0, Math.sin(a) * 137.2, .5, 1.6, 4.4, -a, 8, [255, 214, 150]); if (i % 8 === 0) m.beam(V(Math.cos(a) * 16, 0, Math.sin(a) * 16), V(Math.cos(a) * 121, 0, Math.sin(a) * 121), 2.2, 6, W); } return m.geometry(); }
 export class Station {
-  constructor(scene, world, level) { this.g = new THREE.Group(); this.g.position.copy(STATION); this.g.visible = false; this.body = new THREE.Mesh(buildStation(level), world.solid); this.body.layers.enable(1); this.ring = new THREE.Mesh(wheel(), world.solid); this.ring.position.set(0, 108, -18); this.g.add(this.body, this.ring); scene.add(this.g); this.level = level; }
-  grow(level) { if (level === this.level) return; this.level = level; this.body.geometry.dispose(); this.body.geometry = buildStation(level); }
-  step(dt, on) { this.g.visible = on; if (on) this.ring.rotation.y += dt * .06; }
+  constructor(scene, world, level) { this.g = new THREE.Group(); this.g.position.copy(STATION); this.g.visible = false; this.body = new THREE.Mesh(buildStation(level), world.solid); this.body.layers.enable(1); this.ring = new THREE.Mesh(wheel(), world.solid); this.ring.position.set(0, 108, -18); this.g.add(this.body, this.ring); scene.add(this.g); this.level = level; this.stage = null; }
+  grow(level) { this.stage?.grow(level); if (level === this.level) return; this.level = level; this.body.geometry.dispose(); this.body.geometry = buildStation(level); }
+  step(dt, on, near) { const s = this.stage, full = s?.ready; this.g.visible = on && !full; this.ring.rotation.y += dt * .06; s?.step(dt, on, this.ring.rotation.y, near); }
   get berth() { return STATION.clone().add(V(0, 2.7, 0)); }
   // a smooth way in: to a point in front of the open bay, then straight along the lights
   way(p, f) { const b = this.berth, c = new THREE.CatmullRomCurve3([p.clone(), p.clone().addScaledVector(f, 160), b.clone().add(V((p.x - b.x) * .25, 26, 420)), b.clone().add(V(0, 5, 190)), b.clone().add(V(0, 1.5, 60)), b], false, 'centripetal'); return c; }
