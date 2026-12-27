@@ -5,3 +5,6 @@ __pycache__/
 /web/arena/build/
 node_modules
 downloads/
+# Scans of a real home: never commit these, this repository is public
+/scans/
+xcuserdata/
