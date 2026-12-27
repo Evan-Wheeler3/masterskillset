@@ -44,10 +44,9 @@
 			CURRENT_PROJECT_VERSION = 1;
 			GENERATE_INFOPLIST_FILE = YES;
 			INFOPLIST_KEY_CFBundleDisplayName = "House Scan";
-			INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 			INFOPLIST_KEY_NSCameraUsageDescription = "The camera and LiDAR scan your rooms and objects. Scans stay on this phone until you share them.";
 			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-			INFOPLIST_KEY_UIFileSharingEnabled = YES;
+			INFOPLIST_FILE = Info.plist;
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UIRequiredDeviceCapabilities = arkit;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -62,10 +61,9 @@
 			CURRENT_PROJECT_VERSION = 1;
 			GENERATE_INFOPLIST_FILE = YES;
 			INFOPLIST_KEY_CFBundleDisplayName = "House Scan";
-			INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 			INFOPLIST_KEY_NSCameraUsageDescription = "The camera and LiDAR scan your rooms and objects. Scans stay on this phone until you share them.";
 			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-			INFOPLIST_KEY_UIFileSharingEnabled = YES;
+			INFOPLIST_FILE = Info.plist;
 			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 			INFOPLIST_KEY_UIRequiredDeviceCapabilities = arkit;
 			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
