@@ -401,7 +401,7 @@ const MUT={
 const fresh=()=>({wave:0,score:0,sunk:0,eaten:0,booms:0,combo:0,ct:0,rage:0,up:Object.fromEntries(Object.keys(MUT).map(k=>[k,0]))});
 function newKraken(){K={x:ww/2,y:-250,hp:100,max:100,tip:{x:ww/2,y:-120,vx:0,vy:0},held:null,hc:0,tear:0,hurt:0,ink:0,under:0,arm:Array.from({length:30},(_,i)=>({x:ww/2,y:-250+i*5,px:ww/2,py:-250+i*5})),lag:Array.from({length:8},()=>ww/2),deep:0}}
 G=fresh();newKraken();
-const gun=()=>8+G.wave*1.1+G.wave*G.wave*.05;
+const gun=()=>4+G.wave*1.8+G.wave*G.wave*.04;
 const tough=()=>1/(1+.045*max(0,G.wave-2));
 const grip=()=>620e3*(1+.5*G.up.grip);
 function gain(n){if(mode!=='play')return;G.score+=Math.round(n*2);rage(n*.014);addCombo(n*.05)}
