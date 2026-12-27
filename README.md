@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/jellyfish/](web/jellyfish) | Jellyfish in ASCII, an interactive deep sea animation. One file, no build |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
