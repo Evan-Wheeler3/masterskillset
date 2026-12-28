@@ -111,7 +111,7 @@ The script replaces the live menu with `web/index.html` from the branch it runs 
 | On the site | Source folder | Branch |
 |---|---|---|
 | `skyray`, `arena`, `storeroom` | `web/` + same name | this one |
-| `low-pass` | `web/jet` | `claude/vigilant-davinci-ao62r5` |
+| `low-pass` | `web/jet` (after `build.py`, also run `tally.py nashville`) | `claude/vigilant-davinci-ao62r5` |
 | `touchdown` | `web/touchdown` | `claude/jolly-newton-2nqjtr` |
 | `kraken`, `hungry-sea`, `jellyfish` | `web/` + same name | `claude/eloquent-faraday-e1y8uq` |
 | `drowned-library` | `web/library` | `claude/friendly-gates-k2qmi9` |
