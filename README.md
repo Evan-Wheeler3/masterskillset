@@ -108,6 +108,10 @@ https://evan-wheeler3.github.io/masterskillset/ is a menu of the games in this r
 
 Coast Road is not on the site: the licence of its BlenderKit models does not allow passing them on as separate files.
 
+## Low tide
+
+`web/aquarium/index.html` is a low-bit aquarium for a tube TV and a PS5 controller, with no goals. It is one file with nothing to build or download: open it in Chrome or Edge. It draws at 320x240 and keeps text away from the edges that tube TVs hide. The menu has picture shape and size settings for different HDMI converters.
+
 ## Skyray
 
 `web/skyray/` is a flying, dueling and collecting game for iPhone browsers. Pick a first creature and fly it through seven worlds. Creatures come out to face you, and each meeting turns into a turn-based duel: choose one of four moves, then tap as the rings meet to hit harder or dodge. Win and that creature joins you, to fly as and to duel with. At the end of each stretch you pick one of three portals. There are 25 creatures to find, each world has a guardian, and the last one appears once you have the other 24. Drag to steer, drag down to dive, tap to dash. Progress is saved in the browser.
