@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Pick a game</title>
-<meta name="description" content="3D games that run in your browser, on a phone or a computer.">
+<title>Games and tools</title>
+<meta name="description" content="Games, places to explore and a storyboard tool that run in your browser, on a phone or a computer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b1033">
 <link rel="icon" href="data:,">
@@ -14,40 +14,59 @@
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.4 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: calc(20px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); }
-h1, h2 { margin: 0; font-family: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 400; line-height: 1.05; }
+h1, h2, h3 { margin: 0; font-family: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 400; line-height: 1.05; }
 h1 { font-size: clamp(34px, 6vw, 52px); }
 p { margin: 0; }
-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-a { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; color: inherit; text-decoration: none; background: #2c1d4d; }
-a:first-child { grid-column: 1 / -1; aspect-ratio: auto; height: min(62vh, 56vw); }
-a:first-child img { object-position: 50% 30%; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+nav a { padding: 10px 0; color: var(--go); font-weight: 700; }
+main > h2 { padding: 34px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); font-size: clamp(28px, 4vw, 40px); scroll-margin-top: 0; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.grid a { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; color: inherit; text-decoration: none; background: #2c1d4d; }
+#play a:first-child { grid-column: 1 / -1; aspect-ratio: auto; height: min(62vh, 56vw); }
+#play a:first-child img { object-position: 50% 30%; }
+.grid a:only-child img { object-position: 50% 6%; }
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
-a > div { position: absolute; inset: auto 0 0; padding: 70px max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgb(12 6 26 / .62) 45%, rgb(12 6 26 / .88)); text-shadow: 0 1px 6px rgb(0 0 0 / .6); }
-h2 { font-size: clamp(27px, 2.6vw, 36px); margin-bottom: 5px; }
-a:first-child h2 { font-size: clamp(38px, 6vw, 72px); }
+.grid a > div { position: absolute; inset: auto 0 0; padding: 70px max(20px, env(safe-area-inset-right)) 18px max(20px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgb(12 6 26 / .62) 45%, rgb(12 6 26 / .88)); text-shadow: 0 1px 6px rgb(0 0 0 / .6); }
+h3 { font-size: clamp(27px, 2.6vw, 36px); margin-bottom: 5px; }
+#play a:first-child h3 { font-size: clamp(38px, 6vw, 72px); }
 small { display: block; margin-top: 3px; font-size: 15px; opacity: .85; }
 a:focus-visible { outline: 4px solid var(--go); outline-offset: -4px; }
-a:active img { transform: scale(1.03); }
-@media (hover: hover) { a:hover img { transform: scale(1.04); } a:hover h2 { color: var(--go); } }
-@media (min-width: 1001px) { a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } a:last-child:nth-child(3n+2) { grid-column: 1 / -1; aspect-ratio: 4 / 1; } }
-@media (min-width: 621px) and (max-width: 1000px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } a:last-child:nth-child(even) { grid-column: 1 / -1; aspect-ratio: 5 / 2; } }
-@media (max-width: 620px) { main { grid-template-columns: minmax(0, 1fr); } a, a:first-child { aspect-ratio: 3 / 2; height: auto; } }
+.grid a:active img { transform: scale(1.03); }
+@media (hover: hover) { .grid a:hover img { transform: scale(1.04); } .grid a:hover h3 { color: var(--go); } }
+@media (min-width: 1001px) { #play a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } #play a:last-child:nth-child(3n+2), .grid a:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 1; } }
+@media (min-width: 621px) and (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #play a:last-child:nth-child(even), #look a:last-child:nth-child(odd), .grid a:only-child { grid-column: 1 / -1; aspect-ratio: 5 / 2; } }
+@media (max-width: 620px) { .grid { grid-template-columns: minmax(0, 1fr); } .grid a, #play a:first-child { aspect-ratio: 3 / 2; height: auto; } }
 @media (prefers-reduced-motion: reduce) { img { transition: none; } }
 footer { padding: 22px max(20px, env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); font-size: 15px; opacity: .85; }
 </style>
 </head>
 <body>
-<header><h1>Pick a game</h1></header>
+<header><h1>Games and tools</h1><nav aria-label="Sections"><a href="#play">Games</a><a href="#places">Places to explore</a><a href="#tools">Tools</a></nav></header>
 <main>
-  <a href="skyray/"><img src="covers/skyray.jpg" alt="" fetchpriority="high"><div><h2>Skyray</h2><p>Fly between seven worlds, duel the creatures you meet and collect all 25.</p></div></a>
-  <a href="coast-road/"><img src="covers/coast-road.jpg" alt=""><div><h2>Coast Road</h2><p>Longboard down twenty winding roads. Dodge traffic and build your board.</p></div></a>
-  <a href="forge/"><img src="covers/forge.jpg" alt=""><div><h2>First Heat</h2><p>Run a busy smithy. Juggle orders for knives, axes and swords before customers walk out.</p></div></a>
-  <a href="arena/"><img src="covers/arena.jpg" alt=""><div><h2>Arena</h2><p>Sword and shield in a roaring Colosseum. Win gold, buy better gear.</p></div></a>
-  <a href="crooked-wires/"><img src="covers/crooked-wires.jpg" alt=""><div><h2>Crooked wires</h2><p>Sneak round a crooked house and fix the lights before the owner finds you.</p></div></a>
-  <a href="all-four/"><img src="covers/all-four.jpg" alt=""><div><h2>All Four</h2><p>Duel a friend with earth, water, fire or air. Start a room and send the code.</p></div></a>
-  <a href="nothing-moves/"><img src="covers/nothing-moves.jpg" alt=""><div><h2>Nothing moves</h2><p>You guard a museum at night. Some of the exhibits are not exhibits.</p></div></a>
-  <a href="on-the-fly/"><img src="covers/on-the-fly.jpg" alt=""><div><h2>On the Fly</h2><p>One day as a housefly, a bucket list, and a grumpy man with a swatter.</p></div></a>
-  <a href="https://dailyctp.com/"><img src="covers/daily-ctp.jpg" alt=""><div><h2>Daily CTP</h2><p>One disc golf hole a day, one throw. Land closest to the pin.</p><small>Opens dailyctp.com</small></div></a>
+<div class="grid" id="play">
+  <a href="skyray/"><img src="covers/skyray.jpg" alt="" fetchpriority="high"><div><h3>Skyray</h3><p>Fly between seven worlds, duel the creatures you meet and collect all 25.</p></div></a>
+  <a href="low-pass/"><img src="covers/low-pass.jpg" alt="" loading="lazy"><div><h3>Low Pass</h3><p>Fly a jet low over the real Nashville. Race through rings, or climb to your station in orbit.</p></div></a>
+  <a href="touchdown/"><img src="covers/touchdown.jpg" alt="" loading="lazy"><div><h3>Touchdown</h3><p>You are a tornado. Tear up a breakable town and spend the damage on a bigger storm.</p></div></a>
+  <a href="coast-road/"><img src="covers/coast-road.jpg" alt="" loading="lazy"><div><h3>Coast Road</h3><p>Longboard down twenty winding roads. Dodge traffic and build your board.</p></div></a>
+  <a href="forge/"><img src="covers/forge.jpg" alt="" loading="lazy"><div><h3>First Heat</h3><p>Run a busy smithy. Juggle orders for knives, axes and swords before customers walk out.</p></div></a>
+  <a href="arena/"><img src="covers/arena.jpg" alt="" loading="lazy"><div><h3>Arena</h3><p>Sword and shield in a roaring Colosseum. Win gold, buy better gear.</p></div></a>
+  <a href="kraken/"><img src="covers/kraken.jpg" alt="" loading="lazy"><div><h3>Release the kraken</h3><p>Grab pirate ships, snap their masts and hurl the wreckage. Drawn entirely in text.</p></div></a>
+  <a href="hungry-sea/"><img src="covers/hungry-sea.jpg" alt="" loading="lazy"><div><h3>The hungry sea</h3><p>You are the ocean. Raise the waves and sink the ships before they slip past.</p></div></a>
+  <a href="all-four/"><img src="covers/all-four.jpg" alt="" loading="lazy"><div><h3>All Four</h3><p>Duel a friend with earth, water, fire or air. Start a room and send the code.</p></div></a>
+  <a href="crooked-wires/"><img src="covers/crooked-wires.jpg" alt="" loading="lazy"><div><h3>Crooked wires</h3><p>Lay cable, strip wire and switch on the lights in a crooked house. No timer, no rush.</p></div></a>
+  <a href="nothing-moves/"><img src="covers/nothing-moves.jpg" alt="" loading="lazy"><div><h3>Nothing moves</h3><p>You guard a museum at night. Some of the exhibits are not exhibits.</p></div></a>
+  <a href="on-the-fly/"><img src="covers/on-the-fly.jpg" alt="" loading="lazy"><div><h3>On the Fly</h3><p>One day as a housefly, a bucket list, and a grumpy man with a swatter.</p></div></a>
+  <a href="https://crockett-disc-golf.wheeler-evan444.workers.dev/"><img src="covers/crockett.jpg" alt="" loading="lazy"><div><h3>Crockett Disc Golf</h3><p>All 18 holes of Crockett Park, alone, against the computer or with friends.</p><small>Opens its own site</small></div></a>
+  <a href="https://dailyctp.com/"><img src="covers/daily-ctp.jpg" alt="" loading="lazy"><div><h3>Daily CTP</h3><p>One disc golf hole a day, one throw. Land closest to the pin.</p><small>Opens dailyctp.com</small></div></a>
+</div>
+<h2 id="places">Places to explore</h2>
+<div class="grid" id="look">
+  <a href="jellyfish/"><img src="covers/jellyfish.jpg" alt="" loading="lazy"><div><h3>Jellyfish in ASCII</h3><p>Dive from the surface to 3,400 meters and meet five jellyfish.</p></div></a>
+</div>
+<h2 id="tools">Tools</h2>
+<div class="grid">
+  <a href="sketch-to-shot/"><img src="covers/sketch-to-shot.jpg" alt="" loading="lazy"><div><h3>Sketch to shot</h3><p>Draw a storyboard frame, label it, and it becomes a 3D shot. Export video, a PDF board and a shot list.</p></div></a>
+</div>
 </main>
 <footer>The 3D games load several megabytes the first time, so Wi-Fi helps. To return to this menu, go back in your browser.</footer>
 </body>
