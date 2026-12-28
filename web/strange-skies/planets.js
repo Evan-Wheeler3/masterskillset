@@ -74,6 +74,7 @@ export const KINDS = {
 function crater(seed, x, y, z) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let h = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const a = hash(seed, X + i, Y + j, Z + k); if ((a & 7) > 4) continue; const r = .28 + ((a >>> 4 & 255) / 255) * .42, dx = X + i + (a >>> 12 & 63) / 63 - x, dy = Y + j + (a >>> 18 & 63) / 63 - y, dz = Z + k + (a >>> 24 & 63) / 63 - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) / r; if (d < 1.5) h += r * (d < 1 ? (d * d - 1) * .9 + .32 * smooth(.6, 1, d) : .32 * (1 - smooth(1, 1.5, d))); } return h; }
 
 const A = ['Ve', 'Or', 'Ky', 'Tha', 'Mi', 'Sol', 'Bra', 'Ne', 'Ul', 'Cae', 'Dra', 'Xi', 'Ama', 'Pel', 'Ister', 'Zho', 'Quo', 'Lum', 'Eri', 'Hal'], B = ['ra', 'lo', 'the', 'mi', 'ven', 'ri', 'na', 'so', 'du', 'ka', 'li', 'ro', 'phe', 'ta'], C = ['nis', 'ra', 'th', 'lon', 'dra', 'mos', 'x', 'via', 'rix', 'a', 'une', 'os', 'ei', 'll', 'mar'];
+export const DECK = 30, frame = d => { const x = unit(cross(Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], d)); return [x, cross(x, d)]; };
 export const nameOf = r => r.pick(A) + (r.next() < .65 ? r.pick(B) : '') + r.pick(C);
 
 export class World {
@@ -85,6 +86,16 @@ export class World {
   // meters above sea level in a direction from the center
   height(x, y, z) { const R = this.R; return this.kind.land(this.noise, x * R, y * R, z * R, this.q); }
   ground(x, y, z) { const h = this.height(x, y, z); return this.kind.sea && h < 0 ? 0 : h; }
+  // trading posts: raised round decks on the flattest ground around, the same ones every time
+  get sites() {
+    if (this.posts) return this.posts; const r = new Rng(this.seed ^ 0x51fe), n = this.kind.air ? 6 : 2, turn = r.range(0, 6.283), out = [];
+    for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), a = turn + i * 2.39996; let best = null; for (let k = 0; k < 90; k++) { const s = .06 + .32 * k / 90, d = unit([Math.cos(a) * q + r.range(-s, s), y * .92 + r.range(-s, s), Math.sin(a) * q + r.range(-s, s)]), h = this.height(...d); if (h < 7 || h > 420) continue; const [x, z] = frame(d); let lo = h, hi = h; for (let j = 0; j < 18 && hi - lo < (best ? best.gap : 9); j++) { const b = j * 2.39996, e = (j < 6 ? 14 : j < 12 ? DECK : DECK + 14) / this.R, t = this.height(...unit(d.map((v, c) => v + (x[c] * Math.cos(b) + z[c] * Math.sin(b)) * e))); lo = Math.min(lo, t); if (j < 12) hi = Math.max(hi, t); } if (hi - lo < (best ? best.gap : 9)) best = { d, gap: hi - lo, level: hi + .7, lo }; if (best && best.gap < 2.2) break; }
+      const name = nameOf(r), yaw = r.range(0, 6.283); if (best) { const [x, z] = frame(best.d), c = Math.cos(yaw), s = Math.sin(yaw), X = x.map((v, j) => v * c + z[j] * s), Z = cross(X, best.d); out.push({ i: out.length, name: name + ' trading post', d: best.d, level: best.level, X, Z, at: best.d.map(v => v * (this.R + best.level)) }); } }
+    return this.posts = out;
+  }
+  // how high a deck stands here, if there is one
+  deck(x, y, z) { let h = -1e9; for (const s of this.sites) { const a = (x - s.d[0]) * this.R, b = (y - s.d[1]) * this.R, c = (z - s.d[2]) * this.R, q = a * a + b * b + c * c; if (q < 3600) h = Math.max(h, s.level - Math.max(0, Math.sqrt(q) - DECK) * .5); } return h; }
+  floor(x, y, z) { return Math.max(this.ground(x, y, z), this.deck(x, y, z)); }
   wet(x, y, z) { const R = this.R; return this.soil.fbm(x * R / 1300, y * R / 1300, z * R / 1300, 3); }
   // which way the ground faces, and how steep it is (0 is flat)
   normal(d, e = 4) { const [x, y, z] = d, a = Math.abs(y) < .9 ? [0, 1, 0] : [1, 0, 0], u = unit(cross(a, d)), v = cross(d, u), k = e / this.R, H = (p, s) => this.ground(...unit([x + p[0] * s, y + p[1] * s, z + p[2] * s])), du = (H(u, k) - H(u, -k)) / (2 * e), dv = (H(v, k) - H(v, -k)) / (2 * e); return { n: unit([x - u[0] * du - v[0] * dv, y - u[1] * du - v[1] * dv, z - u[2] * du - v[2] * dv]), slope: Math.hypot(du, dv) }; }
@@ -131,11 +142,12 @@ export function buildTile(w, face, lv, i, j) {
 // scatter props over one tile: for each kind, eight numbers per item: place, size, turn and ground color
 export function buildProps(w, tier, face, lv, i, j) {
   const r = new Rng(hash(w.seed, { far: 1, near: 2, huge: 3, mid: 4 }[tier], face, lv, i, j)), step = 2 / 2 ** lv, out = {}; toDir(face, -1 + (i + .5) * step, -1 + (j + .5) * step, D); const C = [D[0] * w.R, D[1] * w.R, D[2] * w.R];
+  const clear = { near: DECK + 3, mid: DECK + 14, far: DECK + 34, huge: 150 }[tier];
   w.props.forEach(([shape, t, many, s0, s1, steep, lo, hi, clump, lift = 0], index) => {
     if (t !== tier) return; const list = [], n = Math.floor(many) + (r.next() < many % 1 ? 1 : 0);
     for (let k = 0; k < n; k++) {
       toDir(face, -1 + (i + r.next()) * step, -1 + (j + r.next()) * step, D); const d = [...D], roll = r.next(), yaw = r.next() * 6.283; if (clump > -1) { const c = w.soil.at(d[0] * w.R / 240 + index * 7.3, d[1] * w.R / 240, d[2] * w.R / 240) + w.soil.at(d[0] * w.R / 60, d[1] * w.R / 60 + index * 3.1, d[2] * w.R / 60) * .35; if (c < clump) continue; }
-      const h = w.height(...d); if (h < lo || h > hi) continue; const s = w.normal(d, tier === 'near' ? 2 : tier === 'huge' ? 12 : 5).slope; if (s > steep * 1.6) continue;
+      const h = w.height(...d); if (h < lo || h > hi) continue; if (w.sites.some(q => Math.hypot(q.d[0] - d[0], q.d[1] - d[1], q.d[2] - d[2]) * w.R < clear)) continue; const s = w.normal(d, tier === 'near' ? 2 : tier === 'huge' ? 12 : 5).slope; if (s > steep * 1.6) continue;
       const size = mix(s0, s1, roll * roll), v = r.next() - .5, c = w.kind.paint(w.look, h, 1 - 1 / Math.sqrt(1 + s * s), w.wet(...d), v), up = w.R + h + (lift > 0 ? lift * (.6 + roll) + Math.max(0, -h) : lift * size * .04 - size * .015);
       list.push(d[0] * up - C[0], d[1] * up - C[1], d[2] * up - C[2], size, yaw, c[0], c[1], c[2]);
     }

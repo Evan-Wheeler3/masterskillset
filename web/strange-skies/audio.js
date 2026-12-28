@@ -27,5 +27,6 @@ export class Sound {
   step(v, wet) { this.hiss(wet ? 900 : 520 + Math.random() * 260, .10, .05 + v * .006, 120); } jump() { this.hiss(700, .16, .10, 200); } splash() { this.hiss(2600, .7, .4, 300); }
   scan() { [880, 1320, 1760].forEach((f, i) => this.tone(f, .12, .05, 'triangle', f * 1.02, i * .07)); } known() { this.tone(990, .14, .05, 'triangle'); }
   call(kind, k) { if (kind === 'flyer') { this.tone(1500 + k * 900, .22, .018, 'sine', 900 + k * 500); this.tone(1700 + k * 900, .18, .014, 'sine', 1100, .26); } else if (kind === 'hopper') this.tone(700 + k * 500, .09, .03, 'triangle', 1100 + k * 500); else this.tone(130 + k * 90, .9, .05, 'sawtooth', 95 + k * 50); }
+  coin() { [1320, 1760].forEach((f, i) => this.tone(f, .16, .06, 'triangle', f, i * .06)); } fit() { this.tone(180, .12, .10, 'square', 120); this.hiss(2400, .18, .14, 500); }
   found() { [587, 740, 880, 1175, 1480].forEach((f, i) => this.tone(f, 1.3, .08, 'triangle', f, i * .13)); }
 }
