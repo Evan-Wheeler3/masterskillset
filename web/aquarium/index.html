@@ -448,7 +448,7 @@ function moveFish(f, dt) {
   for (let i = food.length; i--;) if (Math.hypot(food[i].x - mx, food[i].y - f.y) < 4 + f.kind.H * .5) { food.splice(i, 1); fx.munch(); if (f === me) rumble(.25, 0, 70); if (!f.full) { heart(f.x, f.y - f.kind.H - 4); f.full = 6; } }
   if (Math.random() < .0009) bubble(mx, f.y, 1.4);
   // sit still beside a fish and it warms to you
-  if (f !== me && idle < 30 && !f.follow && Math.hypot(f.x - me.x, f.y - me.y) < 34 && Math.hypot(me.vx, me.vy) < .3) { f.like += dt; f.tx = me.x + Math.sign(f.x - me.x || 1) * (me.kind.L + f.kind.L) * .55; f.ty = me.y; f.wait = 1; if (f.like > 2.2) { f.like = -8; heart((f.x + me.x) / 2, Math.min(f.y, me.y) - 12); fx.heart(); rumble(.2, 0, 120); } } else f.like = f.like < 0 ? Math.min(0, f.like + dt) : 0;
+  if (f !== me && mode === 'play' && f.like >= 0 && idle < 30 && !f.follow && Math.hypot(f.x - me.x, f.y - me.y) < 34 && Math.hypot(me.vx, me.vy) < .3) { f.like += dt; f.tx = me.x + Math.sign(f.x - me.x || 1) * (me.kind.L + f.kind.L) * .55; f.ty = me.y; f.wait = 1; if (f.like > 2.2) { f.like = -25; f.wait = 0; heart((f.x + me.x) / 2, Math.min(f.y, me.y) - 12); fx.heart(); rumble(.2, 0, 120); } } else f.like = f.like < 0 ? Math.min(0, f.like + dt) : 0;
 }
 let blow = 0;
 function step(dt) {
@@ -504,7 +504,7 @@ function drawProp(p) {
 }
 function drawTurtle(t) {
   const d = t.d, x = t.x, y = t.y, f = Math.sin(time * 1.5) * 7;
-  for (const [ox, len, k] of [[10, 17, 1], [-12, 8, .6]]) for (let i = 0; i < len; i++) oval(x + d * (ox - i * .7), y + 3 + i * .5 + f * k * i / len, 2.6 - i / len, 2, i % 5 < 2 ? C.teal : C.plM);
+  for (const [ox, len, k] of [[10, 17, 1], [-12, 8, .6]]) for (let i = 0; i < len; i++) oval(x + d * (ox - i * .7), y + 4 + i * .95 + f * k * i / len, 3.4 - i / len * 1.6, 2, i % 5 < 2 ? C.teal : C.plM);
   oval(x + d * 24, y - 1, 7, 5, C.ink); oval(x + d * 24, y - 1, 6, 4, C.pl); rect(x + d * 26, y - 3, 2, 2, C.black);
   oval(x, y, 20, 10, C.ink); lump(x, y - 1, 19, 9, [C.gold, C.woodM, C.woodD]); for (let i = -12; i <= 12; i += 8) { line(x + i, y - 6, x + i + 4, y - 1, C.woodD); line(x + i + 4, y - 1, x + i, y + 4, C.woodD); } oval(x - 1, y + 7, 14, 1.5, C.sand);
 }
