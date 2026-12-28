@@ -1,0 +1,20 @@
+// Checks the world generator without a browser: node web/strange-skies/test.mjs
+import assert from 'node:assert/strict';
+import { makeSystem, buildTile, buildProps, toDir, toFace, GRID } from './planets.js';
+let slowest = 0, tiles = 0, spent = 0;
+for (const seed of ['Copper lantern', ...Array.from({ length: 24 }, (_, i) => 'test ' + i)]) {
+  const a = makeSystem(seed), b = makeSystem(seed); assert.deepEqual(a.worlds.map(w => [w.name, w.type, w.x, w.R]), b.worlds.map(w => [w.name, w.type, w.x, w.R]), 'same seed, same system');
+  for (const p of a.worlds) for (const q of a.worlds) if (p.i < q.i) assert(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > p.R + q.R + 12000, `${seed}: ${p.name} and ${q.name} are too close`);
+  assert(new Set(a.worlds.map(w => w.name)).size === a.worlds.length, seed + ': two worlds share a name');
+  for (const w of a.worlds) { if (w.giant) continue; let lo = 1e9, hi = -1e9, land = 0, flat = 0; const n = 600;
+    for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * 2.39996, d = [Math.cos(t) * r, y, Math.sin(t) * r], h = w.height(...d); assert(Number.isFinite(h)); assert.equal(h, b.worlds[w.i].height(...d)); lo = Math.min(lo, h); hi = Math.max(hi, h); if (!w.kind.sea || h > 2) { land++; if (w.normal(d).slope < .3) flat++; } }
+    assert(land > n * .2, `${seed} ${w.type}: only ${land}/${n} land`); assert(flat > n * .08, `${seed} ${w.type}: only ${flat}/${n} fit to land on`); assert(hi < 1100 && lo > -500, `${w.type} ${lo} ${hi}`);
+    if (seed === 'Copper lantern') console.log(w.name.padEnd(12), w.type.padEnd(7), `R ${w.R | 0} m, heights ${lo | 0} to ${hi | 0} m, land ${(land / n * 100) | 0}%, flat ${(flat / n * 100) | 0}%`);
+  }
+}
+const w = makeSystem('Copper lantern').worlds[1], N = GRID + 1;
+for (const d of [[.2, .5, .8], [-.9, .1, .3], [.1, -.9, .2]]) { const l = Math.hypot(...d), u = d.map(v => v / l), [f, a, b] = toFace(u), o = toDir(f, a, b, []); u.forEach((v, i) => assert(Math.abs(v - o[i]) < 1e-9)); }
+// neighbors share an edge exactly, and a coarse tile's corners are the fine tile's even corners
+{ const a = buildTile(w, 0, 5, 9, 9), b = buildTile(w, 0, 5, 10, 9), c = buildTile(w, 0, 4, 4, 4), at = (t, k) => [0, 1, 2].map(i => t.P[k * 3 + i] + t.C[i]), near = (p, q, m) => assert(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .01, m); for (let q = 0; q < N; q++) near(at(a, q * N + GRID), at(b, q * N), 'edge'); for (let q = 0; q < N; q += 2) near(at(a, q * N), at(c, (16 + q / 2) * N + 16), 'parent'); }
+for (const p of makeSystem('Copper lantern').worlds) if (!p.giant) for (let i = 0; i < 12; i++) { const t = performance.now(); buildTile(p, i % 6, p.levels, 40 + i, 50); const e = performance.now() - t; spent += e; tiles++; slowest = Math.max(slowest, e); const o = buildProps(p, i % 2 ? 'far' : 'near', i % 6, i % 2 ? p.far : p.near, 9 + i, 12); for (const a of Object.values(o.out)) assert(a.every(Number.isFinite)); }
+console.log(`Everything passed. A tile takes ${(spent / tiles).toFixed(1)} ms on average, ${slowest.toFixed(1)} ms at worst.`);

@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/strange-skies/](web/strange-skies) | Strange Skies, a space exploration game with worlds made from a seed |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,24 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Strange Skies
+
+`web/strange-skies/` is a space exploration game for PS5 controller, keyboard or touch. One piece of text makes a whole star system: planets, moons, a ringed giant, asteroids and a sky with a quasar. You fly from space to the ground without a loading screen and land. Position and landings are saved in the browser.
+
+This is step 1 of 5: flight and worlds. Still to come: walking, scanning and a journal; the ship builder, money and shops; bases, characters and weapons; travel between stars, creatures and combat.
+
+There is nothing to build. All shapes, colors and sounds are generated; only three.js comes along, in `lib/`.
+
+    python3 -m http.server -d web/strange-skies
+    node web/strange-skies/test.mjs          # checks 25 star systems without a browser
+
+- `planets.js`: the generator. `KINDS` holds each kind of world: land shape, ground colors and what grows there. Add a kind there to add a world. `rng.js` has the seeded random numbers and noise.
+- `worker.js`: runs the generator off the page's main thread. `land.js` decides which tiles are needed and draws them; tiles split in four as you get closer and melt into each other.
+- `shaders.js`: light, shadows, air, clouds, seas, sky and post-processing. The camera always sits at 0,0,0 and the universe moves, so nothing jitters at large distances.
+- `space.js`: sky, stars, giant, asteroids, meteors, comet. `shapes.js`: plants and rocks.
+- `ship.js`: the ship as separate parts on fixed joints (`PARTS`, `STARTER`), ready for the ship builder.
+- `flight.js`: how the ship moves and lands. `input.js`: controller, keyboard and touch. `audio.js`: engine, wind and music.
+- `main.js`: frame loop, camera, screen text and menus. It lowers the resolution when the frame rate drops.
+
+Changing `makeSystem`, `KINDS` or the noise changes every existing world, so saved positions may no longer fit.

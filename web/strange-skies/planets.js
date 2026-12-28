@@ -1,0 +1,136 @@
+// One seed makes a whole star system: where the worlds are, how their land rises, what color it is and what grows there.
+// No graphics here: the page, the workers and the tests all call the same functions and get the same worlds.
+import { Rng, Noise, hash, seedOf, clamp, mix, smooth } from './rng.js';
+
+export const GRID = 32;              // cells along one side of a terrain tile
+export const FACES = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]];
+// a point on a cube face (a and b from -1 to 1) to a direction from the planet's center
+export function toDir(face, a, b, o) { const [n, u, v] = FACES[face], s = Math.tan(a * Math.PI / 4), t = Math.tan(b * Math.PI / 4), l = 1 / Math.sqrt(1 + s * s + t * t); o[0] = (n[0] + u[0] * s + v[0] * t) * l; o[1] = (n[1] + u[1] * s + v[1] * t) * l; o[2] = (n[2] + u[2] * s + v[2] * t) * l; return o; }
+export function toFace(d) { const A = d.map(Math.abs), f = A[0] >= A[1] && A[0] >= A[2] ? (d[0] > 0 ? 0 : 1) : A[1] >= A[2] ? (d[1] > 0 ? 2 : 3) : d[2] > 0 ? 4 : 5, [n, u, v] = FACES[f], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], k = dot(d, n); return [f, Math.atan(dot(d, u) / k) * 4 / Math.PI, Math.atan(dot(d, v) / k) * 4 / Math.PI]; }
+
+// colors are written as people see them and turned into linear light here
+export const hsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)].map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); };
+const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+const terrace = (h, step, sharp) => { const k = h / step, f = Math.floor(k), r = k - f; return (f + smooth(.5 - sharp, .5 + sharp, r)) * step; };
+
+/* Each kind of world. `land` gives height in meters above or below sea level from a point in meters; `paint` gives ground color.
+   A prop is [shape, tier, how many per tile, smallest, largest, steepest slope, lowest, highest, how clumped, lift].
+   Huge and far props are seen from a long way off; near props only show around the ship. */
+export const KINDS = {
+  lush: {
+    label: 'Lush world', sea: 'water', air: 1, clouds: [.30, .52],
+    look(r) { const g = r.pick([.24, .30, .42, .47, .12, .92]), sky = r.pick([.58, .55, .50, .62]); return { grass: hsl(g, .52, .36), grass2: hsl(g + r.range(-.07, .07), .50, .46), dry: hsl(g - .10, .38, .48), sand: hsl(.11, .45, .68), rock: hsl(r.range(.04, .10), .14, .42), top: hsl(.58, .12, .90), sea: hsl(sky + r.range(-.04, .04), .80, .20), shoal: hsl(sky - .07, .62, .42), sky: hsl(sky, .75, .62), leaf: hsl(g + r.pick([.5, .42, -.06, .62]), .55, .46), leaf2: hsl(g + r.range(-.04, .16), .5, .38), bark: hsl(.06, .25, .30), bloom: hsl(g + .5, .8, .66) }; },
+    land(n, x, y, z, q) { const c = n.fbm(x / 7600, y / 7600, z / 7600, 4), k = c + q.wet, shelf = smooth(-.08, .12, k), m = smooth(.10, .34, n.fbm(x / 3300 + 9, y / 3300, z / 3300, 2) + k * .5), w = n.at(x / 700, y / 700, z / 700) * .6; return mix(-150, 24, shelf) + k * 90 + shelf * (n.fbm(x / 420, y / 420, z / 420, 3) * 44 + n.at(x / 60, y / 60, z / 60) * 3.2) + m * shelf * n.ridge(x / 1500 + w, y / 1500 + w, z / 1500, 5) * q.high; },
+    paint(L, h, s, wet, v) { let c = blend(L.grass, wet > .06 ? L.grass2 : L.dry, clamp(Math.abs(wet) * 3)); c = blend(L.sand, c, smooth(3, 10, h + v * 4)); c = blend(c, L.rock, smooth(.30, .46, s + v * .06)); return blend(c, L.top, smooth(300, 380, h + v * 60) * smooth(.55, .35, s)); },
+    props: [['puff', 'far', 130, 7, 17, .32, 9, 260, .10], ['pine', 'far', 90, 8, 20, .42, 60, 420, -.02], ['boulder', 'far', 12, 3, 11, .7, 4, 900, -1], ['island', 'huge', 3.2, 38, 90, 9, 10, 999, -1, 190], ['grass', 'near', 760, 1.1, 2.7, .36, 6, 300, -.12], ['bloom', 'near', 130, .9, 1.9, .30, 7, 220, .08], ['bush', 'near', 34, 1.2, 2.8, .35, 7, 280, .0], ['stone', 'near', 16, .4, 1.7, .8, 1, 900, -1]],
+  },
+  desert: {
+    label: 'Desert world', sea: null, air: .8, clouds: [.08, .22],
+    look(r) { const g = r.pick([.06, .04, .09, .97, .02]); return { grass: hsl(g, .52, .55), grass2: hsl(g + .03, .50, .64), dry: hsl(g - .03, .58, .42), sand: hsl(g + .04, .48, .70), rock: hsl(g - .02, .52, .36), top: hsl(g + .03, .42, .72), sky: hsl(g + r.pick([.03, .0, .5]), .62, .68), leaf: hsl(.38 + r.range(-.05, .1), .36, .40), leaf2: hsl(.28, .3, .48), bark: hsl(g, .3, .3), bloom: hsl(.93, .75, .60) }; },
+    land(n, x, y, z, q) { const a = n.fbm(x / 4200, y / 4200, z / 4200, 4), m = smooth(-.02, .16, a), e = n.fbm(x / 900, y / 900, z / 900, 4), can = Math.abs(n.fbm(x / 2600 + 40, y / 2600, z / 2600, 3)), mesa = terrace(clamp(m * (.62 + e * .9), 0, 1.3) * q.high * .8, q.high * .16, .13), w = n.at(x / 300, y / 300, z / 300) * 2.4, dune = 1 - Math.abs(Math.sin((x * .8 + y * .5 + z * .6) / 62 + w)); return mesa * smooth(.015, .055, can) + (1 - m) * (dune * dune * 15 + n.at(x / 500, y / 500, z / 500) * 26) - (1 - smooth(.0, .06, can)) * 46 + n.at(x / 34, y / 34, z / 34) * 1.6 + 60; },
+    paint(L, h, s, wet, v) { const band = Math.sin(h / 9 + v * 2) * .5 + .5; let c = blend(L.sand, L.grass, smooth(-.2, .25, wet + v * .2)); c = blend(c, blend(L.rock, L.dry, band), smooth(.20, .36, s)); return blend(c, L.top, smooth(170, 300, h) * smooth(.3, .16, s) * .7); },
+    props: [['cactus', 'far', 42, 4, 13, .26, -90, 900, .02], ['arch', 'far', 1.5, 30, 85, .28, 0, 900, -1, -2], ['pillar', 'far', 6, 18, 60, .30, 20, 900, .10, -2], ['boulder', 'far', 26, 3, 13, .7, -90, 900, -.1], ['bush', 'near', 34, .7, 1.8, .3, -90, 900, .02], ['stone', 'near', 40, .3, 1.8, .8, -90, 900, -.2], ['grass', 'near', 150, .7, 1.6, .25, -90, 900, .12]],
+  },
+  ice: {
+    label: 'Frozen world', sea: 'ice', air: .9, clouds: [.25, .45],
+    look(r) { const g = r.pick([.55, .52, .60, .68]); return { grass: hsl(g, .34, .77), grass2: hsl(g + .04, .44, .67), dry: hsl(g, .25, .84), sand: hsl(g - .03, .45, .78), rock: hsl(g + .06, .22, .36), top: hsl(g, .3, .86), sea: hsl(g - .02, .62, .46), shoal: hsl(g - .05, .55, .74), sky: hsl(g + r.pick([0, .06, .18]), .60, .70), leaf: hsl(g - .06, .42, .62), leaf2: hsl(g, .3, .85), bark: hsl(.62, .15, .28), bloom: hsl(g + r.pick([.2, .3, -.1]), .85, .64) }; },
+    land(n, x, y, z, q) { const c = n.fbm(x / 5600, y / 5600, z / 5600, 4) + q.wet, shelf = smooth(-.07, .10, c), w = n.at(x / 520, y / 520, z / 520) * .7; return mix(-90, 16, shelf) + shelf * (n.ridge(x / 1250 + w, y / 1250, z / 1250 + w, 6) ** 1.4 * q.high * 1.5 * smooth(-.05, .3, c + n.at(x / 2100, y / 2100, z / 2100) * .5) + n.fbm(x / 260, y / 260, z / 260, 3) * 20) + c * 60; },
+    paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.15, .25, wet + v * .15)); c = blend(c, L.rock, smooth(.42, .60, s + v * .08)); return blend(c, L.sand, smooth(9, 2, h)); },
+    props: [['pine', 'far', 80, 7, 18, .36, 8, 240, .08], ['crystal', 'far', 14, 8, 34, .5, 5, 900, .12, -1], ['spike', 'far', 8, 14, 48, .4, 4, 500, .05, -2], ['boulder', 'far', 16, 3, 10, .7, 2, 900, -1], ['shard', 'near', 40, .5, 2.2, .5, 2, 900, .02], ['stone', 'near', 22, .4, 1.6, .8, 1, 900, -1], ['bush', 'near', 8, .8, 1.8, .3, 6, 200, .05]],
+  },
+  ember: {
+    label: 'Volcanic world', sea: 'lava', air: .9, clouds: [.30, .48],
+    look(r) { const g = r.pick([.02, .05, .98, .80]); return { grass: hsl(g, .10, .20), grass2: hsl(g + .02, .18, .27), dry: hsl(g, .28, .30), sand: hsl(g, .35, .16), rock: hsl(g + .5, .06, .15), top: hsl(g + .04, .20, .46), sea: hsl(g + .02, 1, .50), shoal: hsl(g + .09, 1, .60), sky: hsl(g + .015, .62, .50), leaf: hsl(g + .06, .9, .52), leaf2: hsl(g, .4, .3), bark: hsl(.05, .12, .13), bloom: hsl(g + .06, 1, .58) }; },
+    land(n, x, y, z, q) { const c = n.fbm(x / 3600, y / 3600, z / 3600, 4) + q.wet, w = n.at(x / 600, y / 600, z / 600) * .5, r = n.ridge(x / 1500, y / 1500 + w, z / 1500 + w, 6), crack = Math.abs(n.fbm(x / 640 + 5, y / 640, z / 640, 3)); return -26 + smooth(-.12, .10, c) * 44 + r * r * q.high * 1.9 * smooth(-.05, .22, c) + n.fbm(x / 150, y / 150, z / 150, 3) * 13 - (1 - smooth(.0, .045, crack)) * 34 * smooth(260, 60, r * q.high); },
+    paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.2, .2, wet + v * .3)); c = blend(c, L.rock, smooth(.32, .5, s)); c = blend(c, L.top, smooth(260, 420, h + v * 60) * smooth(.6, .3, s)); return blend(blend(L.sea, L.sand, .75), c, smooth(0, 6, h + v * 2)); },
+    props: [['dead', 'far', 36, 6, 15, .35, 6, 300, .06], ['spike', 'far', 15, 12, 52, .5, 3, 900, .04, -2], ['crystal', 'far', 8, 6, 24, .5, 6, 900, .16, -1], ['boulder', 'far', 26, 3, 12, .8, 2, 900, -1], ['shard', 'near', 26, .4, 1.7, .5, 3, 900, .1], ['stone', 'near', 46, .3, 1.9, .8, 1, 900, -1]],
+  },
+  fungal: {
+    label: 'Fungal world', sea: 'water', air: 1.0, clouds: [.34, .55],
+    look(r) { const g = r.pick([.78, .84, .72, .47, .90]); return { grass: hsl(g, .34, .36), grass2: hsl(g + .10, .36, .44), dry: hsl(g - .12, .32, .40), sand: hsl(g + .05, .30, .56), rock: hsl(g + .04, .20, .28), top: hsl(g + .12, .35, .62), sea: hsl(g - .32, .65, .26), shoal: hsl(g - .36, .60, .46), sky: hsl(g - r.pick([.35, .28, .05]), .52, .62), leaf: hsl(g + r.pick([.22, .30, .5]), .72, .56), leaf2: hsl(g - .2, .6, .50), bark: hsl(g, .16, .72), bloom: hsl(g - .38, .9, .62) }; },
+    land(n, x, y, z, q) { const c = n.fbm(x / 4600, y / 4600, z / 4600, 4) + q.wet, a = n.fbm(x / 620, y / 620, z / 620, 4), t = terrace(clamp(a + .35, 0, 1.4) * q.high * .55, 34, .22), shelf = smooth(-.10, .06, c), hole = smooth(.34, .46, n.fbm(x / 520 + 70, y / 520, z / 520, 2)); return mix(-60, 6, shelf) + shelf * t - hole * 60 * shelf + n.at(x / 70, y / 70, z / 70) * 4 + c * 40; },
+    paint(L, h, s, wet, v) { let c = blend(L.grass, wet > 0 ? L.grass2 : L.dry, clamp(Math.abs(wet) * 4)); c = blend(L.sand, c, smooth(1, 7, h + v * 3)); c = blend(c, L.rock, smooth(.30, .5, s)); return blend(c, L.top, smooth(100, 170, h + v * 30) * .6); },
+    props: [['shroom', 'far', 70, 9, 44, .30, 4, 400, .06], ['tendril', 'far', 30, 8, 26, .35, 2, 400, .03], ['boulder', 'far', 4, 3, 9, .7, 1, 900, -1], ['island', 'huge', 1.8, 30, 66, 9, 10, 999, -1, 230], ['grass', 'near', 600, 1, 2.6, .4, 3, 400, -.10], ['pod', 'near', 70, .6, 2.1, .4, 2, 400, .06], ['stone', 'near', 12, .4, 1.5, .8, 1, 900, -1]],
+  },
+  moon: {
+    label: 'Airless moon', sea: null, air: 0, clouds: null,
+    look(r) { const g = r.next(), s = r.range(.03, .16); return { grass: hsl(g, s, .46), grass2: hsl(g + .04, s, .56), dry: hsl(g, s, .36), sand: hsl(g, s, .62), rock: hsl(g, s, .30), top: hsl(g, s, .72), sky: [0, 0, 0], leaf: hsl(g + .4, .6, .5), leaf2: hsl(g, .1, .4), bark: hsl(g, .1, .3), bloom: hsl(r.next(), .85, .62) }; },
+    land(n, x, y, z, q) { let h = n.fbm(x / 2400, y / 2400, z / 2400, 5) * 170 + n.at(x / 45, y / 45, z / 45) * 1.4; for (const [size, k] of [[2100, 1], [760, 2], [250, 3]]) h += crater(q.seed + k, x / size, y / size, z / size) * size * .13; return h + 40; },
+    paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.2, .25, wet + v * .3)); c = blend(c, L.dry, smooth(10, -80, h)); return blend(c, L.rock, smooth(.35, .6, s) * .7); },
+    props: [['boulder', 'far', 26, 3, 16, .8, -999, 999, .0], ['crystal', 'far', 2.4, 8, 30, .5, -999, 999, .1, -1], ['stone', 'near', 60, .3, 2, .9, -999, 999, -.2], ['shard', 'near', 2, .5, 1.6, .5, -999, 999, .1]],
+  },
+};
+// bowls with raised rims, from one possible impact per cell of a grid
+function crater(seed, x, y, z) { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let h = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const a = hash(seed, X + i, Y + j, Z + k); if ((a & 7) > 4) continue; const r = .28 + ((a >>> 4 & 255) / 255) * .42, dx = X + i + (a >>> 12 & 63) / 63 - x, dy = Y + j + (a >>> 18 & 63) / 63 - y, dz = Z + k + (a >>> 24 & 63) / 63 - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) / r; if (d < 1.5) h += r * (d < 1 ? (d * d - 1) * .9 + .32 * smooth(.6, 1, d) : .32 * (1 - smooth(1, 1.5, d))); } return h; }
+
+const A = ['Ve', 'Or', 'Ky', 'Tha', 'Mi', 'Sol', 'Bra', 'Ne', 'Ul', 'Cae', 'Dra', 'Xi', 'Ama', 'Pel', 'Ister', 'Zho', 'Quo', 'Lum', 'Eri', 'Hal'], B = ['ra', 'lo', 'the', 'mi', 'ven', 'ri', 'na', 'so', 'du', 'ka', 'li', 'ro', 'phe', 'ta'], C = ['nis', 'ra', 'th', 'lon', 'dra', 'mos', 'x', 'via', 'rix', 'a', 'une', 'os', 'ei', 'll', 'mar'];
+export const nameOf = r => r.pick(A) + (r.next() < .65 ? r.pick(B) : '') + r.pick(C);
+
+export class World {
+  constructor(o) {
+    Object.assign(this, o); this.kind = KINDS[o.type]; const r = new Rng(o.seed); this.look = this.kind.look(r); this.noise = new Noise(o.seed); this.soil = new Noise(o.seed ^ 0x5bd1e995);
+    this.q = { seed: o.seed, high: r.range(330, 560) * (this.kind.air ? 1 : .7), wet: r.range(-.02, .10) }; this.levels = Math.round(Math.log2(this.R * Math.PI / 2 / (GRID * 3.3))); this.size0 = this.R * Math.PI / 2; this.top = 1500; this.air = this.kind.air * r.range(.85, 1.15); this.H = 330; this.cloud = this.kind.clouds ? { cover: r.range(...this.kind.clouds), h: r.range(520, 760) } : null; this.props = this.kind.props;
+    this.far = Math.max(2, this.levels - 2); this.near = this.levels; this.huge = Math.max(1, this.far - 2);
+  }
+  // meters above sea level in a direction from the center
+  height(x, y, z) { const R = this.R; return this.kind.land(this.noise, x * R, y * R, z * R, this.q); }
+  ground(x, y, z) { const h = this.height(x, y, z); return this.kind.sea && h < 0 ? 0 : h; }
+  wet(x, y, z) { const R = this.R; return this.soil.fbm(x * R / 1300, y * R / 1300, z * R / 1300, 3); }
+  // which way the ground faces, and how steep it is (0 is flat)
+  normal(d, e = 4) { const [x, y, z] = d, a = Math.abs(y) < .9 ? [0, 1, 0] : [1, 0, 0], u = unit(cross(a, d)), v = cross(d, u), k = e / this.R, H = (p, s) => this.ground(...unit([x + p[0] * s, y + p[1] * s, z + p[2] * s])), du = (H(u, k) - H(u, -k)) / (2 * e), dv = (H(v, k) - H(v, -k)) / (2 * e); return { n: unit([x - u[0] * du - v[0] * dv, y - u[1] * du - v[1] * dv, z - u[2] * du - v[2] * dv]), slope: Math.hypot(du, dv) }; }
+}
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = a => { const l = 1 / Math.hypot(...a); return [a[0] * l, a[1] * l, a[2] * l]; };
+
+export function makeSystem(text) {
+  const seed = seedOf(text), r = new Rng(seed), star = r.pick([{ c: [1, .93, .80], n: 'Yellow star' }, { c: [1, .80, .58], n: 'Orange star' }, { c: [.80, .90, 1], n: 'White star' }, { c: [1, .90, .74], n: 'Golden star' }]);
+  const sys = { text, seed, name: nameOf(r), sun: { R: 15000, color: star.c, label: star.n }, sky: { hue: r.next(), hue2: r.range(.12, .45), seed: r.range(0, 90), tilt: r.range(0, 6.28) }, worlds: [] };
+  // always one lush world to start at and a ringed giant nearby; the rest differ
+  const rest = r.shuffle(['desert', 'ice', 'ember', 'fungal']), types = [rest[0], 'lush', rest[1], rest[2], r.next() < .5 ? rest[3] : r.pick(['lush', 'ice', 'desert', 'fungal'])];
+  let dist = r.range(230e3, 270e3), turn = r.range(0, 6.28);
+  const add = (type, R, x, y, z, more) => { const w = type === 'giant' ? { type, R, x, y, z, giant: true, kind: { label: 'Ringed giant' }, seed: r.int(1, 2 ** 31), top: 2600, H: 700, ...more } : new World({ type, R, x, y, z, seed: r.int(1, 2 ** 31), ...more }); w.i = sys.worlds.length; do w.name = nameOf(r); while (sys.worlds.some(o => o.name === w.name)); sys.worlds.push(w); return w; };
+  for (const t of types) { const a = turn, y = r.range(-.10, .10) * dist; add(t, r.range(7800, 11500), Math.cos(a) * dist, y, Math.sin(a) * dist); turn += r.range(.55, 1.5) * (r.next() < .5 ? 1 : .8); dist += r.range(75e3, 120e3); }
+  const home = sys.worlds[1], moonOf = (p, d) => { const a = r.range(0, 6.28); return add('moon', r.range(3300, 4400), p.x + Math.cos(a) * d, p.y + r.range(-.25, .25) * d, p.z + Math.sin(a) * d); };
+  { const l = Math.hypot(home.x, home.z), ox = home.x / l, oz = home.z / l, s = r.next() < .5 ? 1 : -1, g = add('giant', 25000, home.x + ox * 95e3 + oz * s * 78e3, home.y - 21e3, home.z + oz * 95e3 - ox * s * 78e3); const h = r.next(); g.look = { a: hsl(h, .45, .66), b: hsl(h + .06, .55, .44), c: hsl(h - .05, .35, .82), sky: hsl(h, .45, .65), ring: hsl(h + .04, .25, .70) }; g.air = .5; g.tilt = unit([r.range(-.5, .5), 1, r.range(-.5, .5)]); g.ring = [1.45, 2.45]; }
+  moonOf(home, 34e3); moonOf(sys.worlds[r.pick([2, 3])], 31e3);
+  sys.home = home.i; sys.belt = { r: mix(Math.hypot(home.x, home.z), Math.hypot(sys.worlds[2].x, sys.worlds[2].z), .55), wide: 17e3, thick: 5e3 };
+  return sys;
+}
+
+/* ---- building tiles: runs in the workers ---- */
+const D = [0, 0, 0];
+export function buildTile(w, face, lv, i, j) {
+  const n = GRID, m = n + 3, step = 2 / 2 ** lv, a0 = -1 + i * step, b0 = -1 + j * step, H = new Float64Array(m * m), dirs = new Float64Array(m * m * 3), N = n + 1, sea = !!w.kind.sea; let lo = 1e9, hi = -1e9;
+  for (let q = 0, k = 0; q < m; q++) for (let p = 0; p < m; p++, k++) { toDir(face, a0 + (p - 1) / n * step, b0 + (q - 1) / n * step, D); dirs.set(D, k * 3); H[k] = w.height(D[0], D[1], D[2]); }
+  toDir(face, a0 + step / 2, b0 + step / 2, D); const C = [D[0] * w.R, D[1] * w.R, D[2] * w.R], total = N * N + 4 * N, P = new Float32Array(total * 3), M = new Float32Array(total * 3), Q = new Int8Array(total * 4), T = new Uint8Array(total * 4), at = (p, q, o) => { const k = (q + 1) * m + p + 1, r = w.R + H[k]; o[0] = dirs[k * 3] * r - C[0]; o[1] = dirs[k * 3 + 1] * r - C[1]; o[2] = dirs[k * 3 + 2] * r - C[2]; return o; };
+  const e = [0, 0, 0], f = [0, 0, 0], g = [0, 0, 0], h2 = [0, 0, 0]; let rad = 0;
+  for (let q = 0, k = 0; q < N; q++) for (let p = 0; p < N; p++, k++) {
+    const h = H[(q + 1) * m + p + 1], d = ((q + 1) * m + p + 1) * 3; lo = Math.min(lo, h); hi = Math.max(hi, h); at(p, q, e); P.set(e, k * 3); rad = Math.max(rad, e[0] ** 2 + e[1] ** 2 + e[2] ** 2);
+    // where this corner would be on the tile twice as coarse, so tiles can melt into each other
+    const ox = p & 1, oy = q & 1; if (ox || oy) { if (ox && oy) { at(p - 1, q + 1, f); at(p + 1, q - 1, g); } else { at(p - ox, q - oy, f); at(p + ox, q + oy, g); } M[k * 3] = (f[0] + g[0]) / 2; M[k * 3 + 1] = (f[1] + g[1]) / 2; M[k * 3 + 2] = (f[2] + g[2]) / 2; } else M.set(e, k * 3);
+    at(p + 1, q, e); at(p - 1, q, f); at(p, q + 1, g); at(p, q - 1, h2); let nx = (e[1] - f[1]) * (g[2] - h2[2]) - (e[2] - f[2]) * (g[1] - h2[1]), ny = (e[2] - f[2]) * (g[0] - h2[0]) - (e[0] - f[0]) * (g[2] - h2[2]), nz = (e[0] - f[0]) * (g[1] - h2[1]) - (e[1] - f[1]) * (g[0] - h2[0]); const l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; const x = dirs[d], y = dirs[d + 1], z = dirs[d + 2], up = nx * x + ny * y + nz * z; Q[k * 4] = nx * 127; Q[k * 4 + 1] = ny * 127; Q[k * 4 + 2] = nz * 127;
+    const v = (hash(w.seed, x * 9e4, y * 9e4, z * 9e4) & 255) / 255 - .5, c = w.kind.paint(w.look, h, 1 - up, w.wet(x, y, z), v), s = 1 + v * .13; for (let t = 0; t < 3; t++) T[k * 4 + t] = Math.sqrt(clamp(c[t] * s)) * 255; T[k * 4 + 3] = lv;
+  }
+  // a short curtain hangs from the edges and hides any crack while neighbors are still loading
+  const drop = w.size0 / 2 ** lv / n * 1.1 + 1; let k = N * N; for (let side = 0; side < 4; side++) for (let p = 0; p < N; p++, k++) { const s = side === 0 ? p : side === 1 ? n * N + p : side === 2 ? p * N : p * N + n; for (let t = 0; t < 3; t++) { const dn = (P[s * 3 + t] + C[t]) / w.R * drop; P[k * 3 + t] = P[s * 3 + t] - dn; M[k * 3 + t] = M[s * 3 + t] - dn; } Q.copyWithin(k * 4, s * 4, s * 4 + 4); Q[k * 4 + 3] = 127; T.copyWithin(k * 4, s * 4, s * 4 + 4); }
+  const out = { C, P, M, Q, T, lo, hi, rad: Math.sqrt(rad) + drop };
+  if (sea && lo < 0) { const S = new Float32Array(N * N * 4); for (let q = 0, k = 0; q < N; q++) for (let p = 0; p < N; p++, k++) { const d = ((q + 1) * m + p + 1) * 3; for (let t = 0; t < 3; t++) S[k * 4 + t] = dirs[d + t] * w.R - C[t]; S[k * 4 + 3] = -H[(q + 1) * m + p + 1]; } out.S = S; }
+  return out;
+}
+
+// scatter props over one tile: for each kind, eight numbers per item: place, size, turn and ground color
+export function buildProps(w, tier, face, lv, i, j) {
+  const r = new Rng(hash(w.seed, { far: 1, near: 2, huge: 3 }[tier], face, lv, i, j)), step = 2 / 2 ** lv, out = {}; toDir(face, -1 + (i + .5) * step, -1 + (j + .5) * step, D); const C = [D[0] * w.R, D[1] * w.R, D[2] * w.R];
+  w.props.forEach(([shape, t, many, s0, s1, steep, lo, hi, clump, lift = 0], index) => {
+    if (t !== tier) return; const list = [], n = Math.floor(many) + (r.next() < many % 1 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      toDir(face, -1 + (i + r.next()) * step, -1 + (j + r.next()) * step, D); const d = [...D], roll = r.next(), yaw = r.next() * 6.283; if (clump > -1) { const c = w.soil.at(d[0] * w.R / 240 + index * 7.3, d[1] * w.R / 240, d[2] * w.R / 240) + w.soil.at(d[0] * w.R / 60, d[1] * w.R / 60 + index * 3.1, d[2] * w.R / 60) * .35; if (c < clump) continue; }
+      const h = w.height(...d); if (h < lo || h > hi) continue; const s = w.normal(d, tier === 'near' ? 2 : 5).slope; if (s > steep * 1.6) continue;
+      const size = mix(s0, s1, roll * roll), v = r.next() - .5, c = w.kind.paint(w.look, h, 1 - 1 / Math.sqrt(1 + s * s), w.wet(...d), v), up = w.R + h + (lift > 0 ? lift * (.6 + roll) + Math.max(0, -h) : lift * size * .04 - size * .015);
+      list.push(d[0] * up - C[0], d[1] * up - C[1], d[2] * up - C[2], size, yaw, c[0], c[1], c[2]);
+    }
+    if (list.length) out[index] = new Float32Array(list);
+  });
+  return { C, out };
+}
