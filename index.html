@@ -35,6 +35,7 @@ a:focus-visible { outline: 4px solid var(--go); outline-offset: -4px; }
 @media (hover: hover) { .grid a:hover img { transform: scale(1.04); } .grid a:hover h3 { color: var(--go); } }
 @media (min-width: 1001px) { #play a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } #play a:last-child:nth-child(3n+2), .grid a:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 1; } }
 @media (min-width: 621px) and (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #play a:last-child:nth-child(even), #look a:last-child:nth-child(odd), .grid a:only-child { grid-column: 1 / -1; aspect-ratio: 5 / 2; } }
+@media (min-width: 621px) { #make { grid-template-columns: repeat(2, minmax(0, 1fr)); } #make img { object-position: 50% 15%; } }
 @media (max-width: 620px) { .grid { grid-template-columns: minmax(0, 1fr); } .grid a, #play a:first-child { aspect-ratio: 3 / 2; height: auto; } }
 @media (prefers-reduced-motion: reduce) { img { transition: none; } }
 footer { padding: 22px max(20px, env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); font-size: 15px; opacity: .85; }
@@ -66,8 +67,9 @@ footer { padding: 22px max(20px, env(safe-area-inset-right)) calc(26px + env(saf
   <a href="jellyfish/"><img src="covers/jellyfish.jpg" alt="" loading="lazy"><div><h3>Jellyfish in ASCII</h3><p>Dive from the surface to 3,400 meters and meet five jellyfish.</p></div></a>
 </div>
 <h2 id="tools">Tools</h2>
-<div class="grid">
+<div class="grid" id="make">
   <a href="sketch-to-shot/"><img src="covers/sketch-to-shot.jpg" alt="" loading="lazy"><div><h3>Sketch to shot</h3><p>Draw a storyboard frame, label it, and it becomes a 3D shot. Export video, a PDF board and a shot list.</p></div></a>
+  <a href="portrait/"><img src="covers/portrait.jpg" alt="" loading="lazy"><div><h3>Portrait lessons</h3><p>Learn to draw a face from your own photo, one small pencil step at a time.</p><small>34 MB the first time. Your photo stays on your device.</small></div></a>
 </div>
 </main>
 <footer>The 3D games load several megabytes the first time, so Wi-Fi helps. To return to this menu, go back in your browser.</footer>
