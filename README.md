@@ -10,7 +10,7 @@ The asset files themselves are not in Git.
 | [assets/FAB.md](assets/FAB.md) | Fab listings that would fill the gaps. Needs your login; some cost money |
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
-| [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
+| [web/index.html](web/index.html) | The menu of games and tools, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
@@ -104,9 +104,26 @@ Add `#quick` to the page's address to skip the walk through the tunnel.
 
 ## Games site
 
-https://evan-wheeler3.github.io/masterskillset/ is a menu of the games in this repository, served from the `gh-pages` branch. Each game has its own folder there. `scripts/publish_pages.sh <name> <folder>` updates one game and the menu, and leaves the others alone. To add a game, also add a link in `web/index.html` and a cover in `web/covers/`.
+https://evan-wheeler3.github.io/masterskillset/ is one page with every game, walk-through and tool from this repository, served from the `gh-pages` branch. Each has its own folder there; Daily CTP and Crockett Disc Golf run on their own sites and are only linked. `scripts/publish_pages.sh <name> <folder>` updates one or more of them and the menu, and leaves the others alone. To add one, also add a link in `web/index.html` and a cover in `web/covers/`.
 
-Coast Road is not on the site: the licence of its BlenderKit models does not allow passing them on as separate files.
+The script replaces the live menu with `web/index.html` from the branch it runs on, so bring that file and `web/covers/` up to date first.
+
+| On the site | Source folder | Branch |
+|---|---|---|
+| `skyray`, `arena`, `storeroom` | `web/` + same name | this one |
+| `low-pass` | `web/jet` | `claude/vigilant-davinci-ao62r5` |
+| `touchdown` | `web/touchdown` | `claude/jolly-newton-2nqjtr` |
+| `kraken`, `hungry-sea`, `jellyfish` | `web/` + same name | `claude/eloquent-faraday-e1y8uq` |
+| `drowned-library` | `web/library` | `claude/friendly-gates-k2qmi9` |
+| `sketch-to-shot` | `web/storyboard` | `claude/stoic-tesla-du3ul5` |
+| `crooked-wires` | `web/electrician` | `claude/awesome-lovelace-g4fb4p` |
+| `nothing-moves` | `web/museum` | `claude/dazzling-newton-ttcfx5` |
+| `on-the-fly` | `web/on-the-fly` | `claude/kind-lamport-c8v6c7` |
+| `all-four` | `web/allfour` | `claude/kind-carson-4j3y1n` |
+| `forge` | `web/forge` | `claude/happy-galileo-v5k2q9` |
+| `coast-road` | `web/coast-road` | `claude/nifty-meitner-cez4fk` |
+
+The licence of the BlenderKit models in Coast Road does not allow passing them on as separate files, so publish only its packed build, never the raw models.
 
 ## Skyray
 
