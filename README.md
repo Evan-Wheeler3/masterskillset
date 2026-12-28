@@ -11,6 +11,7 @@ The asset files themselves are not in Git.
 | [demo/](demo) | Rendered sample scenes and the script that builds them |
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
+| [web/mirage/](web/mirage) | Mirage, a desert sniper and stealth game for phones and computers |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
@@ -125,3 +126,16 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Mirage
+
+`web/mirage/` is a third-person desert sniper game for phone and desktop browsers. Take a contract, crawl to a viewpoint, work out who is who through the scope, shoot, and get back to the pickup point. There are five contracts: an officer to identify, a relay post to silence, a rival sniper, two commanders who flee, and an open hunt.
+
+- Suit: four parts of the body, each tied with one of six fibres. How hidden you are depends on how well the fibres match the ground you are lying on, your stance and your movement.
+- Rifle: scope, lens cover, barrel, muzzle, support, stock, magazine, ammunition and wrap. Parts change accuracy, bullet speed, noise, sun glint and weight.
+- Bullets drop, drift in the wind and take time to arrive. Money, parts and suit are saved in the browser.
+
+The game is plain JavaScript with three.js in `lib/`. The Python scripts and `sounds.sh` download the source files to `downloads/` and prepare `build/` (about 32 MB); neither folder is in Git. Run `index.py` last: it writes the file list the loader reads. All models, textures and sounds are CC0 (Poly Haven, Quaternius, MakeHuman, Freesound).
+
+    python3 web/mirage/index.py
+    python3 -m http.server -d web/mirage
