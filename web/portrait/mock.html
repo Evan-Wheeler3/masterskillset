@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portrait lessons, screens</title><link rel="stylesheet" href="mock.css"><div id="app"></div>
+<script type="module">
+import { start, show } from './mock.js';
+const q = new URLSearchParams(location.search);
+start(q.get('photo'), { lib: q.get('lib') || './vendor/vision_bundle.mjs', wasm: q.get('wasm') || './vendor/wasm', models: q.get('models') || './vendor/models' })
+  .then(l => { window.screens = l; window.show = show; show(q.get('screen') || l[0].id); }, e => { window.screens = []; console.log('ERR ' + e.stack); });
+</script></html>
