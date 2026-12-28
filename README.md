@@ -129,13 +129,13 @@ Add `?check` to the address to print shader errors.
 
 ## Changeover
 
-`web/changeover/` is a relaxing voxel game: you are the projectionist of the Luna, a small theater in the 1930s. Thread a reel, light the arc lamp, focus the picture, and switch projectors when the dot blinks in the top right corner. Between reels you can rewind, drink tea or pet the cat. Nothing can be lost: a missed changeover shows a "One moment please" slide until you are ready. Takings buy things for the booth and new films. Progress is saved in the browser.
+`web/changeover/` is a relaxing voxel game: you are the projectionist of the Luna, a small theater in the 1930s. Thread a reel, light the arc lamp, focus the picture, and switch projectors when the dot blinks in the top right corner. Between reels you can rewind, drink tea or pet the cat. One card holds all the controls: a title, one sentence and the next thing to do, with a "Do it for me" for the fiddly parts. Nothing can be lost: a missed changeover shows a "One moment please" slide until you are ready. Takings buy things for the booth and new films. Progress is saved in the browser.
 
 Everything is generated when the page loads, so there is nothing to build.
 
     python3 -m http.server -d web/changeover
 
-- `main.js`: the evening, cameras, controls, prices and main loop. `next()` decides the one suggested next step.
+- `main.js`: the evening, cameras, controls, prices and main loop. `stage()` decides what the card says and offers at every moment.
 - `films.js`: the five films, three 72-second reels each, with sets, cast, camera cuts and title cards.
 - `projection.js`: the old-print look, title cards, the light beam and bloom.
 - `place.js`: the booth, the hall and the street. `sound.js`: synthesised music and sounds.

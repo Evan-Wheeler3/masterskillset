@@ -81,6 +81,7 @@ export function makeBooth(scene, owned) {
   cg.body = cv(v => v.ball(0, 2, 0, 6, 3.4, 4, (x, y) => (x & 3) === 1 && y > 1 ? D : C).box(-5, 0, 2, 4, 1, 2, 0xf3e6d2)); cg.head = cv(v => v.box(-3, 0, -2, 5, 4, 4, C).box(-3, 4, -1, 1, 1, 1, D).box(1, 4, -1, 1, 1, 1, D).box(-2, 0, 2, 3, 1, 1, 0xf3e6d2).box(-1, 3, -2, 1, 1, 4, D).set(-3, 2, 1, 0x4a2a18).set(1, 2, 1, 0x4a2a18).set(-1, 1, 2, 0xd87a70), -.17, .07, .1); cg.tail = cv(v => { for (let k = 0; k < 9; k++) v.box(k, 0, k < 6 ? 0 : 1, 1, 1, 2, k % 3 ? C : D); }, .1, .02, .11); cg.visible = false;
   // Film strip segments, reused for both machines
   const sg = new THREE.BoxGeometry(.05, .012, 1); B.strip = Array.from({ length: 2 * (PATH.length + 2) }, () => { const m = lit(sg, glowMat(0x9a4f22, .5)); m.visible = false; root.add(m); return m; });
+  B.guide = PATH.slice(1).map(() => { const m = lit(new THREE.BoxGeometry(.016, .016, 1), glowMat(0xffd070, .75)); m.visible = false; root.add(m); return m; }); B.ghost = lit(new THREE.BoxGeometry(.06, .06, .06), glowMat(0xffffff, 1.6)); B.ghost.visible = false; root.add(B.ghost);
   B.dots = PATH.map(() => { const m = lit(new THREE.BoxGeometry(.05, .05, .05), glowMat(0xffd070, 2)); m.visible = false; root.add(m); return m; });
   return B;
 }
