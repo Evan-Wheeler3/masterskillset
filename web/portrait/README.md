@@ -1,18 +1,23 @@
-# Portrait lessons (in progress)
+# Portrait lessons
 
-Teaches a beginner to draw a pencil portrait from their own photo. Awaiting approval of the static mockups; not a working app yet.
+A phone-first page that turns a photo of a face into a pencil portrait lesson for complete beginners. No build step: open `index.html` from any web server.
 
-| File | What it does |
-|---|---|
-| `geometry.js` | Image and polygon helpers, including the straight-edge simplifier |
-| `analyse.js` | Photo to face landmarks, masks, tones, shapes, patches and the 3D ball-and-jaw head |
-| `lessons.js` | Turns the shapes into ordered one-action steps, paints them, and compares a drawing with the photo |
-| `pencil.js` | Pencil lines, hatching and graphite rendering |
-| `mock.html`, `mock.js`, `mock.css` | Static review screens |
+- `app.js`, `app.css`: screens, lesson player, grid, zoom, photo overlay, saved progress (IndexedDB)
+- `analyse.js`: face points, head angle, background removal, light and sharpness checks, and every shape in the lesson. `applyEdits` takes the points and hairline a person dragged
+- `lessons.js`: the ordered steps with their instruction, measurements and tip; painting
+- `check.js`: finds the drawn box in a photo of the drawing, straightens it and names the biggest errors
+- `geometry.js`, `pencil.js`: masks, straight-edged shapes, graphite marks
 
-Everything runs in the browser. `mock.html` needs these in `vendor/` (ignored by Git):
-`vision_bundle.mjs` and `wasm/` from the npm package `@mediapipe/tasks-vision`, plus `models/face_landmarker.task` and
-`models/seg.tflite` (selfie_multiclass_256x256) from Google's MediaPipe model store.
-Open `mock.html?photo=<url>&screen=block-12` through a local web server.
+Photos are never uploaded. A content security policy in `index.html` also blocks the usage logging that MediaPipe tries to send.
 
-Font: Atkinson Hyperlegible Next, licence in `fonts/LICENSE`.
+## Files not in git
+
+`vendor/` (33 MB) holds MediaPipe tasks-vision 1.5.0 and its two models:
+
+- `vision_bundle.js` (renamed from `.mjs`, which `scripts/publish_pages.sh` skips), `vision_wasm_internal.js`, `vision_wasm_internal.wasm` and `LICENSE` from the npm package `@mediapipe/tasks-vision`
+- `face.bin`: `face_landmarker.task`
+- `seg.bin`: `selfie_multiclass_256x256.tflite`
+
+If a file changes, update its size in `FILES` at the top of `app.js`.
+
+`sample.jpg` and `home.jpg` come from Ernest Hemingway's 1923 passport photo (public domain, Wikimedia Commons). The font is Atkinson Hyperlegible Next (`fonts/LICENSE`).

@@ -12,13 +12,12 @@ export function blur(src, w, h, r) {
         s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
       }
     }
-    for (let x = 0; x < w; x++) {
-      let s = 0;
-      for (let k = -r; k <= r; k++) s += b[Math.min(h - 1, Math.max(0, k)) * w + x];
-      for (let y = 0; y < h; y++) {
-        a[y * w + x] = s / (2 * r + 1);
-        s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
-      }
+    // Down the columns, but walking row by row: the same sums, and much faster because memory is read in order.
+    const sum = new Float64Array(w), m = 2 * r + 1;
+    for (let k = -r; k <= r; k++) { const o = Math.min(h - 1, Math.max(0, k)) * w; for (let x = 0; x < w; x++) sum[x] += b[o + x]; }
+    for (let y = 0; y < h; y++) {
+      const o = y * w, p = Math.min(h - 1, y + r + 1) * w, q = Math.max(0, y - r) * w;
+      for (let x = 0; x < w; x++) { a[o + x] = sum[x] / m; sum[x] += b[p + x] - b[q + x]; }
     }
   }
   return a;
@@ -33,17 +32,19 @@ export function maskedBlur(src, mask, w, h, r) {
   return a;
 }
 
-export const and = (a, b) => a.map((v, i) => (v && b[i] ? 1 : 0));
-export const or = (a, b) => a.map((v, i) => (v || b[i] ? 1 : 0));
-export const minus = (a, b) => a.map((v, i) => (v && !b[i] ? 1 : 0));
-export const area = m => { let s = 0; for (const v of m) s += v; return s; };
+export function and(a, b) { const o = new Uint8Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] && b[i] ? 1 : 0; return o; }
+export function or(a, b) { const o = new Uint8Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] || b[i] ? 1 : 0; return o; }
+export function minus(a, b) { const o = new Uint8Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] && !b[i] ? 1 : 0; return o; }
+export function area(m) { let s = 0; for (let i = 0; i < m.length; i++) s += m[i]; return s; }
+const over = (b, t) => { const o = new Uint8Array(b.length); for (let i = 0; i < o.length; i++) o[i] = b[i] > t ? 1 : 0; return o; };
 
-export function dilate(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return Uint8Array.from(b, v => (v > 0.06 ? 1 : 0)); }
-export function erode(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return Uint8Array.from(b, v => (v > 0.94 ? 1 : 0)); }
+export function dilate(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return over(b, 0.06); }
+export function erode(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return over(b, 0.94); }
 // Round off a mask: removes specks, whiskers and pinholes below roughly r pixels.
-export function smooth(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return Uint8Array.from(b, v => (v > 0.5 ? 1 : 0)); }
+export function smooth(m, w, h, r) { const b = blur(m, w, h, r / 1.7); return over(b, 0.5); }
 
-export function components(m, w, h) {
+// minA: blobs smaller than this are skipped, which also skips the cost of building their masks.
+export function components(m, w, h, minA = 1) {
   const seen = new Uint8Array(w * h), out = [];
   for (let i = 0; i < m.length; i++) {
     if (!m[i] || seen[i]) continue;
@@ -53,6 +54,7 @@ export function components(m, w, h) {
       for (const n of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w])
         if (n >= 0 && n < m.length && m[n] && !seen[n]) { seen[n] = 1; px.push(n); }
     }
+    if (px.length < minA) continue;
     const mask = new Uint8Array(w * h); let sx = 0, sy = 0;
     for (const p of px) { mask[p] = 1; sx += p % w; sy += (p / w) | 0; }
     out.push({ mask, area: px.length, cx: sx / px.length, cy: sy / px.length });
@@ -91,10 +93,10 @@ export function intersect(p, u, q, v) {
 }
 
 // Canvas-backed polygon fill, reused for every mask test.
-let cv, cx;
+const pads = new Map();
 export function fillMask(polys, w, h) {
-  cv ||= document.createElement('canvas');
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cx = cv.getContext('2d', { willReadFrequently: true }); }
+  let cx = pads.get(w + 'x' + h);
+  if (!cx) { cx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true }); pads.set(w + 'x' + h, cx); }
   cx.clearRect(0, 0, w, h); cx.beginPath();
   for (const p of polys) { p.forEach((q, i) => (i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]))); cx.closePath(); }
   cx.fill();
@@ -148,9 +150,11 @@ function blunt(p) {
 // Fewest corners that still match the blob to `target` overlap.
 export function simplify(mask, w, h, { min = 4, max = 10, target = 0.9 } = {}) {
   const c = contour(mask, w, h); if (c.length < 8) return null;
+  // Overlap is judged on a quarter-size copy: just as good for picking corners, and far quicker on a phone.
+  const q = 4, sw = Math.ceil(w / q), sh = Math.ceil(h / q), small = new Uint8Array(sw * sh); for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) small[y * sw + x] = mask[Math.min(h - 1, y * q + 2) * w + Math.min(w - 1, x * q + 2)];
   let best = null, score = -1;
   for (let n = min; n <= max; n++) {
-    const p = straighten(c, n), s = iou(fillMask([p], w, h), mask);
+    const p = straighten(c, n), s = iou(fillMask([p.map(a => [a[0] / q, a[1] / q])], sw, sh), small);
     if (s > score + 0.004) { best = p; score = s; }
     if (s >= target) break;
   }

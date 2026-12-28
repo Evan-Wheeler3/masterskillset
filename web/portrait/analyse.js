@@ -3,49 +3,76 @@ import * as G from './geometry.js';
 export const W = 800, H = 1000;
 
 let landmarker, segmenter;
-export async function load({ lib, wasm, models }) {
-  const { FilesetResolver, FaceLandmarker, ImageSegmenter } = await import(lib);
-  const f = await FilesetResolver.forVisionTasks(wasm);
-  landmarker = await FaceLandmarker.createFromOptions(f, { baseOptions: { modelAssetPath: models + '/face_landmarker.task', delegate: 'CPU' },
-    runningMode: 'IMAGE', numFaces: 1, outputFacialTransformationMatrixes: true, minFaceDetectionConfidence: 0.3 });
-  segmenter = await ImageSegmenter.createFromOptions(f, { baseOptions: { modelAssetPath: models + '/seg.tflite', delegate: 'CPU' },
-    runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
+// face and seg are the model files as bytes, so the app can show real download progress.
+export async function load({ lib, wasmJs, wasm, face, seg }) {
+  const { FaceLandmarker, ImageSegmenter } = await import(lib), set = { wasmLoaderPath: wasmJs, wasmBinaryPath: wasm };
+  landmarker = await FaceLandmarker.createFromOptions(set, { baseOptions: { modelAssetBuffer: face, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 4, outputFacialTransformationMatrixes: true, minFaceDetectionConfidence: 0.3 });
+  segmenter = await ImageSegmenter.createFromOptions(set, { baseOptions: { modelAssetBuffer: seg, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
 }
-
+export class NoFace extends Error {}
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-// Crop to a 4:5 frame with the head in the upper middle and room for the shoulders.
+// Biggest face in the picture, or null.
+export function findFace(c) {
+  const r = landmarker.detect(c); if (!r.faceLandmarks.length) return null;
+  const size = l => (Math.max(...l.map(p => p.x)) - Math.min(...l.map(p => p.x))) * (Math.max(...l.map(p => p.y)) - Math.min(...l.map(p => p.y)));
+  const k = r.faceLandmarks.map((l, i) => [size(l), i]).sort((p, q) => q[0] - p[0])[0][1], M = r.facialTransformationMatrixes[k].data;
+  return { L3: r.faceLandmarks[k].map(p => [p.x * c.width, p.y * c.height, p.z * c.width]), M: Array.from(M), count: r.faceLandmarks.length };
+}
+
+const CLASS = { hair: 1, neck: 2, face: 3, clothes: 4, extra: 5 };
+function classes(c, w, h) {
+  const r = segmenter.segment(c), conf = r.confidenceMasks.map(m => ({ a: m.getAsFloat32Array(), w: m.width, h: m.height })), o = new Uint8Array(w * h);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    let b = 0, bv = -1;
+    for (let k = 0; k < conf.length; k++) { const q = conf[k], v = q.a[((y * q.h / h) | 0) * q.w + ((x * q.w / w) | 0)]; if (v > bv) { bv = v; b = k; } }
+    o[i] = b;
+  }
+  r.close?.(); return o;
+}
+
+function cut(c, [x, y, w, h], ow, oh) {
+  const o = canvas(ow, oh), g = o.getContext('2d', { willReadFrequently: true }), t = canvas(1, 1), tg = t.getContext('2d');
+  tg.drawImage(c, 0, 0, c.width, Math.max(1, c.height * 0.04), 0, 0, 1, 1); const p = tg.getImageData(0, 0, 1, 1).data; // pad with the colour along the photo's top edge
+  g.fillStyle = `rgb(${p[0]},${p[1]},${p[2]})`; g.fillRect(0, 0, ow, oh); g.imageSmoothingQuality = 'high';
+  const k = ow / w; g.drawImage(c, -x * k, -y * k, c.width * k, c.height * k); return { o, k, bounds: [-x * k, -y * k, c.width * k, c.height * k] };
+}
+
+// Choose the 4:5 paper frame. First look finds the whole head, hair and hat included; the frame is then built around that.
 function frame(img) {
-  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-  const c = canvas(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  const r = landmarker.detect(c); if (!r.faceLandmarks.length) throw new Error('No face found');
-  const L = r.faceLandmarks[0].map(p => [p.x * c.width, p.y * c.height]);
-  const top = L[10], chin = L[152], fh = G.dist(top, chin), mid = G.mean(L.slice(0, 468));
-  // Ideal frame, then shrunk and slid so it never runs past the edge of the photo unless the head itself does.
-  const h = Math.max(fh * 1.75, Math.min(fh * 2.5, c.height, c.width * H / W)), w = h * W / H, fit = (v, len, max) => (len >= max ? (max - len) / 2 : Math.max(0, Math.min(max - len, v)));
-  const x = fit(mid[0] - w / 2, w, c.width), y = fit(Math.min(top[1], chin[1]) - fh * 0.62 * Math.min(1, h / (fh * 2.3)), h, c.height);
-  const o = canvas(W, H), g = o.getContext('2d', { willReadFrequently: true });
-  g.fillStyle = '#888'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
-  g.drawImage(c, -x * W / w, -y * W / w, c.width * W / w, c.height * W / w);
-  return { photo: o, scale: k * W / w, bounds: [-x * W / w, -y * W / w, c.width * W / w, c.height * W / w] };
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k0 = Math.min(1, 1600 / Math.max(iw, ih));
+  const c = canvas(Math.round(iw * k0), Math.round(ih * k0)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const f = findFace(c); if (!f) throw new NoFace('No face found');
+  const L = f.L3, top = L[10], chin = L[152], fh = G.dist(top, chin), w0 = fh * 2.4, h0 = fh * 2.6, x0 = L[6][0] - w0 / 2, y0 = L[6][1] - fh * 1.25;
+  const a = cut(c, [x0, y0, w0, h0], 384, 416), cl = classes(a.o, 384, 416), chinY = (chin[1] - y0) * a.k, browY = (L[105][1] - y0) * a.k;
+  const m = Uint8Array.from(cl, (v, i) => { const y = (i / 384) | 0, x = i % 384; return x > a.bounds[0] && x < a.bounds[0] + a.bounds[2] && y > a.bounds[1] && (v === 1 || v === 3 ? y < chinY : v === 5 && y < browY) ? 1 : 0; });
+  const head = G.components(G.smooth(m, 384, 416, 5), 384, 416, 400)[0]; let l = 384, r = 0, t = 416;
+  if (head) for (let i = 0; i < head.mask.length; i++) if (head.mask[i]) { const x = i % 384, y = (i / 384) | 0; if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; }
+  const hl = head ? x0 + l / a.k : L[234][0], hr = head ? x0 + r / a.k : L[454][0], ht = Math.min(head ? y0 + t / a.k : top[1], top[1] - fh * 0.12), hh = chin[1] - ht;
+  let h = Math.max(hh * 1.38, (hr - hl) * 1.16 * H / W); const least = Math.max(hh * 1.24, (hr - hl) * 1.1 * H / W);
+  if (h * W / H > c.width) h = Math.max(least, c.width * H / W); if (h > c.height) h = Math.max(least, Math.min(h, c.height));
+  const w = h * W / H; let x = (hl + hr) / 2 - w / 2, y = ht - h * 0.055;
+  x = w >= c.width ? (c.width - w) / 2 : Math.max(0, Math.min(c.width - w, x)); if (y + h > c.height) y = Math.min(y, c.height - h); // spare room goes above the head, never below the shoulders
+  y = Math.max(y, ht - h * 0.3);
+  const q = cut(c, [x, y, w, h], W, H); return { photo: q.o, scale: k0 * q.k, bounds: q.bounds, faces: f.count };
 }
 
 export async function analyse(img) {
-  const { photo, scale, bounds } = frame(img);
-  const r = landmarker.detect(photo); if (!r.faceLandmarks.length) throw new Error('No face found');
-  const L3 = r.faceLandmarks[0].map(p => [p.x * W, p.y * H, p.z * W]), lm = L3.map(p => [p[0], p[1]]);
-  const M = r.facialTransformationMatrixes[0].data; // column-major, y up, z towards the viewer
-  const s = segmenter.segment(photo), conf = s.confidenceMasks.map(m => { const a = m.getAsFloat32Array(); return { a, w: m.width, h: m.height }; });
-  const cls = new Uint8Array(W * H);
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-    let b = 0, bv = -1;
-    for (let c = 0; c < conf.length; c++) { const { a, w, h } = conf[c], v = a[((y * h / H) | 0) * w + ((x * w / W) | 0)]; if (v > bv) { bv = v; b = c; } }
-    const inside = x >= bounds[0] && y >= bounds[1] && x < bounds[0] + bounds[2] && y < bounds[1] + bounds[3];
-    cls[i] = inside ? b : 0;
+  const { photo, scale, bounds, faces } = frame(img), f = findFace(photo); if (!f) throw new NoFace('No face found');
+  const { L3, M } = f, lm = L3.map(p => [p[0], p[1]]), fw = G.dist(lm[234], lm[454]), fh = G.dist(lm[10], lm[152]);
+  const cls = classes(photo, W, H);
+  for (let i = 0; i < cls.length; i++) { const x = i % W, y = (i / W) | 0; if (x < bounds[0] || y < bounds[1] || x >= bounds[0] + bounds[2] || y >= bounds[1] + bounds[3]) cls[i] = 0; }
+  // Pale side hair is easily taken for skin: "skin" well outside the face and ears is really hair.
+  const near = G.dilate(G.fillMask([RING.oval.map(i => lm[i])], W, H), W, H, fw * 0.17); for (let i = 0; i < cls.length; i++) if (cls[i] === 3 && !near[i]) cls[i] = 1;
+  const m = (c, k = 0.012, least = 0.01) => G.components(G.smooth(Uint8Array.from(cls, v => (v === c ? 1 : 0)), W, H, fh * k), W, H, fh * fh * least).reduce((a, q) => G.or(a, q.mask), new Uint8Array(W * H));
+  const mask = {}; for (const k in CLASS) mask[k] = m(CLASS[k]);
+  // Things that are neither skin, hair nor clothes: a hat sits above the brows, glasses sit on the eyes.
+  const browY = Math.min(lm[105][1], lm[334][1]), none = () => new Uint8Array(W * H); mask.hat = none(); mask.glasses = none(); let onEyes = 0;
+  for (const c of G.components(G.smooth(Uint8Array.from(cls, v => (v === 5 ? 1 : 0)), W, H, 2), W, H, fh * fh * 0.0015)) {
+    if (c.cy < browY - fh * 0.06 && c.area > fh * fh * 0.05 && Math.abs(c.cx - lm[10][0]) < fw * 0.6) mask.hat = G.or(mask.hat, G.smooth(c.mask, W, H, fh * 0.02));
+    else if (c.cy > browY - fh * 0.05 && c.cy < lm[1][1] && Math.abs(c.cx - lm[6][0]) < fw * 0.6 && c.area < fh * fh * 0.25) { mask.glasses = G.or(mask.glasses, c.mask); onEyes += c.area; }
   }
-  const fw = G.dist(lm[234], lm[454]) , fh = G.dist(lm[10], lm[152]);
-  const m = c => { const k = G.smooth(Uint8Array.from(cls, v => (v === c ? 1 : 0)), W, H, fh * 0.012); const cs = G.components(k, W, H).filter(q => q.area > fh * fh * 0.01); return cs.reduce((a, q) => G.or(a, q.mask), new Uint8Array(W * H)); };
-  const mask = { hair: m(1), neck: m(2), face: m(3), clothes: m(4), extra: m(5) };
+  const hasGlasses = onEyes > fh * fh * 0.006;
   mask.person = G.smooth(Uint8Array.from(cls, v => (v ? 1 : 0)), W, H, fh * 0.01);
 
   const d = photo.getContext('2d').getImageData(0, 0, W, H).data, raw = new Float32Array(W * H);
@@ -57,7 +84,7 @@ export async function analyse(img) {
   const e1 = G.blur(gray, W, H, 1), e6 = G.blur(gray, W, H, 6), q1 = [], q6 = [];
   for (const id of [159, 145, 386, 374, 33, 263]) for (let y = -26; y < 26; y += 2) for (let x = -40; x < 40; x += 2) { const i = (Math.min(H - 3, Math.max(2, lm[id][1] + y)) | 0) * W + (Math.min(W - 3, Math.max(2, lm[id][0] + x)) | 0); q1.push(Math.abs(e1[i + 2] - e1[i - 2]) + Math.abs(e1[i + 2 * W] - e1[i - 2 * W])); q6.push(Math.abs(e6[i + 2] - e6[i - 2]) + Math.abs(e6[i + 2 * W] - e6[i - 2 * W])); }
   const sharpness = G.percentile(q1, 0.9) / (G.percentile(q6, 0.9) + 0.004);
-  return { sharpness, blurry: sharpness < 1.55, photo, scale, bounds, L3, lm, M, mask, gray, raw, range: [lo, hi], fw, fh, W, H };
+  return { hasGlasses, faces, sharpness, blurry: sharpness < 1.55, photo, scale, bounds, L3, lm, M, mask, gray, raw, range: [lo, hi], fw, fh, W, H };
 }
 
 const RING = {
@@ -101,15 +128,15 @@ export function shapes(A, lm = A.lm) {
   const { mask, gray, fh } = A, P = ids => ids.map(i => lm[i]), big = fh * fh;
   const S = {};
   // ---- 1. Envelope
-  const headM = G.or(mask.hair, mask.face), chinY = lm[152][1];
+  const headM = G.or(G.or(mask.hair, mask.hat), G.or(mask.face, G.fillMask([P(RING.oval)], W, H))), chinY = lm[152][1];
   for (let i = 0; i < headM.length; i++) if (((i / W) | 0) > chinY + fh * 0.03) headM[i] = 0;
-  const head = G.components(headM, W, H)[0];
+  const head = G.components(headM, W, H, big * 0.1)[0];
   const hc = G.contour(head.mask, W, H), ha = G.polyArea(G.hull(hc)); // a sixth line only when five would miss by a lot
   const onPaper = p => p[0] > 10 && p[1] > 10 && p[0] < W - 10 && p[1] < H - 10;
   S.envelope = G.envelope(hc, 5, onPaper); if ((G.polyArea(S.envelope) > ha * 1.09 || !S.envelope.every(onPaper))) S.envelope = G.envelope(hc, 6, onPaper);
   // ---- 2. Blocks. The face runs up under the hair so the two always meet without a gap.
   const oval = G.fillMask([P(RING.oval)], W, H);
-  const one = (m, o) => { const c = G.components(m, W, H)[0]; return c && c.area > big * 0.02 ? G.simplify(c.mask, W, H, o) : null; };
+  const one = (m, o) => { const c = G.components(m, W, H, big * 0.02)[0]; return c ? G.simplify(c.mask, W, H, o) : null; };
   const sm = (m, k) => G.smooth(m, W, H, fh * k);
   const open = (m, k) => sm(G.dilate(G.erode(sm(m, 0.03), W, H, fh * k), W, H, fh * k), 0.04);
   S.blocks = {
@@ -117,6 +144,7 @@ export function shapes(A, lm = A.lm) {
     neck: one(sm(G.dilate(mask.neck, W, H, fh * 0.03), 0.04), { min: 4, max: 8, target: 0.93 }),
     face: one(sm(G.or(oval, mask.face), 0.05), { min: 6, max: 9, target: 0.965 }),
     hair: one(sm(mask.hair, 0.05), { min: 6, max: 10, target: 0.9 }),
+    hat: one(sm(mask.hat, 0.04), { min: 5, max: 8, target: 0.92 }),
   };
   // ---- Tone map with eyes, brows, lips and nostrils painted out, so they cannot leak into the big shapes
   const feat = G.dilate(G.fillMask([RING.eyeR, RING.eyeL, RING.browR, RING.browL, RING.lips, RING.nostR, RING.nostL].map(P), W, H), W, H, fh * 0.025);
@@ -125,17 +153,21 @@ export function shapes(A, lm = A.lm) {
   const v = []; const faceOnly = G.and(clean, G.or(mask.face, oval));
   for (let i = 0; i < clean.length; i += 5) if (faceOnly[i]) v.push(bigTone[i]);
   const [t1, t2] = G.otsu3(v); S.cuts = [t1, t2]; S.spread = G.percentile(v, 0.95) - G.percentile(v, 0.05); S.contrast = S.spread * (A.range[1] - A.range[0]) / Math.max(0.35, A.range[1]); // light against shadow on the skin, as shot
-  const pick = (m, minA, o) => G.components(m, W, H).filter(c => c.area > big * minA).map(c => ({ ...c, poly: G.simplify(c.mask, W, H, o) })).filter(c => c.poly);
+  const pick = (m, minA, o) => G.components(m, W, H, big * minA).map(c => ({ ...c, poly: G.simplify(c.mask, W, H, o) })).filter(c => c.poly);
   const tone = (m) => { let s = 0, n = 0; for (let i = 0; i < m.length; i += 3) if (m[i]) { s += gray[i]; n++; } return n ? s / n : 1; };
-  S.tone = { hair: tone(mask.hair), clothes: tone(mask.clothes) };
+  S.tone = { hair: tone(mask.hair), clothes: tone(mask.clothes), hat: tone(mask.hat) };
   const eT = lm[105][1] - fh * 0.05, eB = lm[2][1] + fh * 0.1, earM = sm(G.minus(mask.face, G.dilate(oval, W, H, fh * 0.015)).map((q, i) => (q && i > eT * W && i < eB * W ? 1 : 0)), 0.02);
-  S.ears = G.components(earM, W, H).filter(c => c.area > big * 0.006 && c.cy > lm[105][1] - fh * 0.05 && c.cy < lm[152][1] - fh * 0.15).slice(0, 2).map(c => ({ poly: G.simplify(c.mask, W, H, { min: 4, max: 6, target: 0.9 }), tone: tone(c.mask) })).filter(e => e.poly);
+  S.ears = G.components(earM, W, H, big * 0.006).filter(c => c.cy > lm[105][1] - fh * 0.05 && c.cy < lm[152][1] - fh * 0.15).slice(0, 2).map(c => ({ poly: G.simplify(c.mask, W, H, { min: 4, max: 6, target: 0.9 }), tone: tone(c.mask) })).filter(e => e.poly);
   const flesh = G.minus(skin, G.dilate(earM, W, H, fh * 0.02)); // ears wait for their own step
   // ---- 3 & 4. Two tones, then a middle tone
   const dark = Uint8Array.from(bigTone, (q, i) => (flesh[i] && q < t1 ? 1 : 0)), midm = Uint8Array.from(bigTone, (q, i) => (flesh[i] && q < t2 ? 1 : 0)); // runs under the shadow, so no gaps
-  S.shadow = pick(open(dark, 0.022), 0.012, { min: 4, max: 9, target: 0.88 });
+  // Join neighbouring shadows, then keep only the few that matter. Small eye hollows wait for the patches.
+  const join = (m, k) => G.erode(G.dilate(sm(m, 0.03), W, H, fh * k), W, H, fh * k), few = (cs, n) => cs.filter((c, i) => !i || (i < n && c.area > cs[0].area * 0.14 && c.area > big * 0.025));
+  S.shadow = few(pick(open(join(dark, 0.05), 0.022), 0.008, { min: 4, max: 9, target: 0.88 }), 3);
+  // A lone eye socket is a feature, not a big shadow: keep it for the patches unless it is all there is.
+  const socket = c => c.area < big * 0.09 && c.cy > Math.min(lm[105][1], lm[334][1]) - fh * 0.05 && c.cy < Math.max(lm[118][1], lm[347][1]); const real = S.shadow.filter(c => !socket(c)); if (real.length) S.shadow = real;
   const under = S.shadow.length ? G.fillMask(S.shadow.map(c => c.poly), W, H) : new Uint8Array(W * H);
-  S.mid = pick(open(midm, 0.03), 0.014, { min: 4, max: 9, target: 0.86 }).filter(c => G.area(G.minus(c.mask, under)) > big * 0.016);
+  S.mid = few(pick(open(join(midm, 0.05), 0.05), 0.014, { min: 4, max: 9, target: 0.86 }).filter(c => G.area(G.minus(c.mask, under)) > big * 0.016), 2); const wide = S.mid.filter(c => !socket(c)); if (wide.length) S.mid = wide;
   // ---- 5. Planes, each toned from the photo; a plane cut by a big shadow is split along it
   const shadowM = S.shadow.length ? G.fillMask(S.shadow.map(c => c.poly), W, H) : new Uint8Array(W * H);
   const lvl = q => Math.max(0, Math.min(4, Math.round((q - G.percentile(v, 0.03)) / (G.percentile(v, 0.97) - G.percentile(v, 0.03)) * 4)));
@@ -161,6 +193,15 @@ export function shapes(A, lm = A.lm) {
   S.nose = { wingR: P([49, 129, 98]), wingL: P(flip([49, 129, 98])), base: P([98, 97, 2, 326, 327]), ball: P([51, 281, 275, 1, 45]), bridge: P([193, 196, 51]), bridge2: P(flip([193, 196, 51])), nostrils: [P(RING.nostR), P(RING.nostL)] };
   const gap = G.dist(lm[13], lm[14]) / fh;
   S.mouth = { open: gap > 0.02, line: P([61, 81, 13, 311, 291]), lineLow: P([61, 178, 14, 402, 291]), upper: P([61, 40, 37, 0, 267, 270, 291, 311, 13, 81]), lower: P([61, 178, 14, 402, 291, 321, 405, 181, 91]), shadow: P([181, 405, 424, 200, 204]).map((p, i) => i > 1 ? G.lerp(p, lm[17], 0.45) : p) };
+  // ---- Glasses: each lens is a few straight sides around the rim pixels that were found
+  S.glasses = A.glasses ?? A.hasGlasses ? (() => {
+    const e = S.eyes.map(q => q.iris.c), midX = (e[0][0] + e[1][0]) / 2, gap = G.dist(...e);
+    const lens = e.map((c, k) => { const pts = [[-0.34, -0.2], [0.34, -0.2], [0.3, 0.3], [-0.3, 0.3]].map(([x, y]) => [c[0] + x * gap, c[1] + y * gap]);
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (mask.glasses[y * W + x] && (k ? x > midX + gap * 0.07 : x < midX - gap * 0.07) && Math.abs(x - c[0]) < gap * 0.52 && Math.abs(y - c[1]) < gap * 0.55) pts.push([x, y]);
+      return G.envelope(pts, 6); });
+    const edge = (p, right) => p.reduce((b, q) => ((right ? q[0] > b[0] : q[0] < b[0]) ? q : b)), y = Math.min(...lens.flat().map(q => q[1])) + gap * 0.14, side = (p, r) => [edge(p, r)[0], y];
+    return { lens, bridge: [side(lens[0], true), [midX, y - gap * 0.03], side(lens[1], false)], arms: [[side(lens[0], false), [Math.max(lm[127][0] - fh * 0.02, Math.min(lm[127][0], edge(lens[0], false)[0])), y + gap * 0.04]], [side(lens[1], true), [Math.max(lm[356][0] + fh * 0.02, edge(lens[1], true)[0]), y + gap * 0.04]]] };
+  })() : null;
   // ---- 7. Edges: how quickly does the tone change across each side of the shadow shapes?
   const fine = G.blur(gray, W, H, 1), at = p => fine[Math.max(0, Math.min(H - 1, p[1] | 0)) * W + Math.max(0, Math.min(W - 1, p[0] | 0))];
   S.edges = [];
@@ -174,16 +215,16 @@ export function shapes(A, lm = A.lm) {
       for (let k = -30; k <= 30; k += 3) { const o = [c[0] + n[0] * k, c[1] + n[1] * k], o2 = [c[0] + n[0] * (k + 7), c[1] + n[1] * (k + 7)]; const u = at(o), w2 = at(o2); st = Math.max(st, Math.abs(u - w2)); mn = Math.min(mn, u); mx = Math.max(mx, u); }
       q.push([st / (mx - mn + 0.08), mx - mn]);
     }
-    const mm = G.lerp(a, b, 0.5); if (S.edges.some(e => { const u = [(e.b[0] - e.a[0]), (e.b[1] - e.a[1])], l = Math.hypot(...u), v = [mm[0] - e.a[0], mm[1] - e.a[1]], t = (v[0] * u[0] + v[1] * u[1]) / l / l; return t > -0.1 && t < 1.1 && Math.abs(v[0] * u[1] - v[1] * u[0]) / l < fh * 0.045 && Math.abs(u[0] * n[0] + u[1] * n[1]) / l < 0.35; })) return;
+    const mm = G.lerp(a, b, 0.5); if (S.edges.some(e => { const u = [(e.b[0] - e.a[0]), (e.b[1] - e.a[1])], l = Math.hypot(...u), v = [mm[0] - e.a[0], mm[1] - e.a[1]], t = (v[0] * u[0] + v[1] * u[1]) / l / l; return t > -0.1 && t < 1.1 && Math.abs(v[0] * u[1] - v[1] * u[0]) / l < fh * 0.08 && Math.abs(u[0] * n[0] + u[1] * n[1]) / l < 0.35; })) return;
     q.sort((x, y) => x[0] - y[0]); const m = q[q.length >> 1]; S.edges.push({ a, b, sharp: m[0] > 0.5 && m[1] > 0.16, src });
   });
-  S.shadow.slice(0, 5).forEach(s => sides(s.poly, 'shadow'));
   if (S.blocks.face) sides(S.blocks.face, 'face');
   if (S.blocks.hair) sides(S.blocks.hair, 'hair');
+  S.shadow.forEach(s => sides(s.poly, 'shadow')); // last, so a shadow that follows the jaw does not draw the jaw twice
   // ---- 8. Darkest accents and brightest lights, inside the face only
   const f2 = G.blur(gray, W, H, 3), faceIn = G.or(oval, G.fillMask([S.mouth.upper], W, H)), fv = []; for (let i = 0; i < f2.length; i += 3) if (faceIn[i] && !mask.hair[i]) fv.push(f2[i]);
   const dk = G.percentile(fv, 0.045), lt = G.percentile(fv, 0.955);
-  S.accents = pick(Uint8Array.from(f2, (q, i) => (faceIn[i] && !mask.hair[i] && q < dk ? 1 : 0)), 0.0006, { min: 4, max: 7, target: 0.85 }).slice(0, 9);
+  S.accents = pick(Uint8Array.from(f2, (q, i) => (faceIn[i] && !mask.hair[i] && q < dk ? 1 : 0)), 0.0006, { min: 4, max: 7, target: 0.85 }).slice(0, 5);
   S.lights = pick(sm(Uint8Array.from(f2, (q, i) => (faceIn[i] && clean[i] && q > lt ? 1 : 0)), 0.012), 0.0012, { min: 4, max: 6, target: 0.85 }).slice(0, 5);
   // ---- Hair: dark clumps and light clumps
   const hb = G.blur(gray, W, H, fh * 0.012), hv = []; for (let i = 0; i < hb.length; i += 5) if (mask.hair[i]) hv.push(hb[i]);
@@ -218,4 +259,25 @@ export function loomis(A, lm) {
     centre: [...vis(arc(t => [c[0], c[1] + R * Math.sin(t), c[2] + R * Math.cos(t)], PI * 0.5, -PI * 0.13, 30)), toImg([c[0], nose, front]), toImg([c[0], chin, front - R * 0.04])],
     thirds: { hair: wrap(hair, 0.9), brow: wrap(brow, 1), nose: wrap(nose, 0.92), chin: wrap(chin, 0.45) },
     jaw: [127, 58, 172, 149, 152, 378, 397, 288, 356].map(i => lm[i]), measured: { upper: third, lower: nose - chin } };
+}
+
+// ---- Hand fixes: moved dots pull their neighbours along; a moved hairline repaints hair and skin.
+export const DOTS = { eyeR1: 33, eyeR2: 133, eyeL1: 362, eyeL2: 263, browR1: 70, browR2: 107, browL1: 336, browL2: 300, nose: 1, noseR: 129, noseL: 358, mouthR: 61, mouthL: 291, chin: 152, jawR: 172, jawL: 397 };
+export function hairline(A) {
+  const { lm, mask, fw } = A, a = Math.min(lm[54][0], lm[21][0]) + fw * 0.03, b = Math.max(lm[284][0], lm[251][0]) - fw * 0.03, cover = G.or(mask.hair, mask.hat), out = [];
+  for (let k = 0; k < 7; k++) { const x = a + (b - a) * k / 6; let y = Math.min(lm[105][1], lm[334][1]) - A.fh * 0.02 | 0; const y0 = y; while (y > 0 && !cover[y * W + (x | 0)] && y > y0 - A.fh * 0.6) y--; out.push([x, y]); }
+  return out;
+}
+export function applyEdits(A, { dots = {}, hair = null, glasses } = {}) {
+  const ids = Object.values(DOTS), moved = ids.map(i => (dots[i] ? [dots[i][0] - A.lm[i][0], dots[i][1] - A.lm[i][1]] : [0, 0]));
+  const lm = A.lm.map(p => { let sx = 0, sy = 0, sw = 0; ids.forEach((id, k) => { const w = 1 / ((G.dist(p, A.lm[id]) / A.fh) ** 2 + 1e-5) ** 2; sx += w * moved[k][0]; sy += w * moved[k][1]; sw += w; }); return [p[0] + sx / sw, p[1] + sy / sw]; });
+  const B = { ...A, lm, L3: A.L3.map((p, i) => [lm[i][0], lm[i][1], p[2]]), mask: { ...A.mask } }; if (glasses !== undefined) B.glasses = glasses;
+  if (hair) {
+    const old = hairline(A), hr = A.mask.hair.slice(), fc = A.mask.face.slice();
+    const yAt = (L, x) => { for (let i = 1; i < L.length; i++) if (x <= L[i][0]) { const t = (x - L[i - 1][0]) / (L[i][0] - L[i - 1][0] || 1); return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t; } return L.at(-1)[1]; };
+    for (let x = Math.ceil(hair[0][0]); x < hair.at(-1)[0]; x++) { const a = yAt(old, x), b = yAt(hair, x); if (Math.abs(a - b) < 3) continue;
+      for (let y = Math.max(0, Math.min(a, b)) | 0; y < Math.max(a, b); y++) { const i = y * W + x, h = b > a; hr[i] = h ? 1 : 0; fc[i] = h ? 0 : 1; } }
+    B.mask.hair = hr; B.mask.face = fc;
+  }
+  return B;
 }
