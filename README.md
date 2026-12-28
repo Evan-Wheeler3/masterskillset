@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/hako-drift/](web/hako-drift) | Hako Drift, a rainy Tokyo drifting game for a CRT TV and a PS5 controller |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,17 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Hako Drift
+
+`web/hako-drift/` is an arcade drifting game made for an old 4:3 CRT TV and a PS5 controller; a keyboard also works. Three courses (neon streets, bay expressway, mountain pass), three cars, and three modes: drift score, race and night drive. Records and settings are saved in the browser.
+
+Everything is drawn and synthesised by the page, music included; it only downloads three.js. TV setup in the menu fixes a squashed picture and cut-off edges.
+
+    python3 -m http.server -d web/hako-drift
+    node web/hako-drift/test.mjs         # checks the courses and has a robot drive every car
+
+- `track.js`: course shapes. `drive.js`: driving, drifting, scoring and rivals. Neither draws anything, so they can be tested alone.
+- `world.js`: streets, signs, bay and mountain. `car.js`: the cars. `render.js`: wet road, rain, spray and bloom.
+- `hud.js`: menus and dials. `audio.js`: engine, tyres and the three songs. `input.js`: controller, rumble and keyboard. `main.js`: modes, camera and game loop.
+- `pack.py`: packs the game into one file that runs offline by double-clicking it. Its opening lines list what it needs. Run it with `fonts` after adding new Japanese letters.
