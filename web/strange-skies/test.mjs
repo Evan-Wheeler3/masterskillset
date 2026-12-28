@@ -1,6 +1,7 @@
 // Checks the world generator without a browser: node web/strange-skies/test.mjs
 import assert from 'node:assert/strict';
 import { makeSystem, buildTile, buildProps, toDir, toFace, GRID } from './planets.js';
+import { entries } from './journal.js';
 let slowest = 0, tiles = 0, spent = 0;
 for (const seed of ['Copper lantern', ...Array.from({ length: 24 }, (_, i) => 'test ' + i)]) {
   const a = makeSystem(seed), b = makeSystem(seed); assert.deepEqual(a.worlds.map(w => [w.name, w.type, w.x, w.R]), b.worlds.map(w => [w.name, w.type, w.x, w.R]), 'same seed, same system');
@@ -17,4 +18,6 @@ for (const d of [[.2, .5, .8], [-.9, .1, .3], [.1, -.9, .2]]) { const l = Math.h
 // neighbors share an edge exactly, and a coarse tile's corners are the fine tile's even corners
 { const a = buildTile(w, 0, 5, 9, 9), b = buildTile(w, 0, 5, 10, 9), c = buildTile(w, 0, 4, 4, 4), at = (t, k) => [0, 1, 2].map(i => t.P[k * 3 + i] + t.C[i]), near = (p, q, m) => assert(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .01, m); for (let q = 0; q < N; q++) near(at(a, q * N + GRID), at(b, q * N), 'edge'); for (let q = 0; q < N; q += 2) near(at(a, q * N), at(c, (16 + q / 2) * N + 16), 'parent'); }
 for (const p of makeSystem('Copper lantern').worlds) if (!p.giant) for (let i = 0; i < 12; i++) { const t = performance.now(); buildTile(p, i % 6, p.levels, 40 + i, 50); const e = performance.now() - t; spent += e; tiles++; slowest = Math.max(slowest, e); const o = buildProps(p, i % 2 ? 'far' : 'near', i % 6, i % 2 ? p.far : p.near, 9 + i, 12); for (const a of Object.values(o.out)) assert(a.every(Number.isFinite)); }
+// every world has a journal: plenty to find, no name twice, the same each time, and only things that can really turn up
+for (const seed of ['Copper lantern', 'test 3', 'test 9']) { const again = makeSystem(seed).worlds; for (const p of makeSystem(seed).worlds) { const e = entries(p); assert.deepEqual(e, entries(again[p.i])); if (p.giant) { assert.equal(e.length, 0); continue; } assert(e.length >= 6, `${p.name}: only ${e.length} things to find`); assert.equal(new Set(e.map(q => q.name)).size, e.length, p.name + ': a name twice'); assert.equal(e.filter(q => q.group === 'Creature').length, p.air ? 3 : 0); } }
 console.log(`Everything passed. A tile takes ${(spent / tiles).toFixed(1)} ms on average, ${slowest.toFixed(1)} ms at worst.`);

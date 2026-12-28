@@ -14,51 +14,60 @@ const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[
 
 const terrace = (h, step, sharp) => { const k = h / step, f = Math.floor(k), r = k - f; return (f + smooth(.5 - sharp, .5 + sharp, r)) * step; };
 
+// Left behind by someone, long ago. Found on every world, moons too.
+const OLD = [['gate', 'huge', .7, 34, 70, .22, 6, 600, -1, -1], ['columns', 'huge', .9, 12, 24, .16, 6, 600, -1, -1], ['monolith', 'huge', .8, 30, 80, .25, 6, 600, -1, -1], ['wreck', 'huge', .7, 11, 22, .22, 5, 600, -1, -1]];
+
 /* Each kind of world. `land` gives height in meters above or below sea level from a point in meters; `paint` gives ground color.
    A prop is [shape, tier, how many per tile, smallest, largest, steepest slope, lowest, highest, how clumped, lift].
-   Huge and far props are seen from a long way off; near props only show around the ship. */
+   Huge and far props are seen from a long way off; mid and near props only show around you.
+   { any: 2, of: [...] } lets each world pick two from the list, so no two forests are the same. */
 export const KINDS = {
   lush: {
     label: 'Lush world', sea: 'water', air: 1, clouds: [.30, .52],
     look(r) { const g = r.pick([.24, .30, .42, .47, .12, .92]), sky = r.pick([.58, .55, .50, .62]); return { grass: hsl(g, .52, .36), grass2: hsl(g + r.range(-.07, .07), .50, .46), dry: hsl(g - .10, .38, .48), sand: hsl(.11, .45, .68), rock: hsl(r.range(.04, .10), .14, .42), top: hsl(.58, .12, .90), sea: hsl(sky + r.range(-.04, .04), .80, .20), shoal: hsl(sky - .07, .62, .42), sky: hsl(sky, .75, .62), leaf: hsl(g + r.pick([.5, .42, -.06, .62]), .55, .46), leaf2: hsl(g + r.range(-.04, .16), .5, .38), bark: hsl(.06, .25, .30), bloom: hsl(g + .5, .8, .66) }; },
     land(n, x, y, z, q) { const c = n.fbm(x / 7600, y / 7600, z / 7600, 4), k = c + q.wet, shelf = smooth(-.08, .12, k), m = smooth(.10, .34, n.fbm(x / 3300 + 9, y / 3300, z / 3300, 2) + k * .5), w = n.at(x / 700, y / 700, z / 700) * .6; return mix(-150, 24, shelf) + k * 90 + shelf * (n.fbm(x / 420, y / 420, z / 420, 3) * 44 + n.at(x / 60, y / 60, z / 60) * 3.2) + m * shelf * n.ridge(x / 1500 + w, y / 1500 + w, z / 1500, 5) * q.high; },
     paint(L, h, s, wet, v) { let c = blend(L.grass, wet > .06 ? L.grass2 : L.dry, clamp(Math.abs(wet) * 3)); c = blend(L.sand, c, smooth(3, 10, h + v * 4)); c = blend(c, L.rock, smooth(.30, .46, s + v * .06)); return blend(c, L.top, smooth(300, 380, h + v * 60) * smooth(.55, .35, s)); },
-    props: [['puff', 'far', 130, 7, 17, .32, 9, 260, .10], ['pine', 'far', 90, 8, 20, .42, 60, 420, -.02], ['boulder', 'far', 12, 3, 11, .7, 4, 900, -1], ['island', 'huge', 3.2, 38, 90, 9, 10, 999, -1, 190], ['grass', 'near', 760, 1.1, 2.7, .36, 6, 300, -.12], ['bloom', 'near', 130, .9, 1.9, .30, 7, 220, .08], ['bush', 'near', 34, 1.2, 2.8, .35, 7, 280, .0], ['stone', 'near', 16, .4, 1.7, .8, 1, 900, -1]],
+    props: [{ any: 2, of: [['puff', 'far', 300, 7, 18, .34, 9, 260, .04], ['umbrella', 'far', 190, 8, 21, .30, 8, 220, .05], ['palm', 'far', 170, 7, 16, .32, 3, 120, .02], ['pine', 'far', 250, 8, 22, .42, 20, 420, .03]] }, ['colossus', 'huge', 2.6, 90, 170, .30, 12, 260, -1], ['boulder', 'far', 24, 3, 12, .7, 4, 900, -1], ['island', 'huge', 3.2, 38, 90, 9, 10, 999, -1, 190],
+      { any: 2, of: [['bush', 'mid', 130, 1.4, 3.6, .38, 7, 280, .0], ['fern', 'mid', 210, 1.2, 3.2, .38, 6, 240, .04], ['bulb', 'mid', 90, 1, 3, .34, 6, 240, .08]] }, ['log', 'mid', 9, 1.2, 2.4, .25, 8, 240, .04], ['grass', 'near', 2200, .5, 1.5, .40, 5, 320, -.2], ['bloom', 'near', 230, .9, 1.9, .32, 7, 240, .02], ['reed', 'near', 260, 1.6, 3.4, .3, .4, 6, -.05], ['stone', 'near', 30, .4, 1.7, .8, 1, 900, -1], ...OLD],
   },
   desert: {
     label: 'Desert world', sea: null, air: .8, clouds: [.08, .22],
     look(r) { const g = r.pick([.06, .04, .09, .97, .02]); return { grass: hsl(g, .52, .55), grass2: hsl(g + .03, .50, .64), dry: hsl(g - .03, .58, .42), sand: hsl(g + .04, .48, .70), rock: hsl(g - .02, .52, .36), top: hsl(g + .03, .42, .72), sky: hsl(g + r.pick([.03, .0, .5]), .62, .68), leaf: hsl(.38 + r.range(-.05, .1), .36, .40), leaf2: hsl(.28, .3, .48), bark: hsl(g, .3, .3), bloom: hsl(.93, .75, .60) }; },
     land(n, x, y, z, q) { const a = n.fbm(x / 4200, y / 4200, z / 4200, 4), m = smooth(-.02, .16, a), e = n.fbm(x / 900, y / 900, z / 900, 4), can = Math.abs(n.fbm(x / 2600 + 40, y / 2600, z / 2600, 3)), mesa = terrace(clamp(m * (.62 + e * .9), 0, 1.3) * q.high * .8, q.high * .16, .13), w = n.at(x / 300, y / 300, z / 300) * 2.4, dune = 1 - Math.abs(Math.sin((x * .8 + y * .5 + z * .6) / 62 + w)); return mesa * smooth(.015, .055, can) + (1 - m) * (dune * dune * 15 + n.at(x / 500, y / 500, z / 500) * 26) - (1 - smooth(.0, .06, can)) * 46 + n.at(x / 34, y / 34, z / 34) * 1.6 + 60; },
     paint(L, h, s, wet, v) { const band = Math.sin(h / 9 + v * 2) * .5 + .5; let c = blend(L.sand, L.grass, smooth(-.2, .25, wet + v * .2)); c = blend(c, blend(L.rock, L.dry, band), smooth(.20, .36, s)); return blend(c, L.top, smooth(170, 300, h) * smooth(.3, .16, s) * .7); },
-    props: [['cactus', 'far', 42, 4, 13, .26, -90, 900, .02], ['arch', 'far', 1.5, 30, 85, .28, 0, 900, -1, -2], ['pillar', 'far', 6, 18, 60, .30, 20, 900, .10, -2], ['boulder', 'far', 26, 3, 13, .7, -90, 900, -.1], ['bush', 'near', 34, .7, 1.8, .3, -90, 900, .02], ['stone', 'near', 40, .3, 1.8, .8, -90, 900, -.2], ['grass', 'near', 150, .7, 1.6, .25, -90, 900, .12]],
+    props: [['cactus', 'far', 120, 4, 13, .26, -90, 900, .02], { any: 2, of: [['arch', 'far', 3, 30, 95, .28, 0, 900, -1, -2], ['pillar', 'far', 15, 18, 64, .30, 20, 900, .06, -2], ['stack', 'far', 14, 9, 38, .3, -20, 900, .02, -1]] }, ['boulder', 'far', 50, 3, 14, .7, -90, 900, -.1], ['palm', 'far', 70, 6, 13, .22, -90, 60, .16],
+      ['agave', 'mid', 110, 1, 3.2, .3, -90, 900, .02], ['bush', 'mid', 60, .8, 2.2, .3, -90, 900, .04], ['bones', 'mid', 1.6, 4, 9, .22, -90, 400, -1], ['stone', 'near', 90, .3, 1.8, .8, -90, 900, -.2], ['grass', 'near', 360, .7, 1.6, .25, -90, 900, .06], ['bloom', 'near', 60, .7, 1.4, .25, -90, 900, .14], ...OLD],
   },
   ice: {
     label: 'Frozen world', sea: 'ice', air: .9, clouds: [.25, .45],
     look(r) { const g = r.pick([.55, .52, .60, .68]); return { grass: hsl(g, .34, .77), grass2: hsl(g + .04, .44, .67), dry: hsl(g, .25, .84), sand: hsl(g - .03, .45, .78), rock: hsl(g + .06, .22, .36), top: hsl(g, .3, .86), sea: hsl(g - .02, .62, .46), shoal: hsl(g - .05, .55, .74), sky: hsl(g + r.pick([0, .06, .18]), .60, .70), leaf: hsl(g - .06, .42, .62), leaf2: hsl(g, .3, .85), bark: hsl(.62, .15, .28), bloom: hsl(g + r.pick([.2, .3, -.1]), .85, .64) }; },
     land(n, x, y, z, q) { const c = n.fbm(x / 5600, y / 5600, z / 5600, 4) + q.wet, shelf = smooth(-.07, .10, c), w = n.at(x / 520, y / 520, z / 520) * .7; return mix(-90, 16, shelf) + shelf * (n.ridge(x / 1250 + w, y / 1250, z / 1250 + w, 6) ** 1.4 * q.high * 1.5 * smooth(-.05, .3, c + n.at(x / 2100, y / 2100, z / 2100) * .5) + n.fbm(x / 260, y / 260, z / 260, 3) * 20) + c * 60; },
     paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.15, .25, wet + v * .15)); c = blend(c, L.rock, smooth(.42, .60, s + v * .08)); return blend(c, L.sand, smooth(9, 2, h)); },
-    props: [['pine', 'far', 80, 7, 18, .36, 8, 240, .08], ['crystal', 'far', 14, 8, 34, .5, 5, 900, .12, -1], ['spike', 'far', 8, 14, 48, .4, 4, 500, .05, -2], ['boulder', 'far', 16, 3, 10, .7, 2, 900, -1], ['shard', 'near', 40, .5, 2.2, .5, 2, 900, .02], ['stone', 'near', 22, .4, 1.6, .8, 1, 900, -1], ['bush', 'near', 8, .8, 1.8, .3, 6, 200, .05]],
+    props: [['pine', 'far', 230, 7, 20, .36, 8, 240, .05], ['crystal', 'far', 40, 8, 38, .5, 5, 900, .08, -1], { any: 1, of: [['spike', 'far', 26, 14, 52, .4, 4, 500, .03, -2], ['arch', 'far', 4, 24, 80, .3, 4, 600, -1, -2]] }, ['boulder', 'far', 40, 3, 11, .7, 2, 900, -1],
+      ['bush', 'mid', 40, .9, 2.4, .3, 6, 200, .04], ['agave', 'mid', 50, .9, 2.4, .35, 3, 300, .08], ['bones', 'mid', 1.4, 4, 11, .22, 1, 400, -1], ['shard', 'near', 90, .5, 2.2, .5, 2, 900, .02], ['stone', 'near', 44, .4, 1.6, .8, 1, 900, -1], ['grass', 'near', 420, .6, 1.4, .3, 4, 260, .0], ...OLD],
   },
   ember: {
     label: 'Volcanic world', sea: 'lava', air: .9, clouds: [.30, .48],
     look(r) { const g = r.pick([.02, .05, .98, .80]); return { grass: hsl(g, .10, .20), grass2: hsl(g + .02, .18, .27), dry: hsl(g, .28, .30), sand: hsl(g, .35, .16), rock: hsl(g + .5, .06, .15), top: hsl(g + .04, .20, .46), sea: hsl(g + .02, 1, .50), shoal: hsl(g + .09, 1, .60), sky: hsl(g + .015, .62, .50), leaf: hsl(g + .06, .9, .52), leaf2: hsl(g, .4, .3), bark: hsl(.05, .12, .13), bloom: hsl(g + .06, 1, .58) }; },
     land(n, x, y, z, q) { const c = n.fbm(x / 3600, y / 3600, z / 3600, 4) + q.wet, w = n.at(x / 600, y / 600, z / 600) * .5, r = n.ridge(x / 1500, y / 1500 + w, z / 1500 + w, 6), crack = Math.abs(n.fbm(x / 640 + 5, y / 640, z / 640, 3)); return -26 + smooth(-.12, .10, c) * 44 + r * r * q.high * 1.9 * smooth(-.05, .22, c) + n.fbm(x / 150, y / 150, z / 150, 3) * 13 - (1 - smooth(.0, .045, crack)) * 34 * smooth(260, 60, r * q.high); },
     paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.2, .2, wet + v * .3)); c = blend(c, L.rock, smooth(.32, .5, s)); c = blend(c, L.top, smooth(260, 420, h + v * 60) * smooth(.6, .3, s)); return blend(blend(L.sea, L.sand, .75), c, smooth(0, 6, h + v * 2)); },
-    props: [['dead', 'far', 36, 6, 15, .35, 6, 300, .06], ['spike', 'far', 15, 12, 52, .5, 3, 900, .04, -2], ['crystal', 'far', 8, 6, 24, .5, 6, 900, .16, -1], ['boulder', 'far', 26, 3, 12, .8, 2, 900, -1], ['shard', 'near', 26, .4, 1.7, .5, 3, 900, .1], ['stone', 'near', 46, .3, 1.9, .8, 1, 900, -1]],
+    props: [['dead', 'far', 120, 6, 17, .35, 6, 300, .02], ['spike', 'far', 40, 12, 56, .5, 3, 900, .03, -2], ['crystal', 'far', 24, 6, 26, .5, 6, 900, .10, -1], ['vent', 'far', 14, 5, 16, .3, 4, 500, .0, -1], ['boulder', 'far', 60, 3, 12, .8, 2, 900, -1],
+      ['bones', 'mid', 2, 4, 10, .25, 4, 400, -1], ['fan', 'mid', 60, 1.2, 3.4, .4, 4, 400, .06], ['shard', 'near', 60, .4, 1.7, .5, 3, 900, .06], ['stone', 'near', 100, .3, 1.9, .8, 1, 900, -1], ['grass', 'near', 260, .6, 1.3, .3, 6, 300, .04], ...OLD],
   },
   fungal: {
     label: 'Fungal world', sea: 'water', air: 1.0, clouds: [.34, .55],
     look(r) { const g = r.pick([.78, .84, .72, .47, .90]); return { grass: hsl(g, .34, .36), grass2: hsl(g + .10, .36, .44), dry: hsl(g - .12, .32, .40), sand: hsl(g + .05, .30, .56), rock: hsl(g + .04, .20, .28), top: hsl(g + .12, .35, .62), sea: hsl(g - .32, .65, .26), shoal: hsl(g - .36, .60, .46), sky: hsl(g - r.pick([.35, .28, .05]), .52, .62), leaf: hsl(g + r.pick([.22, .30, .5]), .72, .56), leaf2: hsl(g - .2, .6, .50), bark: hsl(g, .16, .72), bloom: hsl(g - .38, .9, .62) }; },
     land(n, x, y, z, q) { const c = n.fbm(x / 4600, y / 4600, z / 4600, 4) + q.wet, a = n.fbm(x / 620, y / 620, z / 620, 4), t = terrace(clamp(a + .35, 0, 1.4) * q.high * .55, 34, .22), shelf = smooth(-.10, .06, c), hole = smooth(.34, .46, n.fbm(x / 520 + 70, y / 520, z / 520, 2)); return mix(-60, 6, shelf) + shelf * t - hole * 60 * shelf + n.at(x / 70, y / 70, z / 70) * 4 + c * 40; },
     paint(L, h, s, wet, v) { let c = blend(L.grass, wet > 0 ? L.grass2 : L.dry, clamp(Math.abs(wet) * 4)); c = blend(L.sand, c, smooth(1, 7, h + v * 3)); c = blend(c, L.rock, smooth(.30, .5, s)); return blend(c, L.top, smooth(100, 170, h + v * 30) * .6); },
-    props: [['shroom', 'far', 70, 9, 44, .30, 4, 400, .06], ['tendril', 'far', 30, 8, 26, .35, 2, 400, .03], ['boulder', 'far', 4, 3, 9, .7, 1, 900, -1], ['island', 'huge', 1.8, 30, 66, 9, 10, 999, -1, 230], ['grass', 'near', 600, 1, 2.6, .4, 3, 400, -.10], ['pod', 'near', 70, .6, 2.1, .4, 2, 400, .06], ['stone', 'near', 12, .4, 1.5, .8, 1, 900, -1]],
+    props: [['shroom', 'far', 190, 8, 40, .32, 4, 400, .03], ['shroom', 'huge', 3, 80, 150, .30, 6, 300, -1], ['tendril', 'far', 90, 8, 28, .35, 2, 400, .02], ['boulder', 'far', 10, 3, 9, .7, 1, 900, -1], ['island', 'huge', 1.8, 30, 66, 9, 10, 999, -1, 230],
+      { any: 2, of: [['bulb', 'mid', 220, 1, 3.4, .4, 3, 400, .02], ['fan', 'mid', 130, 1.4, 4, .42, 3, 400, .04], ['fern', 'mid', 170, 1.2, 3.2, .38, 3, 400, .04]] }, ['grass', 'near', 1700, .5, 1.5, .4, 3, 400, -.12], ['pod', 'near', 130, .6, 2.1, .4, 2, 400, .03], ['stone', 'near', 24, .4, 1.5, .8, 1, 900, -1], ...OLD],
   },
   moon: {
     label: 'Airless moon', sea: null, air: 0, clouds: null,
     look(r) { const g = r.next(), s = r.range(.03, .16); return { grass: hsl(g, s, .46), grass2: hsl(g + .04, s, .56), dry: hsl(g, s, .36), sand: hsl(g, s, .62), rock: hsl(g, s, .30), top: hsl(g, s, .72), sky: [0, 0, 0], leaf: hsl(g + .4, .6, .5), leaf2: hsl(g, .1, .4), bark: hsl(g, .1, .3), bloom: hsl(r.next(), .85, .62) }; },
     land(n, x, y, z, q) { let h = n.fbm(x / 2400, y / 2400, z / 2400, 5) * 170 + n.at(x / 45, y / 45, z / 45) * 1.4; for (const [size, k] of [[2100, 1], [760, 2], [250, 3]]) h += crater(q.seed + k, x / size, y / size, z / size) * size * .13; return h + 40; },
     paint(L, h, s, wet, v) { let c = blend(L.grass, L.grass2, smooth(-.2, .25, wet + v * .3)); c = blend(c, L.dry, smooth(10, -80, h)); return blend(c, L.rock, smooth(.35, .6, s) * .7); },
-    props: [['boulder', 'far', 26, 3, 16, .8, -999, 999, .0], ['crystal', 'far', 2.4, 8, 30, .5, -999, 999, .1, -1], ['stone', 'near', 60, .3, 2, .9, -999, 999, -.2], ['shard', 'near', 2, .5, 1.6, .5, -999, 999, .1]],
+    props: [['boulder', 'far', 70, 3, 17, .8, -999, 999, .0], ['crystal', 'far', 9, 8, 34, .5, -999, 999, .08, -1], ['stack', 'far', 4, 8, 26, .3, -999, 999, .1, -1], ['stone', 'near', 150, .3, 2, .9, -999, 999, -.2], ['shard', 'near', 12, .5, 1.6, .5, -999, 999, .06], ...OLD],
   },
 };
 // bowls with raised rims, from one possible impact per cell of a grid
@@ -70,8 +79,8 @@ export const nameOf = r => r.pick(A) + (r.next() < .65 ? r.pick(B) : '') + r.pic
 export class World {
   constructor(o) {
     Object.assign(this, o); this.kind = KINDS[o.type]; const r = new Rng(o.seed); this.look = this.kind.look(r); this.noise = new Noise(o.seed); this.soil = new Noise(o.seed ^ 0x5bd1e995);
-    this.q = { seed: o.seed, high: r.range(330, 560) * (this.kind.air ? 1 : .7), wet: r.range(-.02, .10) }; this.levels = Math.round(Math.log2(this.R * Math.PI / 2 / (GRID * 3.3))); this.size0 = this.R * Math.PI / 2; this.top = 1500; this.air = this.kind.air * r.range(.85, 1.15); this.H = 330; this.cloud = this.kind.clouds ? { cover: r.range(...this.kind.clouds), h: r.range(520, 760) } : null; this.props = this.kind.props;
-    this.far = Math.max(2, this.levels - 2); this.near = this.levels; this.huge = Math.max(1, this.far - 2);
+    this.q = { seed: o.seed, high: r.range(330, 560) * (this.kind.air ? 1 : .7), wet: r.range(-.02, .10) }; this.levels = Math.round(Math.log2(this.R * Math.PI / 2 / (GRID * 3.3))); this.size0 = this.R * Math.PI / 2; this.top = 2300; this.air = this.kind.air * r.range(.85, 1.15); this.H = 420; this.cloud = this.kind.clouds ? { cover: r.range(...this.kind.clouds), h: r.range(520, 760) } : null; { const p = new Rng(o.seed ^ 0x2f6b); this.props = this.kind.props.flatMap(q => q.any ? p.shuffle(q.of).slice(0, q.any) : [q]); }
+    this.far = Math.max(2, this.levels - 2); this.mid = this.levels - 1; this.near = this.levels; this.huge = Math.max(1, this.far - 2);
   }
   // meters above sea level in a direction from the center
   height(x, y, z) { const R = this.R; return this.kind.land(this.noise, x * R, y * R, z * R, this.q); }
@@ -121,16 +130,22 @@ export function buildTile(w, face, lv, i, j) {
 
 // scatter props over one tile: for each kind, eight numbers per item: place, size, turn and ground color
 export function buildProps(w, tier, face, lv, i, j) {
-  const r = new Rng(hash(w.seed, { far: 1, near: 2, huge: 3 }[tier], face, lv, i, j)), step = 2 / 2 ** lv, out = {}; toDir(face, -1 + (i + .5) * step, -1 + (j + .5) * step, D); const C = [D[0] * w.R, D[1] * w.R, D[2] * w.R];
+  const r = new Rng(hash(w.seed, { far: 1, near: 2, huge: 3, mid: 4 }[tier], face, lv, i, j)), step = 2 / 2 ** lv, out = {}; toDir(face, -1 + (i + .5) * step, -1 + (j + .5) * step, D); const C = [D[0] * w.R, D[1] * w.R, D[2] * w.R];
   w.props.forEach(([shape, t, many, s0, s1, steep, lo, hi, clump, lift = 0], index) => {
     if (t !== tier) return; const list = [], n = Math.floor(many) + (r.next() < many % 1 ? 1 : 0);
     for (let k = 0; k < n; k++) {
       toDir(face, -1 + (i + r.next()) * step, -1 + (j + r.next()) * step, D); const d = [...D], roll = r.next(), yaw = r.next() * 6.283; if (clump > -1) { const c = w.soil.at(d[0] * w.R / 240 + index * 7.3, d[1] * w.R / 240, d[2] * w.R / 240) + w.soil.at(d[0] * w.R / 60, d[1] * w.R / 60 + index * 3.1, d[2] * w.R / 60) * .35; if (c < clump) continue; }
-      const h = w.height(...d); if (h < lo || h > hi) continue; const s = w.normal(d, tier === 'near' ? 2 : 5).slope; if (s > steep * 1.6) continue;
+      const h = w.height(...d); if (h < lo || h > hi) continue; const s = w.normal(d, tier === 'near' ? 2 : tier === 'huge' ? 12 : 5).slope; if (s > steep * 1.6) continue;
       const size = mix(s0, s1, roll * roll), v = r.next() - .5, c = w.kind.paint(w.look, h, 1 - 1 / Math.sqrt(1 + s * s), w.wet(...d), v), up = w.R + h + (lift > 0 ? lift * (.6 + roll) + Math.max(0, -h) : lift * size * .04 - size * .015);
       list.push(d[0] * up - C[0], d[1] * up - C[1], d[2] * up - C[2], size, yaw, c[0], c[1], c[2]);
     }
     if (list.length) out[index] = new Float32Array(list);
   });
   return { C, out };
+}
+
+// what lives on a world; the page and the journal both ask
+export function speciesOf(w) {
+  if (w.giant || !w.air) return []; const r = new Rng(w.seed ^ 0x71fe), h = r.next(), tone = (k, s, l) => hsl(h + k, s, l), glow = w.look.bloom;
+  return ['herd', 'hopper', 'flyer'].map((body, i) => { const q = r.range(-.12, .12) + i * .27, id = r.int(1, 2 ** 30); return { key: 'life-' + body, body, seed: id, size: body === 'herd' ? r.range(1.5, 4.6) : body === 'hopper' ? r.range(.55, 1.1) : r.range(1.0, 2.6), name: nameOf(new Rng(id)), noun: { herd: r.pick(['grazer', 'strider', 'plodder']), hopper: r.pick(['hopper', 'skipper', 'bouncer']), flyer: r.pick(['glider', 'soarer', 'skimmer']) }[body], c: { skin: tone(q, .42, .50), belly: tone(q + .06, .30, .74), mark: tone(q + r.range(.1, .4), .50, .40), horn: glow }, speed: body === 'herd' ? 1.5 : body === 'hopper' ? 3.2 : 11 }; });
 }

@@ -1,8 +1,9 @@
 // Streams a planet in: big rough tiles far away, small detailed ones close by, and the plants and rocks that stand on them.
 import * as THREE from 'three';
-import { GRID, toDir } from './planets.js';
+import { GRID, toDir, toFace } from './planets.js';
 import { DETAIL, landMaterial, seaMaterial, propMaterial, landShade, propShade, worldUniforms } from './shaders.js';
 import { plant } from './shapes.js';
+import { Life } from './life.js';
 
 // Shares jobs between a few workers, nearest first. Without workers it builds a little at a time on the page itself.
 export class Pool {
@@ -14,25 +15,34 @@ export class Pool {
   seed(s) { for (const j of this.busy.values()) j.dead = true; this.want.clear(); this.done = []; this.workers?.forEach(w => w.postMessage({ seed: s })); }
   ask(key, near, job, take) { if (!this.want.has(key)) this.want.set(key, { key, near, job, take }); }
   run(ms = 3) {
-    const t = performance.now(); while (this.done.length && performance.now() - t < ms) { const [j, o] = this.done.shift(); j.take(o); }
+    const t = performance.now(); while (this.done.length && performance.now() - t < ms) { const [j, o] = this.done.shift(); this.want.delete(j.key); /* it is here now: asking again would build it twice */ j.take(o); }
     const going = new Set([...this.busy.values()].map(j => j.key)), list = [...this.want.values()].filter(j => !going.has(j.key) && !this.done.some(d => d[0].key === j.key)).sort((a, b) => a.near - b.near); this.want.clear(); this.left = list.length + this.busy.size + this.done.length;
-    if (this.workers) { for (const j of list) { const w = this.workers.reduce((a, b) => b.load < a.load ? b : a); if (w.load > 2) break; w.load++; const id = ++this.id; this.busy.set(id, j); w.postMessage({ id, ...j.job }); } }
+    if (this.workers) { for (const j of list) { const w = this.workers.reduce((a, b) => b.load < a.load ? b : a); if (w.load > 5) break; w.load++; const id = ++this.id; this.busy.set(id, j); w.postMessage({ id, ...j.job }); } }
     else if (this.local) for (const j of list) { if (performance.now() - t > 9) break; j.take(this.local(j.job)); }
   }
 }
 
-const N = GRID + 1, tileIndex = (() => { const a = []; for (let q = 0; q < GRID; q++) for (let p = 0; p < GRID; p++) { const k = q * N + p; a.push(k, k + 1, k + N, k + N, k + 1, k + N + 1); } const sea = a.length; for (let s = 0; s < 4; s++) for (let p = 0; p < GRID; p++) { const e = t => s === 0 ? t : s === 1 ? GRID * N + t : s === 2 ? t * N : t * N + GRID, k = N * N + s * N + p, b = [e(p), k, e(p + 1), e(p + 1), k, k + 1]; a.push(...(s === 0 || s === 3 ? b : [b[0], b[2], b[1], b[3], b[5], b[4]])); } return { all: new Uint16Array(a), sea: new Uint16Array(a.slice(0, sea)) }; })();
-const sphere = new THREE.Sphere(), D = [0, 0, 0], SEEN = { near: 225, far: 1650, huge: 7000 };
+// Which triangles of a tile to draw. Bit 1, 2, 4 or 8 leaves out one quarter, so a finer tile can take that place the moment it is ready.
+const N = GRID + 1, tileIndex = (() => {
+  const h = GRID / 2, build = (mask, skirt) => { const a = [], off = (p, q) => mask >> ((p >= h ? 1 : 0) + (q >= h ? 2 : 0)) & 1;
+    for (let q = 0; q < GRID; q++) for (let p = 0; p < GRID; p++) { if (off(p, q)) continue; const k = q * N + p; a.push(k, k + 1, k + N, k + N, k + 1, k + N + 1); }
+    if (skirt) for (let s = 0; s < 4; s++) for (let p = 0; p < GRID; p++) { if (s === 0 ? off(p, 0) : s === 1 ? off(p, GRID - 1) : s === 2 ? off(0, p) : off(GRID - 1, p)) continue; const e = t => s === 0 ? t : s === 1 ? GRID * N + t : s === 2 ? t * N : t * N + GRID, k = N * N + s * N + p, b = [e(p), k, e(p + 1), e(p + 1), k, k + 1]; a.push(...(s === 0 || s === 3 ? b : [b[0], b[2], b[1], b[3], b[5], b[4]])); }
+    return new THREE.BufferAttribute(new Uint16Array(a), 1); };
+  return [true, false].map(skirt => Array.from({ length: 15 }, (_, m) => build(m, skirt)));
+})();
+let ids = 0;
+const sphere = new THREE.Sphere(), D = [0, 0, 0], TIERS = ['huge', 'far', 'mid', 'near'];
+export const SEEN = { near: 190, mid: 560, far: 1650, huge: 7000 };
 
 export class Land {
   constructor(scene, w, pool) {
-    this.w = w; this.pool = pool; this.u = worldUniforms(w); this.root = new THREE.Group(); scene.add(this.root); this.mat = landMaterial(this.u); this.mat.side = THREE.DoubleSide; this.shade = landShade(this.u); if (w.kind.sea) this.sea = seaMaterial(this.u, w); this.index = new THREE.BufferAttribute(tileIndex.all, 1); this.seaIndex = new THREE.BufferAttribute(tileIndex.sea, 1);
-    this.tops = [0, 1, 2, 3, 4, 5].map(f => this.node(f, 0, 0, 0)); this.drawn = []; this.cells = new Map(); this.near = []; this.tick = 0; this.props = null; this.count = 0;
+    this.w = w; this.pool = pool; this.u = worldUniforms(w); this.root = new THREE.Group(); scene.add(this.root); this.mat = landMaterial(this.u); this.mat.side = THREE.DoubleSide; this.shade = landShade(this.u); if (w.kind.sea) this.sea = seaMaterial(this.u, w);
+    this.tops = [0, 1, 2, 3, 4, 5].map(f => this.node(f, 0, 0, 0)); this.drawn = []; this.cells = new Map(); this.near = []; this.tick = 0; this.props = null; this.count = 0; this.fwd = { x: 0, y: 0, z: 0 };
   }
   node(f, l, i, j) { const w = this.w, s = 2 / 2 ** l; toDir(f, -1 + (i + .5) * s, -1 + (j + .5) * s, D); const h = l > 2 ? w.ground(...D) : 0, r = w.R + h, size = w.size0 / 2 ** l; return { f, l, i, j, key: `${w.i}:${f}:${l}:${i}:${j}`, size, d: [...D], C: D.map(v => v * r), rad: size * .72 + (l > 2 ? 0 : 500), used: 0 }; }
   load(n, o) {
-    if (n.gone) return; const g = new THREE.BufferGeometry(); g.setIndex(this.index); g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('morph', new THREE.BufferAttribute(o.M, 3)); g.setAttribute('face', new THREE.BufferAttribute(o.Q, 4, true)); g.setAttribute('tint', new THREE.BufferAttribute(o.T, 4, true)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), o.rad); const m = n.mesh = new THREE.Mesh(g, this.mat); m.position.set(...o.C); m.visible = false; m.userData.shade = this.shade; n.C = o.C; n.rad = o.rad; this.root.add(m); this.count++;
-    if (o.S) { const s = new THREE.BufferGeometry(), P = new Float32Array(N * N * 3), H = new Float32Array(N * N); for (let k = 0; k < N * N; k++) { P[k * 3] = o.S[k * 4]; P[k * 3 + 1] = o.S[k * 4 + 1]; P[k * 3 + 2] = o.S[k * 4 + 2]; H[k] = o.S[k * 4 + 3]; } s.setIndex(this.seaIndex); s.setAttribute('position', new THREE.BufferAttribute(P, 3)); s.setAttribute('deep', new THREE.BufferAttribute(H, 1)); s.boundingSphere = g.boundingSphere; n.sea = new THREE.Mesh(s, this.sea); n.sea.position.copy(m.position); n.sea.visible = false; n.sea.renderOrder = 2; this.root.add(n.sea); }
+    if (n.gone || n.mesh) return; const g = new THREE.BufferGeometry(); g.setIndex(tileIndex[0][0]); n.mask = 0; g.setAttribute('position', new THREE.BufferAttribute(o.P, 3)); g.setAttribute('morph', new THREE.BufferAttribute(o.M, 3)); g.setAttribute('face', new THREE.BufferAttribute(o.Q, 4, true)); g.setAttribute('tint', new THREE.BufferAttribute(o.T, 4, true)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), o.rad); const m = n.mesh = new THREE.Mesh(g, this.mat); m.position.set(...o.C); m.visible = false; m.userData.shade = this.shade; n.C = o.C; n.rad = o.rad; this.root.add(m); this.count++;
+    if (o.S) { const s = new THREE.BufferGeometry(), P = new Float32Array(N * N * 3), H = new Float32Array(N * N); for (let k = 0; k < N * N; k++) { P[k * 3] = o.S[k * 4]; P[k * 3 + 1] = o.S[k * 4 + 1]; P[k * 3 + 2] = o.S[k * 4 + 2]; H[k] = o.S[k * 4 + 3]; } s.setIndex(tileIndex[1][0]); s.setAttribute('position', new THREE.BufferAttribute(P, 3)); s.setAttribute('deep', new THREE.BufferAttribute(H, 1)); s.boundingSphere = g.boundingSphere; n.sea = new THREE.Mesh(s, this.sea); n.sea.position.copy(m.position); n.sea.visible = false; n.sea.renderOrder = 2; this.root.add(n.sea); }
   }
   drop(n) { n.gone = true; for (const m of [n.mesh, n.sea]) if (m) { this.root.remove(m); m.geometry.setIndex(null); m.geometry.dispose(); } if (n.mesh) this.count--; n.kids?.forEach(k => this.drop(k)); n.mesh = n.sea = n.kids = null; }
   // cam: the camera from the planet's center. detail: whether to grow plants here
@@ -42,29 +52,39 @@ export class Land {
   }
   hidden(n) { if (n.l === 0) return false; const c = n.d[0] * this.dir[0] + n.d[1] * this.dir[1] + n.d[2] * this.dir[2]; return Math.acos(Math.min(1, c)) - n.size * .75 / this.w.R > this.edge; }
   far(n) { return Math.max(0, Math.hypot(n.C[0] - this.cam[0], n.C[1] - this.cam[1], n.C[2] - this.cam[2]) - n.rad); }
-  ask(n, d) { this.pool.ask(n.key, d / n.size, { w: this.w.i, f: n.f, l: n.l, i: n.i, j: n.j }, o => this.load(n, o)); }
+  ask(n, d) { const s = this.root.position, x = n.C[0] + s.x, y = n.C[1] + s.y, z = n.C[2] + s.z, behind = d > 0 && x * this.fwd.x + y * this.fwd.y + z * this.fwd.z < 0 ? 1.2 : 0; this.pool.ask(n.key, d / n.size + behind + n.l * .01, { w: this.w.i, f: n.f, l: n.l, i: n.i, j: n.j }, o => this.load(n, o)); }
+  // Draws the finest ground there is. True when this whole tile is covered; if not, the tile above keeps showing this quarter.
   walk(n, detail) {
-    n.used = this.tick; const d = this.far(n), w = this.w; if (detail) for (const t of ['huge', 'far', 'near']) if (n.l === w[t] && d < SEEN[t]) this.near.push([t, n, d]);
-    if (n.l < w.levels && d < DETAIL.reach * n.size) { const step = [[0, 0], [1, 0], [0, 1], [1, 1]]; n.kids ||= step.map(([a, b]) => this.node(n.f, n.l + 1, n.i * 2 + a, n.j * 2 + b)); n.split = this.tick; let ready = true; const see = []; for (const k of n.kids) { if (this.hidden(k)) continue; see.push(k); if (!k.mesh) { this.ask(k, this.far(k)); ready = false; } } if (ready || !n.mesh) { let all = true; for (const k of see) all = this.walk(k, detail) && all; if (ready) return all; } else for (const k of see) if (k.l === w.far || k.l === w.huge) this.walkProps(k, detail); }
-    if (!n.mesh) { this.ask(n, d); return false; } n.mesh.visible = true; if (n.sea) n.sea.visible = true; n.gap = d; this.drawn.push(n); return true;
+    n.used = this.tick; const d = this.far(n), w = this.w; if (detail) for (const t of TIERS) if (n.l === w[t] && d < SEEN[t]) this.near.push([t, n, d]);
+    if (!n.mesh) { this.ask(n, d); return false; } let mask = 0;
+    if (n.l < w.levels && d < DETAIL.reach * n.size) { n.kids ||= [0, 1, 2, 3].map(k => this.node(n.f, n.l + 1, n.i * 2 + (k & 1), n.j * 2 + (k >> 1))); n.split = this.tick; n.kids.forEach((k, b) => { if (this.hidden(k) || this.walk(k, detail)) mask |= 1 << b; }); if (mask === 15) return true; }
+    if (n.mask !== mask) { n.mask = mask; n.mesh.geometry.setIndex(tileIndex[0][mask]); n.sea?.geometry.setIndex(tileIndex[1][mask]); }
+    n.mesh.visible = true; if (n.sea) n.sea.visible = true; this.drawn.push(n); return true;
   }
-  walkProps(k, detail) { const d = this.far(k), w = this.w; if (detail) for (const t of ['huge', 'far']) if (k.l === w[t] && d < SEEN[t]) this.near.push([t, k, d]); }
+  // how detailed the ground right below the camera is, from 0 to 1
+  fine() { if (!this.dir) return 0; const [f, a, b] = toFace(this.dir); let n = this.tops[f]; while (n.kids) { const i = Math.floor((a + 1) / 2 * 2 ** (n.l + 1)), j = Math.floor((b + 1) / 2 * 2 ** (n.l + 1)), k = n.kids.find(k => k.i === i && k.j === j); if (!k?.mesh) break; n = k; } return n.mesh ? n.l / this.w.levels : 0; }
   tidy() { const look = n => { if (!n.kids) return; if (this.tick - (n.split || 0) > 90) { n.kids.forEach(k => this.drop(k)); n.kids = null; } else n.kids.forEach(look); }; this.tops.forEach(look); for (const [k, c] of this.cells) if (this.tick - c.used > 200) this.cells.delete(k); }
-  growProps() { this.props = this.w.props.map(([shape, tier], i) => { const s = plant(shape, this.w.look, this.w.seed + i * 77), g = s.geometry(true), far = SEEN[tier], m = new THREE.Mesh(g, propMaterial(this.u, far)); m.frustumCulled = false; m.userData.shade = tier === 'near' ? null : propShade(this.u, far); m.userData.cap = 0; this.root.add(m); return m; }); this.anchor = null; }
-  clearProps() { for (const m of this.props) { this.root.remove(m); m.geometry.dispose(); m.material.dispose(); m.userData.shade?.dispose(); } this.props = null; this.cells.clear(); }
+  growProps() { this.props = this.w.props.map(([shape, tier], i) => { const s = plant(shape, this.w.look, this.w.seed + i * 77), g = s.geometry(true), far = SEEN[tier], m = new THREE.Mesh(g, propMaterial(this.u, far)); m.frustumCulled = false; m.userData.shade = tier === 'near' ? null : propShade(this.u, far); m.userData.cap = 0; this.root.add(m); return m; }); this.anchor = null; this.packed = ''; this.life = new Life(this); }
+  clearProps() { for (const m of this.props) { this.root.remove(m); m.geometry.dispose(); m.material.dispose(); m.userData.shade?.dispose(); } this.props = null; this.life.dispose(); this.life = null; this.live = null; this.cells.clear(); }
   // hand the graphics card every plant that could be on screen right now
   pack(frustum) {
     if (!this.props) this.growProps(); const w = this.w, use = [], root = this.root.position, cam = this.cam, A = this.anchor = this.anchor && Math.hypot(this.anchor[0] - cam[0], this.anchor[1] - cam[1], this.anchor[2] - cam[2]) < 1500 ? this.anchor : cam.map(Math.round);
-    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => this.cells.set(key, { ...o, used: this.tick, tier: t })); continue; } c.used = this.tick; sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : 140); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
-    this.live = use; this.props.forEach((m, i) => {
+    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => this.cells.set(key, { ...o, used: this.tick, tier: t })); continue; } c.used = this.tick; sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : t === 'far' ? 140 : 40); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
+    this.live = use; { const s = use.map(c => c.id ||= ++ids).join() + A; if (s === this.packed) return; this.packed = s; } this.props.forEach((m, i) => {
       let n = 0; for (const c of use) if (c.out[i]) n += c.out[i].length / 8; const g = m.geometry; m.visible = n > 0; g.instanceCount = n; if (!n) return;
       if (n > m.userData.cap) { const cap = m.userData.cap = Math.max(64, n * 1.6 | 0); if (m.userData.live) g.dispose(); m.userData.live = true; for (const k of ['at', 'info']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } }
       const P = g.attributes.at.array, Q = g.attributes.info.array; let o = 0; for (const c of use) { const L = c.out[i]; if (!L) continue; const x = c.C[0] - A[0], y = c.C[1] - A[1], z = c.C[2] - A[2]; for (let k = 0; k < L.length; k += 8, o += 4) { P[o] = L[k] + x; P[o + 1] = L[k + 1] + y; P[o + 2] = L[k + 2] + z; P[o + 3] = L[k + 3]; Q[o] = L[k + 4]; Q[o + 1] = L[k + 5]; Q[o + 2] = L[k + 6]; Q[o + 3] = L[k + 7]; } }
       for (const k of ['at', 'info']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, o); a.needsUpdate = true; } m.position.set(...A); m.updateMatrixWorld();
     });
   }
-  // tall things within reach of a point, so the ship can park clear of them
-  tall(p, r) { const out = []; for (const c of this.live || []) if (c.tier !== 'near') for (const L of Object.values(c.out)) for (let k = 0; k < L.length; k += 8) { const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.hypot(x - p[0], y - p[1], z - p[2]) < r) out.push([x, y, z, L[k + 3]]); } return out; }
+  // tall things within reach of a point, so the ship can park clear of them and nobody walks through a tree: [x, y, z, size, shape]
+  tall(p, r) { const out = []; for (const c of this.live || []) { if (c.tier === 'near' || Math.hypot(c.C[0] - p[0], c.C[1] - p[1], c.C[2] - p[2]) > r + this.w.size0 / 2 ** this.w[c.tier] + 400) continue; for (const i in c.out) { const L = c.out[i], shape = this.w.props[i][0]; if (shape === 'island') continue; for (let k = 0; k < L.length; k += 8) { const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.hypot(x - p[0], y - p[1], z - p[2]) < r + L[k + 3]) out.push([x, y, z, L[k + 3], shape, +i]); } } } return out; }
+  // the thing you are looking at: from an eye, along a direction, no farther than a reach. skip: shapes nobody writes home about
+  seek(e, d, reach, skip) {
+    let best = null; const look = (x, y, z, s, key, mid) => { const u = [x, y, z].map(v => v / this.w.R), p = [x + u[0] * s * mid - e[0], y + u[1] * s * mid - e[1], z + u[2] * s * mid - e[2]], l = Math.hypot(...p), t = l - s * .4; if (t > reach || l < .5) return; const c = (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / l, a = Math.acos(Math.min(1, c)) - Math.min(.5, s * .25 / l), cost = a + l * .004; if (a < .20 && (!best || cost < best.cost)) best = { cost, key, p: [e[0] + p[0], e[1] + p[1], e[2] + p[2]], l }; };
+    for (const c of this.live || []) { if (Math.hypot(c.C[0] - e[0], c.C[1] - e[1], c.C[2] - e[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 300) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (skip.has(shape)) continue; const L = c.out[i], mid = shape === 'island' ? 0 : .45; for (let k = 0; k < L.length; k += 8) { const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.abs(x - e[0]) + Math.abs(y - e[1]) + Math.abs(z - e[2]) < (reach + L[k + 3]) * 1.8) look(x, y, z, L[k + 3], shape, mid); } } }
+    for (const [x, y, z, s, k] of this.life?.all || []) look(x, y, z, s, k.key, k.body === 'flyer' ? 0 : .6); return best;
+  }
   // floating islands are the only props the ship can bump into: gives [center, radius] near a point
   *solid(p) { if (!this.live) return; for (const c of this.live) if (c.tier === 'huge') for (const [i, L] of Object.entries(c.out)) if (this.w.props[i][0] === 'island') for (let k = 0; k < L.length; k += 8) { const q = [c.C[0] + L[k], c.C[1] + L[k + 1], c.C[2] + L[k + 2]], s = L[k + 3]; if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < s * 2) yield [q, s]; } }
   dispose() { this.tops.forEach(n => this.drop(n)); if (this.props) this.clearProps(); this.root.removeFromParent(); this.mat.dispose(); this.sea?.dispose(); this.shade.dispose(); }

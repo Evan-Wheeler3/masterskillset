@@ -129,7 +129,7 @@ Add `?check` to the address to print shader errors.
 
 ## Strange Skies
 
-`web/strange-skies/` is a space exploration game for PS5 controller, keyboard or touch. One piece of text makes a whole star system: planets, moons, a ringed giant, asteroids and a sky with a quasar. You fly from space to the ground without a loading screen and land. Position and landings are saved in the browser.
+`web/strange-skies/` is a space exploration game for PS5 controller, keyboard or touch. One piece of text makes a whole star system: planets, moons, a ringed giant, asteroids and a sky with a quasar. You fly from space to the ground without a loading screen, land, get out and explore on foot with a jetpack. Every world has its own plants, animals and ruins to scan into a journal. Position, landings and the journal are saved in the browser.
 
 This is step 1 of 5: flight and worlds. Still to come: walking, scanning and a journal; the ship builder, money and shops; bases, characters and weapons; travel between stars, creatures and combat.
 

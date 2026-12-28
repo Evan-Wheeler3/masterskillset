@@ -86,6 +86,18 @@ export function propMaterial(u, far, rock = false) {
 }
 export const landShade = u => new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: `${MELT} void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(melt(), 1.); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
 export const propShade = (u, far) => new THREE.ShaderMaterial({ uniforms: { ...u, uFar: { value: far } }, side: THREE.DoubleSide, vertexShader: `${PROP} void main() { gl_Position = projectionMatrix * viewMatrix * place(); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
+// Animals: legs swing at the hip, wings beat, heads go down to graze. All in the vertex shader, so a herd costs one drawing.
+const BEAST = `attribute vec4 at, info, act; attribute vec4 color; attribute vec2 give; uniform float uFar; uniform vec3 uC; varying vec3 vP; varying vec4 vC;
+  vec4 place() { vec3 o = (modelMatrix * vec4(at.xyz, 1.)).xyz; float s = at.w * (1. - smoothstep(.75, 1., length(o) / uFar)), k = give.x; vec3 p = position;
+    if (k > .9 && k < 2.) { float a = sin(act.x + (k - 1.) * 6.2832) * .62 * act.y, h = p.y - HIP; p.y = HIP + h * cos(a); p.z += h * sin(a); }
+    if (k > 2.2 && k < 3.) { float a = -act.z * 1.25; vec2 q = p.yz - vec2(.78, -.45); p.yz = vec2(.78, -.45) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); }
+    if (k > 3.) p.y += abs(p.x) * sin(act.x) * .75 * act.y + abs(p.x) * .12;
+    p.y += HOP * max(0., sin(act.x)) * act.y;
+    vec3 up = normalize(o - uC), f = normalize(info.xyz), x = cross(f, up); return s <= 0. ? vec4(0., 0., 0., 1.) : vec4(o + (x * p.x + up * p.y - f * p.z) * s, 1.); }`;
+const beast = body => ({ HIP: body === 'hopper' ? '.36' : '.70', HOP: body === 'hopper' ? '.75' : body === 'herd' ? '.03' : '.10' });
+export const creatureMaterial = (u, far, body) => new THREE.ShaderMaterial({ uniforms: { ...u, uFar: { value: far } }, defines: beast(body), side: THREE.DoubleSide, vertexShader: `${LOGPV}\n${BEAST} void main() { vec4 w = place(); vP = w.xyz; vC = vec4(color.rgb * color.rgb, color.a); gl_Position = projectionMatrix * viewMatrix * w; ${LOGV} }`,
+  fragmentShader: `${LOGPF}\n${LIGHT} varying vec3 vP; varying vec4 vC; void main() { ${LOGF} vec3 N = faceN(vP); if (dot(N, vP) > 0.) N = -N; vec3 c = vC.rgb * (sunAt(vP) * clamp(dot(N, uSun) * .85 + .15, 0., 1.) * shadow(vP, N) + ambient(vP, N) * 1.1 + lampAt(vP, N)) + vC.rgb * vC.a * 1.8; gl_FragColor = vec4(c, 1.); }` });
+export const creatureShade = (u, far, body) => new THREE.ShaderMaterial({ uniforms: { ...u, uFar: { value: far } }, defines: beast(body), side: THREE.DoubleSide, vertexShader: `${BEAST} void main() { gl_Position = projectionMatrix * viewMatrix * place(); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
 export const plainShade = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
 
 export const shipMaterial = u => new THREE.ShaderMaterial({ uniforms: { ...u, uBurn: { value: 0 } }, side: THREE.DoubleSide, vertexShader: `${LOGPV}\nattribute vec4 color; attribute vec2 give; varying vec3 vP; varying vec4 vC; varying vec2 vK; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vC = vec4(color.rgb * color.rgb, color.a); vK = give; gl_Position = projectionMatrix * viewMatrix * w; ${LOGV} }`,
