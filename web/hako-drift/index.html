@@ -3,21 +3,36 @@
 <head>
 <meta charset="utf-8">
 <title>Hako Drift</title>
+<meta name="claude:search" content="Hako Drift, an arcade drifting racing game. Slide a boxy retro Japanese coupe through rainy neon city streets, an expressway and a mountain pass. Drift score, race and night drive modes. Plays on a TV with a PS5 controller, on a keyboard, or by touch on a phone.">
 <meta name="description" content="Slide a boxy old coupe through rain and neon. Made for a CRT TV and a PS5 controller.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fonts.css">
 <style>
 html, body { height: 100%; margin: 0; overflow: hidden; background: #000; color: #fff4dc; font: 700 20px "Chakra Petch", sans-serif; }
-body { display: grid; place-items: center; }
-#box { position: relative; width: 100vw; height: 100vh; }
+body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#box { position: relative; margin: 0 auto; width: 100vw; height: 100vh; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #load { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; background: #0a0614; }
+#pad[hidden], body:not(.touch) #pad { display: none; }
+#pad { position: absolute; inset: 0; z-index: 3; }
+#pad button, #stick { position: absolute; border: 3px solid #fff4dc; border-radius: 50%; background: rgb(16 8 28 / .5); color: #fff4dc; font: 700 17px "Chakra Petch", sans-serif; padding: 0; }
+#pad button.on { background: #e8326f; }
+#stick { left: 22px; bottom: 26px; width: 150px; height: 62px; border-radius: 31px; pointer-events: none; opacity: .8; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #fff4dc; }
+#pad [data-b=hand] { right: 16px; bottom: 20px; width: 104px; height: 104px; font-size: 22px; border-color: #ffd23c; }
+#pad [data-b=brake] { right: 130px; bottom: 14px; width: 74px; height: 74px; }
+#pad [data-b=nitro] { right: 104px; bottom: 98px; width: 74px; height: 74px; border-color: #58e0ff; }
+#pad [data-b=pause] { left: 50%; bottom: 10px; width: 46px; height: 46px; margin-left: -46px; border-width: 2px; }
+#pad [data-b=pause] i { display: inline-block; width: 5px; height: 16px; margin: 0 2px; background: #fff4dc; }
+.tall #stick { bottom: 92px; } .tall #pad [data-b=hand] { bottom: 74px; } .tall #pad [data-b=brake] { bottom: 68px; } .tall #pad [data-b=nitro] { bottom: 152px; } .tall #pad [data-b=pause] { bottom: 16px; margin-left: -23px; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
 </head>
 <body>
 <div id="box"><canvas id="c"></canvas><canvas id="h"></canvas><div id="load">Warming up the engine</div></div>
+<div id="pad" hidden></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

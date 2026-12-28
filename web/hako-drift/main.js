@@ -6,7 +6,8 @@ import { buildWorld, envMap, THEMES } from './world.js';
 import { buildCar, poseCar, PAINTS } from './car.js';
 import { Hud, comma, clock } from './hud.js';
 import { Sound, songNames } from './audio.js';
-import { read, pad, rumble } from './input.js';
+import { read, pad, rumble, touchIn } from './input.js';
+import { touch as fingers, setupTouch } from './touch.js';
 
 const $ = i => document.getElementById(i), KEY = 'hako-drift';
 const S = { mode: 0, course: 0, car: 0, paint: 0, view: 0, pic: 0, safe: 2, res: 0, scan: 0, bright: 1, music: 3, fx: 4, buzz: 1, song: 0, best: {} };
@@ -19,9 +20,16 @@ const screen = new Screen($('c')), hud = new Hud($('h')), sound = new Sound(), s
 const lamp = new THREE.PointLight(0xffb878, 60, 26, 1.8), rim = new THREE.DirectionalLight(0x8fa8ff, .5); rim.position.set(-3, 6, -8); scene.add(rain.mesh, puffs.mesh, marks.mesh, lamp, rim, new THREE.HemisphereLight(0x8a7cc0, 0x20141c, .7));
 let T, world, st = 'title', sel = 0, back = 'title', t0 = 0, now = 0, fade = 1, G = null, show, showId = '';
 
+let lines = 640, slow = 0, isTouch = false;   // phones draw finer than a CRT needs, and drop back if they can't keep up
+setupTouch($('pad')); touchIn.get = () => fingers;
 function resize() {
-  const W = innerWidth, H = innerHeight, retro = !!S.res; let asp = W / H; if (S.pic === 1) asp = 4 / 3;   // squeezed signal: draw 4:3, let the TV undo the stretch
-  asp = clamp(asp, 1.2, 1.9); const boxed = S.pic === 1 ? W / H : clamp(W / H, 1.2, 1.9), bw = Math.min(W, H * boxed), bh = bw / boxed; $('box').style.cssText = `width:${bw}px;height:${bh}px`;
+  const W = innerWidth, H = innerHeight, retro = !!S.res; isTouch = pad.last === 'touch'; hud.touch = isTouch; hud.s = isTouch ? 2 : 1; document.body.classList.toggle('touch', isTouch); document.body.classList.toggle('tall', H > W);
+  if (isTouch) {
+    const a = clamp(W / H, 1.2, 2.2), bw = Math.min(W, H * a), bh = bw / a, h = retro ? 240 : lines; hud.compact = H <= W; hud.m = 18; hud.W = Math.round(240 * a) * 2; $('box').style.cssText = `width:${bw}px;height:${bh}px;margin-top:${H > W ? Math.max(0, (H - bh - 320) / 3) : (H - bh) / 2}px`;
+    screen.size(Math.round(h * a / 2) * 2, h, a, retro); $('c').style.imageRendering = retro ? 'pixelated' : 'auto'; screen.out.uniforms.scan.value = S.scan; screen.out.uniforms.lift.value = [.85, 1.15, 1.5][S.bright]; return;
+  }
+  hud.compact = false; let asp = W / H; if (S.pic === 1) asp = 4 / 3;   // squeezed signal: draw 4:3, let the TV undo the stretch
+  asp = clamp(asp, 1.2, 1.9); const boxed = S.pic === 1 ? W / H : clamp(W / H, 1.2, 1.9), bw = Math.min(W, H * boxed), bh = bw / boxed; $('box').style.cssText = `width:${bw}px;height:${bh}px;margin-top:${(H - bh) / 2}px`;
   const h = retro ? 240 : 480; hud.W = Math.round(480 * asp / 2) * 2; screen.size(Math.round(h * asp / 2) * 2, h, asp, retro); $('c').style.imageRendering = retro ? 'pixelated' : 'auto'; hud.m = SAFE[S.safe] + 8; screen.out.uniforms.scan.value = S.scan; screen.out.uniforms.lift.value = [.85, 1.15, 1.5][S.bright];
 }
 addEventListener('resize', resize);
@@ -104,12 +112,16 @@ function camera(dt, inp) {
 // --- menus
 const adj = (k, n, d) => { S[k] = (S[k] + d + n) % n; };
 const rowsFor = {
-  menu: () => [{ label: 'Mode', val: MODES[S.mode][1], f: d => adj('mode', 3, d), side: MODES[S.mode][2] }, { label: 'Course', val: COURSES[S.course].name, f: d => { adj('course', 3, d); fade = 1; loadCourse(S.course); showId = ''; }, side: COURSES[S.course].note }, { label: 'Car', val: CARS[S.car].name, f: d => adj('car', 3, d), side: CARS[S.car].note }, { label: 'Paint', val: PAINTS[S.paint][0], f: d => adj('paint', PAINTS.length, d), swatch: PAINTS[S.paint][1] }, { label: 'Start engine', go: () => { fade = 1; start(); }, side: bestLine() }, { label: 'How to drift', go: () => { back = st; st = 'help'; } }, { label: 'TV setup', go: () => { back = st; st = 'tv'; sel = 0; } }],
-  tv: () => [{ label: 'Picture', val: PIC[S.pic], f: d => adj('pic', 2, d) }, { label: 'Edges', val: SAFEN[S.safe], f: d => adj('safe', 4, d) }, { label: 'Look', val: S.res ? '1998' : 'Smooth', f: d => adj('res', 2, d) }, { label: 'Lines', val: S.scan ? 'On' : 'Off', f: d => adj('scan', 2, d) }, { label: 'Bright', val: ['Low', 'Medium', 'High'][S.bright], f: d => adj('bright', 3, d) }, { label: 'Music', val: S.music ? `${S.music} of 5` : 'Off', f: d => adj('music', 6, d) }, { label: 'Effects', val: S.fx ? `${S.fx} of 5` : 'Off', f: d => adj('fx', 6, d) }, { label: 'Rumble', val: S.buzz ? 'On' : 'Off', f: d => adj('buzz', 2, d) }],
-  pause: () => [{ label: 'Keep driving', go: () => { st = 'go'; } }, { label: 'Restart', go: () => { fade = 1; start(); } }, { label: 'How to drift', go: () => { back = 'pause'; st = 'help'; } }, { label: 'TV setup', go: () => { back = 'pause'; st = 'tv'; sel = 0; } }, { label: 'Quit to menu', go: () => { fade = 1; stop(); st = 'menu'; sel = 4; } }],
+  menu: () => [{ label: 'Mode', val: MODES[S.mode][1], f: d => adj('mode', 3, d), side: MODES[S.mode][2] }, { label: 'Course', val: COURSES[S.course].name, f: d => { adj('course', 3, d); fade = 1; loadCourse(S.course); showId = ''; }, side: COURSES[S.course].note }, { label: 'Car', val: CARS[S.car].name, f: d => adj('car', 3, d), side: CARS[S.car].note }, { label: 'Paint', val: PAINTS[S.paint][0], f: d => adj('paint', PAINTS.length, d), swatch: PAINTS[S.paint][1] }, { label: 'Start engine', go: () => { fade = 1; start(); }, side: bestLine() }, { label: 'How to drift', go: () => { back = st; st = 'help'; } }, { label: isTouch ? 'Settings' : 'TV setup', go: () => { back = st; st = 'tv'; sel = 0; } }],
+  tv: () => [...(isTouch ? [] : [{ label: 'Picture', val: PIC[S.pic], f: d => adj('pic', 2, d) }, { label: 'Edges', val: SAFEN[S.safe], f: d => adj('safe', 4, d) }]), { label: 'Look', val: S.res ? '1998' : 'Smooth', f: d => adj('res', 2, d) }, { label: 'Lines', val: S.scan ? 'On' : 'Off', f: d => adj('scan', 2, d) }, { label: 'Bright', val: ['Low', 'Medium', 'High'][S.bright], f: d => adj('bright', 3, d) }, { label: 'Music', val: S.music ? `${S.music} of 5` : 'Off', f: d => adj('music', 6, d) }, { label: 'Effects', val: S.fx ? `${S.fx} of 5` : 'Off', f: d => adj('fx', 6, d) }, { label: 'Song', val: songNames[S.song], f: d => { adj('song', songNames.length, d); sound.setSong(S.song); } }, ...(isTouch ? [] : [{ label: 'Rumble', val: S.buzz ? 'On' : 'Off', f: d => adj('buzz', 2, d) }])],
+  pause: () => [{ label: 'Keep driving', go: () => { st = 'go'; } }, { label: 'Restart', go: () => { fade = 1; start(); } }, { label: 'Camera', val: ['Close', 'Far', 'Bonnet'][S.view], f: d => adj('view', 3, d) }, { label: 'How to drift', go: () => { back = 'pause'; st = 'help'; } }, { label: isTouch ? 'Settings' : 'TV setup', go: () => { back = 'pause'; st = 'tv'; sel = 0; } }, { label: 'Quit to menu', go: () => { fade = 1; stop(); st = 'menu'; sel = 4; } }],
 };
 function bestLine() { const m = MODES[S.mode][0], b = S.best[`${m}/${COURSES[S.course].id}`]; return !b || m === 'cruise' ? '' : 'Record ' + (m === 'race' ? clock(b) : comma(b)); }
 function apply() { pad.rumble = !!S.buzz; sound.levels({ music: S.music / 5, fx: S.fx / 5 }); resize(); }
+// A tap on the picture picks the row or button drawn there. Tapping a setting steps it on; its left arrow steps it back.
+function tapped(p) {
+  if (!fingers.taps.length) return; const box = $('box').getBoundingClientRect(), k = 480 / box.height; for (const [cx, cy] of fingers.taps) { const x = (cx - box.left) * k, y = (cy - box.top) * k, h = (hud.hits || []).findLast(h => x >= h.x && x <= h.x + h.w && y >= h.y && y < h.y + h.h); if (!h) continue; if (h.press) p.add(h.press); else { sel = h.row; const r = rowsFor[st]?.()[sel]; p.add(r?.f && x < hud.m + 100 ? 'left' : 'ok'); } } fingers.taps.length = 0;
+}
 function ui(p) {
   if (p.has('music')) { S.song = (S.song + 1) % songNames.length; say(sound.setSong(S.song)); save(); }
   if (st === 'title') { if (p.has('ok') || p.has('pause') && pad.on) { sound.play('ok'); st = 'menu'; sel = 4; } return; }
@@ -123,7 +135,7 @@ function ui(p) {
 
 let last = 0, acc = 0; const nrm = new THREE.Vector3(), at = new THREE.Vector3(), carH = new THREE.Vector2();
 function frame(ms, fixed, fake) {
-  const dt = fixed ?? Math.min(.05, (ms - last) / 1000 || 0); last = ms; now = fixed ? now + dt * 1000 : ms; t0 += dt; fogU.time.value = now / 1000 % 600; const inp = Object.assign(read(now), fake); ui(inp.press);
+  const dt = fixed ?? Math.min(.05, (ms - last) / 1000 || 0); last = ms; now = fixed ? now + dt * 1000 : ms; t0 += dt; fogU.time.value = now / 1000 % 600; const inp = Object.assign(read(now), fake); if ((pad.last === 'touch') !== isTouch) resize(); tapped(inp.press); ui(inp.press); const driving = isTouch && st === 'go'; if ($('pad').hidden === driving) { $('pad').hidden = !driving; fingers.release(); }
   if (!G) showroom(); else if (show) show.visible = false;
   if (G && (st === 'go' || st === 'result')) { acc += dt; while (acc >= DT && G) { acc -= DT; tick(inp); } puffs.step(dt); }
   const live = st === 'go' || st === 'result';
@@ -143,12 +155,12 @@ function frame(ms, fixed, fake) {
   if (G && st === 'go') { const c = G.car; sound.engine({ run: true, rpm: c.rpm, gas: inp.gas, slip: c.slip, drift: c.drifting, v: Math.abs(c.v), rain: tn ? .1 : 1, scrape: c.scrape, boost: c.boost, pitch: [1, 1.12, .92][S.car] }); }
 }
 addEventListener('keydown', e => { sound.wake(); if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { }); });
-addEventListener('pointerdown', () => sound.wake()); document.addEventListener('visibilitychange', () => { if (document.hidden && st === 'go') { st = 'pause'; sel = 0; } });
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) addEventListener(e, () => sound.wake()); document.addEventListener('visibilitychange', () => { if (document.hidden && st === 'go') { st = 'pause'; sel = 0; } });
 let moved; addEventListener('mousemove', () => { document.body.style.cursor = 'default'; clearTimeout(moved); moved = setTimeout(() => document.body.style.cursor = 'none', 1500); });
 
 (async () => {
   try { await Promise.all([...document.fonts].map(f => f.load())); } catch { }
   loadCourse(S.course); apply(); $('load')?.remove();
   window.hako = { frame, S, get G() { return G; }, get T() { return T; }, set(s, i = 0) { st = s; sel = i; }, get st() { return st; }, start, loadCourse, robot, apply, run(sec) { for (let i = 0; i < sec * 120 && G; i++) tick(robot(G.car)); } };
-  if (location.hash === '#test') return; const loop = ms => { sound.ctx && navigator.userActivation?.hasBeenActive && !sound.ready && sound.wake(); try { frame(ms); } finally { requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
+  if (location.hash === '#test') return; const loop = ms => { sound.ctx && navigator.userActivation?.hasBeenActive && !sound.ready && sound.wake(); try { const d = ms - last; if (isTouch && lines > 480 && st === 'go' && d < 200 && (slow = slow * .98 + (d > 21 ? .02 : 0)) > .6) { lines = 480; resize(); } frame(ms); } finally { requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
 })();

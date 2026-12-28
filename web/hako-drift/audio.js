@@ -14,7 +14,8 @@ export class Sound {
   get ready() { return this.ctx?.state === 'running'; }
   wake() { if (!this.ctx) { try { this.build(); } catch { return; } } if (this.ctx.state !== 'running') this.ctx.resume?.().catch(() => { }); }
   build() {
-    const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); try { navigator.audioSession.type = 'playback'; } catch { }   // play even with the iPhone's silent switch on
+    const G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 8; lim.connect(c.destination); this.master = G(.85, lim); this.fx = G(this.vol.fx, this.master); this.mus = G(this.vol.music * .42, this.master);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const loop = (type, fr, q, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = G(v, this.fx); s.buffer = n; s.loop = true; b.type = type; b.frequency.value = fr; b.Q.value = q; s.connect(b).connect(g); s.start(); return { b, g }; };

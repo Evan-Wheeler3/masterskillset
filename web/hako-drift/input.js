@@ -5,9 +5,11 @@ export const pad = { on: false, last: 'keys', rumble: true };
 if (typeof addEventListener !== 'undefined') {
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey) return; if (MAP[e.code] || e.code === 'Space') e.preventDefault(); if (!e.repeat || /Arrow/.test(e.code)) hit.add(MAP[e.code]); keys.add(e.code); pad.last = 'keys'; }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 }
+export const touchIn = { get: null };
 const find = () => { try { const l = [...navigator.getGamepads()].filter(Boolean); return l.find(p => p.mapping === 'standard') || l[0]; } catch { return null; } };
 export function read(now) {
   const k = c => keys.has(c) ? 1 : 0, o = { steer: (k('ArrowRight') || k('KeyD')) - (k('ArrowLeft') || k('KeyA')), gas: k('ArrowUp') || k('KeyW'), brake: k('ArrowDown') || k('KeyS'), hand: !!k('Space'), nitro: !!(k('ShiftLeft') || k('ShiftRight')), look: !!k('KeyV'), press: new Set(hit) }; hit.clear(); o.press.delete(undefined);
+  if (pad.last === 'touch' && touchIn.get) { const t = touchIn.get(); o.steer = t.steer; o.brake = t.brake ? 1 : 0; o.gas = t.brake ? 0 : 1; o.hand = t.hand; o.nitro = t.nitro; for (const q of t.press) o.press.add(q); t.press.clear(); }
   const p = find(); pad.on = !!p; pad.odd = p && p.mapping !== 'standard';
   if (p) {
     const b = i => p.buttons[i]?.value || 0, dn = i => !!p.buttons[i]?.pressed, ax = p.axes[0] || 0, dz = Math.abs(ax) < .1 ? 0 : (Math.abs(ax) - .1) / .88 * Math.sign(ax);
