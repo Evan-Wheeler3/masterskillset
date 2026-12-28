@@ -37,6 +37,8 @@ export class Places {
   spot(w, s, x, y, z) { return V(...s.at).addScaledVector(V(...s.X), x).addScaledVector(V(...s.d), y).addScaledVector(V(...s.Z), z); } // counted from the middle of the world
   near(w, r) { let best = null; if (!w.giant) for (const s of w.sites) { const d = Math.hypot(s.at[0] - r.x, s.at[1] - r.y, s.at[2] - r.z); if (!best || d < best.d) best = { s, d }; } return best; }
   blocks(w, s) { return SOLIDS.map(([x, z, r, h]) => [...this.spot(w, s, x, 0, z).toArray(), r + .35, h]); }
+  // things around here that would block the view: [x, y, z, radius, height, up]
+  walls(w, rel) { const st = this.st, n = this.near(w, rel); if (n && n.d < 80) { const c = V(w.x, w.y, w.z), u = V(...n.s.d); return [[-5, -18.5, 6, 7.5], [0, -18.5, 6, 7.5], [5, -18.5, 6, 7.5], [-15, -17, 1.6, 20], [15.5, -15, 3.6, 7.5]].map(([x, z, r, h]) => [this.spot(w, n.s, x, 0, z).add(c), r, h, u]); } return []; }
   update(dt, w, rel, off, foot, streaks, night) {
     const st = this.st, c = V(st.x, st.y, st.z).add(off), far = c.length(), on = far < 90e3; this.hub.visible = this.rim.visible = on; if (on) { this.hub.position.copy(c); this.rim.position.copy(c); this.hub.quaternion.copy(st.q); st.turn = (st.turn || 0) + dt * .035; this.rim.quaternion.copy(st.q).multiply(this.q.setFromAxisAngle(V(0, 1, 0), st.turn)); }
     const n = this.near(w, rel), here = n && n.d < 9000 ? n.s : null; this.here = n; this.post.visible = !!here; this.keeper.visible = !!here && n.d < 300; if (!here) return; const C = V(w.x, w.y, w.z).add(off), at = this.spot(w, here, 0, 0, 0).add(C); this.post.position.copy(at); this.post.quaternion.setFromRotationMatrix(this.m.makeBasis(V(...here.X), V(...here.d), V(...here.Z)));
