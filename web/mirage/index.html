@@ -21,24 +21,23 @@
   <div id="note" role="status"></div>
 </div>
 <div id="play" class="r" hidden>
-  <ul id="goals"></ul><div id="say" role="status"></div><div id="shot"></div><div id="warn"></div>
-  <div id="hid"><b>0%</b> hidden<div><i></i></div><span></span><div class="hp"><i id="hp"></i></div></div>
-  <div id="ammo"><b>5</b> / <span>30</span></div>
+  <div id="goals"></div><div id="say" role="status"></div><div id="shot"></div>
   <div class="top"><button data-tap="map" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button><button data-tap="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></div>
   <div id="zerob"><button data-tap="zeroDown" aria-label="Sight range down">−</button><span>Sighted for <span id="zero">300 m</span></span><button data-tap="zeroUp" aria-label="Sight range up">+</button></div>
   <button id="cover" data-tap="garnish" hidden>Tie on local plants</button>
+  <div id="low"><div id="hid"><b></b><span></span></div><div class="hp"><i id="hp"></i></div>
+    <div id="stance" role="group" aria-label="Stance"><button data-tap="stand" aria-label="Stand"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.200"/><path d="M12 7v7M12 14l-2.500 8M12 14l2.500 8M8 11l4-3 4 3"/></svg></button><button data-tap="crouch" aria-label="Crouch"><svg viewBox="0 0 24 24"><circle cx="13" cy="7" r="2.200"/><path d="M12 10l-2 6h6l-1 6M10 16l-4 5M13 11l5 1"/></svg></button><button data-tap="prone" aria-label="Lie down"><svg viewBox="0 0 24 24"><circle cx="18" cy="13" r="2.200"/><path d="M15 15l-7 2-6 2M14 15l3 4h4"/></svg></button></div></div>
+  <button id="ammo" data-tap="reload" aria-label="Reload"><b>5</b><span>30</span></button>
   <button class="tb" id="b-scope" data-tap="scope" aria-label="Scope"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></svg></button>
-  <button class="tb" id="b-fire" data-tap="fire" aria-label="Fire"><svg viewBox="0 0 24 24" style="width:36px;height:36px"><path d="M9.5 21V9.5C9.500 6 11 3.500 12 2.500c1 1 2.500 3.500 2.500 7V21zM9.500 17h5"/></svg></button>
-  <button class="tb" id="b-stance" data-tap="stance" aria-label="Change stance"><svg viewBox="0 0 24 24"><path d="M12 4v12M8 8l4-4 4 4M5 20h14"/></svg></button>
-  <button class="tb" id="b-breath" data-hold="breath">Hold</button>
-  <button class="tb" id="b-in" data-tap="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
-  <button class="tb" id="b-out" data-tap="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
-  <button class="tb" id="b-reload" data-tap="reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg></button>
+  <button class="tb" id="b-down" data-tap="scope" aria-label="Lower the rifle"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="tb fire" id="b-fire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M9.5 21V9.500C9.500 6 11 3.500 12 2.500c1 1 2.500 3.500 2.500 7V21zM9.500 17h5"/></svg></button>
+  <button class="tb fire" id="b-fire2" aria-label="Fire with your left hand"><svg viewBox="0 0 24 24"><path d="M9.5 21V9.500C9.500 6 11 3.500 12 2.500c1 1 2.500 3.500 2.500 7V21zM9.500 17h5"/></svg></button>
+  <div id="zoom" role="slider" aria-label="Zoom"><i></i></div>
   <div id="stick"><i></i></div><div id="skip">Tap to skip</div>
 </div>
 <div id="mapbox" hidden><canvas id="map" aria-label="Map"></canvas></div>
-<div id="paused" class="sheet" hidden><div class="card"><h2>Paused</h2><button id="resume" class="main">Carry on</button><button id="quit">Give up and return to camp</button></div></div>
-<div id="result" class="sheet" hidden><div class="card"><h2></h2><p id="why"></p><dl id="facts"></dl><ul id="pay"></ul><div class="two"><button id="again">Play it again</button><button id="tocamp" class="main">Back to camp</button></div></div></div>
+<div id="paused" class="sheet" hidden><div class="card"><h2>Paused</h2><button id="resume" class="main">Carry on</button><button id="restart">Start again</button><button id="quit">Give up and return to camp</button></div></div>
+<div id="result" class="sheet" hidden><div class="card"><h2></h2><p id="why"></p><ul id="stars"></ul><dl id="facts"></dl><ul id="pay"></ul><button id="next" class="main"></button><div class="two"><button id="again">Play again</button><button id="tocamp">Back to camp</button></div></div></div>
 <div id="lost" class="sheet" hidden><div class="card"><h2>The picture was lost</h2><p>The browser ran out of graphics memory. Reload the page to carry on. Your money and gear are saved.</p></div></div>
 <div id="fade"></div>
 <script type="module" src="main.js"></script>

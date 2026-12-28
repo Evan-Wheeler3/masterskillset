@@ -129,11 +129,15 @@ Add `?check` to the address to print shader errors.
 
 ## Mirage
 
-`web/mirage/` is a third-person desert sniper game for phone and desktop browsers. Take a contract, crawl to a viewpoint, work out who is who through the scope, shoot, and get back to the pickup point. There are five contracts: an officer to identify, a relay post to silence, a rival sniper, two commanders who flee, and an open hunt.
+`web/mirage/` is a third-person desert sniper game for phone and desktop browsers. Take a contract, get to the marked viewpoint unseen, work out who is who through the scope, shoot, and leave. There are ten missions: a practice range that teaches the controls, then a checkpoint, a relay post, an officer to identify, an escort, a duel, two commanders who flee, a hill to hold, a 450 m shot in a side wind, and an open hunt. Each has three stars, and finishing one opens the next.
+
+- On a phone, the left thumb walks and the right thumb looks. Tap a person or the scope button to aim, drag anywhere to move the sight, hold Fire to steady your breath and let go to shoot. Pinch or use the slider to zoom.
+- On a computer: WASD, mouse, F or right click for the scope, Shift to steady or run, C to crouch, Z to lie down, X to stand.
+- Settings has three difficulty levels, and the shot help and aim help can be turned off.
 
 - Suit: four parts of the body, each tied with one of six fibres. How hidden you are depends on how well the fibres match the ground you are lying on, your stance and your movement.
 - Rifle: scope, lens cover, barrel, muzzle, support, stock, magazine, ammunition and wrap. Parts change accuracy, bullet speed, noise, sun glint and weight.
-- Bullets drop, drift in the wind and take time to arrive. Money, parts and suit are saved in the browser.
+- Bullets drop, drift in the wind and take time to arrive, and guards hear the shot only when the sound reaches them. Money, parts and suit are saved in the browser.
 
 The game is plain JavaScript with three.js in `lib/`. The Python scripts and `sounds.sh` download the source files to `downloads/` and prepare `build/` (about 32 MB); neither folder is in Git. Run `index.py` last: it writes the file list the loader reads. All models, textures and sounds are CC0 (Poly Haven, Quaternius, MakeHuman, Freesound).
 

@@ -57,7 +57,8 @@ export class Land {
         d = mix(d, vec3(d.xy * .35, 1.), road); d.xy *= 1. - .75 * fr; c = mix(c, c * 1.12, road);
         vec3 gn = normalize(vec3(n.x + d.x * 1.15, n.y * max(d.z, .3), n.z + d.y * 1.15));
         if (w.y > .004) { vec3 bl = pow(abs(n), vec3(4.)); bl /= bl.x + bl.y + bl.z; vec2 ux = vW.zy / 6.5, uz = vW.xy / 6.5, uy = p / 6.5; vec3 rc = texture(uC, vec3(ux, 2.)).rgb * bl.x + texture(uC, vec3(uz, 2.)).rgb * bl.z + texture(uC, vec3(uy, 2.)).rgb * bl.y;
-          vec3 a1 = dn(ux, 2.), a2 = dn(uz, 2.), a3 = dn(uy, 2.); vec3 rn = normalize(n + (vec3(0., a1.y, a1.x) * bl.x + vec3(a2.x, a2.y, 0.) * bl.z + vec3(a3.x, 0., a3.y) * bl.y) * 1.1); float band = ns(vec2(vW.y * .9 + big * 3., big * 4.)); rc *= mix(vec3(.80, .76, .74), vec3(1.16, 1.08, .98), band) * 1.12;
+          { mat2 rq = mat2(.8, .6, -.6, .8); vec3 r2 = texture(uC, vec3(rq * ux / 3.7 + .3, 2.)).rgb * bl.x + texture(uC, vec3(rq * uz / 3.7 + .6, 2.)).rgb * bl.z + texture(uC, vec3(rq * uy / 3.7, 2.)).rgb * bl.y; rc = mix(rc, r2, clamp(smoothstep(.02, .22, px) * .75 + (mid - .5) * .5, 0., .92)); }
+          vec3 a1 = dn(ux, 2.), a2 = dn(uz, 2.), a3 = dn(uy, 2.); vec3 rn = normalize(n + (vec3(0., a1.y, a1.x) * bl.x + vec3(a2.x, a2.y, 0.) * bl.z + vec3(a3.x, 0., a3.y) * bl.y) * 1.1 * (1. - .7 * smoothstep(.03, .2, px))); float band = ns(vec2(vW.y * .9 + big * 3., big * 4.)); rc *= mix(vec3(.80, .76, .74), vec3(1.16, 1.08, .98), band) * 1.12;
           float kr = smoothstep(.25, .75, w.y + (dot(rc, vec3(.5)) - .25) * .7); c = mix(c, rc, kr); gn = normalize(mix(gn, rn, kr)); r = mix(r, .86, kr); }
         c *= mix(.80, 1.16, l0 * .9 + l1 * .55) ; c *= mix(vec3(.93, .90, .88), vec3(1.07, 1.05, 1.02), big); c *= mix(vec3(1.04, .99, .92), vec3(1.), .4 + .6 * w.w);
         c = mix(vec3(dot(c, vec3(.35, .5, .15))), c, .74); gCol = c * vec3(1.50, 1.39, 1.20); gNor = gn; gRough = r; }`;
