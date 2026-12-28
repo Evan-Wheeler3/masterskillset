@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/changeover/](web/changeover) | Changeover, a relaxing voxel game about a movie theater projectionist |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,19 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Changeover
+
+`web/changeover/` is a relaxing voxel game: you are the projectionist of the Luna, a small theater in the 1930s. Thread a reel, light the arc lamp, focus the picture, and switch projectors when the dot blinks in the top right corner. Between reels you can rewind, drink tea or pet the cat. Nothing can be lost: a missed changeover shows a "One moment please" slide until you are ready. Takings buy things for the booth and new films. Progress is saved in the browser.
+
+Everything is generated when the page loads, so there is nothing to build.
+
+    python3 -m http.server -d web/changeover
+
+- `main.js`: the evening, cameras, controls, prices and main loop. `next()` decides the one suggested next step.
+- `films.js`: the five films, three 72-second reels each, with sets, cast, camera cuts and title cards.
+- `projection.js`: the old-print look, title cards, the light beam and bloom.
+- `place.js`: the booth, the hall and the street. `sound.js`: synthesised music and sounds.
+- `vox.js`: voxel models, people, and a baker that stores how much of each lamp reaches every voxel face, so lamps can dim without real-time shadows.
+
+Add `?fast` to run the reels six times faster.

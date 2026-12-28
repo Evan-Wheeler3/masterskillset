@@ -29,7 +29,7 @@ small { display: block; margin-top: 3px; font-size: 15px; opacity: .85; }
 a:focus-visible { outline: 4px solid var(--go); outline-offset: -4px; }
 a:active img { transform: scale(1.03); }
 @media (hover: hover) { a:hover img { transform: scale(1.04); } a:hover h2 { color: var(--go); } }
-@media (min-width: 1001px) { a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } }
+@media (min-width: 1001px) { a:last-child:nth-child(3n) { grid-column: span 2; aspect-ratio: auto; } a:last-child:nth-child(3n+2) { grid-column: 1 / -1; aspect-ratio: 7 / 2; } }
 @media (min-width: 621px) and (max-width: 1000px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } a:last-child:nth-child(even) { grid-column: 1 / -1; aspect-ratio: 5 / 2; } }
 @media (max-width: 620px) { main { grid-template-columns: minmax(0, 1fr); } a, a:first-child { aspect-ratio: 3 / 2; height: auto; } }
 @media (prefers-reduced-motion: reduce) { img { transition: none; } }
@@ -45,6 +45,7 @@ footer { padding: 22px max(20px, env(safe-area-inset-right)) calc(26px + env(saf
   <a href="all-four/"><img src="covers/all-four.jpg" alt=""><div><h2>All Four</h2><p>Command earth, water, fire and air on an island you can wreck.</p></div></a>
   <a href="nothing-moves/"><img src="covers/nothing-moves.jpg" alt=""><div><h2>Nothing moves</h2><p>You guard a museum at night. Some of the exhibits are not exhibits.</p></div></a>
   <a href="on-the-fly/"><img src="covers/on-the-fly.jpg" alt=""><div><h2>On the Fly</h2><p>One day as a housefly, a bucket list, and a grumpy man with a swatter.</p></div></a>
+  <a href="changeover/"><img src="covers/changeover.jpg" alt=""><div><h2>Changeover</h2><p>A slow evening running the projectors at a 1930s movie theater. There is a cat.</p></div></a>
   <a href="https://dailyctp.com/"><img src="covers/daily-ctp.jpg" alt=""><div><h2>Daily CTP</h2><p>One disc golf hole a day, one throw. Land closest to the pin.</p><small>Opens dailyctp.com</small></div></a>
 </main>
 <footer>The 3D games load several megabytes the first time, so Wi-Fi helps. To return to this menu, go back in your browser.</footer>
