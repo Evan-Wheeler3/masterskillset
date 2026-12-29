@@ -156,8 +156,10 @@ export function buildProps(w, tier, face, lv, i, j) {
   return { C, out };
 }
 
+// on some worlds something hunts
+function prowler(w) { const r = new Rng(w.seed ^ 0x3b0d5), h = r.next(); if (r.next() > .72) return []; const id = r.int(1, 2 ** 30), size = r.range(1.0, 1.75); return [{ key: 'life-hunter', body: 'hunter', seed: id, size, name: nameOf(new Rng(id)), noun: r.pick(['stalker', 'prowler', 'ripper']), hp: Math.round(46 * size), bite: Math.round(9 + size * 4), c: { skin: hsl(h, .30, .24), belly: hsl(h + .05, .25, .42), mark: hsl(h + r.range(.3, .6), .75, .42), horn: hsl(h + r.range(.3, .6), .9, .55) }, speed: r.range(1.7, 2.3) }]; }
 // what lives on a world; the page and the journal both ask
 export function speciesOf(w) {
   if (w.giant || !w.air) return []; const r = new Rng(w.seed ^ 0x71fe), h = r.next(), tone = (k, s, l) => hsl(h + k, s, l), glow = w.look.bloom;
-  return ['herd', 'hopper', 'flyer'].map((body, i) => { const q = r.range(-.12, .12) + i * .27, id = r.int(1, 2 ** 30); return { key: 'life-' + body, body, seed: id, size: body === 'herd' ? r.range(1.5, 4.6) : body === 'hopper' ? r.range(.55, 1.1) : r.range(1.0, 2.6), name: nameOf(new Rng(id)), noun: { herd: r.pick(['grazer', 'strider', 'plodder']), hopper: r.pick(['hopper', 'skipper', 'bouncer']), flyer: r.pick(['glider', 'soarer', 'skimmer']) }[body], c: { skin: tone(q, .42, .50), belly: tone(q + .06, .30, .74), mark: tone(q + r.range(.1, .4), .50, .40), horn: glow }, speed: body === 'herd' ? 1.5 : body === 'hopper' ? 3.2 : 11 }; });
+  return ['herd', 'hopper', 'flyer'].map((body, i) => { const q = r.range(-.12, .12) + i * .27, id = r.int(1, 2 ** 30); return { key: 'life-' + body, body, seed: id, size: body === 'herd' ? r.range(1.5, 4.6) : body === 'hopper' ? r.range(.55, 1.1) : r.range(1.0, 2.6), name: nameOf(new Rng(id)), noun: { herd: r.pick(['grazer', 'strider', 'plodder']), hopper: r.pick(['hopper', 'skipper', 'bouncer']), flyer: r.pick(['glider', 'soarer', 'skimmer']) }[body], c: { skin: tone(q, .42, .50), belly: tone(q + .06, .30, .74), mark: tone(q + r.range(.1, .4), .50, .40), horn: glow }, speed: body === 'herd' ? 1.5 : body === 'hopper' ? 3.2 : 11 }; }).concat(prowler(w));
 }

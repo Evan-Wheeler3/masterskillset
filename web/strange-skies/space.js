@@ -40,7 +40,7 @@ export class Rocks {
 }
 
 export class Streaks {
-  constructor(scene, n = 420) { this.n = n; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of [['head', 3], ['tail', 3], ['glow', 4], ['wide', 2]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); this.m = new THREE.Mesh(g, streakMaterial()); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m); this.k = 0; }
+  constructor(scene, n = 760) { this.n = n; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of [['head', 3], ['tail', 3], ['glow', 4], ['wide', 2]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); this.m = new THREE.Mesh(g, streakMaterial()); this.m.frustumCulled = false; this.m.renderOrder = 6; scene.add(this.m); this.k = 0; }
   begin() { this.k = 0; }
   add(h, t, c, bright, w0, w1 = 0) { if (this.k >= this.n) return; const a = this.g.attributes, i = this.k++; h.toArray(a.head.array, i * 3); t.toArray(a.tail.array, i * 3); a.glow.array.set([c[0], c[1], c[2], bright], i * 4); a.wide.array[i * 2] = w0; a.wide.array[i * 2 + 1] = w1; }
   end() { this.g.instanceCount = this.k; this.m.visible = this.k > 0; for (const k of ['head', 'tail', 'glow', 'wide']) this.g.attributes[k].needsUpdate = true; }
