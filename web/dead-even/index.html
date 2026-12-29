@@ -183,6 +183,7 @@ function begin() {
   $('hint').textContent = cuts.length === 0 ? 'Drag to aim. Let go to cut it in half by weight.' : cuts.length === 1 ? 'Even weight, not even size.' : '';
   if (rival !== null && cuts.length) $('hint').textContent = `Your friend got ${rival}. You have ${total()}.`;
   if (rival !== null && !cuts.length) $('hint').textContent = `Beat ${rival}. Drag to aim, let go to cut it in half by weight.`;
+  if (dare && +dare[1] !== day && !cuts.length) $('hint').textContent = `That challenge was for No. ${+dare[1]}. Here is today's. Drag to aim, let go to cut.`;
   $('no').textContent = 'No. ' + day; pips(); fit(); tone(260, .12, .06, 0, 'sine', 420);
 }
 function pips() {
@@ -293,8 +294,7 @@ setInterval(clock, 2e4);
 $('share').onclick = async () => {
   const marks = cuts.map((p, i) => { const s = score(DAILY[i], p); return s >= 95 ? '🎯' : s >= 85 ? '🟩' : s >= 70 ? '🟨' : s >= 45 ? '🟧' : '🟥' }).join('');
   const url = /claude|localhost/.test(location.host) || !/^http/.test(location.protocol) ? '' : `\n${location.origin}${location.pathname}#d${day}-${total()}`, text = `Dead Even No. ${day}: ${total()}/500\n${marks}\nCan you cut closer?${url}`;
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ text }) } catch (e) { if (e.name === 'AbortError') return }
-  try { await navigator.clipboard.writeText(text); $('said').textContent = 'Copied. Send it to a friend.' } catch { $('said').textContent = text }
+  try { await navigator.clipboard.writeText(text); $('said').textContent = url ? 'Challenge link copied. Paste it to a friend.' : 'Copied. Paste it to a friend.' } catch { $('said').textContent = text }
 };
 $('next').onclick = go; $('mute').onclick = () => { sound = !sound; save('sound', sound); drawMute(); wake() };
 
@@ -314,7 +314,7 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => { if (!held || e.pointerId !== held.id) return; const quick = performance.now() - held.at < 160; held = null; if (quick) $('hint').textContent = 'Hold and drag to aim. Let go to cut.'; else chop() });
 cv.addEventListener('pointercancel', () => held = null); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('keydown', e => { const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); blade = clamp(blade + s * (e.shiftKey ? .03 : .004), .01, .99) } else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); wake(); state === 'done' ? go() : chop() } });
-addEventListener('resize', size);
+addEventListener('resize', size); addEventListener('hashchange', () => location.reload());
 drawMute(); size(); begin(); requestAnimationFrame(frame);
 }
 </script>
