@@ -81,7 +81,7 @@ export class Land {
   }
   // taken: the places of things already gathered. A size of nothing hides a plant
   trim(c) {
-    const span = this.w.size0 / 2 ** this.w[c.tier] * .75 + 2, near = (x, y, z, r) => Math.hypot(x - c.C[0], y - c.C[1], z - c.C[2]) < span + r, cut = (this.taken || []).filter(q => near(q[0], q[1], q[2], 0)), homes = (this.w.bases || []).filter(b => near(...b.at, b.reach + 8)); if (!cut.length && !homes.length) return;
+    const span = this.w.size0 / 2 ** this.w[c.tier] * .75 + 2, near = (x, y, z, r) => Math.hypot(x - c.C[0], y - c.C[1], z - c.C[2]) < span + r, cut = (this.taken || []).filter(q => near(q[0], q[1], q[2], 0)), homes = (this.w.bases || []).filter(b => near(...b.at, b.reach + 8)).concat((this.w.clears || []).filter(q => near(...q.at, q.r + 30))); if (!cut.length && !homes.length) return;
     for (const i in c.out) { if (this.w.props[i][0] === 'island') continue; const L = c.out[i]; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (cut.some(q => Math.abs(q[0] - x) < .15 && Math.abs(q[1] - y) < .15 && Math.abs(q[2] - z) < .15) || homes.some(b => b.covers(x, y, z, L[k + 3], L[k + 3] * (SOLID[this.w.props[i][0]] || 0)))) L[k + 3] = 0; } }
   }
   retrim() { for (const c of this.cells.values()) this.trim(c); this.packed = ''; }

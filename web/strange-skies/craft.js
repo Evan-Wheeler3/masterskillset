@@ -14,6 +14,9 @@ export function collect(o, t, type, mats, most, now) { const n = Math.min(waitin
 export const RECIPES = {
   cell: { name: 'Warp cell', what: 'For one jump. Cheaper here than out in space', cost: { crystal: 8, metal: 3 }, do: s => { s.cells++; } },
   patch: { name: 'Suit patch', what: 'Saves you once when your suit gives out', cost: { fiber: 10, metal: 3 }, most: 5, have: s => s.patches || 0, do: s => { s.patches = (s.patches || 0) + 1; } },
+  snack: { name: 'Animal treat', what: 'Hold one near a calm animal and it may follow you', cost: { fiber: 8 }, most: 5, have: s => s.snacks || 0, do: s => { s.snacks = (s.snacks || 0) + 1; } },
+  rover: { name: 'Rover', what: 'Four wheels, and it floats. Call it anywhere on foot', cost: { metal: 24, crystal: 6 }, most: 1, have: s => s.rover ? 1 : 0, do: s => { s.rover = true; } },
+  cells: { name: 'Three warp cells', what: 'Pressed out of star gems from deep caves', cost: { gem: 2 }, do: s => { s.cells += 3; } },
   smelt: { name: 'Two metal', what: 'Melted out of ordinary stone', cost: { stone: 8 }, gives: { metal: 2 } },
   grow: { name: 'Two crystal', what: 'Grown slowly on a metal frame', cost: { metal: 5 }, gives: { crystal: 2 } },
   boards: { name: 'Six wood', what: 'Fiber pressed into boards', cost: { fiber: 8 }, gives: { wood: 6 } },

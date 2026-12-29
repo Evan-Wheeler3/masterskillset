@@ -107,6 +107,11 @@ export const shipMaterial = u => new THREE.ShaderMaterial({ uniforms: { ...u, uB
     vec3 N = faceN(vP), V = -normalize(vP), up = normalize(vP - uC); if (dot(N, V) < 0.) N = -N; vec3 sun = sunAt(vP) * shadow(vP, N), R = reflect(-V, N); float gloss = vK.x, f = .04 + .5 * gloss * pow(1. - max(0., dot(N, V)), 4.); vec3 c = vC.rgb * (sun * max(0., dot(N, uSun)) + ambient(vP, N) * 1.15 + .05);
     c += sun * pow(max(0., dot(R, uSun)), mix(14., 160., gloss)) * mix(.12, 2.2, gloss); c += ambient(vP, R) * f * 2. + gloss * .05 * max(0., R.y); c += vC.rgb * vC.a * mix(.7, 9., uBurn); gl_FragColor = vec4(c, 1.); }` });
 
+// rock underground: only your lamp and the light painted on by glowing things
+export const caveMaterial = u => new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, vertexShader: `${LOGPV}\nattribute vec4 color; attribute vec2 give; varying vec3 vP; varying vec4 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vC = vec4(color.rgb * color.rgb, color.a); gl_Position = projectionMatrix * viewMatrix * w; ${LOGV} }`,
+  fragmentShader: `${LOGPF}\n${LIGHT} varying vec3 vP; varying vec4 vC;
+  void main() { ${LOGF} vec3 N = faceN(vP), V = -normalize(vP); if (dot(N, V) < 0.) N = -N; float up = dot(N, normalize(vP - uC)) * .5 + .5; vec3 c = vC.rgb * (vec3(.040, .044, .062) * (.4 + up) + lampAt(vP, N) * .7) + vC.rgb * vC.a * (1.7 + .2 * sin(uTime * 1.3 + vP.x * .2)); gl_FragColor = vec4(c, 1.); }` });
+
 export const giantMaterial = (u, w) => new THREE.ShaderMaterial({ uniforms: { ...u, uA: v3(...w.look.a), uB: v3(...w.look.b), uD: v3(...w.look.c), uAxis: v3(...w.tilt), uRing: { value: new THREE.Vector2(...w.ring) } }, vertexShader: `${LOGPV}\nvarying vec3 vP, vL; void main() { vL = position; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; ${LOGV} }`,
   fragmentShader: `${LOGPF}\n${LIGHT} uniform vec3 uA, uB, uD, uAxis; uniform vec2 uRing; uniform highp sampler3D uNoise; varying vec3 vP, vL;
   void main() { ${LOGF}
