@@ -8,7 +8,7 @@ here = pathlib.Path(__file__).parent
 def fonts(src):
     from fontTools import subset
     from fontTools.ttLib import TTFont
-    text = ''.join((here / f).read_text() for f in ['world.js', 'stage.js', 'main.js', 'cast.js'])
+    text = ''.join((here / f).read_text() for f in ['world.js', 'stage.js', 'main.js', 'cast.js', 'nights.js'])
     want = {ord(c) for c in text if ord(c) > 0x2E7F}
     css = []
 

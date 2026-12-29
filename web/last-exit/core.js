@@ -12,11 +12,12 @@ const fmtTime = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Mat
 // ---------- saved data ----------
 const Store = {
   key: 'last-exit-1999',
-  data: { set: { shape: 0, scan: 5, shiftX: 0, shiftY: 0, flicker: 1, preview: 0, rumble: 1, music: 8, sfx: 8, bright: 5, calibrated: 0 }, chapter: 0, reached: 0, best: {}, flags: {}, roads: [], done: 0 },
+  data: { set: { shape: 0, scan: 5, shiftX: 0, shiftY: 0, flicker: 1, preview: 0, rumble: 1, music: 8, sfx: 8, bright: 5, calibrated: 0 }, v: 2, chapter: 0, scene: 0, reached: 0, hub: 0, money: 0, tune: {}, paint: 'Arao orange', paints: {}, side: {}, talks: {}, orders: null, jobs: 0, far: 0, best: {}, flags: {}, roads: [], done: 0 },
   load() {
     try {
       const d = JSON.parse(localStorage.getItem(this.key) || 'null');
-      if (d) { Object.assign(this.data.set, d.set); for (const k of ['chapter', 'reached', 'best', 'flags', 'roads', 'done']) if (d[k] != null) this.data[k] = d[k]; }
+      if (d) { Object.assign(this.data.set, d.set); for (const k of Object.keys(this.data)) if (k !== 'set' && k !== 'v' && d[k] != null) this.data[k] = d[k]; if (!d.v) { // Saves from the ten-chapter version keep their place.
+        const at = [0, 1, 2, 3, 5, 6, 8, 10, 12, 13]; this.data.chapter = at[d.chapter] || 0; this.data.reached = at[d.reached] || 0; } }
     } catch (e) { /* storage can be blocked; the game still runs */ }
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* same */ } },
