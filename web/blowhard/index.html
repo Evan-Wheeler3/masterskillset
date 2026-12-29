@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blowhard</title>
+<meta name="claude:search" content="A daily number trivia game played with one thumb. Hold to blow up a balloon while a number climbs, and let go before it passes the true answer and pops. Five questions a day, a score out of 500 and a result to share. Bright cartoon look with a puffing face. In the family of Wordle-style daily games.">
+<meta name="description" content="Hold to blow. Let go before it pops. Five questions a day.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffcf24;--b:#e8262d;--ink:#24123a;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Figtree,system-ui,sans-serif;transition:background .4s;-webkit-tap-highlight-color:transparent}
+h1,h2,.big,button,svg text{font-family:"Titan One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1.08}
+h1,h2,p{margin:0}
+#app{height:100%;min-height:540px;max-width:620px;margin:auto;padding:10px 16px 16px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:28px;flex:1}
+button{font-size:20px;color:var(--ink);background:none;border:0;border-radius:18px;min-height:48px;padding:10px 18px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+#mute{padding:8px;width:48px}#mute svg{display:block;width:30px;margin:auto}
+#pips{display:flex;gap:6px;margin:4px 0 14px}
+#pips i{flex:1;height:26px;border-radius:9px;background:color-mix(in srgb,var(--ink) 14%,transparent);font:800 15px/26px Figtree,sans-serif;text-align:center}
+#pips .now{box-shadow:inset 0 0 0 3px var(--ink)}
+#pips .done{background:var(--paper)}#pips .pop{background:var(--ink);color:#fff}
+#beat{font-weight:700;margin-bottom:8px}
+#q{font-size:clamp(25px,6.6vw,36px);text-wrap:balance;min-height:2.16em}
+#stage{flex:1;min-height:180px;width:100%;touch-action:none;cursor:pointer;overflow:visible}
+#foot{min-height:138px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.main{background:var(--ink);color:#fff;width:100%;font-size:25px;min-height:76px;border-radius:26px;box-shadow:0 7px 0 #0006}
+.main:active,.main.on{transform:translateY(5px);box-shadow:0 2px 0 #0006}
+#hold{touch-action:none}
+#hold,#stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tip{text-align:center;font-weight:700;margin-bottom:12px}
+#res{margin-bottom:12px}
+#res h2{font-size:30px}
+#end{flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:16px}
+.big{font-size:clamp(76px,24vw,128px)}.big small{font-size:.3em}
+#list{background:var(--paper);border-radius:22px;padding:6px 18px;margin:0;list-style:none}
+#list li{display:flex;gap:14px;align-items:center;padding:10px 0;font-size:16px;line-height:1.3}
+#list li+li{border-top:2px solid #24123a1c}
+#list span{flex:1}#list b{font:400 21px "Titan One",sans-serif;text-align:right}
+#list small{display:block;font-size:14px}
+#stats{display:flex;gap:28px;font-weight:700}#stats b{display:block;font:400 30px/1.1 "Titan One",sans-serif}
+.alt{background:var(--paper)}
+.shake{animation:k .35s}
+@keyframes k{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(4px,3px)}}
+@media(max-height:680px){#q{font-size:24px}#pips{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}body{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Blowhard</h1><b id="no"></b><button id="mute" aria-label="Sound" aria-pressed="true"></button></header>
+  <div id="pips"></div>
+  <p id="beat" hidden></p>
+  <h2 id="q"></h2>
+  <svg id="stage" viewBox="0 0 400 500" aria-hidden="true">
+    <ellipse cx="128" cy="494" rx="92" ry="9" fill="#24123a" opacity=".18"/>
+    <path id="tube" d="M150 446C230 482 250 410 200 330" fill="none" stroke="#24123a" stroke-width="13" stroke-linecap="round"/>
+    <path d="M150 446C230 482 250 410 200 330" fill="none" stroke="#fffaf0" stroke-width="6" stroke-linecap="round"/>
+    <g id="man">
+      <path d="M62 494c0-34 130-34 130 0z" fill="#2447d8"/>
+      <circle cx="126" cy="420" r="62" fill="#ffd2ad"/>
+      <path d="M126 482a62 62 0 0 0 54-92c4 46-28 78-94 76a62 62 0 0 0 40 16z" fill="#f0a987"/>
+      <path d="M62 412c-8-62 40-80 78-72 38 6 54 40 48 66-14-26-34-32-58-30-26 2-50 6-68 36z" fill="#5b2a18"/>
+      <g id="cheeks" fill="#ff8a78"><circle id="c1" cx="95" cy="444" r="16"/><circle id="c2" cx="163" cy="444" r="16"/></g>
+      <g id="eyes"><circle cx="106" cy="410" r="11" fill="#fff"/><circle cx="152" cy="410" r="11" fill="#fff"/><g id="pup" fill="#24123a"><circle cx="106" cy="410" r="5.5"/><circle cx="152" cy="410" r="5.5"/></g></g>
+      <g id="brow" stroke="#5b2a18" stroke-width="6" stroke-linecap="round"><path d="M94 393l22-3"/><path d="M142 390l22 3"/></g>
+      <circle id="mouth" cx="130" cy="447" r="9" fill="#7a1f2b"/>
+    </g>
+    <g id="bal"><g id="skin">
+      <path d="M-9 10L0-4L9 10z" fill="var(--b)"/>
+      <path d="M0 0C-60-40-100-90-100-150A100 100 0 0 1 100-150C100-90 60-40 0 0Z" fill="var(--b)"/>
+      <path d="M0 0C60-40 100-90 100-150A100 100 0 0 0 62-228C92-130 40-50 0 0Z" fill="#000" opacity=".15"/>
+      <ellipse cx="-52" cy="-196" rx="15" ry="27" transform="rotate(32 -52 -196)" fill="#fff" opacity=".6"/></g>
+      <text id="num" text-anchor="middle" dominant-baseline="central" fill="#fff"></text>
+    </g>
+    <g id="bits"></g>
+  </svg>
+  <div id="foot">
+    <div id="res" hidden aria-live="polite"><h2 id="rh"></h2><p id="rt"></p></div>
+    <p id="tip"></p>
+    <button id="hold" class="main">Hold to blow</button>
+    <button id="next" class="main" hidden></button>
+  </div>
+  <section id="end" hidden>
+    <div><h2 id="rank"></h2><div class="big"><span id="tot"></span><small> / 500</small></div><p id="vs"></p></div>
+    <ul id="list"></ul>
+    <button id="share" class="main">Share result</button>
+    <p id="said" role="status"></p>
+    <div id="stats"></div>
+    <button id="prac" class="alt">Play a practice round</button>
+    <p id="wait"></p>
+  </section>
+</div>
+<script src="questions.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString('en-US');
+const ROUNDS = 5, RATE = .65;               // RATE: how fast the number climbs. Higher is harder.
+const FIRST = Date.UTC(2026, 11, 29);       // the date of puzzle 1
+const BG = ['#ffcf24', '#ff9fb0', '#7bd6ff', '#ffa552', '#c9b0ff'], BALL = ['#e8262d', '#2447d8', '#e2401b', '#0b7a75', '#c2186b'];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('blowhard-' + k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem('blowhard-' + k, JSON.stringify(v)) } catch {} };
+
+const today = () => { const d = new Date; return Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST) / 864e5) + 1) };
+const day = today(), daily = Array.from({ length: ROUNDS }, (_, i) => DAILY[((day - 1) * ROUNDS + i) % DAILY.length]);
+const dare = location.hash.match(/^#d(\d+)-(\d{1,3})$/), rival = dare && +dare[1] === day && +dare[2] <= 500 ? +dare[2] : null;
+
+let practice = false, set = daily, got = load('day', {});     // got: the number reached each round, or -1 for a pop
+got = got.day === day && Array.isArray(got.got) ? got.got : [];
+let t = 0, holding = false, over = false, last = 0, pressed = 0;
+const pts = (g, i) => g < 0 ? 0 : Math.floor(100 * g / set[i][1]);
+const total = () => got.reduce((s, g, i) => s + pts(g, i), 0);
+const val = () => Math.floor(Math.exp(RATE * t) - 1);
+
+// Sound
+let ac, osc, gain, sound = load('sound', true);
+const wake = () => { if (!ac) try { ac = new AudioContext } catch {} ac?.resume() };
+const tone = (f, at, len, vol = .15, type = 'triangle') => { if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.001, s + len); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + len) };
+const bang = () => { if (!ac || !sound) return; const b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / d.length * 9); const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .7; s.buffer = b; s.connect(g).connect(ac.destination); s.start(); tone(90, 0, .25, .5, 'sine') };
+const hiss = on => { if (on && ac && sound) { osc = ac.createOscillator(); gain = ac.createGain(); osc.type = 'triangle'; gain.gain.value = .07; osc.connect(gain).connect(ac.destination); osc.start() } else if (!on && osc) { osc.stop(); osc = null } };
+const drawMute = () => { $('mute').setAttribute('aria-pressed', sound); $('mute').innerHTML = '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v8h5l7 6V5l-7 6z" fill="currentColor"/>' + (sound ? '<path d="M21 11q3 4 0 8M25 7q6 8 0 16"/>' : '<path d="M21 12l6 6M27 12l-6 6"/>') + '</svg>' };
+$('mute').onclick = () => { sound = !sound; save('sound', sound); drawMute(); hiss(false) };
+
+function draw(mood) {
+  const v = val(), s = Math.min(1.24, .42 + .078 * RATE * t), wob = holding && !calm ? Math.sin(t * 38) * Math.min(2.2, t * .22) : 0;
+  $('bal').setAttribute('transform', `translate(200 330) rotate(${wob})`);
+  $('skin').setAttribute('transform', `scale(${s})`);
+  const txt = fmt(v), n = $('num'); n.textContent = txt;
+  n.setAttribute('y', -150 * s); n.setAttribute('font-size', s * 170 / Math.max(txt.length * .62, 1.2));
+  const puff = holding ? Math.min(1, .35 + t / 13) : 0;
+  $('c1').setAttribute('r', 16 + puff * 17); $('c2').setAttribute('r', 16 + puff * 17);
+  $('c1').setAttribute('cx', 95 - puff * 12); $('c2').setAttribute('cx', 163 + puff * 12);
+  $('cheeks').setAttribute('fill', `color-mix(in srgb,#e8262d ${puff * 75}%,#ff8a78)`);
+  $('man').setAttribute('transform', `translate(${wob * .8} 0)`);
+  $('pup').setAttribute('transform', mood === 'pop' ? 'translate(0 -1)' : 'translate(3 -4)');
+  $('brow').setAttribute('transform', mood === 'pop' ? 'translate(0 -5)' : holding ? 'translate(0 5)' : '');
+  $('mouth').setAttribute('r', mood === 'pop' ? 14 : 9);
+}
+function frame(now) {
+  if (!holding) return;
+  t += Math.min(.05, (now - last) / 1000); last = now;
+  if (osc) osc.frequency.value = 150 + t * 48 + Math.sin(t * 30) * 7;
+  if (val() > set[got.length][1]) return finish(true);
+  draw(); requestAnimationFrame(frame);
+}
+function start() {
+  if (over || holding) return;
+  wake(); holding = true; pressed = t; last = performance.now(); hiss(true);
+  $('hold').classList.add('on'); $('hold').textContent = 'Let go to stop'; $('tip').textContent = '';
+  requestAnimationFrame(frame);
+}
+// lock=false when the browser took the press away (a call, a switched tab): the round waits instead of ending.
+function stop(lock) {
+  if (!holding) return;
+  if (lock && val() >= 1 && t - pressed > .25) return finish(false);
+  holding = false; hiss(false); $('hold').classList.remove('on'); $('hold').textContent = 'Hold to blow';
+  $('tip').textContent = 'Keep holding. Letting go locks in your number.'; draw();
+}
+function finish(pop) {
+  holding = false; over = true; hiss(false); $('hold').classList.remove('on');
+  const i = got.length, [, ans, note] = set[i], v = val(); got.push(pop ? -1 : v);
+  if (!practice) { save('day', { day, got }); if (got.length === ROUNDS) record() }
+  draw(pop ? 'pop' : '');
+  if (pop) {
+    $('bal').style.display = 'none'; bang(); navigator.vibrate?.(120); burst();
+    if (!calm) { $('app').classList.add('shake'); setTimeout(() => $('app').classList.remove('shake'), 400) }
+  } else { const p = pts(v, i); [523, 659, 784, 1047].slice(0, p > 89 ? 4 : p > 59 ? 3 : 2).forEach((f, k) => tone(f, k * .09, .3)) }
+  const p = pts(got[i], i);
+  $('rh').textContent = pop ? `Pop! It was ${fmt(ans)}` : p === 100 ? `Exactly ${fmt(ans)}! 100 points` : `${p} point${p === 1 ? '' : 's'}. It was ${fmt(ans)}`;
+  $('rt').textContent = note;
+  $('res').hidden = false; $('tip').hidden = true; $('hold').hidden = true;
+  $('next').hidden = false; $('next').textContent = got.length === ROUNDS ? 'See my score' : 'Next question'; $('next').disabled = true;
+  setTimeout(() => { $('next').disabled = false; $('next').focus({ preventScroll: true }) }, 450);
+  pips();
+}
+function burst() {
+  const s = Math.min(1.24, .42 + .078 * RATE * t), y = 330 - 150 * s;
+  $('bits').innerHTML = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283, r = (i % 2 ? 60 : 105) * s; return `<path d="M-13-7Q0-17 14-4Q7 11-6 9Z" fill="${BALL[got.length - 1]}" transform="translate(${200 + Math.cos(a) * r} ${y + Math.sin(a) * r}) rotate(${i * 67}) scale(${.8 + i % 3 * .4})"/>` }).join('') +
+    `<text x="200" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${72 * s + 14}" fill="#24123a" transform="rotate(-7 200 ${y})">POP!</text>`;
+}
+function pips() {
+  $('pips').innerHTML = Array.from({ length: ROUNDS }, (_, i) => i < got.length ? `<i class="done${got[i] < 0 ? ' pop' : ''}">${got[i] < 0 ? 'Pop' : pts(got[i], i)}</i>` : `<i class="${i === got.length ? 'now' : ''}"></i>`).join('');
+}
+function round() {
+  const i = got.length; $('no').textContent = practice ? 'Practice' : 'No. ' + day;
+  if (i >= ROUNDS) return end();
+  t = 0; over = false; $('end').hidden = true; for (const e of ['pips', 'q', 'stage', 'foot', 'hold', 'tip']) $(e).hidden = false, $(e).style.display = '';
+  $('res').hidden = $('next').hidden = true; $('bal').style.display = ''; $('bits').innerHTML = '';
+  document.body.style.setProperty('--bg', BG[i]); document.body.style.setProperty('--b', BALL[i]);
+  $('q').textContent = set[i][0]; $('hold').textContent = 'Hold to blow';
+  $('tip').textContent = i ? '' : 'Let go before it passes the answer, or it pops.';
+  $('beat').hidden = practice || rival === null; $('beat').textContent = `Your friend scored ${rival} today. You have ${total()}.`;
+  pips(); draw();
+}
+function record() {
+  const s = load('stats', { n: 0, streak: 0, best: 0, last: 0 });
+  if (s.last === day) return;
+  save('stats', { n: s.n + 1, streak: s.last === day - 1 ? s.streak + 1 : 1, best: Math.max(s.best, total()), last: day });
+}
+function end() {
+  for (const e of ['pips', 'q', 'stage', 'foot', 'beat']) $(e).style.display = 'none';
+  $('end').hidden = false; const n = total(), s = load('stats', null);
+  $('rank').textContent = n >= 450 ? 'Full of it, and right' : n >= 350 ? 'Serious lungs' : n >= 250 ? 'Solid puff' : n >= 120 ? 'Slow leak' : 'Flat';
+  $('tot').textContent = n;
+  $('vs').textContent = practice || rival === null ? '' : n > rival ? `You beat your friend's ${rival}.` : n === rival ? `Dead level with your friend.` : `Your friend is ahead with ${rival}.`;
+  $('list').innerHTML = got.map((g, i) => `<li><span>${set[i][0]}<small>${g < 0 ? 'Popped' : 'You stopped at ' + fmt(g)}. Answer: ${fmt(set[i][1])}</small></span><b>${g < 0 ? 'Pop' : pts(g, i)}</b></li>`).join('');
+  $('share').hidden = practice; $('said').textContent = '';
+  $('stats').innerHTML = s && !practice ? [['Played', s.n], ['Day streak', s.streak], ['Best', s.best]].map(([a, b]) => `<div><b>${+b}</b>${a}</div>`).join('') : '';
+  $('prac').textContent = practice ? 'Practise again' : 'Play a practice round'; tick();
+}
+function tick() {
+  if ($('end').hidden) return;
+  if (today() !== day) return $('wait').textContent = 'A new puzzle is ready. Reload the page to play it.';
+  const d = new Date, m = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 6e4);
+  $('wait').textContent = `Next puzzle in ${Math.floor(m / 60)} h ${m % 60} min.`;
+}
+setInterval(tick, 2e4);
+
+function shareText() {
+  const marks = got.map((g, i) => g < 0 ? '💥' : pts(g, i) === 100 ? '🎯' : pts(g, i) >= 80 ? '🎈' : pts(g, i) >= 50 ? '😮‍💨' : '🫧').join('');
+  const link = /claude|localhost/.test(location.host) || !/^http/.test(location.protocol) ? '' : `\n${location.origin}${location.pathname}#d${day}-${total()}`;
+  return `Blowhard No. ${day}: ${total()}/500\n${marks}${link}`;
+}
+$('share').onclick = async () => {
+  const text = shareText();
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ text }) } catch (e) { if (e.name === 'AbortError') return }
+  try { await navigator.clipboard.writeText(text); $('said').textContent = 'Copied. Paste it anywhere.' } catch { $('said').textContent = text }
+};
+$('prac').onclick = () => { practice = true; got = []; set = PRACTICE.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).slice(0, ROUNDS).map(a => a[1]).sort((a, b) => a[1] - b[1]); round(); scrollTo(0, 0) };
+$('next').onclick = round;
+
+for (const el of [$('hold'), $('stage')]) {
+  el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId) } catch {} start() });
+  el.addEventListener('pointerup', () => stop(true));
+  el.addEventListener('pointercancel', () => stop(false));
+}
+addEventListener('contextmenu', e => { if (!$('foot').contains(e.target) && !$('stage').contains(e.target)) return; e.preventDefault() });
+const key = e => (e.code === 'Space' || e.code === 'Enter') && $('end').hidden && !over && document.activeElement !== $('mute');
+addEventListener('keydown', e => { if (key(e)) { e.preventDefault(); if (!e.repeat) start() } });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') stop(true) });
+addEventListener('blur', () => stop(false));
+document.addEventListener('visibilitychange', () => document.hidden && stop(false));
+drawMute(); round();
+}
+</script>
+</body>
+</html>
