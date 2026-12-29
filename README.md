@@ -12,7 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
-| [web/blowhard/](web/blowhard) | Blowhard, a daily number trivia game. No build step; questions are in `questions.js`. Publish with `scripts/publish_pages.sh blowhard web/blowhard` |
+| [web/dead-even/](web/dead-even) | Dead Even, a daily game about cutting objects in half by weight. Objects are in `objects.js`; run `node weigh.mjs` after changing them |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
