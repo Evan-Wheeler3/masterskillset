@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Exit 1999</title>
+<meta name="claude:search" content="A story-driven anime racing game made for an old 4:3 television and a PS5 controller. You play a night courier in a city no road leaves, building and driving the way out through ten chapters of animated cutscenes, races and chases. Cel-shaded 1990s anime look with neon expressways. Also has a free road builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts.css">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#game { display: block; width: 100vw; height: 100vh; cursor: none; outline: 0; }
+#msg { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; color: #fff; font: 800 22px/1.4 "Saira", Arial, sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="msg">Loading</div>
+<script src="core.js"></script>
+<script src="audio.js"></script>
+<script src="render.js"></script>
+<script src="world.js"></script>
+<script src="cast.js"></script>
+<script src="story.js"></script>
+<script src="stage.js"></script>
+<script src="drive.js"></script>
+<script src="draft.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

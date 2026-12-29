@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/last-exit/](web/last-exit) | Last Exit 1999, an anime story and racing game for a CRT TV and a PS5 controller |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,18 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Last Exit 1999
+
+`web/last-exit/` is a story-driven anime racing game made for an old 4:3 TV fed by a computer, played with a PS5 controller or a keyboard. Ten chapters of drawn cutscenes, nine driving missions, two boards where you build the road you then drive, and a free road builder. All art, music and sound are made in code; there are no asset files apart from two fonts.
+
+Open `web/last-exit/index.html` in Chrome or Edge, or pack it into one file that works offline:
+
+    python3 web/last-exit/build.py "Last Exit 1999.html"
+
+- `story.js`: the script, missions and boards. `stage.js` plays the scenes, `cast.js` draws the characters.
+- `drive.js`, `draft.js`: driving and road building. `world.js`, `render.js`: the city and the WebGL 2 renderer.
+- `core.js`: saves, settings and controller input. `audio.js`: music and sound. `main.js`: menus and TV setup.
+- `fonts.css`: Saira and Dela Gothic One (SIL Open Font License 1.1), cut down to the characters used. After adding Japanese text, rebuild it with `build.py --fonts`.
+
+The first screen fits the picture to the TV. If the picture looks squashed, set Picture shape to Fill screen.
