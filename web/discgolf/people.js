@@ -68,8 +68,10 @@ function lip(name) {
   if (LIPS[name]) return LIPS[name]; const c = document.createElement('canvas'); c.width = 256; c.height = 192; const k = c.getContext('2d'); k.translate(128, 96); k.lineJoin = k.lineCap = 'round'; const line = (w, col) => { k.lineWidth = w; k.strokeStyle = col; k.stroke(); }, fill = col => { k.fillStyle = col; k.fill(); };
   if (name === 'grin') { k.beginPath(); k.moveTo(-104, -34); k.quadraticCurveTo(0, 4, 104, -34); k.quadraticCurveTo(84, 78, 0, 80); k.quadraticCurveTo(-84, 78, -104, -34); k.closePath(); fill('#5a1016'); k.save(); k.clip(); k.beginPath(); k.ellipse(0, 78, 52, 34, 0, 0, 7); fill('#d4545c'); k.beginPath(); k.moveTo(-110, -44); k.quadraticCurveTo(0, 0, 110, -44); k.lineTo(96, 12); k.quadraticCurveTo(0, 42, -96, 12); fill('#fffdf4'); for (let x = -66; x < 90; x += 33) { k.beginPath(); k.moveTo(x, -40); k.lineTo(x * .93, 40); line(3, '#cfc7b8'); } k.restore(); k.beginPath(); k.moveTo(-104, -34); k.quadraticCurveTo(0, 4, 104, -34); k.quadraticCurveTo(84, 78, 0, 80); k.quadraticCurveTo(-84, 78, -104, -34); line(9, '#7c2f2c'); }
   else if (name === 'frown') { k.beginPath(); k.moveTo(-74, 40); k.quadraticCurveTo(0, -56, 74, 40); k.quadraticCurveTo(0, -14, -74, 40); fill('#4b0d12'); line(12, '#7c2f2c'); }
+  else if (name === 'flat') { k.beginPath(); k.moveTo(-46, 8); k.lineTo(46, 8); line(11, '#7c2f2c'); }
   else if (name === 'scream') { k.beginPath(); k.ellipse(0, 4, 66, 84, 0, 0, 7); fill('#42090e'); k.save(); k.clip(); k.beginPath(); k.ellipse(0, 88, 46, 44, 0, 0, 7); fill('#d4545c'); k.beginPath(); k.ellipse(0, -84, 60, 24, 0, 0, 7); fill('#fffdf4'); k.restore(); k.beginPath(); k.ellipse(0, 4, 66, 84, 0, 0, 7); line(10, '#7c2f2c'); }
   else if (name === 'smooch') { k.beginPath(); k.ellipse(0, -10, 40, 24, 0, 0, 7); k.ellipse(0, 22, 36, 24, 0, 0, 7); fill('#d23b4e'); k.beginPath(); k.ellipse(0, 6, 17, 12, 0, 0, 7); fill('#5a1016'); }
+  else if (name === 'talk') { k.beginPath(); k.ellipse(0, 6, 52, 40, 0, 0, 7); fill('#42090e'); k.save(); k.clip(); k.beginPath(); k.ellipse(0, 46, 36, 24, 0, 0, 7); fill('#d4545c'); k.fillStyle = '#fffdf4'; k.fillRect(-60, -40, 120, 20); k.restore(); k.beginPath(); k.ellipse(0, 6, 52, 40, 0, 0, 7); line(9, '#7c2f2c'); }
   else { k.beginPath(); k.moveTo(-70, 8); for (let i = 0; i <= 14; i++) k.lineTo(-70 + i * 10, 8 + (i % 2 ? -14 : 14)); line(13, '#5f7a2a'); }
   const t = LIPS[name] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
@@ -87,7 +89,7 @@ export class Golfer {
   dress(look) {
     const same = JSON.stringify(look); if (same === this.worn) return; this.worn = same; this.look = look; if (this.body) { this.root.remove(this.body); this.body.traverse(o => o.material?.dispose()); }
     const g = this.body = new THREE.Group(), J = kit.joints[look.build], b = look.build; this.rest = J.map(p => V(...p)); this.bones = J.map(() => { const o = new THREE.Bone(); g.add(o); return o; }); const S = this.skeleton = new THREE.Skeleton(this.bones, this.rest.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))), flat = cast(this.plane);
-    const put = (name, m) => { for (const [mat, shade] of [[m, 0], [flat, 1]]) { const o = new THREE.SkinnedMesh(kit.geo[name], mat); o.bind(S, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = !shade; if (shade) o.renderOrder = 2; g.add(o); } };
+    const put = (name, m) => { for (const [mat, shade] of [[m, 0], [flat, 1]]) { const o = new THREE.SkinnedMesh(kit.geo[name], mat); o.bind(S, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = !shade; if (shade) o.renderOrder = 2; g.add(o); if (!shade) this.part[name.replace(/\d/, '')] = o; } }; this.part = {};
     put(`skin${b}`, cloth(SKINS[look.skin], .62)); if (look.legs < 3) put(`calf${b}`, cloth(SKINS[look.skin], .62)); put(`shirt${b}`, soften(cloth(SHIRTS[look.shirt][0], .9), this.jig)); put(`${look.legs > 2 ? 'pants' : 'short'}${b}`, soften(cloth(LEGS[look.legs][0], .92), this.jig)); put(`shoes${b}`, cloth('#6d7078', .8)); put(`hair${look.hair}`, cloth(TONES[look.tone], .75, look.hat > 0)); put('shades', cloth('#0b0d10', .18)); this.shades = g.children.slice(-2); this.mask = null; this.was = null; if (look.hat) put(`hat${look.hat - 1}`, cloth([, '#2b3440', '#8d8a5c', '#7d2f2b'][look.hat], .92));
     g.scale.setScalar(b ? .945 : 1.01); this.root.add(g); if (this.disc) g.add(this.disc);
   }
@@ -162,5 +164,5 @@ export class Golfer {
     }
     for (const [i, x, y, z, t] of [[10, p.rfx, p.rfy, p.rfz, p.rft], [13, p.lfx, p.lfy, p.lfz, p.lft]]) { const from = on(hq, i, 0, hip), a = t * D, to = V(x, R[i + 2].y + y + this.up(x, z) * k, z), pole = V(Math.sin(a * .6 + p.ht * D * .4), 0, -Math.cos(a * .6 + p.ht * D * .4)); const [end] = this.limb(i, from, to, pole, R[i + 1].distanceTo(R[i]), R[i + 2].distanceTo(R[i + 1]), 0); this.set(i + 2, end, turn(t, -y * 120, 0)); }
   }
-  gone() { this.root.removeFromParent(); this.body.traverse(o => o.material?.dispose()); this.skeleton.dispose(); }
+  gone() { this.root.removeFromParent(); this.body.traverse(o => { for (const m of [].concat(o.material || [])) m.dispose(); }); this.skeleton.dispose(); }
 }

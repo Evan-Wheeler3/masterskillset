@@ -1,6 +1,16 @@
 // The cutscenes of Zebra Mode. Each is a list of things that happen, in order. stage.js says what s can do, and scenes.js says when each may be picked.
 // To add one: write it here under its name, and add the name to a pool in scenes.js. Each has a setup, the joke and a payoff, with one thing to look at at a time.
 import * as THREE from 'three';
+import { up1 } from './up1.js';
+import { up2 } from './up2.js';
+import { up3 } from './up3.js';
+import { up4 } from './up4.js';
+import { up5 } from './up5.js';
+import { down1 } from './down1.js';
+import { down2 } from './down2.js';
+import { down3 } from './down3.js';
+import { down4 } from './down4.js';
+import { down5 } from './down5.js';
 import { Stage, ease, mat, mesh, paint, scoreOf, spring } from './stage.js';
 
 const G = (...kids) => { const g = new THREE.Group(); if (kids.length) g.add(...kids); return g; }, ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = mesh(new THREE.SphereGeometry(r, 20, 14), m, x, y, z); o.scale.set(sx, sy, sz); return o; }, box = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z), tube = (a, b, h, m, x, y, z) => mesh(new THREE.CylinderGeometry(a, b, h, 16), m, x, y, z), D = Math.PI / 180;
@@ -88,6 +98,7 @@ const CUTS = {
     s.frame([.2, 2.4, 4.2], [0, .3, Z - .4], { w: 2.2, h: 2.4 }); yield .5; s.sfx('boing'); yield* s.tween(.6, k => flat(1 - spring(k))); g.over = null; g.root.scale.setScalar(1); track.visible = false; g.mode = 'stand'; s.stand(g, 0, Z, 0, 1); s.puff({ at: s.at(0, .8, Z), n: 14, color: '#fff', speed: 1, up: .6, size: .16, life: .5 }); s.say(g, 'I\u2019m fine.', 1.1); g.act('shrug'); yield 1.2;
   },
 };
+for (const f of [up1, up2, up3, up4, up5, down1, down2, down3, down4, down5]) Object.assign(CUTS, f);
 export const names = Object.keys(CUTS);
 // Starts one. If this page does not know it (an old page and a newer server), the score still plays
 export const show = ({ cut, d, one, ...set }) => new Stage({ ...set, seed: cut.seed, score: scoreOf(d, one), act: CUTS[cut.id] || function* (s) { s.star.act(cut.pool === 'up' ? 'cheer' : 'cry'); yield 1.5; } });
