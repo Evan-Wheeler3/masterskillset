@@ -4,6 +4,7 @@ import { BAG, DISCS, ROOM, WAYS, baseOf, play, wayOf } from './flight.js';
 import { rng } from './hole.js';
 import { blocked } from './stand.js';
 import { MOODS, skyOf } from './mood.js';
+import { SCENES } from './scenes.js';
 
 export const PARS = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], FEET = [316, 312, 272, 369, 228, 182, 193, 185, 335, 300, 230, 276, 218, 435, 252, 231, 294, 366];
 export const PLAYERS = 6, MOST = 10, TAP = 1.1;   // players in a round. Throws on one hole before you pick up. Metres from the pin where the last one is a tap-in
@@ -17,9 +18,9 @@ export const tidy = (s, most = 14) => [...String(s ?? '').normalize('NFKC').repl
 const LOOK = { build: 2, skin: 6, hair: 5, tone: 6, hat: 4, shirt: 10, legs: 6 };
 export const lookOf = l => Object.fromEntries(Object.entries(LOOK).map(([k, n]) => [k, Number.isInteger(l?.[k]) && l[k] >= 0 && l[k] < n ? l[k] : 0]));
 export const bagOf = b => { const o = [...new Set(Array.isArray(b) ? b : [])].filter(i => Number.isInteger(i) && DISCS[i]).slice(0, ROOM).sort((a, b) => a - b); return o.some(i => DISCS[i].kind === 'Putter') && o.length > 1 ? o : [...BAG]; };
-export const optsOf = o => { const list = pick(o?.list, ['all', 'front', 'back', 'one'], 'all'); return { list, hole: Number.isInteger(o?.hole) && o.hole >= 1 && o.hole <= 18 ? o.hole : 1, mood: pick(o?.mood, ['sun', ...Object.keys(MOODS)], 'sun'), wind: pick(o?.wind, Object.keys(WINDS), 'some') }; };
+export const optsOf = o => { const list = pick(o?.list, ['all', 'front', 'back', 'one'], 'all'); return { list, hole: Number.isInteger(o?.hole) && o.hole >= 1 && o.hole <= 18 ? o.hole : 1, mood: pick(o?.mood, ['sun', ...Object.keys(MOODS)], 'sun'), wind: pick(o?.wind, Object.keys(WINDS), 'some'), ...o?.zebra === true && { zebra: true } }; };
 
-export const fresh = (opts, seed) => ({ phase: 'lobby', opts: optsOf(opts), seed: seed >>> 0, host: null, players: [], list: [], k: 0, order: [], at: {}, cards: {}, turn: null, ready: [], seq: 0 });
+export const fresh = (opts, seed) => ({ phase: 'lobby', opts: optsOf(opts), seed: seed >>> 0, host: null, players: [], list: [], k: 0, order: [], at: {}, cards: {}, turn: null, ready: [], seq: 0, last: null, wild: false, shown: { up: [], down: [] } });
 export const person = (S, id) => S.players.find(p => p.id === id);
 export const holeOf = S => S.list[S.k], par = S => PARS[holeOf(S) - 1];
 // One wind crosses the whole park, and shifts a little from hole to hole. north: the way the hole runs, as a compass bearing in radians
@@ -68,6 +69,13 @@ export function legal(t, p) {
   const w = wayOf(t); if (w.hand && t.hand !== w.hand || !num(t.tilt - baseOf(t), -w.give - 5, w.give + 5) || !num(t.loft, -5, w.loft[1] + 5)) foul('throw');
   return { disc: t.disc, hand: t.hand, power: +t.power.toFixed(4), aim: +t.aim.toFixed(2), tilt: +t.tilt.toFixed(1), loft: +t.loft.toFixed(1), putt: !!t.putt, ...t.way && { way: t.way } };
 }
+// Zebra Mode: the cutscene for a finished hole. Every one in the pool is seen before any comes back, and never the same one twice in a row
+export function scene(S, over_, one) {
+  const pool = one || over_ < 0 ? 'up' : over_ > 0 ? 'down' : null; if (!pool) return null; const all = SCENES[pool], was = (S.shown ||= { up: [], down: [] })[pool].filter(i => all.includes(i)), last = was.at(-1);
+  let left = all.filter(i => !was.includes(i)); if (!left.length) { left = all.filter(i => i !== last || all.length === 1); was.length = 0; } const r = rng(S.seed + 7919 * (S.seq + 1)); r(); const id = left[Math.floor(r() * left.length)]; S.shown[pool] = [...was, id]; return { pool, id, seed: Math.floor(r() * 2 ** 31) };
+}
+// Who may speed up what is playing for everyone: whoever threw. The host may if that was a computer player or someone who has gone
+export const hurries = (S, id) => { const p = person(S, S.last); return !!p && (p.id === id || S.host === id && (!!p.bot || p.gone || !p.on)); };
 const round = v => +v.toFixed(3);
 function thrown(S, p, raw, hole) {
   const a = S.at[p.id], from = { ...a.lie }, away = Math.hypot(from.x - hole.pin.x, from.z - hole.pin.z), e = { kind: 'throw', id: p.id, from, hole: S.k }; if (S.turn !== p.id) foul('turn');
@@ -78,7 +86,7 @@ function thrown(S, p, raw, hole) {
     if (o.in) { a.done = 'in'; a.long = round(away); a.near = a.n === 1 ? 0 : a.near; }
     else { if (a.n === 1 && !o.ob) a.near = round(o.far); if (o.ob) { a.pen++; a.lie = drop(hole, o.last); } else a.lie = stance(hole, x, z); a.lie = { x: round(a.lie.x), z: round(a.lie.z) }; a.disc = o.ob ? null : e.rest; if (a.n + a.pen >= MOST) a.done = 'up'; }
   }
-  e.lie = { ...a.lie }; e.n = a.n; e.pen = a.pen; e.done = a.done; follow(S, hole.pin); return e;
+  e.lie = { ...a.lie }; e.n = a.n; e.pen = a.pen; e.done = a.done; S.last = p.id; if (S.opts.zebra && e.done) { const c = scene(S, e.n + e.pen - par(S), e.in && e.n === 1); if (c) e.cut = c; } follow(S, hole.pin); return e;
 }
 
 // Everything a player can do. hole: the land of the hole being played (real.js). Returns what happened, for the page to show
@@ -87,7 +95,8 @@ export function act(S, id, m, hole) {
   if (m.do === 'throw') e = thrown(S, p, m.t, hole);
   else if (m.do === 'me') { if (S.phase === 'lobby') p.name = S.players.some(q => q !== p && q.name.toLowerCase() === tidy(m.name).toLowerCase()) ? p.name : tidy(m.name) || p.name; if (m.look) p.look = lookOf(m.look); if (m.bag && S.phase === 'lobby') p.bag = bagOf(m.bag); }
   else if (m.do === 'opts') { if (!host || S.phase !== 'lobby') foul('host'); S.opts = optsOf(m.opts); }
-  else if (m.do === 'start') { if (!host || S.phase !== 'lobby') foul('host'); S.phase = 'play'; S.list = S.opts.list === 'one' ? [S.opts.hole] : LISTS[S.opts.list]; S.k = 0; S.players = S.players.filter(q => q.on); S.order = []; begin(S); }
+  else if (m.do === 'start') { if (!host || S.phase !== 'lobby') foul('host'); S.phase = 'play'; S.wild = !!S.opts.zebra; S.list = S.opts.list === 'one' ? [S.opts.hole] : LISTS[S.opts.list]; S.k = 0; S.players = S.players.filter(q => q.on); S.order = []; begin(S); }
+  else if (m.do === 'zebra') { if (!host || S.phase !== 'play') foul('host'); const { zebra, ...rest } = S.opts; S.opts = m.on ? { ...rest, zebra: true } : rest; if (m.on) S.wild = true; e.on = !!m.on; }   // switched during a round. A round that was ever wild keeps its stats apart
   else if (m.do === 'ready') { if (S.phase !== 'play' || !S.over || m.k !== S.k) foul('late'); if (!S.ready.includes(id)) S.ready.push(id); e = onward(S) || e; }
   else if (m.do === 'skip') { const q = person(S, S.turn); if (S.phase !== 'play' || !q || q === p || q.id !== m.who || q.on && !(host && m.slow)) foul('skip'); q.away = true; e.who = q.id; follow(S, hole.pin); }
   else if (m.do === 'back') { if (!p.away) return null; p.away = false; if (S.phase === 'play' && !S.over) follow(S, hole.pin); }

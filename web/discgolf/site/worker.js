@@ -1,7 +1,7 @@
 // The server for rounds with friends. Each round is one Room, found by its invite code. The Room runs the same rules and physics as the page (round.js, flight.js),
 // so where a disc lands and whose turn it is are decided here, never by a player's phone.
 import { DurableObject } from 'cloudflare:workers';
-import { Foul, act, add, fresh, holeOf, onward, person, skyFor, windOf } from '../round.js';
+import { Foul, act, add, fresh, holeOf, hurries, onward, person, skyFor, windOf } from '../round.js';
 import { place } from '../real.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE = /^[A-HJKMNP-Z2-9]{5}$/, IDLE = 36e5 * 36;   // no I, L, O, 0 or 1, which look alike. A round nobody touches for a day and a half is deleted
@@ -48,7 +48,9 @@ export class Room extends DurableObject {
     try {
       if (m.do === 'hello') return await this.hello(w, m); if (!id) return;
       if (m.do === 'aim') { if (this.S.turn === id) this.all({ type: 'aim', id, a: { aim: num(m.aim), power: num(m.power), tilt: num(m.tilt), disc: Number.isInteger(m.disc) ? m.disc : 0, hand: m.hand === -1 ? -1 : 1, putt: !!m.putt, ...['roll', 'tomahawk', 'thumber', 'grenade'].includes(m.way) && { way: m.way } } }, w); return; }
-      if (m.do === 'walk') { if (this.S.phase === 'play' && this.S.turn !== id) this.all({ type: 'walk', id, x: clip(m.x), z: clip(m.z), v: Math.max(0, Math.min(8, num(m.v))) }, w); return; }
+      if (m.do === 'walk') { if (this.S.phase === 'play' && (this.S.turn !== id || this.S.opts.zebra)) this.all({ type: 'walk', id, x: clip(m.x), z: clip(m.z), v: Math.max(0, Math.min(11, num(m.v))) }, w); return; }
+      if (m.do === 'move') { if (this.S.phase === 'play' && this.S.opts.zebra && Number.isInteger(m.i) && m.i >= -1 && m.i < 40) this.all({ type: 'move', id, i: m.i }, w); return; }   // -1: a jump. The rest are emotes, in moves.js
+      if (m.do === 'fast') { if (typeof m.key === 'string' && /^[\w.]{1,40}$/.test(m.key) && hurries(this.S, id)) this.all({ type: 'fast', key: m.key, on: !!m.on }, w); return; }
       if (m.do === 'say') { if (Number.isInteger(m.i) && m.i >= 0 && m.i < 12) this.all({ type: 'say', id, i: m.i }, w); return; }
       const hole = this.S.phase === 'play' ? await land(this.env, this.S) : null; if (hole && holeOf(this.S) !== +hole.real.id.split('-')[1]) return;   // the hole changed while its land was being read
       const e = act(this.S, id, m, hole); if (e) this.tell(e); if (m.do === 'leave') { this.forget(id); w.serializeAttachment(null); w.close(1000, 'left'); }
