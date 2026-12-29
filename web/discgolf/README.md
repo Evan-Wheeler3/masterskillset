@@ -12,7 +12,7 @@ A full disc golf game on the 18 holes of Crockett Park: a bag of discs, putting,
 | `bots.js` | Computer players |
 | `game.js`, `index.html`, `card.js` | The page: controls, cameras, screens, scorecard, stats |
 | `people.js`, `people.py` | The golfers. `people.py` makes `look/people.bin` |
-| `scenes.js`, `titles.js`, `cuts.js`, `up1-5.js`, `down1-5.js`, `kit.js`, `stage.js`, `moves.js` | Zebra Mode: which cutscenes there are, their titles, the scenes (good scores in `up`, bad in `down`), the props and characters they share, the stage they play on, and the emotes | `toon.js` draws the ink outlines and cartoon faces the Zebra Mode scenes use.
+| `scenes.js`, `titles.js`, `cuts.js`, `up1-5.js`, `down1-5.js`, `kit.js`, `stage.js`, `moves.js` | Zebra Mode: which cutscenes there are, their titles, the scenes (good scores in `up`, bad in `down`), the props and characters they share, the stage they play on, and the emotes. `toon.js` draws the ink outlines and cartoon faces |
 | `site/worker.js` | The server. Each round is one Durable Object, found by its code |
 | `courses/` | The holes, made by the tools in `web/ctp` |
 
