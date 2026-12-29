@@ -94,6 +94,7 @@ input::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 28p
 .score { position: absolute; inset: calc(9% + var(--t)) 0 auto; text-align: center; opacity: 0; } .score.on { opacity: 1; } .word { white-space: nowrap; font: 700 min(calc(178vw / var(--n)), 34vw, 25vh)/.92 var(--big); } .word b { display: inline-block; font-weight: 700; will-change: transform; } .whose { display: inline-block; margin-top: 12px; background: #0b0b0f; color: #fff; font: 700 30px/1 var(--big); padding: 7px 18px 10px; border-radius: 13px; }
 .gold b { color: #ffd23f; text-shadow: 0 2px 0 #fff4b8, 0 5px 0 #d08a00, 0 9px 0 #9a5c00, 0 13px 22px rgb(60 30 0 / .7); } .birdie b { color: #fff; text-shadow: 0 4px 0 #22a7e8, 0 8px 0 #0b5fa5, 0 12px 20px rgb(6 30 70 / .6); } .bogey b { color: #ff9a5c; text-shadow: 0 4px 0 #b5431f, 0 8px 0 #6d220c, 0 12px 20px rgb(40 8 0 / .6); } .fire b { color: #fff1a8; text-shadow: 0 -4px 8px #ffd23f, 0 -10px 16px #ff8a1e, 0 -20px 28px #ff3b1e, 0 5px 0 #a81708, 0 10px 0 #4d0600; }
 @media (prefers-reduced-motion: reduce) { .zebra { animation: none; } }
+#scenes summary{padding:12px 4px;font-weight:700;cursor:pointer}#scenes button{display:block;width:100%;padding:10px 16px;margin-bottom:6px;white-space:normal;text-align:left}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
 </head>

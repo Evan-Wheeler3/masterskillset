@@ -12,7 +12,7 @@ A full disc golf game on the 18 holes of Crockett Park: a bag of discs, putting,
 | `bots.js` | Computer players |
 | `game.js`, `index.html`, `card.js` | The page: controls, cameras, screens, scorecard, stats |
 | `people.js`, `people.py` | The golfers. `people.py` makes `look/people.bin` |
-| `scenes.js`, `cuts.js`, `stage.js`, `moves.js` | Zebra Mode: which cutscenes there are, the scenes, the stage they play on, and the emotes |
+| `scenes.js`, `titles.js`, `cuts.js`, `up1-5.js`, `down1-5.js`, `kit.js`, `stage.js`, `moves.js` | Zebra Mode: which cutscenes there are, their titles, the scenes (good scores in `up`, bad in `down`), the props and characters they share, the stage they play on, and the emotes |
 | `site/worker.js` | The server. Each round is one Durable Object, found by its code |
 | `courses/` | The holes, made by the tools in `web/ctp` |
 
@@ -20,7 +20,7 @@ A full disc golf game on the 18 holes of Crockett Park: a bag of discs, putting,
 
 The same holes and scoring, with sprinting, jumping, emotes and a cutscene for every hole that is not a par. Nothing in it changes a throw, a lie or a score, and its stats are kept apart.
 
-There are two pools, good and bad. The server picks the scene, so everyone sees the same one. To add a scene, write it in `cuts.js` and add its name to a pool in `scenes.js`.
+There are two pools, good and bad. The server picks the scene, so everyone sees the same one. To add a scene, write it in one of the `up` or `down` files, add its name to a pool in `scenes.js` and its title to `titles.js`.
 
 Only the player who threw can fast forward, in every mode, and it speeds up for everyone. The host can for computer players and for someone who has left.
 
