@@ -4,6 +4,8 @@ import { GRID, toDir, toFace } from './planets.js';
 import { DETAIL, landMaterial, seaMaterial, propMaterial, landShade, propShade, worldUniforms } from './shaders.js';
 import { plant } from './shapes.js';
 import { Life } from './life.js';
+import { gives } from './gather.js';
+import { SOLID } from './shapes.js';
 
 // Shares jobs between a few workers, nearest first. Without workers it builds a little at a time on the page itself.
 export class Pool {
@@ -69,20 +71,33 @@ export class Land {
   // hand the graphics card every plant that could be on screen right now
   pack(frustum) {
     if (!this.props) this.growProps(); const w = this.w, use = [], root = this.root.position, cam = this.cam, A = this.anchor = this.anchor && Math.hypot(this.anchor[0] - cam[0], this.anchor[1] - cam[1], this.anchor[2] - cam[2]) < 1500 ? this.anchor : cam.map(Math.round);
-    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => this.cells.set(key, { ...o, used: this.tick, tier: t })); continue; } c.used = this.tick; sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : t === 'far' ? 140 : 40); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
+    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => { const c = { ...o, used: this.tick, tier: t }; this.trim(c); this.cells.set(key, c); }); continue; } c.used = this.tick; sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : t === 'far' ? 140 : 40); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
     this.live = use; { const s = use.map(c => c.id ||= ++ids).join() + A; if (s === this.packed) return; this.packed = s; } this.props.forEach((m, i) => {
       let n = 0; for (const c of use) if (c.out[i]) n += c.out[i].length / 8; const g = m.geometry; m.visible = n > 0; g.instanceCount = n; if (!n) return;
       if (n > m.userData.cap) { const cap = m.userData.cap = Math.max(64, n * 1.6 | 0); if (m.userData.live) g.dispose(); m.userData.live = true; for (const k of ['at', 'info']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } }
-      const P = g.attributes.at.array, Q = g.attributes.info.array; let o = 0; for (const c of use) { const L = c.out[i]; if (!L) continue; const x = c.C[0] - A[0], y = c.C[1] - A[1], z = c.C[2] - A[2]; for (let k = 0; k < L.length; k += 8, o += 4) { P[o] = L[k] + x; P[o + 1] = L[k + 1] + y; P[o + 2] = L[k + 2] + z; P[o + 3] = L[k + 3]; Q[o] = L[k + 4]; Q[o + 1] = L[k + 5]; Q[o + 2] = L[k + 6]; Q[o + 3] = L[k + 7]; } }
+      const P = g.attributes.at.array, Q = g.attributes.info.array; let o = 0; for (const c of use) { const L = c.out[i]; if (!L) continue; const x = c.C[0] - A[0], y = c.C[1] - A[1], z = c.C[2] - A[2]; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; P[o] = L[k] + x; P[o + 1] = L[k + 1] + y; P[o + 2] = L[k + 2] + z; P[o + 3] = L[k + 3]; Q[o] = L[k + 4]; Q[o + 1] = L[k + 5]; Q[o + 2] = L[k + 6]; Q[o + 3] = L[k + 7]; o += 4; } } g.instanceCount = o / 4; m.visible = o > 0;
       for (const k of ['at', 'info']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, o); a.needsUpdate = true; } m.position.set(...A); m.updateMatrixWorld();
     });
   }
+  // taken: the places of things already gathered. A size of nothing hides a plant
+  trim(c) {
+    const span = this.w.size0 / 2 ** this.w[c.tier] * .75 + 2, near = (x, y, z, r) => Math.hypot(x - c.C[0], y - c.C[1], z - c.C[2]) < span + r, cut = (this.taken || []).filter(q => near(q[0], q[1], q[2], 0)), homes = (this.w.bases || []).filter(b => near(...b.at, b.reach + 8)); if (!cut.length && !homes.length) return;
+    for (const i in c.out) { if (this.w.props[i][0] === 'island') continue; const L = c.out[i]; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (cut.some(q => Math.abs(q[0] - x) < .15 && Math.abs(q[1] - y) < .15 && Math.abs(q[2] - z) < .15) || homes.some(b => b.covers(x, y, z, L[k + 3], L[k + 3] * (SOLID[this.w.props[i][0]] || 0)))) L[k + 3] = 0; } }
+  }
+  retrim() { for (const c of this.cells.values()) this.trim(c); this.packed = ''; }
+  take(t) { t.c.out[t.i][t.k + 3] = 0; this.packed = ''; }
+  // the nearest thing worth gathering along a direction from an eye, close enough to me
+  target(e, d, me, reach) {
+    let best = null; for (const c of this.live || []) { if (c.tier === 'huge' || Math.hypot(c.C[0] - me[0], c.C[1] - me[1], c.C[2] - me[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 60) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (!gives(shape, 1, c.tier)) continue; const L = c.out[i]; for (let k = 0; k < L.length; k += 8) {
+      const s = L[k + 3]; if (!s) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2], wide = s * (SOLID[shape] || .3), far = Math.hypot(x - me[0], y - me[1], z - me[2]) - wide; if (far > reach) continue; const l = Math.hypot(x, y, z), n = c.tier === 'near' ? 2 : 5, tall = Math.min(s * .8, 7);
+      for (let q = 0; q < n; q++) { const h = tall * (q + .5) / n / l, p = [x * (1 + h) - e[0], y * (1 + h) - e[1], z * (1 + h) - e[2]], m = Math.hypot(...p), a = Math.acos(Math.min(1, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / m)) - Math.min(.5, wide / m), cost = Math.max(0, a) + far * .02; if (a < .16 && (!best || cost < best.cost)) best = { cost, c, i: +i, k, shape, tier: c.tier, size: s, at: [x, y, z], p: [e[0] + p[0], e[1] + p[1], e[2] + p[2]] }; } } } } return best;
+  }
   // tall things within reach of a point, so the ship can park clear of them and nobody walks through a tree: [x, y, z, size, shape]
-  tall(p, r) { const out = []; for (const c of this.live || []) { if (c.tier === 'near' || Math.hypot(c.C[0] - p[0], c.C[1] - p[1], c.C[2] - p[2]) > r + this.w.size0 / 2 ** this.w[c.tier] + 400) continue; for (const i in c.out) { const L = c.out[i], shape = this.w.props[i][0]; if (shape === 'island') continue; for (let k = 0; k < L.length; k += 8) { const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.hypot(x - p[0], y - p[1], z - p[2]) < r + L[k + 3]) out.push([x, y, z, L[k + 3], shape, +i]); } } } return out; }
+  tall(p, r) { const out = []; for (const c of this.live || []) { if (c.tier === 'near' || Math.hypot(c.C[0] - p[0], c.C[1] - p[1], c.C[2] - p[2]) > r + this.w.size0 / 2 ** this.w[c.tier] + 400) continue; for (const i in c.out) { const L = c.out[i], shape = this.w.props[i][0]; if (shape === 'island') continue; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.hypot(x - p[0], y - p[1], z - p[2]) < r + L[k + 3]) out.push([x, y, z, L[k + 3], shape, +i]); } } } return out; }
   // the thing you are looking at: from an eye, along a direction, no farther than a reach. skip: shapes nobody writes home about
   seek(e, d, reach, skip) {
     let best = null; const look = (x, y, z, s, key, mid) => { const u = [x, y, z].map(v => v / this.w.R), p = [x + u[0] * s * mid - e[0], y + u[1] * s * mid - e[1], z + u[2] * s * mid - e[2]], l = Math.hypot(...p), t = l - s * .4; if (t > reach || l < .5) return; const c = (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / l, a = Math.acos(Math.min(1, c)) - Math.min(.5, s * .25 / l), cost = a + l * .004; if (a < .20 && (!best || cost < best.cost)) best = { cost, key, p: [e[0] + p[0], e[1] + p[1], e[2] + p[2]], l }; };
-    for (const c of this.live || []) { if (Math.hypot(c.C[0] - e[0], c.C[1] - e[1], c.C[2] - e[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 300) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (skip.has(shape)) continue; const L = c.out[i], mid = shape === 'island' ? 0 : .45; for (let k = 0; k < L.length; k += 8) { const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.abs(x - e[0]) + Math.abs(y - e[1]) + Math.abs(z - e[2]) < (reach + L[k + 3]) * 1.8) look(x, y, z, L[k + 3], shape, mid); } } }
+    for (const c of this.live || []) { if (Math.hypot(c.C[0] - e[0], c.C[1] - e[1], c.C[2] - e[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 300) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (skip.has(shape)) continue; const L = c.out[i], mid = shape === 'island' ? 0 : .45; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.abs(x - e[0]) + Math.abs(y - e[1]) + Math.abs(z - e[2]) < (reach + L[k + 3]) * 1.8) look(x, y, z, L[k + 3], shape, mid); } } }
     for (const [x, y, z, s, k] of this.life?.all || []) look(x, y, z, s, k.key, k.body === 'flyer' ? 0 : .6); return best;
   }
   // floating islands are the only props the ship can bump into: gives [center, radius] near a point

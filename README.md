@@ -131,18 +131,19 @@ Add `?check` to the address to print shader errors.
 
 `web/strange-skies/` is a space exploration game for PS5 controller, keyboard or touch. One piece of text makes a whole star system: planets, moons, a ringed giant, asteroids and a sky with a quasar. You fly from space to the ground without a loading screen, land, get out and explore on foot with a jetpack. Every world has its own plants, animals and ruins to scan into a journal. Discoveries and trade earn credits, and trading posts and a space station sell parts for a ship built from sections. The ship, credits, position and journal are saved in the browser.
 
-This is step 1 of 5: flight and worlds. Still to come: walking, scanning and a journal; the ship builder, money and shops; bases, characters and weapons; travel between stars, creatures and combat.
+Rocks, plants and crystals can be gathered with a beam and used to build bases, which stay where you put them. Still to come: characters and weapons, travel between stars, creatures and combat.
 
 There is nothing to build. All shapes, colors and sounds are generated; only three.js comes along, in `lib/`.
 
     python3 -m http.server -d web/strange-skies
-    node web/strange-skies/test.mjs          # checks worlds, prices and ships without a browser
+    node web/strange-skies/test.mjs          # checks worlds, prices, ships and bases without a browser
 
 - `planets.js`: the generator. `KINDS` holds each kind of world: land shape, ground colors and what grows there. Add a kind there to add a world. `rng.js` has the seeded random numbers and noise.
 - `worker.js`: runs the generator off the page's main thread. `land.js` decides which tiles are needed and draws them; tiles split in four as you get closer and melt into each other.
 - `shaders.js`: light, shadows, air, clouds, seas, sky and post-processing. The camera always sits at 0,0,0 and the universe moves, so nothing jitters at large distances.
 - `space.js`: sky, stars, giant, asteroids, meteors, comet. `shapes.js`: plants and rocks.
 - `ship.js`: the ship as separate parts on fixed joints (`PARTS`, `STARTER`), ready for the ship builder.
+- `gather.js`: what each plant and rock gives, and how much fits in the pack. `base.js`: the building pieces (`PIECES`, `SETS`), where they may go, how they look and what they stop.
 - `flight.js`: how the ship moves and lands. `input.js`: controller, keyboard and touch. `audio.js`: engine, wind and music.
 - `main.js`: frame loop, camera, screen text and menus. It lowers the resolution when the frame rate drops.
 

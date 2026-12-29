@@ -11,7 +11,7 @@ export const GOODS = {
 };
 export const KIT = { // for the suit; each level: price and what it multiplies
   tank: { name: 'Jetpack tank', what: 'Fly longer', steps: [[600, 1.5], [1500, 2.1], [3600, 3]] }, jet: { name: 'Jetpack thrust', what: 'Climb faster', steps: [[800, 1.25], [2200, 1.55]] },
-  boots: { name: 'Spring boots', what: 'Walk and run faster', steps: [[500, 1.18], [1600, 1.4]] }, scope: { name: 'Scanner lens', what: 'Scan from farther away', steps: [[450, 1.7], [1400, 2.8]] },
+  boots: { name: 'Spring boots', what: 'Walk and run faster', steps: [[500, 1.18], [1600, 1.4]] }, tool: { name: 'Gathering beam', what: 'Gather faster', steps: [[700, 1.6], [2400, 2.6]] }, scope: { name: 'Scanner lens', what: 'Scan from farther away', steps: [[450, 1.7], [1400, 2.8]] },
 };
 export const kitOf = s => Object.fromEntries(Object.entries(KIT).map(([k, o]) => [k, s?.[k] ? o.steps[Math.min(s[k], o.steps.length) - 1][1] : 1]));
 // a place: { key, type, name }. market[key][good] = [how far trade has pushed the price, when]; it settles back with time

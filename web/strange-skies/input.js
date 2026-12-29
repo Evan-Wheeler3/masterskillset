@@ -1,7 +1,7 @@
 // One set of commands from a PS5 or other controller, a keyboard and mouse, or a touch screen.
 const dead = v => { const a = Math.abs(v); return a < .12 ? 0 : Math.sign(v) * ((a - .12) / .88) ** 1.35; };
 export const NAMES = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'share', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'pad'];
-const KEYS = { Space: 'cross', KeyF: 'square', Enter: 'cross', KeyV: 'triangle', KeyQ: 'l1', KeyE: 'r1', KeyG: 'up', KeyT: 'right', KeyR: 'left', Escape: 'options', KeyM: 'options', Backspace: 'circle' };
+const KEYS = { Space: 'cross', KeyF: 'square', Enter: 'cross', KeyV: 'triangle', KeyQ: 'l1', KeyE: 'r1', KeyG: 'up', KeyT: 'right', KeyR: 'left', Escape: 'options', KeyM: 'options', Backspace: 'circle', KeyB: 'build', KeyZ: 'style', KeyX: 'cut', KeyH: 'down' };
 // Some browsers do not know the controller's layout. This is the order a PS5 pad reports in that case.
 const RAW = { cross: 1, circle: 2, square: 0, triangle: 3, l1: 4, r1: 5, l2: 6, r2: 7, share: 8, options: 9, l3: 10, r3: 11, ps: 12, pad: 13 };
 export class Input {
@@ -23,7 +23,7 @@ export class Input {
       if (live) this.kind = 'pad'; this.lx += m[0]; this.ly -= m[1]; this.rx = m[2]; this.ry = m[3]; this.r2 = Math.max(this.r2, b('r2')); this.l2 = Math.max(this.l2, b('l2'));
     }
     for (const [n, v] of Object.entries(this.touch.hold)) if (v) { if (n === 'r2' || n === 'l2') this[n] = 1; else now[n] = true; } for (const n in this.tap) now[n] = true; this.tap = {};
-    this.zoom = this.touch.hold.r2 || this.touch.hold.l2 ? 0 : this.r2 - this.l2; this.raw = this.ly; if (flip) this.ly = -this.ly; this.lx = Math.max(-1, Math.min(1, this.lx)); this.ly = Math.max(-1, Math.min(1, this.ly)); this.was = this.now; this.now = now;
+    this.run = k('ShiftLeft') || k('ShiftRight'); this.use = !!(k('KeyE') || (g && now.r2) || this.touch.hold.use); this.zoom = this.touch.hold.r2 || this.touch.hold.l2 ? 0 : this.r2 - this.l2; this.raw = this.ly; if (flip) this.ly = -this.ly; this.lx = Math.max(-1, Math.min(1, this.lx)); this.ly = Math.max(-1, Math.min(1, this.ly)); this.was = this.now; this.now = now;
   }
   hit(n) { return !!this.now[n] && !this.was[n]; }
   held(n) { return !!this.now[n]; }
