@@ -28,26 +28,26 @@ const out = await page.evaluate(() => {
       }
     });
     const total = mass.reduce((a, b) => a + b), share = o.parts.filter(p => p.rho).map((p, k) => Math.round(100 * mass.reduce((a, m, i) => a + (owner[i] === o.parts.indexOf(p) ? m : 0), 0) / total));
-    const poses = o.poses.map(r => {
+    const r = o.turn || 0;
+    {
       const c = Math.cos(r * Math.PI / 180), s = Math.sin(r * Math.PI / 180), at = i => { const x = i % W + X0 + .5 - 200, y = Math.floor(i / W) + Y0 + .5 - 150; return [x * c - y * s, x * s + y * c] };
       const box = [1e9, 1e9, -1e9, -1e9];
       seen.forEach((v, i) => { if (!v) return; const [x, y] = at(i); box[0] = Math.min(box[0], x - .5); box[1] = Math.min(box[1], y - .5); box[2] = Math.max(box[2], x + .5); box[3] = Math.max(box[3], y + .5) });
       const w = box[2] - box[0], cum = new Float64Array(N + 1);
       mass.forEach((m, i) => { if (!m) return; const a = at(i)[0] - .5 - box[0]; for (let n = 0; n <= N; n++) cum[n] += m * Math.min(1, Math.max(0, n / N * w - a)) });
-      return { r, box: box.map(v => Math.round(v * 10) / 10), cum: [...cum].map(v => Math.round(1e4 * v / total)) };
-    });
-    res[id] = { share, poses };
+      res[id] = { share, box: box.map(v => Math.round(v * 10) / 10), cum: [...cum].map(v => Math.round(1e4 * v / total)) };
+    }
   }
   return res;
 });
 await browser.close();
 let bad = 0;
-for (const [id, o] of Object.entries(out)) for (const p of o.poses) {
+for (const [id, p] of Object.entries(out)) {
   const n = p.cum.findIndex(v => v >= 5000), half = (n - (p.cum[n] - 5000) / (p.cum[n] - p.cum[n - 1])) / 160;
   // The finest blade step in the game moves it about 0.09% of the object's width. Off by 1% costs 5 points.
   let steep = 0; for (let i = 1; i < 161; i++) steep = Math.max(steep, (p.cum[i] - p.cum[i - 1]) / 100 * 160 * .0009 * 5);
   const ok = steep <= 2 && p.cum[0] === 0 && p.cum[160] === 10000 && p.cum.every((v, i) => !i || v >= p.cum[i - 1]); if (!ok) bad++;
-  console.log(ok ? 'ok  ' : 'BAD ', id.padEnd(10), String(p.r).padStart(4) + '°', 'half at', half.toFixed(3), ' points per finest step', steep.toFixed(2), Math.abs(half - .5) < .02 ? ' <- dead centre, too easy?' : '', p === o.poses[0] ? ' shares ' + o.share : '');
+  console.log(ok ? 'ok  ' : 'BAD ', id.padEnd(10), 'half at', half.toFixed(3), ' points per finest step', steep.toFixed(2), Math.abs(half - .5) < .02 ? ' <- dead centre, too easy?' : '', ' shares ' + p.share);
 }
 fs.writeFileSync(dir + '/weights.js', '// Made by weigh.mjs. Do not edit.\n// cum: ten-thousandths of the weight left of the blade, at 161 even steps across the object.\nconst WEIGHTS = {\n' + Object.entries(out).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(',\n') + '\n};\n');
 console.log(bad ? bad + ' unfair' : 'All fair'); process.exit(bad ? 1 : 0);
