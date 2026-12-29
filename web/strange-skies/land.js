@@ -34,7 +34,9 @@ const N = GRID + 1, tileIndex = (() => {
 })();
 let ids = 0;
 const sphere = new THREE.Sphere(), D = [0, 0, 0], TIERS = ['huge', 'far', 'mid', 'near'];
-export const SEEN = { near: 190, mid: 560, far: 1650, huge: 7000 };
+export const SEEN = { near: 190, mid: 560, far: 1650, huge: 7000, full: 330, thin: 1 };
+// how many numbers of a list to use: grass can be thinned out
+const used = (c, L) => c.tier === 'near' && SEEN.thin < 1 ? Math.ceil(L.length / 8 * SEEN.thin) * 8 : L.length;
 
 export class Land {
   constructor(scene, w, pool) {
@@ -66,19 +68,24 @@ export class Land {
   // how detailed the ground right below the camera is, from 0 to 1
   fine() { if (!this.dir) return 0; const [f, a, b] = toFace(this.dir); let n = this.tops[f]; while (n.kids) { const i = Math.floor((a + 1) / 2 * 2 ** (n.l + 1)), j = Math.floor((b + 1) / 2 * 2 ** (n.l + 1)), k = n.kids.find(k => k.i === i && k.j === j); if (!k?.mesh) break; n = k; } return n.mesh ? n.l / this.w.levels : 0; }
   tidy() { const look = n => { if (!n.kids) return; if (this.tick - (n.split || 0) > 90) { n.kids.forEach(k => this.drop(k)); n.kids = null; } else n.kids.forEach(look); }; this.tops.forEach(look); for (const [k, c] of this.cells) if (this.tick - c.used > 200) this.cells.delete(k); }
-  growProps() { this.props = this.w.props.map(([shape, tier], i) => { const s = plant(shape, this.w.look, this.w.seed + i * 77), g = s.geometry(true), far = SEEN[tier], m = new THREE.Mesh(g, propMaterial(this.u, far)); m.frustumCulled = false; m.userData.shade = tier === 'near' ? null : propShade(this.u, far); m.userData.cap = 0; this.root.add(m); return m; }); this.anchor = null; this.packed = ''; this.life = new Life(this); }
-  clearProps() { for (const m of this.props) { this.root.remove(m); m.geometry.dispose(); m.material.dispose(); m.userData.shade?.dispose(); } this.props = null; this.life.dispose(); this.life = null; this.live = null; this.cells.clear(); }
+  growProps() {
+    const mesh = (g, tier, mat, shade) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.shade = shade; m.userData.cap = 0; m.userData.tier = tier; this.root.add(m); return m; };
+    this.props = this.w.props.map(([shape, tier], i) => { const seed = this.w.seed + i * 77, far = SEEN[tier], m = mesh(plant(shape, this.w.look, seed).geometry(true), tier, propMaterial(this.u, far), tier === 'near' ? null : propShade(this.u, far)); /* trees far away get by with fewer corners */ if (tier === 'far') m.low = mesh(plant(shape, this.w.look, seed, true).geometry(true), tier, m.material, m.userData.shade); return m; }); this.anchor = null; this.packed = ''; this.life = new Life(this); }
+  // draw distances changed
+  retune() { if (!this.props) return; for (const m of this.props) for (const k of [m.material, m.userData.shade]) if (k) k.uniforms.uFar.value = SEEN[m.userData.tier]; this.packed = ''; }
+  clearProps() { for (const m of this.props) { if (m.low) { this.root.remove(m.low); m.low.geometry.dispose(); } this.root.remove(m); m.geometry.dispose(); m.material.dispose(); m.userData.shade?.dispose(); } this.props = null; this.life.dispose(); this.life = null; this.live = null; this.cells.clear(); }
   // hand the graphics card every plant that could be on screen right now
   pack(frustum) {
     if (!this.props) this.growProps(); const w = this.w, use = [], root = this.root.position, cam = this.cam, A = this.anchor = this.anchor && Math.hypot(this.anchor[0] - cam[0], this.anchor[1] - cam[1], this.anchor[2] - cam[2]) < 1500 ? this.anchor : cam.map(Math.round);
-    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => { const c = { ...o, used: this.tick, tier: t }; this.trim(c); this.cells.set(key, c); }); continue; } c.used = this.tick; sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : t === 'far' ? 140 : 40); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
-    this.live = use; { const s = use.map(c => c.id ||= ++ids).join() + A; if (s === this.packed) return; this.packed = s; } this.props.forEach((m, i) => {
-      let n = 0; for (const c of use) if (c.out[i]) n += c.out[i].length / 8; const g = m.geometry; m.visible = n > 0; g.instanceCount = n; if (!n) return;
-      if (n > m.userData.cap) { const cap = m.userData.cap = Math.max(64, n * 1.6 | 0); if (m.userData.live) g.dispose(); m.userData.live = true; for (const k of ['at', 'info']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } }
-      const P = g.attributes.at.array, Q = g.attributes.info.array; let o = 0; for (const c of use) { const L = c.out[i]; if (!L) continue; const x = c.C[0] - A[0], y = c.C[1] - A[1], z = c.C[2] - A[2]; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; P[o] = L[k] + x; P[o + 1] = L[k + 1] + y; P[o + 2] = L[k + 2] + z; P[o + 3] = L[k + 3]; Q[o] = L[k + 4]; Q[o + 1] = L[k + 5]; Q[o + 2] = L[k + 6]; Q[o + 3] = L[k + 7]; o += 4; } } g.instanceCount = o / 4; m.visible = o > 0;
-      for (const k of ['at', 'info']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, o); a.needsUpdate = true; } m.position.set(...A); m.updateMatrixWorld();
-    });
+    for (const [t, n, d] of this.near) { const key = t + n.key, c = this.cells.get(key); if (!c) { this.pool.ask(key, d / n.size + .3, { w: w.i, tier: t, f: n.f, l: n.l, i: n.i, j: n.j }, o => { const c = { ...o, used: this.tick, tier: t }; this.trim(c); this.cells.set(key, c); }); continue; } c.used = this.tick; c.dist = d; c.full = t !== 'far' || d < SEEN.full * (c.full ? 1.12 : 1); sphere.center.set(c.C[0] + root.x, c.C[1] + root.y, c.C[2] + root.z); sphere.radius = n.size * .8 + (t === 'huge' ? 400 : t === 'far' ? 140 : 40); if (d < 160 || frustum.intersectsSphere(sphere)) use.push(c); }
+    this.live = use; /* nearest first, so a shadow can draw only the first few */ use.sort((a, b) => a.dist - b.dist); { const s = use.map(c => (c.id ||= ++ids) * (c.full ? 1 : -1)).sort((a, b) => a - b).join() + A; if (s === this.packed && this.tick - this.packedAt < 40) return; this.packed = s; this.packedAt = this.tick; } this.props.forEach((m, i) => { this.fill(m, i, use.filter(c => c.full), A); if (m.low) this.fill(m.low, i, use.filter(c => !c.full), A); });
   }
+  fill(m, i, use, A) { {
+      let n = 0; for (const c of use) if (c.out[i]) n += used(c, c.out[i]) / 8; const g = m.geometry; m.visible = n > 0; g.instanceCount = n; m.userData.some = [0, 0]; if (!n) return;
+      if (n > m.userData.cap) { const cap = m.userData.cap = Math.max(64, n * 1.6 | 0); if (m.userData.live) g.dispose(); m.userData.live = true; for (const k of ['at', 'info']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } }
+      const P = g.attributes.at.array, Q = g.attributes.info.array; let o = 0; const some = m.userData.some; for (const c of use) { const L = c.out[i]; if (!L) continue; const x = c.C[0] - A[0], y = c.C[1] - A[1], z = c.C[2] - A[2]; for (let k = 0, e = used(c, L); k < e; k += 8) { if (!L[k + 3]) continue; P[o] = L[k] + x; P[o + 1] = L[k + 1] + y; P[o + 2] = L[k + 2] + z; P[o + 3] = L[k + 3]; Q[o] = L[k + 4]; Q[o + 1] = L[k + 5]; Q[o + 2] = L[k + 6]; Q[o + 3] = L[k + 7]; o += 4; } if (c.dist < 110) some[0] = o / 4; if (c.dist < 900) some[1] = o / 4; } g.instanceCount = o / 4; m.visible = o > 0;
+      for (const k of ['at', 'info']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, o); a.needsUpdate = true; } m.position.set(...A); m.updateMatrixWorld();
+    } }
   // taken: the places of things already gathered. A size of nothing hides a plant
   trim(c) {
     const span = this.w.size0 / 2 ** this.w[c.tier] * .75 + 2, near = (x, y, z, r) => Math.hypot(x - c.C[0], y - c.C[1], z - c.C[2]) < span + r, cut = (this.taken || []).filter(q => near(q[0], q[1], q[2], 0)), homes = (this.w.bases || []).filter(b => near(...b.at, b.reach + 8)).concat((this.w.clears || []).filter(q => near(...q.at, q.r + 30))); if (!cut.length && !homes.length) return;
@@ -88,7 +95,7 @@ export class Land {
   take(t) { t.c.out[t.i][t.k + 3] = 0; this.packed = ''; }
   // the nearest thing worth gathering along a direction from an eye, close enough to me
   target(e, d, me, reach) {
-    let best = null; for (const c of this.live || []) { if (c.tier === 'huge' || Math.hypot(c.C[0] - me[0], c.C[1] - me[1], c.C[2] - me[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 60) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (!gives(shape, 1, c.tier)) continue; const L = c.out[i]; for (let k = 0; k < L.length; k += 8) {
+    let best = null; for (const c of this.live || []) { if (c.tier === 'huge' || Math.hypot(c.C[0] - me[0], c.C[1] - me[1], c.C[2] - me[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 60) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (!gives(shape, 1, c.tier)) continue; const L = c.out[i]; for (let k = 0, end = used(c, L); k < end; k += 8) {
       const s = L[k + 3]; if (!s) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2], wide = s * (SOLID[shape] || .3), far = Math.hypot(x - me[0], y - me[1], z - me[2]) - wide; if (far > reach) continue; const l = Math.hypot(x, y, z), n = c.tier === 'near' ? 2 : 5, tall = Math.min(s * .8, 7);
       for (let q = 0; q < n; q++) { const h = tall * (q + .5) / n / l, p = [x * (1 + h) - e[0], y * (1 + h) - e[1], z * (1 + h) - e[2]], m = Math.hypot(...p), a = Math.acos(Math.min(1, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / m)) - Math.min(.5, wide / m), cost = Math.max(0, a) + far * .02; if (a < .16 && (!best || cost < best.cost)) best = { cost, c, i: +i, k, shape, tier: c.tier, size: s, at: [x, y, z], p: [e[0] + p[0], e[1] + p[1], e[2] + p[2]] }; } } } } return best;
   }

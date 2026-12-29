@@ -5,7 +5,7 @@ import { Noise } from './rng.js';
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
 export const FAR = 4e6;
 export const DETAIL = { reach: 2.1 };           // a tile splits in four when it is closer than this many times its own size
-export const U = { time: { value: 0 }, sunC: v3(1, 1, 1), lampP: v3(), lampD: v3(0, 0, -1), lamp: { value: 0 }, noise: { value: null }, shade0: { value: null }, shade1: { value: null }, shadeM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, shadeOn: { value: 0 }, wind: { value: 1 } };
+export const U = { time: { value: 0 }, sunC: v3(1, 1, 1), lampP: v3(), lampD: v3(0, 0, -1), lamp: { value: 0 }, noise: { value: null }, shade0: { value: null }, shade1: { value: null }, shadeM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, shadeOn: { value: 0 }, reach: { value: 2.1 }, wind: { value: 1 } };
 
 export function noiseTexture() { // tiles in every direction
   const n = 48, d = new Uint8Array(n * n * n * 2), N = [new Noise(11), new Noise(12)], tile = (s, x, y, z, f) => { const w = (v, k) => v * f / n - k * f; let t = 0; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) t += s.at(w(x, i), w(y, j), w(z, k)) * (i ? x / n : 1 - x / n) * (j ? y / n : 1 - y / n) * (k ? z / n : 1 - z / n); return t; };
@@ -32,7 +32,7 @@ const LOGV = '\n#include <logdepthbuf_vertex>\n', LOGPV = '#include <common>\n#i
 // what a planet tells every material on it
 export function worldUniforms(w) {
   const sky = w.look.sky, m = Math.max(...sky, .001), b = sky.map(c => (.12 + .93 * c / m) * .15 * w.air / w.H + .022 * w.air / w.H), air = Math.min(1, w.air * 1.5), g = w.look.grass || w.look.a;
-  return { uC: v3(), uSun: v3(0, 1, 0), uR: { value: w.R }, uH: { value: w.H }, uBeta: v3(...b), uSkyC: v3(...sky.map(c => (c / m * .55 + .16) * air * .95 + .02)), uBounce: v3(...g.map(c => c * .42 * air + .02)), uSize: { value: w.size0 || 1 }, uReach: { value: DETAIL.reach },
+  return { uC: v3(), uSun: v3(0, 1, 0), uR: { value: w.R }, uH: { value: w.H }, uBeta: v3(...b), uSkyC: v3(...sky.map(c => (c / m * .55 + .16) * air * .95 + .02)), uBounce: v3(...g.map(c => c * .42 * air + .02)), uSize: { value: w.size0 || 1 }, uReach: U.reach,
     uSunC: U.sunC, uLampP: U.lampP, uLampD: U.lampD, uLamp: U.lamp, uTime: U.time, uNoise: U.noise, uShade0: U.shade0, uShade1: U.shade1, uShadeM: U.shadeM, uShadeOn: U.shadeOn, uWind: U.wind };
 }
 
