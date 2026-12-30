@@ -1,765 +1,867 @@
 # LAST EXIT 1999
 
-The full story, in three acts and sixteen missions. Major scenes are written out as they play.
+The full story, in three acts and sixteen missions. Missions 1 and 2 are written out exactly as they play. The rest have their key scenes.
 
 ---
 
-## The idea in one breath
+## The story in one paragraph
 
-A courier in Tokyo Bay, 1999, keeps getting phone calls from her dead brother, who says the city is a dream and there is a way out. She fights her way to the exit, picks up the phone that takes people home, and nothing happens. It works for everybody but her. Her brother isn't the one who died.
+Hibiki Arao is a nineteen-year-old courier in Tokyo in 1999. One night her dead brother Nagi calls her on the phone. He tells her that the city is a computer program, that the same year has been repeating for decades, and that there is a way out. Hibiki fights to free the people trapped inside. But when it is finally her turn to leave, the exit does not work for her. Nagi is not the one who died. She is.
 
-## What is really going on
+## The truth
 
-*(This is the whole secret. The player learns it in pieces.)*
+*The player learns this one piece at a time.*
 
-- At midnight on New Year's Eve 1999, in the real world, the lights went out everywhere and did not come back.
-- Forty-one thousand people lay down in a building under the sea to sleep until it was safe. They were given a year to wait in: the last good one. When 1999 ends, it starts again. It has ended thirty-one times.
-- A city needs more than forty-one thousand people. So every family gave the builders someone they had lost, exactly as they remembered them. Those are **echoes**. There are three hundred and sixty thousand. They do not know.
-- Hibiki Arao died on a mountain road in October 1999, aged nineteen. Her brother Nagi read her the wrong corner. He never went to sleep. He took the job of night watchman instead, so that he could give the city a Hibiki, and phone her.
-- Her name means *echo*.
-- The building is running out of power. This winter is the last one.
+- On December 31, 1999, a disaster cut the power all over the real world. It was not safe to stay outside.
+- Forty-one thousand people went to sleep in a shelter under the sea. While they slept, a computer gave them a city to live in: Tokyo in 1999, the last good year. Every time the year ends, it starts over. It has repeated thirty-one times.
+- The city needed more than forty-one thousand people to feel real. So the families were asked to share their memories of people they had lost. The computer turned those memories into new people, called **echoes**. There are three hundred and sixty thousand of them. Almost none of them know what they are.
+- Hibiki died in a car accident in October 1999. Nagi was sitting next to her, reading the map. He read her the wrong turn. He never went to sleep in the shelter. He took the job of night watchman, gave the computer his memories of his sister, and has watched over her ever since.
+- In the city, everyone believes it was Nagi who died. He changed that part, because he could not bear the truth.
+- The shelter is running out of power. This year is the last one. If the sleepers do not wake up before it ends, they will die.
 
-## The rules, and what each one does in the game
+## The rules, and what they do in the game
 
-| In the story | On the controller |
+| In the story | In the game |
 |---|---|
-| **Focus.** Hibiki can slow the city down. Everyone calls it a gift. In truth she is made of the same stuff as the clock. | Hold L2 for slow motion. Near misses refill it. |
-| **Code sight.** Hibiki can see what the city is made of. Sleepers have a gold thread going up from them, to a body in a bed. | Hold triangle. Threads show who is a sleeper. **Hibiki never has one.** The game never points it out. It just lets you look. |
-| **Two-thousands.** Mato's bullets are cast from coins dated 2000, a year this city has never had. It can't work out what they are. | Shooting someone doesn't kill them. It throws the Collector out of them, and they wake up on the floor with a headache. |
-| **Collectors.** Men in black who step into whoever is nearest. The body is borrowed. | Anyone in a room can become an enemy. Clear them fast. |
-| **Being corrected.** When a Collector's bullet lands, Hibiki repeats. | Dying puts you back a few moments. She remembers. Her lines change when you retry. |
-| **Exits.** A phone rings. You pick it up, you wake up. | The end of every rescue. |
-| **Anything nobody remembered into you is yours.** | The last boss learns what you do and punishes repeats. You win by doing something new. |
+| **Focus.** Hibiki can slow down time. She is part of the program, so she can bend it. | Hold L2 for slow motion. |
+| **Code sight.** Hibiki can see the code the city is made of. Sleepers have a gold thread that leads to their real body. | Hold triangle. Threads show who is a real person. **Hibiki never has one.** |
+| **The bullets.** Mato makes them from coins dated 2000. The program has no year 2000, so it cannot process them. | A bullet does not hurt the person it hits. It only pushes out the Collector. |
+| **Collectors.** Guards that belong to the program. They take over ordinary people and use their bodies. | Any bystander can become an enemy. Beat the Collector, and the person turns back. |
+| **Resetting.** When Hibiki is killed, the program puts her back a few moments earlier. She remembers. | Dying returns you to the last fight. Her lines change when you retry. |
+| **Exits.** Certain pay phones wake a sleeper up when they answer. | Rescues end at a ringing phone. |
+| **The fortieth floor.** Whoever holds this phone at midnight keeps their memory when the year starts over. | The goal of mission 1. |
+| **Echoes can change.** Anything an echo does for the very first time belongs to them alone. | The final boss blocks any move you repeat. You win by doing something new. |
 
-## The people
+## The characters
 
-**HIBIKI ARAO, 19.** Motorcycle and van courier. Deadpan, fast, counts things when she's scared. Treats danger like a delivery with a bad address. Wants her brother back. Needs to find out that she isn't a memory of somebody; she is somebody.
+**HIBIKI ARAO, 19.** A motorcycle courier. She is quick, dry, and stubborn. She has never been late with a delivery. She wants her brother back. What she needs is to learn that she is her own person, and not just somebody's memory.
 
-**NAGI, her brother.** A voice on the phone. He was her rally co-driver and still talks in pace notes: distance, direction, how bad it's going to be. Terrible jokes. Never says "please" unless he is hiding something.
+**NAGI ARAO, her brother, 55.** A voice on the phone. He was twenty-four when Hibiki died, and he has been alone in the shelter ever since. He is warm and funny, and he is hiding something. When he says "please," he is lying.
 
-**JUNO, 27.** Sleeper. Phone thief, getaway driver, the best-dressed person in any gunfight. Insults people she likes. She went to sleep ill, with a year to live, hoping for a cure. Real name Yuki.
+**JUNO, 27.** A sleeper, and one of the few people who remembers. Thief, driver, and the best-dressed person in any fight. She was seriously ill when she went to sleep. Her real name is Yuki Tachibana.
 
-**MATO, 61.** Runs a garage and thinks of himself as nobody's father. Casts the bullets. He worked out he was an echo decades ago and told no one. Grows begonias.
+**MATO, 61.** He owns the garage where Hibiki lives, and he makes the bullets. He found out that he is an echo thirty years ago and never told anyone. He grows flowers behind the garage.
 
-**KURODA.** The head Collector. Immaculate, tired, courteous. Never uses a contraction. Speaks like a man who runs a department and is owed a great deal of leave. He is an echo too, and he knows it. When the sleepers wake, the city goes dark and three hundred and sixty thousand people stop. So he has been saving power, by quietly switching off beds. He is a murderer, and his sums are right.
+**KURODA, about 50.** The head Collector. Polite, exhausted, and very hard to beat. He is an echo, and he knows it. When the sleepers wake up, the city will shut down and every echo will disappear. To save power, he has been switching off sleepers' beds, one by one. He is trying to save three hundred and sixty thousand people, and he is killing people to do it.
 
-**SHIRO.** The old man in the toll booth at the last exit. White gloves, barley sweets. His job is to raise the barrier when it is safe outside. He looks every morning.
+**MS. HOSHINO.** The night receptionist at Tenma Tower. She is the first person you meet.
 
-**FUMI, 8.** A girl with a skipping rope who turns up where children shouldn't be. Always has a barley sweet. Always asks what year it is, and always looks pleased with the answer.
+**FUMI, 8.** A little girl with a jump rope who appears in the background of every mission. She always asks what year it is.
 
-**MS. HOSHINO.** Night receptionist at Tenma Tower. You meet her in the first minute of the game. Remember her.
+**SHIRO, about 70.** The old man who works at the toll booth on the last road out of the city.
 
 ---
 
-# ACT ONE: NEARLY NEW YEAR
+# ACT ONE: THE YEAR THAT WOULDN'T END
 
-## 1. The fortieth floor
-*31 December 1999, 11:40 pm. Tenma Tower. Lobby shootout.*
+## 1. The Fortieth Floor
+*December 31, 1999, 11:40 p.m. A gunfight in the lobby of Tenma Tower.*
 
-*Black. A phone rings. It is picked up.*
+*A black screen. A phone rings. Someone answers it.*
 
-> **NAGI** *(on the phone)*: Hibi. Don't say my name.
+> **NAGI** *(on the phone)*: Hibiki? It's me. Please don't hang up.
 >
-> **HIBIKI**: You're dead. I can say what I like.
+> **HIBIKI**: Nagi? You're dead. I went to your funeral.
 >
-> **NAGI**: ...Yeah. That's fair. Tenma Tower. There's a phone on the fortieth floor, and it's going to ring at midnight.
+> **NAGI**: I know. I'll explain everything, but I don't have much time. Where are you?
 >
-> **HIBIKI**: Tenma Tower's got thirty-nine floors. I deliver there.
+> **HIBIKI**: Outside Tenma Tower. I have a package to deliver.
 >
-> **NAGI**: I know. Bring a coat.
-
-*The lobby. Black marble, green city. One woman at a long desk. Hibiki walks in with a parcel under her arm.*
-
-> **HOSHINO**: Good evening! Welcome to Tenma Tower. Mind the floor, it's just been polished.
+> **NAGI**: I'm the one who sent it. It's for you.
 >
-> **HIBIKI**: Parcel for the fortieth.
+> **NAGI**: Take it to the fortieth floor. There's a pay phone up there, and at midnight it's going to ring. You have to answer it.
 >
-> **HOSHINO**: I'm so sorry. We only have thirty-nine.
+> **HIBIKI**: This building only has thirty-nine floors.
 >
-> **HIBIKI**: That's what it says on the form.
+> **NAGI**: That's what they tell everybody.
+
+*The lobby is black marble and green light. A receptionist sits at a long desk. Hibiki walks in with a package.*
+
+> **HOSHINO**: Good evening! Welcome to Tenma Tower. How can I help you?
 >
-> **HOSHINO**: Then I'm sure somebody will... *(She stops. She smiles at nothing.)* ...be right with you.
-
-*Her smile stays where it is. Across the lobby, five lift doors open together. Five men in black step out in step.*
-
-> **KURODA**: Miss Arao. You are a careful driver, and you have never once been late. I would like you to go home.
+> **HIBIKI**: I have a delivery for the fortieth floor.
 >
-> **HIBIKI**: I've got a delivery.
+> **HOSHINO**: I'm sorry, we only have thirty-nine floors.
 >
-> **KURODA**: There is no fortieth floor. There is no telephone. Your brother is dead, and this city is not real. I am telling you this as a kindness. Nobody will believe you, and you will feel better by morning.
-
-*Searchlight. A helicopter rises outside the glass. Hibiki puts on her sunglasses.*
-
-> **HIBIKI**: You said it yourself. None of this is real.
+> **HIBIKI**: Could you check? It's important.
 >
-> **KURODA**: Then the bullets will not trouble you.
+> **HOSHINO**: Of course. Let me just call...
 
-*She opens the parcel.* **PLAY.**
+*She freezes in the middle of the sentence, like a paused video. Then she smiles.*
 
-*In the fight, over the phone in her ear:*
+> **HOSHINO**: Someone will be right with you.
 
-> **NAGI**: Five of them. Desk in front of you. A hundred metres to the lifts. Don't cut.
+*Across the lobby, five elevators open at the same time. Five men in black suits step out. Their leader comes forward.*
+
+> **KURODA**: Good evening, Miss Arao. My name is Kuroda. I take care of this city.
 >
-> **HIBIKI**: That was five.
+> **KURODA**: Please leave the package here and go home.
 >
-> **NAGI**: They just step into whoever's nearest. It was five. Now it's more.
+> **HIBIKI**: I just need to use a phone.
 >
-> **HIBIKI**: Are these people going to be all right?
+> **KURODA**: That phone is not for you. If you answer it, you will only get hurt.
 >
-> **NAGI**: It's a coin from the year 2000. Nobody's ever died of a date. They'll wake up with a headache.
+> **HIBIKI**: So there is a fortieth floor.
 >
-> **NAGI** *(first time you use code sight)*: See the gold threads? That's somebody asleep, a long way from here. Follow it up and there's a bed.
+> **KURODA**: Yes. And I cannot let you go there. I am sorry.
+
+*A helicopter rises outside the window and turns its searchlight on her. The men draw their guns.*
+
+> **NAGI**: Hibiki, open the package. Now!
 >
-> **HIBIKI**: Where's mine?
+> **HIBIKI**: Nagi, these are guns!
 >
-> **NAGI**: ...You can't see your own. Nobody can.
+> **NAGI**: They won't kill anybody. I promise. Trust me!
 
-*He is lying. It is the first thing he tells her that is not true, and it takes ten missions to come back.*
+*She puts on her sunglasses. The fight begins.*
 
-*Afterwards the lobby burns quietly. Ms. Hoshino is under her desk.*
+*During the fight:*
 
-> **HIBIKI**: You all right?
+> **NAGI**: Those men are called Collectors. They take over ordinary people and use their bodies.
 >
-> **HOSHINO**: Thank you for visiting Tenma Tower. *(A small voice.)* Is it always like this?
+> **HIBIKI**: Then who am I shooting?
 >
-> **HIBIKI**: I don't know. What did you do last New Year's Eve?
+> **NAGI**: Just the Collector. Your bullets push it out. Look at the man on the floor.
+
+*The black suit burns away. Underneath is an office worker in a sweater vest.*
+
+> **HIBIKI**: He changed back! He's just some guy in a sweater!
 >
-> **HOSHINO**: I worked. I... *(She thinks about it. It frightens her.)* I always work.
-
-*The lift. Thirty-seven. Thirty-eight. Thirty-nine. The number goes out. The lift keeps going up.*
-
-*The fortieth floor: one empty room, one desk, one telephone. The shrine bell is counting out the year across the water. She is shaking. She waits. It rings.*
-
-> **HIBIKI**: Parcel for Arao.
+> **NAGI**: He'll wake up with a headache. That's all. Now help the others.
 >
-> **NAGI**: ...You got there. You actually got there. Okay. Okay. Hibi, I need you to listen, there isn't... What time is it?
+> **NAGI**: You're faster than they are, Hibiki. Concentrate, and the whole city slows down.
 >
-> **HIBIKI**: Midnight. It's just going midnight. Nagi, where are you?
+> **NAGI**: The ones with shields are tough from the front. Punch the shield until it breaks.
 >
-> **NAGI**: Oh, no. No, no. I read it late. Hibi, I'm sorry, I read it late...
+> **NAGI**: Two more on the balcony. Jump, and shoot while you're in the air!
 
-*The hundred and eighth bell. White.*
+*The first time the player uses code sight:*
 
-*Morning. A narrow bed over a garage. Snow at the window. A radio says it is the first of January, 1999.*
+> **HIBIKI**: Everything turned green. It's all made of writing.
+>
+> **NAGI**: It's code. This city is a computer program, and it's been running for a very long time.
+>
+> **NAGI**: See the gold threads? Each one belongs to a real person who is asleep somewhere outside.
+>
+> **HIBIKI**: I don't see one on me.
+>
+> **NAGI**: You can't see your own. Nobody can.
 
-> **MATO** *(up the stairs)*: Happy New Year, kid! Think this'll be a good one?
+*That is a lie. It is the first one he tells her.*
 
-*Hibiki lies very still. She opens her hand. There is a coin in it, still warm. It is dated 2000.*
+> **NAGI**: There's a helicopter outside. Run to the far end of the lobby, and don't stop!
 
-**LAST EXIT 1999**
+*The helicopter shoots out the windows behind her as she runs. Kuroda is waiting at the far end.*
 
-## 2. Happy New Year, again
-*January. Snow on the rooftops. A chase, on foot, under a helicopter.*
+> **KURODA**: You have done a lot of damage to my lobby, Miss Arao.
+>
+> **HIBIKI**: Your helicopter did most of it.
 
-Nobody else remembers. Hibiki goes back to Tenma Tower in daylight and it is perfect. No bullet holes. Ms. Hoshino welcomes her for the first time. Hibiki puts the coin on the desk, just to see it exist next to something, and a pay phone in the street begins to ring.
+*Her first bullets miss him completely.*
 
-It isn't Nagi.
+> **HIBIKI**: He dodged that. He dodged a bullet!
+>
+> **NAGI**: Slow down time! He can't dodge if you're faster than he is.
 
-> **JUNO** *(on the phone)*: Pick up your change and walk. Don't run. Running's how you tell them you know.
+*She beats him. He straightens his tie as he disappears.*
+
+> **KURODA**: Very well. We will talk about this again next year.
+>
+> **HIBIKI**: What does that mean?
+>
+> **NAGI**: Hibiki, look out! The helicopter!
+
+*She dives through the window with both guns firing and shoots out its engine. It explodes.*
+
+*If the player loses a fight, one of these plays:*
+
+> **HIBIKI**: Wait. I was just here. This already happened.
+>
+> **NAGI**: Are you okay? You went quiet for a second.
+>
+> **HIBIKI**: I remember this part. I know where they're going to be.
+>
+> **HIBIKI**: One more time. I can do this.
+>
+> **NAGI**: How do you always know where they are?
+
+*When it's over, the receptionist stands up from behind her desk.*
+
+> **HIBIKI**: Are you hurt?
+>
+> **HOSHINO**: No. I'm okay, I think. Does this happen a lot?
+>
+> **HIBIKI**: It's my first time, too. You should go home. It's New Year's Eve.
+>
+> **HOSHINO**: I always work on New Year's Eve.
+
+*She thinks about that. It scares her.*
+
+> **HOSHINO**: I can't remember ever doing anything else.
+
+*Hibiki walks into an elevator. The doors close.*
+
+> **NAGI**: The buttons only go up to thirty-nine. Press thirty-nine and hold it down.
+
+*Thirty-seven. Thirty-eight. Thirty-nine. Forty.*
+
+> **HIBIKI**: It isn't stopping.
+>
+> **NAGI**: Good. It isn't supposed to.
+
+*The doors open on an empty floor with the whole city below it. In the middle is a single pay phone. Across the water, a temple bell counts down to the new year. The phone rings, and she answers.*
+
+> **HIBIKI**: Nagi? I made it. I'm on the fortieth floor.
+>
+> **NAGI**: You did it. Okay, it's almost midnight, so listen carefully.
+>
+> **NAGI**: When the clock strikes twelve, the city starts over. It goes back to January first, 1999, and everyone forgets the whole year.
+>
+> **HIBIKI**: What do you mean, it starts over?
+>
+> **NAGI**: It has already happened thirty-one times. But if you're holding this phone at midnight, you'll remember.
+>
+> **HIBIKI**: Remember what?
+>
+> **NAGI**: Everything. Me. Don't let go of the phone, Hibiki. No matter what happens, don't let go!
+
+*The last bell. The screen turns white.*
+
+*Morning. A small bedroom above a garage. It is snowing.*
+
+> **RADIO**: Good morning, Tokyo! It's Friday, January first, 1999. Happy New Year!
+>
+> **MATO** *(from downstairs)*: Happy New Year, kid! Come down and eat something before it gets cold!
+
+*Hibiki opens her hand. She is holding a coin. The date on it is 2000.*
+
+> **HIBIKI**: I remember.
+
+## 2. Happy New Year, Again
+*January 1, 1999, evening. A chase across the rooftops in the snow.*
+
+*Hibiki goes back to Tenma Tower. There are no bullet holes and no broken glass. The same receptionist is at the same desk.*
+
+> **HOSHINO**: Good evening! Welcome to Tenma Tower. How can I help you?
+>
+> **HIBIKI**: You don't remember me, do you?
+>
+> **HOSHINO**: I'm sorry. Have we met?
+>
+> **HIBIKI**: Last night there was a gunfight in this lobby. A helicopter blew up right outside that window.
+>
+> **HOSHINO**: A helicopter? No, nothing like that has ever happened here.
+>
+> **HIBIKI**: Then how do you explain this coin?
+
+*She puts it on the desk.*
+
+> **HOSHINO**: It says it was made in the year 2000. That's funny. It's only 1999.
+
+*A pay phone by the wall starts to ring. Hibiki answers it. It isn't her brother.*
+
+> **JUNO** *(on the phone)*: Take your coin and walk to the door. Stay calm. Don't run yet.
 >
 > **HIBIKI**: Who is this?
 >
-> **JUNO**: Somebody who watched you shoot up a lobby last night and then had to have January again. Do you know how many Januarys I've had? The *sales*, Hibiki.
+> **JUNO**: My name is Juno. I remember last night, too.
 >
-> **HIBIKI**: You remember.
+> **HIBIKI**: You do? I thought I was going crazy.
 >
-> **JUNO**: Left at the noodle shop. Your other left. Okay, now you can run.
+> **JUNO**: You're not crazy, but you are in trouble. Collectors remember everything. Turn around.
 
-The chase goes up a fire escape and across the roofs, through washing lines and steam, with the searchlight sweeping behind. The crowd below looks up, one face at a time, as Collectors step from person to person to keep her in view. The last jump is too wide. Juno is on the other side with her hand out, in a coat that cost more than the building.
+*Behind her, two office workers have stopped walking. Their clothes turn black.*
 
-> **JUNO**: It's four metres. You did five last night.
+> **JUNO**: Okay. Now you can run! Take the stairs to the roof!
+
+*Hibiki bursts out onto a snowy roof. The city is spread out in front of her.*
+
+> **JUNO**: I can see you! I'm on top of the movie theater, under the big red sign. Come to me.
 >
-> **HIBIKI**: Last night I was angry!
+> **HIBIKI**: That's six rooftops away!
 >
-> **JUNO**: Your *shoes* are ugly.
+> **JUNO**: Then you'd better get moving.
 
-*She makes it.*
+*She runs, jumps between buildings, and slides under pipes.*
 
-> **JUNO**: There she is. I'm Juno. It's not my name. I left my name with my body, and I'm trying to stay on good terms with both.
-
-## 3. Exact change
-*February. Mato's garage, then the practice room. Hand to hand.*
-
-Juno explains it with vending machine cans on a workbench: this is the city; this is the sea; this is a building under the sea; this is you, asleep, with a tube in your arm. Hibiki takes it well, which is to say that she asks who pays the electricity. Nobody laughs. It is the right question.
-
-Mato listens from under a van.
-
-> **HIBIKI**: You're not surprised.
+> **JUNO**: They're coming up the stairs. You'll have to fight them here.
 >
-> **MATO**: I'm sixty-one. I'm not surprised by anything under a van.
+> **HIBIKI**: How many are there?
 >
-> **JUNO**: How long have you known, Mr. Mato?
+> **JUNO**: I could tell you, but I don't want to upset you.
+
+*After the fight, a helicopter arrives.*
+
+> **JUNO**: Stop! Helicopter. If that light finds you, it'll shoot. Hide behind things and move when it's looking away.
 >
-> **MATO**: Pass me the ten mil.
-
-*He pours the bullets himself. New hundred-yen coins go into the pot, dated 2000. They come down the phone line, one at a time. It costs Nagi something to send them. He won't say what.*
-
-The practice room is somewhere Juno built out of a phone number: a wooden floor, paper walls, snow falling indoors. She teaches the player everything: slip, counter, throw, running up a wall. She never stops talking.
-
-> **JUNO**: You think you're fast because you're trying. Stop trying. You're a courier. What do you do with a parcel?
+> **HIBIKI** *(if she is seen)*: They saw me!
 >
-> **HIBIKI**: Get rid of it.
+> **JUNO**: It lost you. Nice work. Keep going, you're almost here.
 >
-> **JUNO**: So get *rid* of it.
+> **JUNO**: More of them, right behind you! Don't fight, just run!
 
-*Hibiki hits her. Through two paper walls.*
+*The roof ends. Juno is on the next building, in a long red coat, holding out her hand.*
 
-> **JUNO** *(from the snow)*: ...Okay. That took me nine years.
+> **HIBIKI**: Juno, there's no more roof!
+>
+> **JUNO**: I know! Jump! It's only four meters!
+>
+> **HIBIKI**: That is not four meters!
+>
+> **JUNO**: Jump anyway! I'll catch you!
+
+*Hibiki jumps. She doesn't make it. Juno grabs her wrist.*
+
+> **JUNO**: Got you!
+>
+> **HIBIKI**: You said it was four meters.
+>
+> **JUNO**: It's seven. If I'd told you that, you would have stopped to think about it.
+
+*If the player falls or loses a fight, one of these plays:*
+
+> **JUNO**: I saw you fall. And then I saw you not fall. How do you do that?
+>
+> **HIBIKI**: I've done this jump before. I know I have.
+>
+> **HIBIKI**: Okay. Again.
+
+*Back on the other roof, Kuroda walks to the edge and watches them leave. One of his men raises a gun.*
+
+> **KURODA**: Let them go.
+>
+> **COLLECTOR**: But sir, she still remembers everything.
+>
+> **KURODA**: Yes. That is the sad part. Sooner or later, she will find out who she is.
+
+*Later, on the roof of the movie theater, under the red sign.*
+
+> **HIBIKI**: How long have you been stuck here?
+>
+> **JUNO**: I've lived through 1999 nine times. That I remember, anyway.
+>
+> **HIBIKI**: Do you know my brother? He called me. Everyone told me he was dead.
+>
+> **JUNO**: Nagi? He's the one who told me where to find you. He's alive, Hibiki. He's outside.
+>
+> **HIBIKI**: Outside of what?
+>
+> **JUNO**: All of it.
+
+*They look at the city. For a moment we see it the way Hibiki does: green code, all the way to the horizon.*
+
+> **HIBIKI**: Then I'm going to get out, and I'm going to find him.
+>
+> **JUNO**: Good. First, let's get some noodles. It's freezing up here.
+
+## 3. Sparring Partners
+*February. Mato's garage, then a training room. Hand-to-hand combat.*
+
+Juno explains the world using soda cans on Mato's workbench. One can is the city. One is the shelter under the sea. The smallest one is Hibiki, asleep in a bed. That is what Juno honestly believes.
+
+> **HIBIKI**: If everyone is asleep, who pays for the electricity?
+>
+> **JUNO**: Nobody has ever asked me that.
+>
+> **HIBIKI**: Well, somebody should find out.
+
+*Mato is lying under a van. He has stopped working to listen.*
+
+> **JUNO**: You don't seem surprised, Mr. Mato.
+>
+> **MATO**: I'm sixty-one. It takes a lot to surprise me.
+
+*That night he shows Hibiki how he makes the bullets. Nagi sends the coins into the city through the phone line. Mato melts them down.*
+
+The training room is a place Juno built inside the program: a wooden floor, paper walls, and snow falling indoors. She teaches Hibiki to dodge, counter, throw, and run along walls.
+
+> **JUNO**: You're trying to be fast. Stop trying. You're a courier. What do you do with a package?
+>
+> **HIBIKI**: I deliver it.
+>
+> **JUNO**: So deliver it.
+
+*Hibiki hits her so hard that she goes through two walls and lands in the snow.*
+
+> **JUNO**: It took me nine years to learn how to do that.
 >
 > **HIBIKI**: Is that good?
 >
-> **JUNO**: It's *weird*, is what it is.
+> **JUNO**: It's not normal.
 
-*Later, alone, Juno makes a call.*
+*Later, Juno calls Nagi in private.*
 
-> **JUNO**: She's not fast, Nagi. She's early. She moves before the room does. What aren't you telling me?
+> **JUNO**: She isn't fast, Nagi. She moves before things happen, like she's part of the program. What aren't you telling me?
 >
-> **NAGI**: Please. Just get her to a phone.
+> **NAGI**: Nothing. Please, just help her get people to the phones.
 >
-> **JUNO**: You said please.
+> **JUNO**: You never say please.
 
-## 4. Overtime
-*March. The Bureau of Weather, an office with no windows. Stealth, by phone.*
+## 4. The Weather Bureau
+*March. A windowless office building. Stealth.*
 
-Two hundred clerks type the weather for a sky that nobody has ever checked. Hibiki goes in with a mail cart and Nagi's voice.
+Two hundred clerks sit in rows and type tomorrow's weather. Everyone here has repeated the same day so many times that Nagi knows every move they make. He guides Hibiki through the building by phone.
 
-> **NAGI**: Straight, thirty, into right two. There's a man by the photocopier. He'll look up in three, two, now. He's going to sneeze. Bless him, and go.
+> **NAGI**: There's a man by the copy machine. He's about to sneeze. When he does, walk past him.
 >
 > **HIBIKI**: How do you know he's going to sneeze?
 >
-> **NAGI**: He's sneezed on the ninth of March for thirty-one years.
+> **NAGI**: He has sneezed at this exact moment for thirty-one years.
 
-*It is very funny until it isn't. The whole level is people doing the same Tuesday. The player learns to time a sprint to a laugh, a spilled coffee, a birthday song.*
+*At first it's funny. After a while it isn't.*
 
-On Kuroda's desk, under a clean blotter, is a list of names with a date beside each and a tick beside most. *Checkouts.* There are four thousand ticks. A clerk bows and explains, because nobody has ever told him not to.
+In Kuroda's office, Hibiki finds a list of names. Each has a date next to it. Most of them are crossed out. There are four thousand.
 
-> **CLERK**: People who've left early, miss. We tidy up after. If you don't tidy up, someone lays a place for them at dinner.
-
-*Hibiki reads down to the bottom. The last name is Yuki Tachibana, 14 April.*
-
-> **HIBIKI**: Juno. What's your real name?
+> **HIBIKI**: What is this list?
 >
-> **JUNO** *(on the line)*: Rude. Why?
+> **CLERK**: Those are the people who left early, miss. We clean up after them, so nobody notices they're gone.
 
-## 5. Platform four
-*14 April. Cherry blossom, the last train. A fight you can't win.*
+*At the bottom of the list is a name that has not been crossed out yet: Yuki Tachibana, April 14.*
 
-The plan is simple. A pay phone on platform four, at nine o'clock. Juno picks up and wakes. Then Hibiki. They'll be out before the ticket barrier closes.
-
-> **JUNO**: First thing I'm going to do is get rained on. Real rain. The kind nobody typed.
+> **HIBIKI**: Juno, what's your real name?
 >
-> **HIBIKI**: First thing I'm going to do is hit my brother.
+> **JUNO** *(on the phone)*: Yuki. Why?
+
+## 5. Platform Four
+*April 14. The last train of the night. A boss you cannot beat.*
+
+Kuroda is going to switch off Juno's bed tonight. She has to wake up first. At nine o'clock a pay phone on platform four will ring, and whoever answers it will wake up. The plan is for Juno to go first and Hibiki to go second.
+
+> **JUNO**: The first thing I'm going to do is stand in the rain. Real rain.
 >
-> **JUNO**: See, *that's* a plan.
-
-*Nine o'clock. It doesn't ring. Petals come down the stairs. Then a man, brushing one from his sleeve.*
-
-> **KURODA**: They come in on people's shoes. I have written to the parks department.
-
-He fights with one hand behind his back. He doesn't dodge, because he has already moved. Nothing the player has learned works. The fight is ninety seconds of being taken apart, politely, with trains going through it.
-
-> **KURODA**: You came from the left. You always come from the left. Did you think that was a choice?
-
-*The phone rings. Hibiki throws Juno at it. Juno grabs the receiver, and her eyes go wide, and she isn't there any more. The receiver swings on its cord. It is still ringing.*
-
-*Hibiki crawls to it. She picks it up. She presses it to her ear with both hands and shuts her eyes.*
-
-*Nothing.*
-
-*She hangs up. She picks it up again. The player has to press the button. They can press it as many times as they like.*
-
-> **HIBIKI**: Nagi. It's not... I'm holding it. I'm holding it, it's not working. Nagi. It's not *working*...
+> **HIBIKI**: The first thing I'm going to do is hug my brother. Then I'm going to hit him.
 >
-> **KURODA**: Oh. *(And for the first time he sounds like a person.)* Oh, I see. They did not tell you.
+> **JUNO**: That's a good plan.
 
-*He takes the receiver out of her hands, gently, and puts it back on its hook. He could finish her. He straightens his cuffs.*
+*Nine o'clock. The phone doesn't ring. Kuroda walks down the stairs.*
 
-> **KURODA**: Go home, Miss Arao. You do have one. It is this.
+He fights with one hand behind his back. He has already seen every move the player knows.
 
-*He gets on the train.*
+> **KURODA**: You came from the left. You always come from the left. Did you think that was your choice?
+
+*The phone finally rings. Hibiki pushes Juno toward it. Juno answers and vanishes. The phone keeps ringing. Hibiki crawls to it, picks it up, and closes her eyes.*
+
+*Nothing happens.*
+
+*The player can press the button again. They can press it as many times as they like.*
+
+> **HIBIKI**: Nagi, it isn't working. I'm holding the phone and it isn't working!
+>
+> **KURODA**: Oh. I see. They never told you.
+
+*He gently takes the phone out of her hands and hangs it up. He could finish her off. He doesn't.*
+
+> **KURODA**: Go home, Miss Arao. This is your home. It is the only one you have.
 
 ---
 
 # ACT TWO: THE WRONG SIDE OF THE PHONE
 
-## 6. Cold water
-*The same second. The real world. You are Juno.*
+## 6. Cold Water
+*The same moment, in the real world. You play as Juno.*
 
-No slow motion. No code sight. No music. A coffin of cold water with a light in it, and hands on the glass that are fifty-eight years old.
+Juno wakes up in a tank of cold water. She has been asleep for thirty-one years. She is fifty-eight, and she can barely stand.
 
-The controls are the same, and nothing works. She can't run. The jump button makes her hold on to a rail. The player drags her down a corridor of forty-one thousand beds, some of them dark, by the light of one working lamp in three, towards a radio playing.
+There is no slow motion here, and no code sight. The jump button only makes her hold on to a railing. She walks past thousands of beds, and many of them are dark. At the end of the hall there is a light, and a man with gray hair.
 
-> **NAGI** *(really there, in a doorway, holding a wrench he has forgotten about)*: ...Juno?
+> **NAGI**: Juno? Is that really you?
 >
-> **JUNO**: You're *old*.
+> **JUNO**: You're old!
 >
-> **NAGI**: You're not so...
+> **NAGI**: You're not so young yourself.
 >
-> **JUNO**: Finish that. Go on. I've been awake for ten minutes and I'll put you in the sea.
+> **JUNO**: I've been awake for ten minutes, Nagi. Be nice.
 
-*He gives her a blanket and tea that has been the same tea for a while. She looks at the wall over his desk: thirty-one calendars, all 1999. A cassette. A photograph of a girl with a melon soda, sitting on the bonnet of a rally car.*
+*He gives her a blanket and a cup of tea. There are thirty-one calendars on his wall, and every one of them says 1999. There is also a photograph: a girl sitting on the hood of a car, drinking a melon soda. The player can pick it up and turn it over.*
 
-*The player can walk up to it. They have to press the button to turn it over.*
+> *Hibiki Arao. 1980–1999.*
 
-> *Hibiki. 1980 – 1999.*
+*For a long time, nobody speaks.*
 
-*A long time with no one speaking.*
-
+> **JUNO**: She's dead.
+>
+> **NAGI**: Yes.
+>
 > **JUNO**: Does she know?
 >
-> **NAGI**: She thinks it was me. I gave them the memory, and I... I got that part wrong. I couldn't look straight at it.
+> **NAGI**: She thinks I'm the one who died. I couldn't tell her. I've tried.
 >
-> **JUNO**: She picked up the phone, Nagi. She's standing there *holding the phone.*
+> **JUNO**: She answered that phone, Nagi. She's standing there right now, waiting to wake up.
 
-*From here until mission nine, the player knows and Hibiki doesn't.*
+*From here until mission 9, the player knows the truth and Hibiki does not.*
 
-## 7. Rainy season
-*June. The bay highway at night. The driving mission.*
+## 7. The Night Bus
+*June. A highway in heavy rain. The driving mission.*
 
-Hibiki believes the exit was broken. Everybody lets her. She is getting sleepers out instead, one a week, and she's good at it. Tonight it is a bus full: thirty people who have been told it is a mystery tour.
+Nagi tells Hibiki that her exit is broken and that he is trying to fix it. She believes him. In the meantime, she rescues sleepers. Tonight she is driving a bus with thirty of them on board.
 
-> **OLD MAN**: Is it far, driver?
+> **OLD MAN**: Is it far, young lady?
 >
-> **HIBIKI**: How long have you been waiting to go?
+> **HIBIKI**: Not far. Are you in a hurry?
 >
-> **OLD MAN**: Oh, I don't mind waiting. It's nearly New Year.
+> **OLD MAN**: Oh, no. I've been waiting for a long time. I'm used to it.
+
+Collectors chase the bus in black cars and jump from roof to roof. Nagi reads Hibiki the road, the same way he used to when they raced together.
+
+> **NAGI**: Long straight, then an easy left.
 >
-> **HIBIKI**: It's *June*.
+> **HIBIKI**: That's not an easy left. That's a sharp left!
+
+*She turns just in time. The cars behind her go straight into the bay.*
+
+> **HIBIKI**: You never read the road wrong.
 >
-> **OLD MAN**: Well, then. Even better.
+> **NAGI**: I did once.
 
-Black cars, monsoon rain, a jack-knifed tanker. Collectors walk from roof to roof at ninety kilometres an hour with their ties perfectly straight. Nagi reads the road.
+*In a parking lot, thirty pay phones ring. The passengers answer them one at a time and disappear. The old man goes last. It is raining, so he gives Hibiki his umbrella.*
 
-> **NAGI**: Two hundred, crest, into left five.
+*When everyone is gone, Hibiki picks up all thirty phones, one after another, just in case.*
+
+## 8. Fireworks
+*August. A summer festival. The helicopter mission.*
+
+The Collectors take Mato from his garage. He doesn't fight. He asks them to let him water his flowers first.
+
+Juno can't come back into the city, but she can talk Hibiki through flying a helicopter. The player leans out of the door and shoots while fireworks explode all around.
+
+> **HIBIKI**: How do you know how to fly this thing?
 >
-> **HIBIKI**: That's not a five. Nagi, that's a *four*...
+> **JUNO**: I don't! I'm reading you the manual!
 
-*She takes it as a four. The bus tips, and holds. Behind them, everything that took it as a five goes into the sea.*
+Mato is tied to a chair on the roof of the Weather Bureau. Kuroda is standing next to him.
 
-> **HIBIKI**: You never misread. You never misread *anything*.
+> **KURODA**: You are an echo, and you have known it for thirty years. It breaks most of us. How did you keep going?
 >
-> **NAGI**: ...No. I did once.
+> **MATO**: I took up gardening.
 
-*Thirty phones ring in a service station car park. The passengers go one at a time, and thank her, and are gone. The old man is last. He gives her his umbrella, because it's raining, and he won't be needing it.*
+*Hibiki jumps from the helicopter and pulls Mato out. They hang from the landing gear above the river.*
 
-*She stands in the empty car park and picks up all thirty phones. One after another. Just in case.*
-
-## 8. Door gun
-*August. Festival night. A helicopter.*
-
-They take Mato in his own garage. He doesn't fight. He asks if he can water something first.
-
-Juno's voice is on the line now. She can't come back in. Her body wouldn't last, so she flies Hibiki by telephone in a helicopter neither of them knows how to fly. The player is in the door, on the gun. Fireworks go up all round them, and every one lights the river, and the Collectors on the rooftops, and for a second the crowd looking up with their mouths open.
-
-> **JUNO**: That's a chrysanthemum. That's a willow. That's a *missile*.
+> **HIBIKI**: He said "most of us." What did he mean?
 >
-> **HIBIKI**: How do you fly this from there?
+> **MATO**: I'll tell you when we get home.
+
+*At home, he makes tea. He tries to tell her, and he can't. She says it's okay, he can tell her tomorrow. He stays up all night in the garden.*
+
+## 9. The Mountain Road
+*October. No enemies and no weapons.*
+
+A letter arrives. It says: *You have a right to know the truth. Come alone. I will not be armed. Kuroda.*
+
+He is waiting at the bottom of a mountain road with two cans of melon soda. They walk up together.
+
+> **KURODA**: There are thirty-seven thousand people asleep in the shelter. There are three hundred and sixty thousand people in this city.
 >
-> **JUNO**: I'm lying on a floor, I'm wearing a dead man's cardigan, and I'm reading you the *manual*, Hibiki. Pull up!
-
-Mato, on the roof of the Weather Bureau, on a chair. Kuroda stands beside him with a hand on his shoulder, like a colleague.
-
-> **KURODA**: Thirty-one years. You noticed in the first. You are the only one of us who ever lasted. I would so like to know how you did it.
+> **HIBIKI**: Those numbers don't match.
 >
-> **MATO**: Hobbies.
-
-*The jump. The catch. Mato hanging from her hand over the whole bright river.*
-
-> **HIBIKI**: He said "one of us." Mato, what did he mean, one of us?
+> **KURODA**: No. They do not.
 >
-> **MATO**: Pull me up, kid.
+> **KURODA**: The rest of us were made from memories. The families were asked to describe the people they had lost. We are called echoes.
 >
-> **HIBIKI**: Mato.
+> **HIBIKI**: You keep saying "we."
 >
-> **MATO**: *Pull me up*, and I'll make some tea.
+> **KURODA**: I was somebody's father. I am told that he was strict.
 
-*He makes the tea. He can't say it. He sits there with the pot. In the end she says it's fine, she's tired, tell her tomorrow. He looks at the begonias all night.*
+*They come to a sharp curve. The guardrail is broken, and there are flowers on the ground. Hibiki has dreamed about this place for years. In the dream, she is driving, and her brother dies.*
 
-## 9. Left four
-*October. A mountain pass, on foot. No enemies. No weapons.*
+*Kuroda asks her to look at the code. The mountain turns green. He has no gold thread. Then, for the first time in the game, the camera turns around and shows us Hibiki.*
 
-An envelope arrives, with a car key in it and a card in a very neat hand. *You have a right to see the file. Come alone. I will not be armed. K.*
+*She doesn't have one either.*
 
-He is waiting at the bottom of the pass with two cans of melon soda. He doesn't open his.
+*There is a pay phone by the road. It rings. She lets it ring for a long time before she answers.*
 
-> **KURODA**: I shall tell you some figures, and then I shall answer anything you ask. There are thirty-seven thousand people asleep. There are three hundred and sixty thousand people in this city.
+> **HIBIKI**: Nagi. Which one of us died?
 >
-> **HIBIKI**: ...Those are different numbers.
+> **NAGI**: You did.
 >
-> **KURODA**: Yes.
-
-*They walk. The player walks. The road bends the way it bends.*
-
-> **KURODA**: A city wants a baker. A woman at a desk who says the floor has just been polished. The families were asked for people they had lost. They were very generous. We are extremely well remembered.
+> **NAGI**: It was a sharp left. I had turned two pages at once. I told you it was an easy one.
 >
-> **HIBIKI**: We.
+> **NAGI**: You did exactly what I said. You always trusted me.
 >
-> **KURODA**: I was somebody's father. I believe that he was strict.
-
-*A bend. A gap in the barrier. Flowers in a jar, thirty-one years of them, all fresh. She has walked up this road in a hundred nightmares. She has always been in the driver's seat, and he has always been the one who didn't get out.*
-
-*In code sight the mountain is green rain. Kuroda has no thread. For the first time in the game, the camera comes round to face her in it, and stays there.*
-
-*Nothing. Nothing goes up.*
-
-> **KURODA**: What does your name mean, Miss Arao?
-
-*She doesn't answer. There is a pay phone in the lay-by. It rings. She lets it, for a long time.*
-
-> **HIBIKI**: I'm going to ask you something, and I want you to read it to me straight.
+> **HIBIKI**: I thought it was my fault. I thought I killed you. I've been sorry every single day.
 >
-> **NAGI**: ...Okay.
+> **NAGI**: I know. I'm the one who should be sorry.
 >
-> **HIBIKI**: Which one of us died?
->
-> **NAGI**: It was a left four. I'd turned two pages at once. I read you a five.
-
-*Wind.*
-
-> **NAGI**: You did exactly what I said. You always did exactly what I said.
->
-> **HIBIKI**: I thought I heard it wrong. All this time. I thought it was me.
->
-> **NAGI**: I know.
->
-> **HIBIKI**: I've been *sorry*, Nagi. I've been sorry to you every single day.
->
-> **NAGI**: I know. I heard you. I've got the tapes.
->
-> **HIBIKI**: How old are you?
+> **HIBIKI**: How old are you now?
 >
 > **NAGI**: Fifty-five.
 >
-> **HIBIKI**: You got old. You got old without me, you absolute... What's your hair like?
+> **HIBIKI**: You got old without me.
 >
-> **NAGI**: ...Bad, Hibi.
+> **NAGI**: I did. I didn't like it.
 
-*She laughs. It turns into the other thing halfway through.*
+*She laughs, and then she cries. Kuroda looks away until she is finished.*
 
-*When she comes back, Kuroda is looking politely at the view.*
+> **KURODA**: When the sleepers wake up, the city will shut down, and every one of us will disappear. I have been switching off their beds to save power. It gives us more time. I do not enjoy it, but I would like your help.
 
-> **KURODA**: When they wake, there is nobody to dream us, and we stop. The baker. The dog outside the baker's. You. I have been turning off beds, Miss Arao. It buys us days. I do not enjoy it. I would like some help.
->
-> **KURODA**: You have been fighting very hard. I only wonder if anyone ever told you which side you were on.
-
-## 10. The other side
+## 10. The Other Side
 *November. The Weather Bureau. You work for Kuroda.*
 
 She says yes.
 
-The player gets the suit, the earpiece and the department. Collectors hold doors for her. The enemies are Juno's people, sleepers with borrowed guns who shout her name when they see her. For half a mission everything is easy, and it feels awful.
+The player gets a black suit, an earpiece, and a team of Collectors. The enemies are sleepers who are trying to escape. Some of them recognize her.
 
-> **SLEEPER**: You got my sister out! In June! You gave her your umbrella!
+> **SLEEPER**: You saved my sister! Why are you helping them?
 
-The job is in the basement: a room of switches with a name under each. He wants her to see it done properly. He straightens a crooked label before he starts.
+In the basement is a room full of switches. There is a name under each one. Kuroda turns one off while she watches. Somewhere in the city, a man at a bus stop disappears.
 
-> **KURODA**: This one has no family. I always check.
+*Kuroda shows her the next switch. The label says: Fumi, age 8.*
 
-*Click. Somewhere up in the city, at a bus stop, a man stops in the middle of a word, and the queue moves up.*
-
-*He holds the next one out to her, like passing the salt. Under it, in the same careful type: FUMI, 8.*
-
-> **HIBIKI**: That's a kid.
+> **HIBIKI**: She's a little kid.
 >
-> **KURODA**: It is eleven hours of light for three hundred and sixty thousand people. Nine of them are also kids, on your street alone. I did ask you to do the sum.
+> **KURODA**: Her bed uses enough power to keep all of us alive for eleven hours. There are children among us, too. I did the math.
+>
+> **HIBIKI**: They're people. You can't do math with people.
 
-*The prompt says* **PRESS ✕**. *There is no timer. The game will wait all night. The only other thing the player can do is draw.*
+She destroys the switch room and fights every Collector in the building. It is the biggest fight in the game. When she comes out, Mato is waiting for her in the snow. She is so happy to see him that it takes her a moment to notice how he is standing.
 
-*They have to find out for themselves that they can.*
+> **KURODA** *(using Mato's body)*: I hoped that you would choose to help me. I am sorry it has come to this.
 
-> **HIBIKI**: I can do the sum. I just don't think it's a *sum*.
+*She has one bullet left. It will push Kuroda out. But Kuroda is holding on to all of Mato's memories, and they will go with him.*
 
-She wrecks the switch room and every Collector in it. It is the best fight in the game. She comes out into the first snow with her knuckles open, and Mato is waiting by the van. She's so pleased to see him that it takes her a second to notice how straight he's standing.
+> **MATO** *(himself, for a moment)*: It's okay, kid. Do it.
 
-> **KURODA** *(in Mato's voice)*: I wanted you to choose it. I am sorry. I shall have to use the staff I have.
+*She fires. Mato sits up in the snow and rubs his head. He smiles at her politely.*
 
-*You have one bullet. You know what it does. It throws out whoever is in there. But a Collector that deep has its hands round everything he is.*
-
-> **MATO** *(just for a moment, himself)*: It's all right, kid. It's only a year.
-
-*She fires.*
-
-*He sits up in the snow. He rubs his head. He looks at her kindly, the way you look at a customer.*
-
-> **MATO**: Happy New Year. ...Is it? Have we met, love?
+> **MATO**: Hello there. Have we met?
 
 ---
 
-# ACT THREE: TWO THOUSAND
+# ACT THREE: THE YEAR 2000
 
-## 11. Thirty-one begonias
-*December. The garage. A quiet one, then a loud one.*
+## 11. The Garden
+*December. Mato's garage. Defend the garden.*
 
-Mato has forgotten all thirty-one years. He's exactly the man his daughter remembered. He makes terrible coffee, he is good with his hands, and he hums. Hibiki tells him she's the lodger. She doesn't tell him anything else.
+Mato has forgotten the last thirty-one years. Hibiki tells him that she rents the room upstairs. On the third morning, she finds him in the garden.
 
-On the third morning she finds him in the yard.
-
-> **MATO**: Somebody's planted all these. There's dozens. You don't get them like this without, what, years. Who's been looking after them?
+> **MATO**: Who planted all these flowers?
 >
-> **HIBIKI**: ...You have.
+> **HIBIKI**: You did.
 >
-> **MATO**: I don't like flowers. *(He turns a leaf over. He gets out his handkerchief and wipes it.)* This one wants moving. It'll never do there.
+> **MATO**: That can't be right. I don't even like flowers.
 
-*And he moves it. He puts it exactly where the old Mato would have.*
+*He bends down and moves one of the pots into the sun. It is exactly where the old Mato would have put it.*
 
-> **HIBIKI**: Juno. The begonias. Who's dreaming those?
+> **HIBIKI**: Juno, Mato was made from his daughter's memories, right? Did she know about the garden?
 >
-> **JUNO** *(on the line)*: His daughter, I suppose. Same as...
+> **JUNO** *(on the phone)*: No. He started it after he became an echo. Why?
 >
-> **HIBIKI**: She didn't know. He told me. She never knew he liked them. *He* didn't know. So who's dreaming them?
+> **HIBIKI**: Then who is remembering it?
 
-*A chair falls over, a long way away, under the sea.*
+*Juno checks. She knocks her chair over.*
 
-> **JUNO**: ...Nothing. They're drawing nothing. Nagi, look at this. There's a yard in Kiba that isn't *on* the bill.
+> **JUNO**: Nobody is. The garden isn't using any power at all. Hibiki, it's running on its own!
 
-What an echo is given needs a dreamer. What an echo *makes* does not. Every new thing that anyone in the city has ever done by accident is still there, costing nothing and holding itself up.
+This is the most important discovery in the story. An echo made from a memory needs a sleeper to keep it alive. But anything an echo does for the first time belongs to the echo, and it needs no power. If every echo did just one thing they had never done before, the city could survive without the sleepers.
 
-> **HIBIKI**: We don't need them asleep. We just need to stop repeating ourselves.
+*Then the Collectors come to burn the garden down, and the player has to protect it.*
 
-*Then the Collectors come for the begonias, and the player defends a yard of flowers with everything they've got. It is ridiculous. Everybody cries.*
+## 12. A Hundred and Eight Steps
+*December 20. A shrine on a hill, in the snow. Fight while carrying a child.*
 
-## 12. The skipping rope
-*20 December. The shrine on the hill. Snow, lanterns, a hundred and eight steps.*
-
-Fumi is on the steps, skipping. She has been in every mission so far, somewhere at the edge of the screen. The player may have noticed.
+Fumi is jumping rope on the steps. She has been somewhere in the background of every mission.
 
 > **FUMI**: What year is it?
 >
-> **HIBIKI**: Ninety-nine.
+> **HIBIKI**: It's 1999.
 >
-> **FUMI**: *Good.*
+> **FUMI**: Good.
 >
 > **HIBIKI**: What if it wasn't?
 
-*She stops skipping. All the snow stops too.*
+*She stops jumping. The falling snow stops, too.*
 
-Fumi is not eight. She's the woman who built the city. When it was finished she lay down in the first bed, and she asked to be a child, because the last time she was happy was in the back seat of her parents' car on the way to the sea. She doesn't remember any of it. She just knows, with her whole heart, that it must not ever be the year two thousand.
+Fumi isn't really eight. She is Dr. Fumi Tenma, the woman who built the city. She was the first person to go to sleep, and she asked to be a child again. She doesn't remember any of this. She only knows that she is terrified of the year 2000, because that is when the lights went out. Her fear is what makes the year repeat.
 
-The Collectors were never the lock. It's her.
-
-> **FUMI**: If it's two thousand, all the lights go off.
+> **FUMI**: If it's the year 2000, all the lights will go out.
 >
-> **HIBIKI**: They did. Yeah. And then what?
+> **HIBIKI**: They did go out. And then what happened?
 >
-> **FUMI**: ...I don't know. I didn't look.
+> **FUMI**: I don't know. I was too scared to look.
 
-Kuroda has come for her as well. He wants to keep her asleep for ever, safe in the dark, with every other bed switched off. The player carries her down a hundred and eight steps with one free hand. She keeps her eyes shut and counts out loud, and she won't be hurried.
+Kuroda wants to keep Fumi asleep forever. The player carries her down all one hundred and eight steps, fighting with one hand. She keeps her eyes closed and counts out loud.
 
 > **FUMI**: Forty-one. Forty-two. You're very bumpy.
 
-## 13. Every phone in the city
-*31 December, 9 pm. The whole of Shinonome.*
+## 13. Every Phone in the City
+*December 31, 9:00 p.m. A run through the whole city.*
 
-The plan is a delivery. Forty-one thousand of them.
+The plan is simple. At eleven o'clock, every phone in the city will ring. If a sleeper answers, they will wake up. If an echo answers, they will hear a message from Hibiki.
 
-At eleven o'clock every phone will ring at once. If you have a thread, picking it up will wake you. If you haven't, there'll be a voice on the line, and it will tell you the truth. Hibiki has written what it says. It took her nine drafts.
-
-> **HIBIKI** *(in every phone, in every shop and hallway)*: Hi. This is Hibiki Arao, I'm a courier, I've probably been to your house. This is going to sound strange. You're somebody that somebody missed. That's why you're here. They missed you so much they built a city to put you in. But that's them. That was *then*. I need you to do me a favour tonight. I need you to do something you've never done before. It doesn't matter what. It can be small. You've got about an hour.
-
-*The player runs through it on foot. A baker makes a square loaf. Two old women who have nodded to each other for thirty-one years kiss on a bridge. A salaryman throws his briefcase in the canal, and then dives in after it, and comes up laughing. Every one of them lights up in code sight, not gold, and not green. A colour the game has never used.*
-
-Collectors step into the crowd, and the crowd *pushes back*. It is the first time anybody ever has.
-
-> **SALARYMAN** *(soaking, shaking, with a Collector's face sliding off his own)*: No. *No.* I'm *busy*.
-
-## 14. The fortieth floor
-*31 December, 11:40 pm. Tenma Tower. The first level again.*
-
-The same doors. The same floor. The same walk, with the same button. She has a parcel under her arm.
-
-> **HOSHINO**: Good evening! Welcome to Tenma Tower. Mind the floor, it's just been...
-
-*She looks at the floor. She looks at Hibiki.*
-
-> **HOSHINO**: You asked me what I did last New Year's Eve.
+> **HIBIKI**: Hi. My name is Hibiki Arao. I'm a courier, so I've probably been to your house. This is going to sound strange. You're here because somebody loved you and missed you. They missed you so much that they built a whole city for you.
 >
-> **HIBIKI**: What did you do?
+> **HIBIKI**: But you're not just a memory. You're a person. So I need you to do me a favor tonight. Do something you have never done before. It can be anything. You have one hour.
+
+*The player runs through the streets and watches it happen. A baker makes a square loaf of bread. Two old women who have waved to each other for thirty-one years finally stop and talk. A businessman throws his briefcase into a canal and jumps in after it, laughing. In code sight, each of them begins to shine with a color we have never seen before.*
+
+*A Collector tries to take over the businessman. For the first time ever, someone pushes back.*
+
+> **BUSINESSMAN**: No! Get out! I'm busy!
+
+## 14. The Fortieth Floor, Again
+*December 31, 11:40 p.m. Tenma Tower. The first mission again, but different.*
+
+Hibiki walks into the lobby with a package under her arm.
+
+> **HOSHINO**: Good evening! Welcome to Tenma Tower. How can I...
+
+*She stops. She looks at Hibiki.*
+
+> **HOSHINO**: You told me to go home.
 >
-> **HOSHINO**: I got under the desk. *(She takes off her name badge. She takes off her shoes.)* I'd like to do something else.
-
-*Five lifts open. Five men step out. Ms. Hoshino presses the button that closes them again.*
-
-It is the same level, and none of it goes the same way. The desk is cover because she tips it over. The guards from mission one are on your side of it. The helicopter comes up outside the glass, and the pilot looks at what he's been told to do, takes off his headset, and lands on the roof with a thermos.
-
-Kuroda is at the lifts, alone, with both hands free.
-
-> **KURODA**: They will all be gone by morning, and you will have been very brave. I have three hundred and sixty thousand people to look after. I do not get to be brave.
+> **HIBIKI**: Did you?
 >
-> **HIBIKI**: What did you do today that you've never done before?
+> **HOSHINO**: No. I hid behind my desk. Tonight I'd like to do something else.
+
+*Five elevators open. Ms. Hoshino presses a button, and they all close again.*
+
+It is the same level, but this time people help you. Ms. Hoshino controls the elevators. The men you freed in mission 1 fight on your side. When the helicopter appears, the pilot looks at his orders, shakes his head, and flies away.
+
+Kuroda is waiting alone.
+
+> **KURODA**: If you do this, everyone here may disappear. I have three hundred and sixty thousand people to protect.
 >
-> **KURODA**: I do not...
+> **HIBIKI**: What have you done today that you've never done before?
 >
-> **HIBIKI**: Anything.
+> **KURODA**: I do not understand the question.
 
-**The last fight.** He has watched you for the whole game. He knows whether you favour the slide, and which way you roll. Do a thing once and it lands. Do it twice and he has already moved. The only way to beat him is to keep doing something else, until you are fighting in ways you have never tried, with a mop bucket, a fire hose, a lift door, a melon soda.
+**The final boss fight.** Kuroda has been watching you for the whole game. Every move works on him once. If you repeat it, he blocks it. To win, you have to keep changing what you do, and use everything in the room: a mop bucket, a fire hose, an elevator door, a can of melon soda.
 
-*He ends on one knee on the polished floor. There is a crack across his sunglasses. He takes them off. They are the first eyes any Collector has had. He looks about fifty, and very tired.*
+*He ends up on one knee. His sunglasses are broken. He takes them off. It is the first time we have seen a Collector's eyes.*
 
-> **KURODA**: ...I have never lost before.
+> **KURODA**: I have never lost before.
 >
-> **HIBIKI**: How is it?
+> **HIBIKI**: How does it feel?
 
-*He thinks about it with great care. In code sight, in the middle of all that black, one small light comes on.*
+*He thinks about it. In code sight, a small light comes on inside him.*
 
-> **KURODA**: It is *dreadful*. *(Then, puzzled.)* I should like some tea.
+> **KURODA**: Terrible. I think that I would like a cup of tea.
 
-## 15. Excuse me
-*11:58 pm. The last exit.*
+## 15. The Last Exit
+*11:58 p.m. A toll booth on an empty road. A choice.*
 
-The fortieth floor is a room with a phone in it. This year she knows where the phone goes. She takes Fumi by the hand and opens the other door.
+There is a second door on the fortieth floor. Hibiki takes Fumi's hand and opens it. Outside is a road, a toll booth, and a closed gate. Behind them are the headlights of thirty-seven thousand sleepers, waiting to leave.
 
-A road. A toll booth, one barrier, one old man with white gloves. Behind them, all the way back down to the city, the headlights of thirty-seven thousand people.
-
-> **SHIRO**: Good evening. I am so sorry. It is not safe outside.
+> **SHIRO**: I'm very sorry. The road is closed. It isn't safe outside.
 >
-> **HIBIKI**: I know.
+> **HIBIKI**: How do you know?
 >
-> **SHIRO**: I look every morning. I have looked eleven thousand times. People have come at this gate with hammers. A man once used a bus.
+> **SHIRO**: I look every morning. I've looked more than eleven thousand times.
+
+*Hibiki still has her gun, and there is one bullet in it. The player can use it. If they wait, she puts the gun down on the road.*
+
+> **HIBIKI**: Who were you, before this?
 >
-> **HIBIKI**: Did anybody ever just ask you?
+> **SHIRO**: I worked at a toll booth on the road to the beach. There was a little girl who came through every summer with her parents. I always gave her a piece of candy.
 
-*The player still has the gun. The game still lets you draw it. It still has one bullet in it.*
+*Fumi lets go of Hibiki's hand.*
 
-*If you wait, she puts it down on the road.*
+> **FUMI**: You had a mustache.
 
-> **HIBIKI**: Who were you? Before.
->
-> **SHIRO**: ...Exit Nine, miss. On the coast road. There was a little girl who came through every summer in the back of her parents' car. I used to give her a barley sweet.
+*Shiro looks at her for a long time.*
 
-*Fumi has let go of Hibiki's hand.*
-
-> **FUMI**: You had a moustache.
-
-*He takes off one glove, so that he can wipe his eyes. It is a real hand. It is an old one.*
-
-> **SHIRO**: You got so tall. You came back, all grown up. You'd built all this, and they said, who shall we have on the gate, and out of everyone you had ever met...
+> **SHIRO**: You came back. You grew up and built all of this. And when you needed someone to guard the gate, you remembered me.
 >
 > **FUMI**: I wanted somebody nice.
 >
-> **SHIRO**: It was very dark when it happened, wasn't it?
+> **FUMI**: I don't want it to be the year 2000. I'm scared.
 >
-> **FUMI**: *(very small)* I don't want it to be two thousand.
+> **SHIRO**: I know. But if we stay here, we'll never get to the beach.
+
+*She reaches into her pocket and gives him a piece of candy. When she looks up, she is sixty-six years old. She remembers everything. She opens the gate herself.*
+
+*Shiro gives a piece of candy to every car that goes through. Hibiki stands by the side of the road and waves. When the last car is gone, she is still there. She can't go with them.*
+
+*The bell rings one hundred and eight times. The lights of the city go out.*
+
+*Black. It stays black for a long time.*
+
+*Then one light comes on, above Mato's garden. Then a bakery. Then a bridge. Then a desk with a cup of tea on it. Then all of them.*
+
+> **HOSHINO** *(over a loudspeaker)*: Good morning, everyone! It's January first, and it's the year 2000!
+
+## 16. Straight Ahead
+*January 1, 2000, in the city. Many years later, in the real world.*
+
+A phone rings by the side of the road. Hibiki answers it.
+
+> **NAGI**: Hibiki? The whole board went dark. I thought you were gone.
 >
-> **SHIRO**: I know, love. But we'll be late for the sea.
+> **HIBIKI**: I'm still here. Happy New Year, Nagi.
 
-*She looks at the barrier. She looks up at him. She gets it out of her pocket, a bit fluffy, and gives it to him: a barley sweet.*
+*He can't speak for a moment.*
 
-*And she's sixty-six, in a good coat, and she is crying, and she reaches past him and raises the barrier herself.*
-
-> **HIBIKI**: Excuse me, sir. We'd like to go to the sea, please.
+> **HIBIKI**: Where are you?
 >
-> **SHIRO**: ...Of course, miss. Mind how you go.
-
-*He gives a sweet to every single car.*
-
-*Hibiki stands at the side of the road and waves them through. The thirty-seven-thousandth car goes by. The road is empty. She is on this side of it. She always was.*
-
-*The shrine bell. A hundred and six. A hundred and seven.*
-
-*The player can do nothing. There is no button.*
-
-*A hundred and eight.*
-
-*The lights of the city go out.*
-
-*Black. Quite a long time.*
-
-*One comes back on. In Kiba, over a yard. Then a baker's window. A bridge. A lift on the fortieth floor. A desk at the Weather Bureau with a cup of tea on it. Then all of them, street after street, a colour the game has only shown you once.*
-
-> **HOSHINO** *(somewhere, on a tannoy she isn't supposed to use)*: Good... good morning. Welcome. It's, um. It's two thousand. The floor's a mess. *Come in!*
-
-## 16. And it opens
-*1 January 2000. And also, a long time later.*
-
-A phone rings on the road. She picks it up.
-
-> **NAGI**: Hibi? *Hibi?* The board went dark, the whole board, I thought...
+> **NAGI**: I'm at the door. Everyone else has gone outside. I haven't been outside in thirty-one years. I don't think I can do it.
 >
-> **HIBIKI**: Happy New Year.
-
-*He can't speak for a bit.*
-
-> **HIBIKI**: Where are you? You sound echoey.
+> **NAGI**: You were always the one who drove. I just read the map.
 >
-> **NAGI**: Bottom of the stairs. They're all awake. They're holding each other up. Somebody's got the door open. I haven't been outside in nineteen years, and I've got as far as the door. *(A breath.)* I don't think I can. I read things. I was always the one who reads things. You were the one who went.
->
-> **HIBIKI**: Okay. So swap.
->
-> **NAGI**: What?
->
-> **HIBIKI**: I'll read. You drive.
+> **HIBIKI**: Then let's trade. I'll read the map. You go.
 
-*The last thing you play. You are Hibiki, on a road at sunrise, holding a telephone. You can't see where he is. You hear his footsteps and his breathing, and you have three buttons: left, right, and straight. You read him the way out.*
+*This is the last thing you play. You can't see Nagi. You can only hear his footsteps and his breathing. You tell him which way to go: left, right, or straight.*
 
-> **HIBIKI**: Straight, ten. Over a step. Caution, step.
+> **HIBIKI**: Straight ahead, ten steps. Then there's a stair. Be careful.
 >
-> **NAGI**: ...Step.
+> **NAGI**: I found it.
 >
-> **HIBIKI**: Into right three, opens. There'll be wind.
+> **HIBIKI**: Now turn right. You should feel some wind.
 >
-> **NAGI**: There's wind.
+> **NAGI**: I feel it. Hibiki, I can feel it!
+
+*An old woman in a borrowed sweater runs past him toward the ocean with her arms in the air. It is raining. It's real rain.*
+
+> **HIBIKI**: What do you see?
+
+*We see it, too: the real world, in daylight, for the first time. It is gray and huge and a little ugly, and the sun is coming up.*
+
+> **NAGI**: A road. It goes on for miles.
 >
-> **HIBIKI**: Two hundred. Soft underfoot, that's sand. Don't cut.
->
-> **NAGI**: I'm not cutting.
+> **HIBIKI**: Then keep going. I'll be right here.
 
-*Behind him, a woman of fifty-eight in a dead man's cardigan goes past at something close to a run, straight into the shallows, with her arms out, because it's raining. Nobody typed it.*
+*Hibiki hangs up the phone. The road she is standing on ends in the air, a hundred meters ahead. Nobody has imagined the rest of it yet.*
 
-> **HIBIKI**: What's next? Nagi? What can you see?
-
-*We see it. Not the city. The real one, for the first time in daylight: grey, enormous, a bit ugly, with the sun coming up under the cloud.*
-
-> **NAGI**: ...Straight on.
->
-> **NAGI**: Straight on, Hibi. As far as I can see.
->
-> **NAGI**: And it opens.
-
-*Hibiki hangs up. She's on a road that nobody remembered for her. It isn't finished. It stops in mid-air about a hundred metres on, over the brightest water she has ever seen.*
-
-*She takes off her sunglasses. She folds them into her pocket. She looks at where the road runs out.*
-
-*Then she puts her foot down in front of her, on nothing, and it's there.*
+*She takes off her sunglasses. She steps off the edge, and the road appears under her foot.*
 
 **LAST EXIT 1999**
 
 ---
 
-## Threads to plant and pay off
+## Set-ups and payoffs
 
-| Planted | Paid off |
+| Set up | Paid off |
 |---|---|
-| "You can't see your own. Nobody can." (1) | The camera turns round in code sight (9) |
-| Ms. Hoshino under the desk (1) | Ms. Hoshino closes the lifts (14) |
-| "What did you do last New Year's Eve?" (1) | "You asked me what I did" (14) |
-| Hibiki moves before the room does (3) | She is made of the same clock (9) |
-| Nagi says please (3) | "You said please" (3), and everything after |
-| "You always come from the left" (5) | The boss who punishes habits (14) |
-| "That's a four" on the highway (7) | "I read you a five" (9) |
-| Melon soda in the photograph (6) | Kuroda brings two cans (9), and one is a weapon (14) |
-| The old man's umbrella (7) | "You gave her your umbrella" (10); Hibiki doesn't need it at sunrise (16) |
-| Hobbies (8) | Begonias (11) |
-| Fumi at the edge of the screen (1–11) | The steps (12) |
+| "You can't see your own. Nobody can." (1) | Hibiki has no gold thread (9) |
+| "That phone is not for you. You will only get hurt." (1) | The exit doesn't work for her (5) |
+| "You should go home." (1) | "You told me to go home." (14) |
+| "We will talk about this again next year." (1) | The year starts over (1) |
+| "Sooner or later, she will find out who she is." (2) | The mountain road (9) |
+| Juno says seven meters was four (2) | Nagi says a sharp left was easy (9). One lie saves Hibiki. The other killed her. |
+| Hibiki moves before things happen (3) | She is part of the program (9) |
+| Nagi says "please" when he is lying (1, 3) | Juno notices (3) |
+| "You always come from the left." (5) | The boss who learns your habits (14) |
+| Melon soda in the photograph (6) | Kuroda brings two cans (9). The player can use one as a weapon (14). |
+| Mato's garden (8) | The discovery that saves the city (11) |
+| Fumi in the background (1–11) | The shrine steps (12) |
 | Real rain (5) | Real rain (16) |
-| A courier who is never late (1) | Forty-one thousand deliveries (13) |
+| A courier who is never late (1) | A delivery to every phone in the city (13) |
 
 ## How each mission plays
 
 | # | Mission | Kind of play |
 |---|---|---|
-| 1 | The fortieth floor | Gunfight, helicopter |
-| 2 | Happy New Year, again | Rooftop chase on foot |
-| 3 | Exact change | Hand to hand, one on one |
-| 4 | Overtime | Stealth by timing |
-| 5 | Platform four | Survive a boss you can't beat |
-| 6 | Cold water | Slow, weak, exploring; a new character |
-| 7 | Rainy season | Driving |
-| 8 | Door gun | Helicopter gunnery and a rescue |
-| 9 | Left four | A walk and a phone call |
-| 10 | The other side | You, on the wrong side; then the biggest brawl |
-| 11 | Thirty-one begonias | Hold the yard |
-| 12 | The skipping rope | Fighting one-handed while carrying someone |
-| 13 | Every phone in the city | A run through a living city |
-| 14 | The fortieth floor | The first level, changed; the boss that learns you |
-| 15 | Excuse me | A choice |
-| 16 | And it opens | You read the way |
+| 1 | The Fortieth Floor | Gunfights, a boss, a helicopter |
+| 2 | Happy New Year, Again | Rooftop chase, hiding from a searchlight |
+| 3 | Sparring Partners | Hand-to-hand training |
+| 4 | The Weather Bureau | Stealth |
+| 5 | Platform Four | Survive a boss you can't beat |
+| 6 | Cold Water | Slow exploration as a different character |
+| 7 | The Night Bus | Driving |
+| 8 | Fireworks | Shooting from a helicopter, then a rescue |
+| 9 | The Mountain Road | A walk and a conversation |
+| 10 | The Other Side | Playing for the villains, then the biggest fight |
+| 11 | The Garden | Defending one place |
+| 12 | A Hundred and Eight Steps | Fighting with one hand |
+| 13 | Every Phone in the City | A run through the city |
+| 14 | The Fortieth Floor, Again | The first level, changed, and the final boss |
+| 15 | The Last Exit | A choice |
+| 16 | Straight Ahead | Guiding Nagi by voice |
