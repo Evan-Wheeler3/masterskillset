@@ -28,11 +28,12 @@ export function offers(place, sys, now, jobs, done, places) {
   { const w = r.pick(ws), e = r.pick(entries(w).filter(e => e.key !== 'boulder' && e.group !== 'Creature')); if (e) take(id(2), { type: 'find', sys: sys.text, w: w.i, key: e.key, pay: r.int(8, 14) * 50, text: `Scan ${/^[AEIOU]/.test(e.name) ? 'an' : 'a'} ${e.name} on ${w.name}.`, aim: e.name }); }
   { const w = r.pick(ws), n = r.int(1, 4); take(id(3), { type: 'pirates', sys: sys.text, w: w.i, n, pay: 500 + n * 300, text: `${n === 1 ? 'A pirate waits' : `${['', '', 'Two', 'Three'][n]} pirates wait`} in open space near ${w.name}. Drive ${n === 1 ? 'it' : 'them'} off.` }); }
   { const w = r.pick(ws), who = nameOf(r); take(id(4), { type: 'rescue', sys: sys.text, w: w.i, d: siteFor(w, slot + here * 7), who, pay: r.int(18, 26) * 50, text: `${who} crashed on ${w.name}. Find the wreck and bring ${who} to any trading post.` }); }
+  { const w = r.pick(ws); if (r.next() < .4) take(id(5), { type: 'pirates', big: true, sys: sys.text, w: w.i, n: 2, pay: 4000, text: `A pirate warship hides in open space near ${w.name}. Bring it down.` }); }
   return out;
 }
-export const kindOf = j => KINDS[j.type];
+export const kindOf = j => j.big ? 'Warship' : KINDS[j.type];
 // what to do next, in a few words
-export const todo = (j, sys) => j.type === 'rescue' ? j.aboard ? `Bring ${j.who} to a trading post` : `Find ${j.who} at the wreck` : j.type === 'find' ? `Scan: ${j.aim}` : j.type === 'pirates' ? 'Drive off the pirates' : `Deliver to ${j.toName}`;
+export const todo = (j, sys) => j.type === 'rescue' ? j.aboard ? `Bring ${j.who} to a trading post` : `Find ${j.who} at the wreck` : j.type === 'find' ? `Scan: ${j.aim}` : j.big ? 'Bring down the warship' : j.type === 'pirates' ? 'Drive off the pirates' : `Deliver to ${j.toName}`;
 
 /* ---- the story ---- */
 // the next stone: a star some way further in, and a place to stand on one of its worlds
