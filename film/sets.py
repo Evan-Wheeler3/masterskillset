@@ -258,15 +258,15 @@ class Sea:
         s.T=H(s.x,s.y); s.o=grid('sea',s.x,s.y,s.x*0,seamat(),wrap=True,attr='foam')
         s.wv=[(.55,.22,.05,1.1),(-.35,.75,.045,1.35),(1.3,.6,.022,1.9),(.8,-1.5,.018,2.2),(2.6,1.2,.009,3.1),(-1.9,2.7,.008,3.5)]
     def hgt(s,x,y,t): return s.amp*sum(A*np.sin(a*x+b*y+w*t+i*1.7) for i,(a,b,A,w) in enumerate(s.wv))
-    def update(s,t,level=0.,front=None,slope=.02,bob=1.,extra=None,fw=1.):
+    def update(s,t,level=0.,front=None,slope=.02,bob=1.,extra=None,fw=1.,foamk=.62):
         """front: y beyond which water exists (advancing toward -y); level reached behind it"""
         z=level+s.hgt(s.x,s.y,t)*s.fade*bob; foam=np.zeros_like(z)
         if front is not None:
             edge=front+2.5*fbm(s.x*.12,s.y*.02+t*.05,3,8)*2+.35*np.sin(s.x*1.7+t*.8)*.5
             d=s.y-edge; prof=1-np.exp(-np.clip(d,0,None)*slope*6); base=s.T-.06
-            z=np.where(d<0,base,np.minimum(base+.02+prof*(level-base+.0)+0.10*np.exp(-(d/1.2)**2),z+.25)); foam=np.exp(-((d-.3*fw)/(.9*fw))**2)*.62+np.exp(-np.clip(d,0,None)/6)*.36*(d>0)
+            z=np.where(d<0,base,np.minimum(base+(1-np.exp(-np.clip(d,0,None)/.35))*.09+prof*(level-base)+.05*np.clip(d,0,None)/.6*np.exp(1-np.clip(d,0,None)/.6),z+.25)); foam=np.exp(-((d-.3*fw)/(.9*fw))**2)*foamk+np.exp(-np.clip(d,0,None)/6)*.36*(d>0)
         if extra is not None: z,foam=extra(s,z,foam,t)
-        dp=z-s.T; foam=np.maximum(foam,np.where(dp>0,.52*np.exp(-np.clip(dp,0,None)/.10),0)); rk=np.hypot(s.x/1.05,s.y)-5.0+.5*np.sin(np.arctan2(s.y,s.x)*7)
+        dp=z-s.T; foam=np.maximum(foam,np.where(dp>0,.84*min(foamk,.62)*np.exp(-np.clip(dp,0,None)/.10),0)); rk=np.hypot(s.x/1.05,s.y)-5.0+.5*np.sin(np.arctan2(s.y,s.x)*7)
         foam=np.maximum(foam,.55*np.exp(-(rk/.45)**2)*(.6+.4*math.sin(t*1.3)))
         v=np.stack([s.x,s.y,z],-1).astype('f4'); me=s.o.data; me.vertices.foreach_set('co',v.ravel()); me.attributes['foam'].data.foreach_set('value',foam.astype('f4').ravel()); me.update()
         n=seamat().node_tree.nodes['MP']; n.inputs['Location'].default_value=(t*.12,t*.09,t*.16)

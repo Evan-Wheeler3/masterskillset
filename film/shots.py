@@ -354,12 +354,13 @@ def C1():
 @shot(7)
 def C2():
     o=ext('night',wrecks=True,rib=False,near=(-7,15),n=90,patch=(-12,-2,8,22,260),beam=True); L=o['L']; s=Sea(-7,13.5,near=9,nr=190,na=300); z0=float(H(-7,12)); c=camera(26); st=mat('star',srgb('#c4663c'))
-    sz=.30; v=[(0,0,.06)]
-    for j in range(10): b=j*pi/5; e=1 if j%2==0 else .36; v.append((e*math.cos(b)*sz,e*math.sin(b)*sz,.02))
-    q=mesh('st',v,[(0,j+1,(j+1)%10+1) for j in range(10)],st); q.location=(-7.2,12.0,float(H(-7.2,12.0))+.03); aim(o['sun'],(.15,-.8,-.32)); o['sun'].data.energy=1.0
+    sz=.34; q=empty('starfish')
+    for j in range(5): b=j*2*pi/5; tube([(0,0,.03),(.35*sz*math.cos(b),.35*sz*math.sin(b),.045),(.7*sz*math.cos(b+.05),.7*sz*math.sin(b+.05),.03),(sz*math.cos(b+.12),sz*math.sin(b+.12),.012)],.062,st,10,q,r1=.016)
+    sph(.075,st,(0,0,.035),(1,1,.75),q)
+    q.location=(-7.2,12.0,float(H(-7.2,12.0))+.03); aim(o['sun'],(.15,-.8,-.32)); o['sun'].data.energy=1.0; iv=int(np.argmin((s.x.ravel()+7.2)**2+(s.y.ravel()-12.0)**2))
     def up(t):
-        L.update(t,1.6,ang=.35,beam=1); fr=lerp(21,9.6,(t/7)**.85); s.update(t*1.2,z0+.30,front=fr,slope=.09,bob=.35)
-        q.location.z=float(H(-7.2,12.0))+.03+.10*ease(t,5.0,6.6)*(1+.3*wob(t)); q.rotation_euler=(0,0,.4*ease(t,5,7.5)); cam(c,(-6.6,9.6,z0+lerp(.55,.75,t/7)),(-7.6,14.5,z0+.12))
+        L.update(t,1.6,ang=.35,beam=1); fr=lerp(21,9.6,(t/7)**.85); s.update(t*1.2,z0+.30,front=fr,slope=.09,bob=.35,foamk=.43)
+        sv=s.o.data.vertices[iv].co.z; q.location.z=max(float(H(-7.2,12.0))+.035,sv-.02); q.rotation_euler=(0,0,.4*ease(t,5,7.5)); cam(c,(-6.6,9.6,z0+lerp(.55,.75,t/7)),(-7.6,14.5,z0+.12))
     return up
 @shot(8)
 def C3():
@@ -371,9 +372,9 @@ def C3():
     return up
 @shot(6)
 def C4():
-    o=ext('night',near=(13,-6),n=30); s=Sea(13,-1,near=16,nr=170,na=320); r,b=buoy((14.6,-1.9,-1.2),(1.25,.2,.5),1.0); c=camera(32); o['sun'].data.energy=.95
+    o=ext('night',near=(13,-6),n=30); s=Sea(13,-1,near=16,nr=170,na=320); o['w2'].location=(24,40,.5); r,b=buoy((14.6,-1.9,-1.2),(1.25,.2,.5),1.0); c=camera(32); o['sun'].data.energy=.95
     def up(t):
-        o['L'].update(t,1.8,ang=.1); s.update(t,lerp(-1.5,-.02,ease(t,-1.5,4.6))); u=back(t,1.2,3.4,2.2); r.location=(14.6,-1.9,lerp(-1.2,.12,ease(t,1.0,4.4))+.05*wob(t)); r.rotation_euler=(1.25*(1-u)+.10*wob(t,1,.9),.2*(1-u)+.10*wob(t,2,.8),.5); b.rotation_euler=(.45*wob(t,1,1.6)*ease(t,1.4,2),.45*wob(t,4,1.6)*ease(t,1.4,2),0)
+        o['w2'].rotation_euler=(-.30*(1-ease(t,-1,3.5))+.03*wob(t,2,.6),.02*wob(t,3,.6),2.2); o['L'].update(t,1.8,ang=.1); s.update(t,lerp(-1.5,-.02,ease(t,-1.5,4.6))); u=back(t,1.2,3.4,2.2); r.location=(14.6,-1.9,lerp(-1.2,.12,ease(t,1.0,4.4))+.05*wob(t)); r.rotation_euler=(1.25*(1-u)+.10*wob(t,1,.9),.2*(1-u)+.10*wob(t,2,.8),.5); b.rotation_euler=(.45*wob(t,1,1.6)*ease(t,1.4,2),.45*wob(t,4,1.6)*ease(t,1.4,2),0)
         cam(c,(lerp(10.2,10.6,t/6),-7.4,lerp(.55,.95,t/6)),(13.2,0,.45))
     return up
 @shot(6)
