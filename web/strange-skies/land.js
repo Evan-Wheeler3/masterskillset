@@ -1,6 +1,7 @@
 // Streams a planet in: big rough tiles far away, small detailed ones close by, and the plants and rocks that stand on them.
 import * as THREE from 'three';
-import { GRID, toDir, toFace } from './planets.js';
+import { GRID, toDir, toFace, settled } from './planets.js';
+import './flora.js';
 import { DETAIL, landMaterial, seaMaterial, propMaterial, landShade, propShade, worldUniforms } from './shaders.js';
 import { plant } from './shapes.js';
 import { Life } from './life.js';
@@ -14,7 +15,7 @@ export class Pool {
     try { this.workers = Array.from({ length: n }, () => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.load = 0; w.onmessage = ({ data: d }) => { w.load--; const j = this.busy.get(d.id); this.busy.delete(d.id); if (j && !j.dead) this.done.push([j, d.o]); }; w.onerror = () => { this.workers = null; this.busy.clear(); }; return w; }); } catch { this.workers = null; }
     this.seed(seed);
   }
-  seed(s) { for (const j of this.busy.values()) j.dead = true; this.want.clear(); this.done = []; this.workers?.forEach(w => w.postMessage({ seed: s })); }
+  seed(s) { for (const j of this.busy.values()) j.dead = true; this.want.clear(); this.done = []; this.workers?.forEach(w => w.postMessage({ seed: s, old: settled.has(s) })); }
   ask(key, near, job, take) { if (!this.want.has(key)) this.want.set(key, { key, near, job, take }); }
   run(ms = 3) {
     const t = performance.now(); while (this.done.length && performance.now() - t < ms) { const [j, o] = this.done.shift(); this.want.delete(j.key); /* it is here now: asking again would build it twice */ j.take(o); }
@@ -105,7 +106,7 @@ export class Land {
   seek(e, d, reach, skip) {
     let best = null; const look = (x, y, z, s, key, mid) => { const u = [x, y, z].map(v => v / this.w.R), p = [x + u[0] * s * mid - e[0], y + u[1] * s * mid - e[1], z + u[2] * s * mid - e[2]], l = Math.hypot(...p), t = l - s * .4; if (t > reach || l < .5) return; const c = (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / l, a = Math.acos(Math.min(1, c)) - Math.min(.5, s * .25 / l), cost = a + l * .004; if (a < .20 && (!best || cost < best.cost)) best = { cost, key, p: [e[0] + p[0], e[1] + p[1], e[2] + p[2]], l }; };
     for (const c of this.live || []) { if (Math.hypot(c.C[0] - e[0], c.C[1] - e[1], c.C[2] - e[2]) > reach + this.w.size0 / 2 ** this.w[c.tier] + 300) continue; for (const i in c.out) { const shape = this.w.props[i][0]; if (skip.has(shape)) continue; const L = c.out[i], mid = shape === 'island' ? 0 : .45; for (let k = 0; k < L.length; k += 8) { if (!L[k + 3]) continue; const x = c.C[0] + L[k], y = c.C[1] + L[k + 1], z = c.C[2] + L[k + 2]; if (Math.abs(x - e[0]) + Math.abs(y - e[1]) + Math.abs(z - e[2]) < (reach + L[k + 3]) * 1.8) look(x, y, z, L[k + 3], shape, mid); } } }
-    for (const [x, y, z, s, k] of this.life?.all || []) look(x, y, z, s, k.key, k.body === 'flyer' ? 0 : .6); return best;
+    for (const [x, y, z, s, k] of this.life?.all || []) look(x, y, z, s, k.key, k.body === 'flyer' || k.sea ? 0 : .6); return best;
   }
   // floating islands are the only props the ship can bump into: gives [center, radius] near a point
   *solid(p) { if (!this.live) return; for (const c of this.live) if (c.tier === 'huge') for (const [i, L] of Object.entries(c.out)) if (this.w.props[i][0] === 'island') for (let k = 0; k < L.length; k += 8) { const q = [c.C[0] + L[k], c.C[1] + L[k + 1], c.C[2] + L[k + 2]], s = L[k + 3]; if (Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < s * 2) yield [q, s]; } }

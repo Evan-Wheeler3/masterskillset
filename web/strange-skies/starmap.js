@@ -2,7 +2,7 @@
 import { around, spotOf, about, worldsOf, REACH, CELLCOST, HEART } from './stars.js';
 import { Rng, clamp } from './rng.js';
 import { MATS, can, spend, need } from './gather.js';
-const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LAND = { lush: 'Lush', desert: 'Desert', ice: 'Frozen', ember: 'Volcanic', fungal: 'Fungal', moon: 'Moon', giant: 'Ringed giant' };
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LAND = { lush: 'Lush', desert: 'Desert', ice: 'Frozen', ember: 'Volcanic', fungal: 'Fungal', ocean: 'Ocean', toxic: 'Toxic', crystal: 'Crystal', machine: 'Machine', moon: 'Moon', giant: 'Ringed giant' };
 export class StarMap {
   // g: { save, keep, sound, here() text, range(), able() reason or '', warp(star), leave(), marks() [{ text, name }], focus }
   constructor(g) {

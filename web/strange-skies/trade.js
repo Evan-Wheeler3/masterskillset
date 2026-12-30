@@ -7,6 +7,10 @@ export const GOODS = {
   iron: { name: 'Black iron', base: 38, from: 'ember', to: ['moon', 'lush'] }, opal: { name: 'Fire opal', base: 210, from: 'ember', to: ['desert', 'lush'] },
   spore: { name: 'Healing spores', base: 55, from: 'fungal', to: ['desert', 'moon'] }, silk: { name: 'Cap silk', base: 130, from: 'fungal', to: ['lush', 'station'] },
   dust: { name: 'Moon silver', base: 110, from: 'moon', to: ['ember', 'fungal'] },
+  pearl: { name: 'Sea pearls', base: 170, from: 'ocean', to: ['machine', 'desert', 'station'], late: true }, brine: { name: 'Reef dye', base: 60, from: 'ocean', to: ['ice', 'crystal'], late: true },
+  resin: { name: 'Acid resin', base: 85, from: 'toxic', to: ['machine', 'ember'], late: true }, venom: { name: 'Bottled venom', base: 230, from: 'toxic', to: ['fungal', 'station'], late: true },
+  prism: { name: 'Light prisms', base: 260, from: 'crystal', to: ['machine', 'station'], late: true }, song: { name: 'Singing glass', base: 120, from: 'crystal', to: ['lush', 'ocean'], late: true },
+  chip: { name: 'Thinking chips', base: 280, from: 'machine', to: ['station', 'crystal'], late: true }, wire: { name: 'Gold wire', base: 105, from: 'machine', to: ['toxic', 'moon'], late: true },
   tools: { name: 'Machine parts', base: 80, from: 'station', to: ['desert', 'ice', 'moon'] }, music: { name: 'Music boxes', base: 240, from: 'station', to: ['lush', 'ember', 'fungal'] },
 };
 export const KIT = { // for the suit; each level: price and what it multiplies
@@ -21,7 +25,7 @@ const fair = (place, id) => { const g = GOODS[id], r = new Rng(hash(seedOf(place
 const cost = (place, id, p) => Math.max(1, Math.round(fair(place, id) * Math.exp(.014 * p))), gain = (place, id, p) => Math.max(1, Math.floor(fair(place, id) * Math.exp(.014 * (p - 1)) * .92));
 export const buyPrice = (m, place, id, now) => cost(place, id, push(m, place, id, now)), sellPrice = (m, place, id, now) => gain(place, id, push(m, place, id, now));
 // what a place deals in: it sells what it makes and a few other things, and buys everything
-export const stock = place => { const r = new Rng(seedOf(place.key) ^ 0x3a7), more = r.shuffle(Object.keys(GOODS).filter(k => GOODS[k].from !== place.type)).slice(0, 2); return Object.keys(GOODS).filter(k => GOODS[k].from === place.type || more.includes(k)); };
+export const stock = place => { const r = new Rng(seedOf(place.key) ^ 0x3a7), more = r.shuffle(Object.keys(GOODS).filter(k => GOODS[k].from !== place.type && !GOODS[k].late)).slice(0, 2); return Object.keys(GOODS).filter(k => GOODS[k].from === place.type || more.includes(k)); };
 export const held = cargo => Object.values(cargo).reduce((a, n) => a + n, 0);
 // one unit at a time, so a big order moves the price as it goes. Returns how many went through.
 export function deal(save, place, id, n, room, now) {

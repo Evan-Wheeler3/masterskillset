@@ -3,7 +3,7 @@ import { PARTS, SLOTS, TWEAKS, PATTERNS, FINISH, SWATCHES, LIGHTS, typeOf, partO
 import { GOODS, KIT, buyPrice, sellPrice, stock, held, deal } from './trade.js';
 import { MATS, load, room } from './gather.js';
 import { LOOKS, BUILD, GUN, tidyHero, gunStats } from './hero.js';
-const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US'), WHERE = { station: 'at space stations', lush: 'on lush worlds', desert: 'on desert worlds', ice: 'on frozen worlds', ember: 'on volcanic worlds', fungal: 'on fungal worlds', moon: 'on moons' }, list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US'), WHERE = { station: 'at space stations', lush: 'on lush worlds', desert: 'on desert worlds', ice: 'on frozen worlds', ember: 'on volcanic worlds', fungal: 'on fungal worlds', ocean: 'on ocean worlds', toxic: 'on toxic worlds', crystal: 'on crystal worlds', machine: 'on machine worlds', moon: 'on moons' }, list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const STATS = [['speed', 'Speed'], ['push', 'Pickup'], ['turn', 'Turning'], ['pulse', 'Pulse'], ['cargo', 'Cargo']], PAINTS = [['hull', 'Hull'], ['stripe', 'Second color'], ['dark', 'Trim'], ['metal', 'Metal'], ['glass', 'Glass'], ['glow', 'Lights']];
 export class Yard {
   // game: save, keep, show(plan), sound, focus(element), leave()
