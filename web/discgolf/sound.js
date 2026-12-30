@@ -33,8 +33,8 @@ export function play(what, speed = 10) {
 // Called while the disc moves: how fast it slides on the ground, or 0
 export function slide(speed) { if (skid) skid.gain.setTargetAtTime(Math.min(.42, speed * .035), ac.currentTime, speed ? .03 : .06); }
 // A small tap in the hand. Android phones buzz. iPhones only have the tick of a switch being flipped, and may ignore it
-let flip; export function tap(ms) {
-  if (!on.buzz) return;
+let flip, shake = null; export const shaker = f => { shake = f; }; export function tap(ms) {
+  if (!on.buzz || shake?.(ms)) return;   // a game controller in use shakes instead
   if (navigator.vibrate) { try { navigator.vibrate(ms); } catch {} return; } if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
   if (!flip) { flip = document.createElement('label'); flip.setAttribute('aria-hidden', 'true'); flip.style.cssText = 'position:fixed;left:-99px;opacity:0;pointer-events:none'; flip.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(flip); } flip.click();
 }

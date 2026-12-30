@@ -4,6 +4,7 @@ import assert from 'assert';
 import { readFileSync } from 'fs';
 import { release, step, BAG, DISCS, FT, arch, play, putting, pulled, rise, toDot, baseOf, wayOf } from './flight.js';
 import { BOTS, choose } from './bots.js';
+import { power, released } from './pad.js';
 import { place } from './real.js';
 import * as R from './round.js';
 
@@ -25,6 +26,9 @@ if (process.argv[2] === 'rounds') {
   const calm = { wind: [0, 0], near: () => [], height: () => 0, wet: () => false, out: () => false, pin: { x: 999, y: 0, z: 999 } };
   console.log('disc              full power, flat, height 5: feet, finish'); const reach = DISCS.map((d, disc) => { const t = { disc, power: 1, tilt: 0, loft: 5, aim: 0, hand: 1 }, o = play(t, calm).s.p, q = play({ ...t, aim: 90 }, calm, { x: 40, z: 7 }).s.p; assert(Math.abs(Math.hypot(q[0] - 40, q[2] - 7) - Math.hypot(o[0], o[2])) < 15, d.name); console.log(d.name.padEnd(16), d.numbers.join('/').padEnd(11), (-o[2] * FT).toFixed(0).padStart(5), (o[0] * FT).toFixed(0).padStart(5)); return -o[2]; });
   assert(reach[13] > reach[6] && reach[6] > reach[0]);
+  // A controller stick springs back over a few frames, and the throw keeps the power it was held at. One eased back slowly is not a throw
+  assert(power(.1) === 0 && power(1) === 1); const back = (from, ms, every) => { const seen = []; for (let i = -10; i <= 0; i++) seen.push([i * every, from, from]); let v = from, now = 0; while (v >= .08) { now += every; v = Math.max(0, from * (1 - now / ms)); seen.push([now, v, v]); } return released(seen); };
+  for (const every of [8, 16, 33, 50]) for (const p of [.15, .5, 1]) assert(back(p, 45, every)[0] === p, `let go at ${p}, ${every} ms a frame`); assert(back(.8, 1500, 16)[0] < .15);
   // Putts: from each distance some power goes in, and how much room there is for error
   for (const m of [3, 6, 10, 15, 20]) { const loft = m > 15 ? 9 : 12, flat = { ...calm, pin: { x: 0, y: 0, z: -m } }, ok = []; const right = m > 15 ? .8 : 0; for (let p = .02; p <= 1; p += .005) if (play({ disc: 0, power: p, aim: right, tilt: 0, loft, hand: 1, putt: true }, flat).in) ok.push(p); let w = 0; const mid = ok[ok.length >> 1]; for (let a = 0; a < 9; a += .05) if (play({ disc: 0, power: mid, aim: a, tilt: 0, loft, hand: 1, putt: true }, flat).in) w = a; console.log(`putt ${Math.round(m * FT)} ft: power ${ok[0]?.toFixed(2)} to ${ok.at(-1)?.toFixed(2)}, aim within ${w.toFixed(1)} degrees`); assert(ok.length, `a ${m} m putt can go in`); }
   // The green line on a putt: with a good line it goes in, and with a bad line the same power misses
