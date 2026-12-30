@@ -405,7 +405,7 @@ def C7():
     o,s=seaext(near=22,cx=9); L=o['L']; k=Puppet(); c=camera(32,5); ln=lantern(None,s=1.3); ll=light('POINT',(0,0,0),0,(1,.55,.22),.06)
     def up(t):
         L.update(t,1.7,ang=-.9,h=1.2); s.update(t,-.05); d=min(t,5.1)*1.02; x=5.4+d; mv=t<5.1; hw=Vector((x+.26,-.24,JZ+.78+.03*math.sin(gait(d)*1.)))
-        k.set((x,.05,JZ),-pi/2,walk=gait(d) if mv else None,lift=.09,lean=.17*(1-ease(t,4.8,5.4)),Rw=hw,brow=.9,sad=.35,pitch=-.05-.05*ease(t,5,5.8),blink=blinks(t,[2.2,5.2])); q=k.hand('R'); ln.location=q+Vector((0,0,-.40)); ln.rotation_euler=(.12*math.sin(gait(d)),.1*math.cos(gait(d)),0); ll.location=q+Vector((.06,-.0,-.27)); ll.data.energy=16*flick(t)
+        k.set((x,.05,JZ),-pi/2,walk=gait(d) if mv else None,lift=.09,lean=.17*(1-ease(t,4.8,5.4)),Rw=hw,brow=.9,sad=.95,pitch=-.05-.05*ease(t,5,5.8),blink=blinks(t,[2.2,5.2])); q=k.hand('R'); ln.location=q+Vector((0,0,-.40)); ln.rotation_euler=(.12*math.sin(gait(d)),.1*math.cos(gait(d)),0); ll.location=q+Vector((.06,-.0,-.27)); ll.data.energy=16*flick(t)
         cam(c,(lerp(13.2,13.6,t/6),-1.75,lerp(1.05,1.15,t/6)),(9.0,.1,1.55),focus=(x,0,1.2))
     return up
 @shot(8)
@@ -443,9 +443,10 @@ def C10():
 @shot(12)
 def C11():
     o,s=seaext('dawn',near=30,cx=8); k=Puppet(); g=Puppet('girl',.95); b=boat(None,3.4); c=camera(42); L=o['L']
+    g.smile()
     def up(t):
         s.update(t,-.05); L.update(t,.7*(1-ease(t,1,6)),beam=0,ang=.4); L.halo.hide_render=True; L.lens.rotation_euler=(0,0,.4+t*.2)
-        wv=ease(t,2.0,2.8)*(1-ease(t,5.5,6.3)); k.set((9.75,-.05,JZ),-2.85,sad=.0,brow=.6,Lw=None,Rw=(10.15,-.14,1.05),tilt=.05,yaw=-.25*wv,blink=blinks(t,[1.4,4.,7.]),bob=.004*wob(t)); g.set((10.42,-.1,JZ),-2.95,brow=.7,yaw=.35*wv,tilt=.08*wv,blink=blinks(t,[2.4,5.2]),bob=.004*wob(t,2))
+        wv=ease(t,2.0,2.8)*(1-ease(t,5.5,6.3)); k.set((9.75,-.05,JZ),-2.85,sad=.95,brow=.8,side=.05,Rw=None,Lw=(10.20,-.17,1.02),elbow=(.3,-1,.1),tilt=.08,yaw=-.25*wv,blink=blinks(t,[1.4,4.,7.]),bob=.004*wob(t)); g.set((10.36,-.1,JZ),-2.95,brow=.7,sad=.55,side=-.03,yaw=.35*wv,tilt=-.05+.10*wv,blink=blinks(t,[2.4,5.2]),bob=.004*wob(t,2))
         sail(b,(12.2,2.6),-2.7,t,.02); e=ease(t,1.6,13.2); cam(c,(lerp(11.6,19.5,e),lerp(-4.6,-31,e),lerp(1.35,6.0,e)),(lerp(10.4,5.2,e),0,lerp(1.28,6.0,e)),lens=lerp(42,32,e))
     return up
 @shot(8)

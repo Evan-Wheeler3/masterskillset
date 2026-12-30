@@ -384,6 +384,11 @@ class Puppet:
             else: s.hr=T+(T-E).normalized()*.04
         for (l,ft,sx),(y,z) in zip(s.leg,legz):
             f=Vector((sx*(.095+wide),y,z+.012)); ft.location=f; ft.rotation_euler=(-z*3.5+sit*1.25,0,-sx*.12); seg_xf(l,f+Vector((0,-.01,.12)),(sx*.085,0,.30+bz))
+    def smile(s,w=.036,z=.082,up=.013):
+        p=[]
+        for i in range(9):
+            u=i/4-1; x=u*w; zz=z+up*u*u; p.append((x,.1645*math.sqrt(1-(x/.175)**2-((zz-.14)/.1785)**2)+.0005,zz))
+        tube(p,.0042,mat('mouth',srgb('#6b2f28'),rough=.7),8,s.head)
     def hand(s,side='R',off=(0,0,0)): return s.MW@((s.hr if side=='R' else s.hl)+Vector(off))
     def show(s,v):
         def r(o):
