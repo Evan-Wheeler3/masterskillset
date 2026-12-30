@@ -3,7 +3,7 @@ import { stow, load, can, spend, MATS } from './gather.js';
 export const HOLD = 60; // what one machine keeps before it stops and waits for you
 const RATE = { drill: 95, farm: 120 }; // an hour, for one machine
 // what a drill brings up depends on the world it stands on
-export const VEIN = { moon: { metal: .7, crystal: .3 }, ember: { metal: .8, stone: .2 }, ice: { crystal: .6, stone: .4 }, desert: { stone: .5, metal: .5 }, fungal: { stone: .5, crystal: .5 }, lush: { stone: .65, metal: .35 } };
+export const VEIN = { ocean: { stone: .5, crystal: .5 }, toxic: { stone: .4, metal: .6 }, crystal: { crystal: .75, stone: .25 }, machine: { metal: .9, crystal: .1 }, moon: { metal: .7, crystal: .3 }, ember: { metal: .8, stone: .2 }, ice: { crystal: .6, stone: .4 }, desert: { stone: .5, metal: .5 }, fungal: { stone: .5, crystal: .5 }, lush: { stone: .65, metal: .35 } };
 export const machines = (o, t) => o.p.reduce((n, q) => n + (q[0] === t), 0);
 // bring a base up to now. o.made = { drill: [amount, when], farm: … }
 export function tend(o, now) { const m = o.made ||= {}; for (const t in RATE) { const n = machines(o, t), a = m[t] ||= [0, now]; a[0] = Math.min(n * HOLD, a[0] + Math.max(0, now - a[1]) / 36e5 * RATE[t] * n); a[1] = now; } return m; }

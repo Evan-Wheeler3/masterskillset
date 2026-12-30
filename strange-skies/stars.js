@@ -11,4 +11,5 @@ export function starIn(i, j) { const k = i + ',' + j; if (cells.has(k)) return c
 // a star someone named by hand sits somewhere of its own
 export function spotOf(text, places) { if (text === HEART) return [0, 0]; if (places?.[text]) return places[text]; const r = new Rng(seedOf(text) ^ 0x51a7), a = r.range(0, 6.283), d = r.range(84, 112); return [Math.cos(a) * d, Math.sin(a) * d]; }
 export function around(x, y, r, extra = []) { const out = [], add = s => { if (s && Math.hypot(s.x - x, s.y - y) <= r && !out.some(o => o.text === s.text)) out.push(s); }; extra.forEach(add); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) add(starIn(i, j)); if (Math.hypot(x, y) <= r) add({ ...about(HEART), x: 0, y: 0, heart: true }); return out; }
+export const forget = () => { for (const s of known.values()) delete s.worlds; };
 export const worldsOf = text => { const s = about(text); return s.worlds ||= makeSystem(text).worlds.map(w => w.giant ? 'giant' : w.type); };

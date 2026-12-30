@@ -5,6 +5,7 @@ import { Shape, ring } from './shapes.js';
 import { buildShip, tidyPlan, PARTS, hex } from './ship.js';
 import { shipMaterial, plainShade } from './shaders.js';
 import { facing } from './flight.js';
+import { Warship } from './warship.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), calm = { range: () => 0 }, any = () => V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize();
 const RUINS = new Set(['gate', 'columns', 'monolith']), WAKE = 24, BACK = 12 * 60;
 const RED = [1, .16, .07], AMBER = [1, .62, .16], BLUE = [.35, .8, 1];
@@ -18,10 +19,11 @@ const raider = seed => { const r = new Rng(seed), at = t => Object.keys(PARTS[t]
 
 export class Fight {
   // game: { say, sound, io, puffs, hurt(n, from), won(foe, at), peace(), home() }
-  constructor(scene, u, game) { this.scene = scene; this.g = game; this.mat = shipMaterial(u); this.mat.uniforms.uBurn.value = .5; this.shade = plainShade(); this.shots = []; this.sparks = []; this.bots = []; this.foes = []; this.gone = {}; this.wait = 1; this.heat = 0; this.cool = 0; this.burst = 0; this.space = 0; this.next = 200; this.shapes = [machine(false), machine(true)]; this.mark = null; this.hot = 0; }
+  constructor(scene, u, game) { this.scene = scene; this.g = game; this.mat = shipMaterial(u); this.mat.uniforms.uBurn.value = .5; this.shade = plainShade(); this.shots = []; this.sparks = []; this.bots = []; this.foes = []; this.gone = {}; this.wait = 1; this.heat = 0; this.cool = 0; this.burst = 0; this.space = 0; this.next = 200; this.shapes = [machine(false), machine(true)]; this.mark = null; this.hot = 0; this.big = null; }
+  warship(fly) { this.big = new Warship(this, fly); this.raid(fly, 2); return this.big; }
   mesh(g) { const m = new THREE.Mesh(g, this.mat); m.userData.shade = this.shade; m.frustumCulled = false; this.scene.add(m); return m; }
-  clear() { for (const f of [...this.bots, ...this.foes]) { f.m.removeFromParent(); if (f.own) f.m.geometry.dispose(); } this.bots = []; this.foes = []; this.shots = []; this.sparks = []; this.mark = null; this.hot = 0; }
-  get busy() { return this.foes.length > 0; }
+  clear() { this.big?.drop(); this.big = null; for (const f of [...this.bots, ...this.foes]) { f.m.removeFromParent(); if (f.own) f.m.geometry.dispose(); } this.bots = []; this.foes = []; this.shots = []; this.sparks = []; this.mark = null; this.hot = 0; }
+  get busy() { return this.foes.length > 0 || !!this.big; }
 
   /* ---- shooting ---- */
   // from a to the first thing in the way; foes come as [middle, radius, foe]
@@ -37,7 +39,7 @@ export class Fight {
   // damage to a foe of any kind
   wound(f, n, slow) { if (f.dead) return; f.hp -= n; f.flash = 1; f.mad = true; if (slow) f.cold = 2.6; this.mark = f; this.markT = 4; if (f.hp <= 0) { f.dead = true; this.g.won(f); } }
   step(dt, o) { // o: { w, foot (or null), fly, land, time, hunters: [[middle, radius, animal]] }
-    this.time = o.time; if ((this.markT -= dt) < 0 || this.mark?.dead) this.mark = null; const W0 = V(o.w.x, o.w.y, o.w.z); this.guards(dt, o, W0); this.pirates(dt, o); const list = this.list(o), me = o.foot ? o.foot.r.clone().add(W0).addScaledVector(o.foot.up, .95) : o.fly.p, mine = o.foot ? .55 : o.fly.fit.reach * .42, home = o.foot && this.g.home();
+    this.time = o.time; if ((this.markT -= dt) < 0 || this.mark?.dead) this.mark = null; const W0 = V(o.w.x, o.w.y, o.w.z); this.guards(dt, o, W0); this.pirates(dt, o); if (this.big && (this.g.peace() || !this.big.step(dt, o.fly, this.g))) { this.big.drop(); this.big = null; } const list = this.list(o), me = o.foot ? o.foot.r.clone().add(W0).addScaledVector(o.foot.up, .95) : o.fly.p, mine = o.foot ? .55 : o.fly.fit.reach * .42, home = o.foot && this.g.home();
     this.hot = Math.max(0, this.hot - dt); this.shots = this.shots.filter(s => {
       const a = s.p.clone(), step = s.v.clone().multiplyScalar(dt), b = a.clone().add(step), L = step.length() || 1; s.t -= dt; let hit = null, at = 1; const test = (c, r) => { const d = c.clone().sub(a), k = clamp(d.dot(step) / (L * L)); return c.distanceTo(a.clone().addScaledVector(step, k)) < r ? k : 2; };
       if (s.mine) { for (const [c, r, f] of list) { if (f.dead) continue; const k = test(c, r + (s.ship ? 3 : .12)); if (k < at || (k <= 1 && !hit)) { at = k; hit = f; } } } else { const k = test(me, mine); if (k <= 1) { at = k; hit = 'me'; } }
@@ -47,7 +49,7 @@ export class Fight {
     });
     this.sparks = this.sparks.filter(q => { q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-dt * 3)); return (q.t -= dt) > 0; });
   }
-  list(o) { const W0 = V(o.w.x, o.w.y, o.w.z), out = this.bots.filter(b => !b.dead).map(b => [b.r.clone().add(W0), b.big ? 1.15 : .75, b]); for (const f of this.foes) out.push([f.p, 9, f]); for (const q of o.hunters || []) out.push([V(...q[0]).add(W0), q[1], q[2]]); return out; }
+  list(o) { const W0 = V(o.w.x, o.w.y, o.w.z), out = this.bots.filter(b => !b.dead).map(b => [b.r.clone().add(W0), b.big ? 1.15 : .75, b]); for (const f of this.foes) out.push([f.p, 9, f]); if (this.big) out.push(...this.big.targets()); for (const q of o.hunters || []) out.push([V(...q[0]).add(W0), q[1], q[2]]); return out; }
 
   /* ---- machines that guard ruins ---- */
   guard(w, r, n, key, big = true) { const g = new Rng(hash(w.seed, ...r.map(v => Math.round(v)))); for (let i = 0; i < n; i++) { const boss = big && i === 0, m = this.mesh(this.shapes[boss ? 1 : 0]), up = V(...r).normalize(), x = any().cross(up).normalize(); m.scale.setScalar(boss ? 1.35 : 1); this.bots.push({ kind: 'machine', name: boss ? 'Warden' : 'Watcher', big: boss, hp: boss ? 190 : 52, full: boss ? 190 : 52, home: V(...r), r: V(...r).addScaledVector(x, 7 + i * 2).addScaledVector(up, 3), f: x.clone(), v3: V(), a: g.range(0, 6.28), spin: i % 2 ? 1 : -1, ring: g.range(7, 12), warn: 0, mad: false, t: 1 + i * .4, m, w, key, side: 1 }); } }
@@ -77,6 +79,7 @@ export class Fight {
 
   /* ---- drawing ---- */
   draw(S, off, w) {
+    this.big?.draw(S, off);
     const W0 = V(w.x, w.y, w.z).add(off), m1 = new THREE.Matrix4(); for (const b of this.bots) { b.m.visible = true; b.m.position.copy(b.r).add(W0); const up = b.r.clone().normalize(); b.m.quaternion.copy(facing(b.f, Math.abs(b.f.dot(up)) > .98 ? V(1, 0, 0) : up)); const e = b.m.position.clone().addScaledVector(b.f, .55 * (b.big ? 1.35 : 1)), c = b.mad ? RED : b.warn ? AMBER : BLUE, k = b.flash * 6 + (b.warn && !b.mad ? 2 + 2 * Math.sin(this.time * 14) : 2.4), z = b.big ? .24 : .17; S.add(e, e.clone().addScaledVector(b.f, .12), c, k, z, z * .5); if (b.mad) S.add(e, e.clone().addScaledVector(b.f, 3), RED, .7, .02, .01); }
     for (const e of this.foes) { e.m.position.copy(e.p).add(off); e.m.quaternion.copy(e.q).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), e.roll)); const back = V(0, 0, 1).applyQuaternion(e.q); for (const n of e.h.nozzles) { const a = V(...n.slice(0, 3)).applyQuaternion(e.m.quaternion).add(e.m.position); S.add(a, a.clone().addScaledVector(back, 9 + Math.random() * 3), [1, .35, .2], 5, n[3], n[3] * .2); } if (e.flash) S.add(e.m.position, e.m.position.clone().addScaledVector(back, 3), [1, .8, .6], e.flash * 4, 5, 3); }
     for (const s of this.shots) { const a = s.p.clone().add(off), d = s.v.clone().normalize(), L = (s.ship ? 26 : s.w && s.mine ? 1.7 : .8) * Math.sqrt(s.big), z = .035 * s.big * (s.ship && s.mine ? 14 : 1); S.add(a, a.clone().addScaledVector(d, -L), s.c, 7, z, z * .35); S.add(a, a.clone().addScaledVector(d, -L * .5), [1, 1, 1], 5, z * .45, z * .1); }
