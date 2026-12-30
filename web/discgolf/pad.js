@@ -7,10 +7,19 @@ export const power = y => clamp((y - DEAD) / (FULL - DEAD), 0, 1);
 // The power when the stick was let go. It takes a few frames to spring back, so this is where it was, and the power shown, when it was last at its farthest. seen: [time, where the stick was, power shown] of late, newest last
 export const released = seen => { const now = seen.at(-1)[0], late = Math.max(BACK, (now - (seen.at(-2)?.[0] ?? now)) * 2.2); return seen.filter(([t]) => now - t <= late).reduce((a, b) => b[1] >= a[1] ? b : a).slice(1); };
 
+// Some browsers pass on a PlayStation controller as it is wired, with its buttons in another order and the triggers among the sticks
+const SONY = /054c|dualsense|dualshock|playstation|sony/i, WIRED = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export function known(p) {
+  if (!p?.connected) return null; if (p.mapping === 'standard') return p; if (!SONY.test(p.id) || p.buttons.length < 13 || p.axes.length < 6) return null;
+  const up = { pressed: false, value: 0 }, hat = p.axes[9], way = hat >= -1 && hat <= 1 && hat !== 0 ? Math.round((hat + 1) * 3.5) : -1, to = (...w) => w.includes(way) ? { pressed: true, value: 1 } : up;   // the D-pad is one number, going round from up
+  return { index: p.index, id: p.id, timestamp: p.timestamp, connected: true, buttons: [...WIRED.map(i => p.buttons[i] || up), to(7, 0, 1), to(3, 4, 5), to(5, 6, 7), to(1, 2, 3), p.buttons[12] || up, p.buttons[13] || up], axes: [p.axes[0], p.axes[1], p.axes[2], p.axes[5]] };
+}
+
 // g: what the game lets a controller do. See the end of the controls in game.js
 export function controller(g) {
   let live = false, on = false, who = null, was = null, last = 0, seen = null, rested = false, held = null, next = 0, root = null; const stamp = new Map();
-  addEventListener('gamepadconnected', () => { live = true; });
+  // The browser may tell of a controller before this file has loaded, so it is also looked for now and then
+  const find = () => { live ||= [...(navigator.getGamepads?.() || [])].some(p => p?.connected); }; addEventListener('gamepadconnected', () => { live = true; }); find(); const looking = setInterval(() => { find(); if (live) clearInterval(looking); }, 700);
   const use = yes => { if (on === yes) return; on = yes; root = null; document.body.classList.toggle('gamepad', yes); if (!yes) g.idle(); g.changed(); };
   addEventListener('pointerdown', () => { if (!seen) use(false); }, true);
   const drop = () => { if (seen) { seen = null; g.pull(null); } rested = false; };
@@ -31,7 +40,7 @@ export function controller(g) {
     if (x && e.tagName === 'SELECT') { const n = clamp(e.selectedIndex + x, 0, e.options.length - 1); if (n !== e.selectedIndex) { e.selectedIndex = n; told('change'); } return; } step(r, x, y);
   }
   function pick() {
-    const pads = [...(navigator.getGamepads?.() || [])].filter(p => p?.connected && p.mapping === 'standard'); let best = pads.find(p => p.index === who) || pads[0];
+    const pads = [...(navigator.getGamepads?.() || [])].map(known).filter(Boolean); let best = pads.find(p => p.index === who) || pads[0];
     for (const p of pads) { const busy = p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > .5); if (busy && !best.buttons.some(b => b.pressed) && stamp.get(p.index) !== p.timestamp && !seen) best = p; stamp.set(p.index, p.timestamp); }
     return best;
   }
@@ -45,7 +54,7 @@ export function controller(g) {
     poll() {
       if (!live) return; const now = performance.now(), p = pick(), gap = now - last; last = now; if (!p) { if (who !== null) { who = was = null; drop(); use(false); g.changed(); } return; }
       const B = Object.fromEntries(Object.entries(KEYS).map(([k, i]) => [k, !!p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > .5)])), [lx = 0, ly = 0, rx = 0, ry = 0] = p.axes;
-      if (who !== p.index || gap > 250) { if (who !== p.index) { who = p.index; document.body.classList.toggle('ps', /054c|dualsense|dualshock|playstation|sony/i.test(p.id)); g.changed(); } was = B; drop(); g.idle(); return; }   // whatever is held down now was not meant for this moment
+      if (who !== p.index || gap > 250) { if (who !== p.index) { who = p.index; document.body.classList.toggle('ps', SONY.test(p.id)); g.changed(); } was = B; drop(); g.idle(); return; }   // whatever is held down now was not meant for this moment
       const hit = k => B[k] && !was[k], any = Object.keys(B).some(hit), stick = Math.max(...[lx, ly, rx, ry].map(Math.abs)) > .3, dt = Math.min(.05, gap / 1000); if (any || stick) use(true); if (!on) { was = B; return; } if (any) g.woke();
       const S = g.screen(), mode = S ? 'menu' : g.mode(), done = () => { was = B; }; if (mode !== 'pull' && mode !== 'putt') { if (seen) drop(); rested = false; } if (mode !== 'walk') g.idle();
       if (hit('options') && g.menu()) return done();
