@@ -12,6 +12,7 @@ The asset files themselves are not in Git.
 | [web/storeroom/](web/storeroom) | The storeroom as a walkable page for phone browsers |
 | [web/index.html](web/index.html) | The games menu, live at https://evan-wheeler3.github.io/masterskillset/ |
 | [web/skyray/](web/skyray) | Skyray, a 3D creature dueling and collecting game for phone browsers |
+| [web/mayfly/](web/mayfly) | Mayfly, a cozy open-world fly fishing game for desktop and phone browsers |
 | [assets/FIGHTER.md](assets/FIGHTER.md) | Fighter models and sword-fighting animations for the gladiator game |
 | [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
 
@@ -125,3 +126,13 @@ There are no models, textures or sound files: everything is generated when the p
 - `chapters.js`: colours, light and weather. `audio.js`: synthesised sound.
 
 Add `?check` to the address to print shader errors.
+
+## Mayfly
+
+`web/mayfly/` is a cozy free-roam fly fishing game. One open valley holds a creek, falls, a lake, a river, a marsh, a mountain tarn, a gorge and the sea. Tie flies from hooks, bodies, wings, heads and colours, cast, let the fly drift, and play what takes it. There are 26 fish in the log, and rarer ones appear as the valley's care rises (release fish, clear old nets, build bird houses). Set willow traps, gather materials, cook meals that help for a while, sell at the market stall, buy better gear, and build a camp with 24 pieces from a fence to a lodge, including docks and a canoe. Day, night and rain change which fish feed. Progress is saved in the browser.
+
+Run it from any static server; there is no build step:
+
+    python3 -m http.server -d web/mayfly
+
+`tools/build_assets.py` and `tools/build_audio.sh` recreate the packed models and sounds. `tools/hero.mjs` trims the angler (KayKit Rogue) to the animations the game uses; edit its input path first. Sources and licences are in `assets/credits.json` and `assets/audio/credits.json`, and in the game under Settings. The models by Poly by Google and a few others are CC-BY; the rest is CC0.
