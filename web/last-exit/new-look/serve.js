@@ -1,0 +1,1 @@
+const http=require('http'),fs=require('fs');http.createServer((q,s)=>{const f=__dirname+decodeURIComponent(q.url.split('?')[0]);fs.readFile(f,(e,d)=>{s.writeHead(e?404:200,{'content-type':f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':'application/octet-stream'});s.end(d||'');});}).listen(8123);
