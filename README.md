@@ -135,6 +135,8 @@ Rocks, plants and crystals can be gathered with a beam and used to build bases, 
 
 You dress your explorer and build a blaster from parts. Some animals hunt, machines guard the ruins and pirates turn up in space; a Peaceful setting turns all of that off. Warp cells take you from star to star on a map, trading posts have jobs, and a trail of singing stones leads to the quasar. Storms, caves full of crystals, a rover, a pet and a photo mode round it off.
 
+There is a living sea to dive into, and people at the trading posts with stories to follow over four favors each. Giant wonders stand on some worlds, and enormous animals walk, dig and swim there. Out in space there are rarer things: whales the size of a town, electric storms, a pirate warship and dead ships you can board. A star or a base can be sent to a friend as a code. There is no live multiplayer.
+
 There is nothing to build. All shapes, colors and sounds are generated; only three.js comes along, in `lib/`.
 
     python3 -m http.server -d web/strange-skies
@@ -147,6 +149,9 @@ There is nothing to build. All shapes, colors and sounds are generated; only thr
 - `ship.js`: the ship as separate parts on fixed joints (`PARTS`, `STARTER`), ready for the ship builder.
 - `gather.js`: what each plant and rock gives, and how much fits in the pack. `base.js`: the building pieces (`PIECES`, `SETS`), where they may go, how they look and what they stop.
 - `hero.js`: looks and blaster parts. `walk.js`: the explorer. `fight.js`: machines, pirates and shots. `life.js`: animals.
+- `people.js`: the people, their stories and what they say. `wonders.js`: the giant landmarks. `beasts.js`: giant animals in space and on land. `storm.js`, `warship.js`, `hulk.js`: space storms, the pirate warship and the dead ships.
+- `share.js`: codes for stars and bases. `quality.js`: keeps the picture smooth. `guide.js`: the first steps. `flora.js`: plants of the newer worlds and the sea floor.
+- Stars visited before the newer kinds of world existed keep their old worlds (`save.old`), so never change what an existing kind or star turns into.
 - `stars.js`, `starmap.js`: where the stars are and the map. `quests.js`: jobs and the story. `sites.js`: stones, wrecks and cave mouths.
 - `craft.js`: base machines and workbench recipes. `weather.js`: storms. `cave.js`: caves. `rover.js`, `pet.js`: as they say.
 - `flight.js`: how the ship moves and lands. `input.js`: controller, keyboard and touch. `audio.js`: engine, wind and music.
