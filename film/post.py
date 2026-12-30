@@ -67,7 +67,7 @@ def shotframe(n,t):
 def frame(k):
     t=k/FPS; S=[(n,s,d) for n,s,d in TL if s-1e-6<=t<s+d-1e-6]; y=shotframe(S[0][0],t-S[0][1])
     if len(S)>1: n,s,d=S[1]; y=y+(shotframe(n,t-s)-y)*E(t-s,0,OVER[n])
-    r=np.random.RandomState(k); g=cv2.resize(r.randn(H_*5//6,W*5//6).astype('f4'),(W,H_),interpolation=cv2.INTER_LINEAR); l=y.mean(-1); y=y+(g*.017*(.25+1.2*np.sqrt(np.clip(l*(1-l),0,1)))*np.clip(l*30,0,1))[...,None]
+    r=np.random.RandomState(k); g=cv2.resize(r.randn(H_*5//6,W*5//6).astype('f4'),(W,H_),interpolation=cv2.INTER_LINEAR); l=y.mean(-1); y=y+(g*.011*(.25+1.2*np.sqrt(np.clip(l*(1-l),0,1)))*np.clip(l*30,0,1))[...,None]
     return (np.clip(y,0,1)*255+r.rand(H_,W,1)).clip(0,255).astype('u1')
 def seg(a):
     k0,k1,f=a; p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H_}','-r',str(FPS),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','slow','-crf',os.environ.get('CRF','17'),'-tune','grain' if False else 'film','-threads','1','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',f],stdin=subprocess.PIPE)
