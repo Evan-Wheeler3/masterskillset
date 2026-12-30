@@ -9,7 +9,9 @@ export let hero;
 const base = new URL('./assets/', import.meta.url).href;
 export async function load(tick) {
   let got = 0; const total = 8.9e6, grab = async (u, t) => { const r = await fetch(base + u); if (!r.ok) throw Error(u + ' ' + r.status); if (!r.body) { const b = await r.arrayBuffer(); return b; } const rd = r.body.getReader(), out = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); n += value.length; got += value.length; tick(clamp(got / total)); } const b = new Uint8Array(n); let o = 0; for (const c of out) { b.set(c, o); o += c.length; } return b.buffer; };
-  const [p, b, h] = await Promise.all([grab('pack.json'), grab('props.bin'), grab('hero.glb')]); pack = JSON.parse(new TextDecoder().decode(p)); bin = b;
+  // Some hosts will not serve raw binaries, so there may be a text copy alongside
+  const raw = async (n, t) => { if (!window.claude) try { return await grab(n); } catch {} const s = atob(JSON.parse(new TextDecoder().decode(await grab(t))).b64), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o.buffer; };
+  const [p, b, h] = await Promise.all([grab('pack.json'), raw('props.bin', 'props.json'), raw('hero.glb', 'hero.json')]); pack = JSON.parse(new TextDecoder().decode(p)); bin = b;
   // The page may not fetch() blob: links, so let three use <img> for the texture inside the model
   const cib = window.createImageBitmap; try { window.createImageBitmap = undefined; hero = await new Promise((y, n) => new GLTFLoader().parse(h, '', y, n)); } finally { window.createImageBitmap = cib; }
 }
