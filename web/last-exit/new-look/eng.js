@@ -1,6 +1,6 @@
 const {THREE:T,GLTFLoader,VRMLoaderPlugin,VRMUtils}=L;const W=960,H=720;const ld=new GLTFLoader();ld.register(p=>new VRMLoaderPlugin(p));
 // ---- one light rig shared by every inked surface ----
-const U={key:{value:new T.Vector3(.4,.8,.6).normalize()},keyC:{value:new T.Color(.86,1,.9)},back:{value:new T.Vector3(-.5,.5,-.8).normalize()},rimC:{value:new T.Color(.62,1.0,.76)},flash:{value:new T.Color(0,0,0)},flashP:{value:new T.Vector3()},time:{value:0},codeMix:{value:0},glyph:{value:null}};
+const U={key:{value:new T.Vector3(.4,.8,.6).normalize()},keyC:{value:new T.Color(.86,1,.9)},back:{value:new T.Vector3(-.5,.5,-.8).normalize()},rimC:{value:new T.Color(.62,1.0,.76)},flash:{value:new T.Color(0,0,0)},flashP:{value:new T.Vector3()},time:{value:0},codeMix:{value:0},waveP:{value:new T.Vector3()},waveR:{value:99},lift:{value:0},glyph:{value:null}};
 const VS=`#include <common>
 #include <skinning_pars_vertex>
 #include <morphtarget_pars_vertex>
@@ -19,7 +19,7 @@ void main(){vUv=uv;vB=position;
  vec3 n=normalize(mat3(modelMatrix)*objectNormal);vec4 w=modelMatrix*vec4(transformed,1.);
  if(ext>0.){float d=length(cameraPosition-w.xyz);w.xyz+=n*ext*clamp(d*.42,.16,2.6);}
  vW=w.xyz;vN=n;vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FS=`uniform sampler2D map;uniform float cut,ext,kind,flat_,opac,codeMix,time;uniform vec3 tint,shade,key,keyC,back,rimC,flash,flashP;uniform sampler2D glyph;varying vec2 vUv;varying vec3 vN,vW,vB,vV;
+const FS=`uniform sampler2D map;uniform float cut,ext,kind,flat_,opac,codeMix,time;uniform vec3 tint,shade,key,keyC,back,rimC,flash,flashP;uniform sampler2D glyph;uniform vec3 waveP;uniform float waveR,lift;varying vec2 vUv;varying vec3 vN,vW,vB,vV;
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 void main(){vec4 t=texture2D(map,vUv);if(t.a<cut)discard;vec3 c=t.rgb*tint;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
  float ax=abs(vB.x);float dark=0.;
@@ -36,7 +36,8 @@ void main(){vec4 t=texture2D(map,vUv);if(t.a<cut)discard;vec3 c=t.rgb*tint;vec3 
  float f=1.-max(dot(N,vV),0.);float r=smoothstep(.02,.10,dot(N,back)-.12)*smoothstep(.42,.48,f)*(1.-flat_);o+=rimC*r*(dark>.5||kind>.5?.6:.34);
  if(dark>.5){float s=smoothstep(.0,.03,dot(N,normalize(key+vV))-.93);o+=vec3(.05,.085,.075)*s*lit;}
  vec3 q=flashP-vW;float fl=smoothstep(.0,.05,dot(N,normalize(q))-.15)/(1.+dot(q,q)*.7);o+=flash*fl*(c+.05)*(1.-flat_*.7);
- if(codeMix>0.){vec2 g=vec2(vW.x*7.+vW.z*7.,vW.y*7.+floor(vW.x*7.+vW.z*7.)*3.7);vec2 cell=floor(g);float h=fract(sin(dot(cell,vec2(12.98,78.2)))*43758.5);float gch=texture2D(glyph,(fract(g)+vec2(floor(h*8.),floor(fract(h*17.)*8.)))/8.).r;float fall=fract(vW.y*.35+time*.5+fract(sin(cell.x*91.7)*437.)*4.);vec3 cc=vec3(.02,.10,.045)*(.4+lit)+vec3(.12,1.,.38)*gch*(.12+pow(fall,3.)*1.1)*(.35+lit*.8)+vec3(.3,1.,.5)*smoothstep(.55,.8,f)*.8;o=mix(o,cc,codeMix);}
+ if(codeMix>0.){vec2 g=vec2(vW.x*7.+vW.z*7.,vW.y*7.+floor(vW.x*7.+vW.z*7.)*3.7);vec2 cell=floor(g);float h=fract(sin(dot(cell,vec2(12.98,78.2)))*43758.5);float gch=texture2D(glyph,(fract(g)+vec2(floor(h*8.),floor(fract(h*17.)*8.)))/8.).r;float fall=fract(vW.y*.35+time*.5+fract(sin(cell.x*91.7)*437.)*4.);vec3 cc=vec3(.02,.10,.045)*(.4+lit)+vec3(.12,1.,.38)*gch*(.12+pow(fall,3.)*1.1)*(.35+lit*.8)+vec3(.3,1.,.5)*smoothstep(.55,.8,f)*.8;float wd=distance(vW,waveP);o=mix(o,cc,codeMix*(1.-smoothstep(waveR-.12,waveR,wd)));o+=vec3(.5,1.,.65)*codeMix*smoothstep(waveR-.5,waveR-.05,wd)*(1.-step(waveR,wd));}
+ if(ext<=0.)o+=lift*vec3(.022,.060,.050)*(.55+.9*step(.05,dot(N,normalize(vec3(.1,.6,.8)))))*(1.-codeMix)*(1.-smoothstep(.0,.3,lum(o)));
  gl_FragColor=vec4(o,opac*(cut<0.?t.a:1.));}`;
 const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.needsUpdate=true;
 function ink(o={}){const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:{map:{value:o.map||white},cut:{value:o.cut??.5},ext:{value:o.ext||0},kind:{value:o.kind||0},flat_:{value:o.flat||0},opac:{value:o.opac??1},tint:{value:new T.Color(...(o.tint||[1,1,1]))},shade:{value:new T.Color(...(o.shade||[.05,.085,.08]))},sleeve:{value:o.sleeve||0},faceK:{value:o.faceK||0},headC:{value:o.headC||new T.Vector3()},...U},side:o.ext?T.BackSide:o.side??T.DoubleSide,transparent:!!o.trans,depthWrite:o.dw??true});return m;}
@@ -55,7 +56,7 @@ for(const [s,l,u] of [['left','L','l'],['right','R','r']]){Object.assign(MAP,{[s
 const LIB=[];async function motions(){for(const f of ['ual1.glb','ual2.glb']){const g=await ld.loadAsync(f),by={};g.scene.traverse(o=>by[o.name]=o);const mix=new T.AnimationMixer(g.scene),L0={g,by,mix,clips:{},k:LIB.length};g.animations.forEach(a=>L0.clips[a.name]=a);LIB.push(L0);sample(L0,'A_TPose',0);L0.rest={};g.scene.updateMatrixWorld(true);for(const b in MAP){const n=by[MAP[b][L0.k]];if(n)L0.rest[b]=n.getWorldQuaternion(new T.Quaternion()).invert();}L0.hip=by[MAP.hips[L0.k]].getWorldPosition(new T.Vector3()).y;}}
 function sample(l,name,t){l.mix.stopAllAction();const c=l.clips[name],a=l.mix.clipAction(c);a.reset().play();a.time=0;l.mix.setTime(Math.min(Math.max(t,0),c.duration-1e-3));l.g.scene.updateMatrixWorld(true);}
 // returns {bone: world delta from the T-pose}, hips offset
-function pose(name,t,loop=1){const l=LIB.find(l=>l.clips[name]),c=l.clips[name];sample(l,name,loop?t%c.duration:t);const P={_h:l.by[MAP.hips[l.k]].getWorldPosition(new T.Vector3()).multiplyScalar(1/l.hip)};for(const b in l.rest)P[b]=l.by[MAP[b][l.k]].getWorldQuaternion(new T.Quaternion()).multiply(l.rest[b]);return P;}
+var pose=function(name,t,loop=1){const l=LIB.find(l=>l.clips[name]),c=l.clips[name];sample(l,name,loop?t%c.duration:t);const P={_h:l.by[MAP.hips[l.k]].getWorldPosition(new T.Vector3()).multiplyScalar(1/l.hip)};for(const b in l.rest)P[b]=l.by[MAP[b][l.k]].getWorldQuaternion(new T.Quaternion()).multiply(l.rest[b]);return P;};
 const mixP=(a,b,k,only)=>{const P={_h:only?a._h.clone():a._h.clone().lerp(b._h,k)};for(const n in a)if(n!=='_h')P[n]=b[n]&&(!only||only.test(n))?a[n].clone().slerp(b[n],k):a[n].clone();return P;};
 const ORDER=Object.keys(MAP);const PAR=(h,b)=>{let o=h.getNormalizedBoneNode(b)?.parent;while(o){for(const k of ORDER)if(h.getNormalizedBoneNode(k)===o)return k;o=o.parent;}return null;};
 function apply(p,P){const h=p.h;p.par=p.par||Object.fromEntries(ORDER.map(b=>[b,PAR(h,b)]));p.hipY=p.hipY||h.getNormalizedBoneNode('hips').position.y;const fl=q=>new T.Quaternion(-q.x,q.y,-q.z,q.w);for(const b of ORDER){const n=h.getNormalizedBoneNode(b);if(!n||!P[b])continue;let q=fl(P[b]);let a=p.par[b];while(a&&!P[a])a=p.par[a];if(a)q=fl(P[a]).invert().multiply(q);n.quaternion.copy(q);}const hp=h.getNormalizedBoneNode('hips');hp.position.set(-P._h.x*p.hipY,P._h.y*p.hipY,-P._h.z*p.hipY);}
