@@ -19,8 +19,8 @@ for ((i = 0; i < $#; i += 2)); do name=${games[i]}; game=${games[i+1]}; rm -rf "
 import json, shutil, sys
 from pathlib import Path
 src, dst = map(Path, sys.argv[1:])
-shutil.copytree(src, dst, ignore=shutil.ignore_patterns('*.py', '*.mjs', '*.npy', '*.md', 'src_*', '.git*', '__pycache__', 'node_modules', 'package*.json', 'downloads', 'tools'))
-if (src / 'build/scene.json').exists() and 'bytes' in (scene := json.load(open(src / 'build/scene.json'))):     # so does the forge's
+shutil.copytree(src, dst, ignore=shutil.ignore_patterns('*.py', '*.mjs', '*.npy', 'README.md', 'src_*', '.git*', '__pycache__', 'node_modules', 'package*.json', 'downloads', 'tools'))
+if (src / 'build/scene.json').exists() and isinstance((scene := json.load(open(src / 'build/scene.json'))).get('bytes'), dict):     # so does the forge's
     for f in (dst / 'build').iterdir():
         if f.is_file() and f.name not in {*scene['bytes'], 'scene.json'}: f.unlink()
 if (src / 'build/arena.json').exists():     # the arena's build folder also holds working files
