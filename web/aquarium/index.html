@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low tide</title>
+<meta name="description" content="A chill low-bit aquarium for a tube TV and a PS5 controller. No goals.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { display: grid; place-items: center; cursor: none; }
+canvas { display: block; image-rendering: pixelated; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="tv" width="320" height="240" aria-label="Aquarium"></canvas>
+<script>
+'use strict';
+{
+/* ---------- Screen ----------
+   Everything is drawn as palette numbers into a 320x240 buffer, then coloured at the end, like an old console.
+   240 lines means every pixel covers two lines of a 480i picture, so nothing flickers on a tube TV.
+   Text stays inside x 28-292, y 22-218, because tube TVs hide the edges of the picture. */
+const W = 320, H = 240, SURF = 32, FLOOR = 204;
+const cv = document.getElementById('tv'), cx = cv.getContext('2d', { alpha: false });
+const img = cx.createImageData(W, H), out = new Uint32Array(img.data.buffer);
+const screen = new Uint8Array(W * H), bg = new Uint8Array(W * H), front = new Uint8Array(W * H);
+let fb = screen;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16);
+const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+
+/* ---------- Palette ---------- */
+const C = { ink:1, w0:2, w1:3, w2:4, w3:5, w4:6, far:7, mid:8, sand:9, sandM:10, sandD:11, pl:12, plM:13, plD:14,
+  co:15, coM:16, coD:17, ro:18, roM:19, roD:20, white:21, orange:22, rust:23, yellow:24, gold:25, blue:26, navy:27,
+  cyan:28, purple:29, grey:30, slate:31, glow:32, glowP:33, black:34, air:35, foam:36, teal:37, wood:38, woodM:39, woodD:40, ui:41 };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const BASE = { ink:'#141830', far:'#000000', mid:'#000000', sand:'#f0d8a0', sandM:'#d4b078', sandD:'#a07c5c', pl:'#88d058', plM:'#3c9c50', plD:'#1c6048',
+  co:'#f8a0a8', coM:'#d86080', coD:'#8c3c68', ro:'#a8a0b0', roM:'#706c88', roD:'#444462', white:'#f0f0e8', orange:'#f08838', rust:'#b84c30', yellow:'#f8d850',
+  gold:'#c89030', blue:'#4080e0', navy:'#28408c', cyan:'#68d8e8', purple:'#9058b8', grey:'#a0a8b8', slate:'#586880', glow:'#90f8c0', glowP:'#f0a0e8',
+  black:'#101018', teal:'#30a098', wood:'#b07848', woodM:'#7c4c34', woodD:'#4c3030', ui:'#f0f0e8' };
+const LIGHTS = ['DAY', 'DUSK', 'NIGHT', 'SLOW CYCLE'];
+const TINT = [[1, 1, 1], [1, .74, .74], [.46, .54, .86]];
+const TANKS = [
+  { name: 'CORAL REEF',  water: [['#78dce0', '#2058a8'], ['#f8b080', '#503480'], ['#2c5498', '#0c1438']], air: ['#d8f0f0', '#f8d8a0', '#101430'] },
+  { name: 'JUNGLE POOL', water: [['#b8e098', '#20705c'], ['#f0c070', '#404c40'], ['#24686c', '#082428']], air: ['#e8f4d0', '#f8d898', '#0c1c20'] },
+  { name: 'OLD WRECK',   water: [['#64bcc0', '#143c60'], ['#d88890', '#2c2858'], ['#304890', '#0a0c2c']], air: ['#cce4e8', '#f0b898', '#0c0e28'] },
+];
+const pal = new Uint32Array(64), palNow = Array.from({ length: 64 }, () => [0, 0, 0]);
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+function goalPalette(tank, light) {
+  const p = [], T = TANKS[tank], tint = TINT[light], a = hex(T.water[light][0]), b = hex(T.water[light][1]);
+  for (const k in BASE) {
+    const c = hex(BASE[k]), i = C[k], fish = i >= C.white && i <= C.slate || i === C.teal;
+    p[i] = i === C.glow || i === C.glowP || i === C.ui || i === C.ink ? c : c.map((v, j) => v * (fish ? 1 - (1 - tint[j]) * .6 : tint[j]));
+  }
+  for (let i = 0; i < 5; i++) p[C.w0 + i] = mix(a, b, i / 4);
+  p[C.far] = mix(a, b, .72).map(v => v * .9); p[C.mid] = mix(a, b, .95).map(v => v * .82);
+  p[C.air] = hex(T.air[light]); p[C.foam] = mix(a, [255, 255, 255], light === 2 ? .35 : .65);
+  return p;
+}
+let goals = [0, 1, 2].map(l => goalPalette(0, l));
+function stepPalette(k) {
+  let g;
+  if (set.light < 3) g = goals[set.light];
+  else { // one full day takes eight minutes
+    const d = (time / 480 % 1) * 4, i = d | 0, f = clamp((d - i) * 3 - 2, 0, 1), order = [0, 1, 2, 1, 0];
+    g = goals[order[i]].map((c, j) => c && mix(c, goals[order[i + 1]][j], f));
+    dark = [0, .4, 1, .4, 0][i] * (1 - f) + [0, .4, 1, .4, 0][i + 1] * f;
+  }
+  if (set.light < 3) dark += ([0, .4, 1][set.light] - dark) * k;
+  g.forEach((c, i) => { if (!c) return; const n = palNow[i]; for (let j = 0; j < 3; j++) n[j] += (c[j] - n[j]) * k;
+    pal[i] = 0xff000000 | (n[2] & 0xf8) << 16 | (n[1] & 0xf8) << 8 | n[0] & 0xf8; });
+}
+
+/* ---------- Drawing ---------- */
+const put = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = c; };
+const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, c); };
+function line(x0, y0, x1, y1, c, w = 1) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) | 0;
+  for (let i = 0; i <= n; i++) rect(Math.round(x0 + (x1 - x0) * i / n - (w - 1) / 2), Math.round(y0 + (y1 - y0) * i / n), w, Math.max(1, w - 1), c);
+}
+function oval(x, y, rx, ry, c) {
+  for (let j = Math.ceil(-ry); j <= ry; j++) { const w = Math.sqrt(1 - (j / ry) ** 2) * rx; for (let i = Math.round(-w); i <= w; i++) put(x + i, y + j, c); }
+}
+// A rounded lump lit from the upper left, shaded with dither.
+function lump(x, y, rx, ry, [l, m, d], rough = 0) {
+  for (let j = -ry | 0; j <= ry; j++) for (let i = -rx | 0; i <= rx; i++) {
+    const u = i / rx, v = j / ry, q = u * u + v * v;
+    if (q > 1 - rough * (.5 + .5 * Math.sin(i * .9 + y) * Math.cos(j * .8 + x))) continue;
+    const s = -u * .5 - v * .8 + (bay(x + i, y + j) - .5) * .5;
+    put(x + i, y + j, s > .42 ? l : s > -.2 ? m : d);
+  }
+}
+const FONT = {};
+('!00005F0000+08083E0808,0050300000-0808080808.0060600000/2010080402' + "'0005030000:0036360000%2313086462<0814224100>0041221408" +
+ '03E5149453E100427F40002426151494632141454B31418141 27F10527454545396 3C4A49493070171090503836494949369064949291E' +
+ 'A7E1111117EB7F49494936C3E41414122D7F4141221CE7F49494941F7F09090901G3E4149497AH7F0808087FI00417F4100J2040413F01K7F08142241L7F40404040M7F020C027FN7F0408107FO3E4141413EP7F09090906Q3E4151215ER7F09192946S4649494931T01017F0101U3F4040403FV1F2040201FW3F4038403FX6314081463Y0708700807Z6151494543')
+ .replace(/ /g, '').match(/.{11}/g).forEach(s => FONT[s[0]] = s.slice(1).match(/../g).map(h => parseInt(h, 16)));
+// Controller symbols: { cross, } circle, [ square, ^ triangle
+Object.assign(FONT, { '{': [0x63, 0x36, 0x1c, 0x36, 0x63], '}': [0x3e, 0x63, 0x41, 0x63, 0x3e], '[': [0x7f, 0x41, 0x41, 0x41, 0x7f], '^': [0x70, 0x4e, 0x43, 0x4e, 0x70] });
+const SYMBOL = { '{': C.cyan, '}': C.co, '[': C.glowP, '^': C.glow };
+const textW = (s, k = 1) => s.length * 6 * k - k;
+function text(s, x, y, c = C.ui, k = 1, edge = true) {
+  if (x === null) x = (W - textW(s, k)) / 2 | 0;
+  for (const pass of edge ? [0, 1] : [1]) [...s].forEach((ch, n) => { const g = FONT[ch]; if (!g) return;
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) if (g[i] >> j & 1) {
+      const px = x + (n * 6 + i) * k, py = y + j * k;
+      if (pass) rect(px, py, k, k, SYMBOL[ch] || c); else rect(px - 1, py - 1, k + 2, k + 2, C.ink);
+    } });
+}
+
+/* ---------- Fish ----------
+   Each fish is worked out from its outline and pattern, in eight tail-wag frames.
+   t runs from the nose (0) to the base of the tail (1); v from the back (-1) to the belly (1). */
+const bump = (t, a, b) => t <= a || t >= b ? 0 : Math.sin((t - a) / (b - a) * Math.PI);
+const KINDS = {
+  clown:  { name: 'CLOWNFISH', L: 18, H: 6, tail: [6, 4, 0], fin: C.orange, sp: .5, y: [90, 180], dorsal: t => 3 * bump(t, .2, .95), anal: t => 2 * bump(t, .55, .95),
+    skin: (t, v) => Math.abs(t - .3 - v * v * .05) < .075 || Math.abs(t - .64) < .07 || t > .95 ? C.white : v > .55 ? C.yellow : C.orange },
+  tang:   { name: 'BLUE TANG', L: 21, H: 8, tail: [7, 6, 3], fin: C.navy, tailC: C.yellow, sp: .6, y: [60, 150], dorsal: t => 2.6 * bump(t, .1, 1), anal: t => 2.4 * bump(t, .3, 1),
+    skin: (t, v) => bump(t, .3, 1.02) > .35 && Math.abs(v + .25) < .42 && !(Math.abs(t - .62) < .12 && Math.abs(v + .1) < .24) ? C.navy : v < -.4 ? C.cyan : C.blue },
+  angel:  { name: 'ANGELFISH', L: 16, H: 8.5, tail: [6, 5, 1], fin: C.yellow, sp: .35, y: [70, 160], dorsal: t => 10 * bump(t, .35, 1.25) * (t > .45 ? 1 : .5), anal: t => 10 * bump(t, .35, 1.25) * (t > .45 ? 1 : .5),
+    skin: (t, v) => [.2, .5, .82].some(s => Math.abs(t - s) < .055) ? C.black : v > .3 ? C.white : C.yellow },
+  gold:   { name: 'GOLDFISH', L: 18, H: 7, tail: [12, 8, 5], fin: C.yellow, sp: .4, y: [80, 185], dorsal: t => 5 * bump(t, .2, .9), anal: t => 3.5 * bump(t, .6, 1),
+    skin: (t, v) => v > .5 ? C.yellow : v < -.55 ? C.rust : (t * 18 + v * 7 | 0) % 4 === 0 && t > .35 ? C.gold : C.orange },
+  tetra:  { name: 'NEON TETRA', L: 11, H: 3, tail: [4, 3, 2], fin: C.grey, sp: .75, y: [60, 170], dorsal: t => 1.6 * bump(t, .35, .7), anal: t => 1.2 * bump(t, .6, .9),
+    skin: (t, v) => v < .05 ? v < -.6 ? C.navy : C.cyan : t > .45 ? C.co : C.white },
+  puffer: { name: 'PUFFERFISH', L: 18, H: 7, tail: [5, 3, 0], fin: C.gold, sp: .3, y: [90, 190], dorsal: t => 2.5 * bump(t, .65, .95), anal: t => 2 * bump(t, .7, .95),
+    skin: (t, v) => v > .15 ? C.white : (Math.round(t * 18) % 5 < 2 && Math.round(v * 7 + 20) % 4 < 2) ? C.woodM : C.yellow },
+  betta:  { name: 'BETTA', L: 17, H: 4.5, tail: [14, 11, 0], fin: C.purple, sp: .35, y: [70, 175], dorsal: t => 8 * bump(t, .3, 1.1), anal: t => 10 * bump(t, .3, 1.2),
+    skin: (t, v) => v < -.3 ? C.cyan : t < .25 ? C.navy : C.blue },
+  butter: { name: 'BUTTERFLYFISH', L: 16, H: 7.5, tail: [4, 4, 0], fin: C.yellow, sp: .5, y: [60, 160], dorsal: t => 3 * bump(t, .2, 1.05), anal: t => 3 * bump(t, .4, 1.05),
+    skin: (t, v) => Math.abs(t - .2) < .07 || t > .9 ? C.black : Math.hypot((t - .78) * 2, v + .35) < .24 ? C.black : (t * 16 - v * 7 + 20 | 0) % 4 === 0 ? C.gold : C.white },
+  shark:  { name: 'LITTLE SHARK', L: 34, H: 6, tail: [9, 9, 6], fin: C.slate, sp: .55, y: [80, 185], dorsal: t => t > .36 && t < .58 ? 8 * (t - .36) / .22 : 0, anal: t => 0, slim: 1,
+    skin: (t, v) => v > .25 ? C.white : t > .24 && t < .33 && v > -.35 && Math.round(t * 34) % 2 === 0 ? C.ink : v < -.45 ? C.slate : C.grey },
+};
+const KEYS = Object.keys(KINDS), SW = 64, SH = 48;
+function bake(k, phase, puff = 0) {
+  const s = new Uint8Array(SW * SH), a = Math.sin(phase * Math.PI / 4), L = k.L, h = k.H * (1 + puff * .75), x0 = SW / 2 + L / 2 + 2, cy = SH / 2;
+  const dot = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x > 0 && x < SW - 1 && y > 0 && y < SH - 1) s[y * SW + x] = c; };
+  const bend = t => a * 1.6 * t * t, small = L < 13;
+  const [tl, ts, notch] = k.tail, tw = tl * (.72 + .28 * Math.cos(phase * Math.PI / 4)); // the tail
+  for (let i = -1; i <= tw; i += .5) { const u = clamp(i / tw, 0, 1), y1 = 1.2 + ts * Math.sqrt(u), y0 = notch * clamp((u - .45) * 1.8, 0, 1);
+    for (let y = -y1; y <= y1; y += .5) if (Math.abs(y) >= y0 * .8) dot(x0 - L - i, cy + y + bend(1 + u * .9), (Math.round(Math.abs(y)) % 3 === 2 && u > .3 && ts > 5) ? (k.tailC ? C.gold : k.fin === C.purple ? C.co : k.fin) : k.tailC || k.fin); }
+  for (let i = 0; i <= L; i += .5) {
+    const t = i / L, f = k.slim ? Math.pow(Math.sin(Math.PI * Math.pow(t * .9 + .05, .62)), .8) : Math.max(.17, Math.pow(Math.sin(Math.PI * Math.pow(t * .93 + .035, .72)), .62));
+    const y1 = Math.max(1, h * f), b = bend(t), x = x0 - i;
+    const d = k.dorsal(t), n = k.anal(t);
+    for (let y = 0; y < d; y += .5) dot(x - y * .5, cy - y1 - y + b, y > d - 1.2 && d > 4 ? C.white : k.fin);
+    for (let y = 0; y < n; y += .5) dot(x - y * .5, cy + y1 + y + b, k.fin);
+    for (let y = -y1; y <= y1; y += .5) dot(x, cy + y + b, k.skin(t, y / y1));
+    if (puff > .5 && Math.round(i) % 4 === 0) { dot(x, cy - y1 - 1, C.white); dot(x, cy + y1 + 1, C.white); dot(x, cy - y1 - 2, C.white); dot(x, cy + y1 + 2, C.white); }
+  }
+  if (!small) for (let i = 0; i < L * .2; i += .5) for (let y = 0; y < 2.5; y += .5) dot(x0 - L * .42 - i, cy + h * .25 + y + i * (.35 + a * .45), k.fin === k.skin(.42, .25) ? C.yellow : k.fin); // side fin
+  const ex = Math.round(x0 - L * (k.slim ? .13 : .17)), ey = Math.round(cy - h * .2); // the eye
+  if (small) dot(ex, ey, C.black);
+  else { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) dot(ex - i, ey - j, C.white); dot(ex, ey, C.black); dot(ex - 1, ey, C.black); dot(ex, ey - 1, C.black); dot(ex - 1, ey - 1, C.black); }
+  const o = s.slice(); // dark outline
+  for (let i = SW + 1; i < s.length - SW - 1; i++) if (!s[i] && (s[i - 1] || s[i + 1] || s[i - SW] || s[i + SW])) o[i] = C.ink;
+  return o;
+}
+for (const id of KEYS) { const k = KINDS[id]; k.id = id; k.frames = [...Array(8)].map((_, i) => bake(k, i)); }
+KINDS.puffer.big = [...Array(8)].map((_, i) => bake(KINDS.puffer, i, 1));
+
+function drawFish(f) {
+  const s = (f.puff > .3 && f.kind.big || f.kind.frames)[(f.phase | 0) & 7], sq = Math.max(.22, Math.abs(f.face)), dir = f.face < 0 ? -1 : 1;
+  const tilt = Math.round(clamp(f.tilt, -.9, .9) * 6) / 6, X = Math.round(f.x), Y = Math.round(f.y), half = Math.ceil(SW / 2 * sq);
+  for (let i = -half; i < half; i++) {
+    const sx = Math.floor(SW / 2 + i * dir / sq); if (sx < 0 || sx >= SW) continue;
+    const oy = Math.round(i * tilt * .8) + Y - SH / 2;
+    for (let j = 0; j < SH; j++) { const c = s[j * SW + sx]; if (c) put(X + i, oy + j, c); }
+  }
+}
+
+/* ---------- Tanks ---------- */
+let plants = [], props = [];
+const ROCK = [C.ro, C.roM, C.roD], WOOD = [C.wood, C.woodM, C.woodD], PINK = [C.co, C.coM, C.coD], SAND = [C.sand, C.sandM, C.sandD], GREEN = [C.pl, C.plM, C.plD];
+const ground = x => FLOOR + Math.sin(x * .021 + 1) * 5 + Math.sin(x * .057) * 2;
+function branch(x, y, a, len, w, col) {
+  if (len < 4) { oval(x, y, 1.5, 1.5, col[0]); return; }
+  const x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len;
+  line(x + 1, y, x1 + 1, y1, col[2], w); line(x, y, x1, y1, col[1], w); line(x - w / 2, y, x1 - w / 2, y1, col[0]);
+  branch(x1, y1, a - rnd(.25, .6), len * .74, Math.max(2, w - 1), col); branch(x1, y1, a + rnd(.25, .6), len * .74, Math.max(2, w - 1), col);
+}
+function tubes(x, col, n) { for (let i = 0; i < n; i++) { const tx = x + i * 8 - n * 4, h = rnd(12, 30) | 0, y = ground(tx) + 3 | 0;
+  rect(tx, y - h, 7, h, col[1]); rect(tx, y - h, 2, h, col[0]); rect(tx + 5, y - h, 2, h, col[2]); oval(tx + 3, y - h, 3.4, 1.6, col[0]); oval(tx + 3, y - h, 1.8, .8, C.ink); } }
+function buildTank() {
+  const T = set.tank; goals = [0, 1, 2].map(l => goalPalette(T, l)); plants = []; props = [];
+  bg.fill(0); front.fill(0); fb = bg;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = clamp((y - SURF) / (FLOOR - SURF) * 4.2 - .3, 0, 4), i = d | 0; put(x, y, C.w0 + Math.min(4, i + (d - i > bay(x, y) ? 1 : 0))); }
+  // distant shapes, two layers
+  for (const [c, base, amp, s] of [[C.far, 150, 22, .7], [C.mid, 174, 16, 2.3]]) for (let x = 0; x < W; x++) {
+    let y = base + Math.sin(x * .023 + s * 3) * amp + Math.sin(x * .071 + s) * amp * .35;
+    if (T === 0) y += Math.sin(x * .31 + s) * 3; if (T === 1 && (x + s * 9 | 0) % 27 < 5) y -= 70 + Math.sin(x * .4) * 6; if (T === 2) y = base + 16 + Math.abs((x * .8 + s * 40) % 70 - 35) * .5;
+    for (y |= 0; y < H; y++) put(x, y, c);
+  }
+  if (T === 2) { // the wreck: a leaning hull with ribs and a mast
+    line(196, 172, 226, 52, C.woodD, 6); line(195, 172, 224, 52, C.woodM, 3); line(200, 92, 246, 104, C.woodD, 4); line(218, 60, 262, 150, C.woodD, 1);
+    for (let y = 0; y < 62; y++) { const l = 128 + (y ** 1.6) * .06 + y * .35, r = 306 - (y ** 1.5) * .05 - y * .1, top = 150 + y;
+      for (let x = l | 0; x < r; x++) { const yy = top + (x - 220) * .09 | 0, plank = y % 9; put(x, yy, y < 4 ? C.wood : plank === 0 ? C.woodD : bay(x, yy) > .35 + y / 70 ? C.wood : C.woodM); if (plank === 4 && x % 23 === 0) put(x, yy, C.gold); } }
+    for (const x of [172, 212, 252]) { const y = 176 + (x - 220) * .09 | 0; oval(x, y, 8, 8, C.gold); oval(x, y, 6, 6, C.ink); line(x - 3, y - 3, x - 1, y - 5, C.slate); }
+    for (let i = 0; i < 7; i++) { const x = 286 - i * 11; line(x, 156, x + 5, 136 + (i % 3) * 4, C.woodD, 3); line(x - 1, 156, x + 4, 136 + (i % 3) * 4, C.woodM, 1); }
+  }
+  for (let x = 0; x < W; x++) for (let y = ground(x) | 0; y < H; y++) { const d = (y - ground(x)) / 34; put(x, y, d < .05 ? C.sand : d + (bay(x, y) - .5) * .6 > .62 ? C.sandD : d + (bay(x, y) - .5) * .5 > .2 ? C.sandM : C.sand); }
+  for (let i = 0; i < 26; i++) { const x = rnd(W), y = rnd(FLOOR + 8, H); oval(x, y, rnd(1, 2.6), 1, pick([C.ro, C.white, C.sandD, C.co])); }
+  const weed = (type, x, h, o = {}) => plants.push({ type, x, h, y: ground(x) + 3, s: rnd(7), bend: 0, ...o });
+  if (T === 0) {
+    lump(50, 200, 40, 24, ROCK, .12); lump(84, 206, 24, 15, ROCK, .1); lump(26, 176, 20, 16, ROCK, .15);
+    branch(44, 180, -1.5, 19, 5, PINK); branch(78, 194, -1.3, 12, 4, [C.yellow, C.orange, C.rust]); lump(106, 206, 14, 10, [C.glowP, C.purple, C.navy], .1);
+    lump(264, 202, 36, 20, ROCK, .1); lump(294, 188, 26, 24, ROCK, .12); tubes(256, [C.glowP, C.purple, C.navy], 3); branch(290, 168, -1.7, 17, 5, [C.yellow, C.orange, C.rust]); lump(226, 208, 15, 9, PINK, .05);
+    weed('anemone', 150, 20); weed('anemone', 166, 16); for (const [x, h] of [[8, 96], [17, 70], [200, 44], [207, 58], [312, 90]]) weed('kelp', x, h);
+    props.push({ type: 'clam', x: 126, y: 219, open: 0 }, { type: 'octo', x: 114, y: 194, out: 0 }, { type: 'crab', x: 230, y: 219, v: .2 });
+  } else if (T === 1) {
+    line(18, 214, 90, 150, C.woodD, 11); line(16, 211, 88, 148, C.woodM, 8); line(14, 208, 86, 146, C.wood, 2); line(62, 172, 50, 128, C.woodM, 5); line(88, 150, 128, 138, C.woodM, 5); line(88, 148, 128, 136, C.wood, 1); line(110, 141, 120, 116, C.woodM, 3);
+    lump(120, 208, 22, 12, ROCK, .1); lump(268, 204, 34, 17, ROCK, .1); lump(240, 210, 18, 10, ROCK, .1); lump(276, 190, 22, 6, GREEN, .3); lump(120, 199, 14, 4, GREEN, .3);
+    for (const [x, h] of [[8, 130], [20, 100], [34, 74], [152, 54], [160, 78], [168, 60], [214, 110], [222, 142], [231, 96], [300, 150], [310, 120]]) weed(x % 3 ? 'leafy' : 'kelp', x, h);
+    for (let x = 180; x < 212; x += 4) weed('grass', x, rnd(14, 28)); for (let x = 50; x < 104; x += 4) weed('grass', x, rnd(10, 22));
+    props.push({ type: 'pot', x: 190, y: 210 }, { type: 'octo', x: 190, y: 202, out: 0 }, { type: 'crab', x: 140, y: 219, v: .2 }, { type: 'lily', x: 60 }, { type: 'lily', x: 88 }, { type: 'lily', x: 246 });
+  } else {
+    lump(30, 206, 34, 20, ROCK, .12); lump(62, 210, 20, 12, ROCK, .1); branch(24, 188, -1.4, 13, 4, PINK); lump(306, 208, 24, 14, ROCK, .1);
+    line(150, 214, 142, 176, C.slate, 4); line(149, 213, 141, 176, C.grey, 1); line(132, 182, 153, 178, C.slate, 3); oval(141, 173, 4, 4, C.slate); oval(141, 173, 2, 2, C.w4); for (let a = .3; a < 2.9; a += .04) rect(150 + Math.cos(a) * 17, 199 + Math.sin(a) * 14, 3, 3, C.slate);
+    for (const [x, h] of [[6, 110], [14, 84], [54, 60], [62, 44], [178, 34], [304, 70], [313, 100]]) weed('kelp', x, h); weed('anemone', 122, 14);
+    props.push({ type: 'chest', x: 98, y: 212, open: 0 }, { type: 'octo', x: 58, y: 199, out: 0 }, { type: 'crab', x: 210, y: 220, v: .2 });
+  }
+  if (T !== 2) props.push({ type: 'chest', x: T ? 246 : 206, y: 214, open: 0 });
+  // things near the glass, which fish pass behind
+  fb = front;
+  lump(-4, 236, 34, 22, ROCK, .1); lump(322, 238, 30, 20, ROCK, .1); lump(36, 240, 16, 11, ROCK, .1);
+  if (T === 0) { branch(8, 218, -1.35, 13, 5, [C.coM, C.coD, C.navy]); }
+  fb = screen;
+  plants.push({ type: 'kelp', x: 304, h: 62, y: 232, s: 1, bend: 0, near: 1 }, { type: T === 1 ? 'leafy' : 'kelp', x: 314, h: 84, y: 234, s: 3, bend: 0, near: 1 }, { type: 'grass', x: 26, h: 26, y: 232, s: 3, bend: 0, near: 1 }, { type: 'grass', x: 32, h: 20, y: 232, s: 5, bend: 0, near: 1 });
+}
+function drawPlant(p) {
+  const at = k => p.x + (Math.sin(time * 1.1 + p.s + k * 2.4) * 5 + p.bend) * k * k + Math.sin(time * .5 + p.s) * k * 2;
+  if (p.type === 'anemone') { for (let i = -5; i <= 5; i++) for (let j = 0; j < p.h; j++) { const k = j / p.h; rect(p.x + i * (1.5 + k * 1.6) + (Math.sin(time * 1.6 + i + k * 2) * 2.5 + p.bend * .6) * k, p.y - j, 2, 1, k > .82 ? C.glowP : i % 2 ? C.purple : C.coM); } return; }
+  for (let j = 0; j < p.h; j++) {
+    const k = j / p.h, x = Math.round(at(k)), y = p.y - j | 0;
+    if (p.type === 'grass') { put(x, y, C.plM); if (k < .75) put(x + 1, y, k < .4 ? C.plD : C.pl); }
+    else if (p.type === 'kelp') { const w = Math.round(2 + 3 * Math.sin(Math.PI * Math.min(1, k * .85 + .15)) + Math.sin(j * .55 + p.s)); rect(x - w / 2, y, w, 1, C.plM); put(x - w / 2, y, C.pl); put(x + w / 2, y, C.plD); }
+    else { rect(x, y, 2, 1, C.plD); if (j % 9 === 0 && j > 6) { const s = j / 9 % 2 ? 1 : -1; for (let i = 0; i < 9; i++) rect(x + s * i, y - Math.sin(i / 9 * Math.PI) * 3 - i * .3, 1, 1 + Math.sin(i / 8 * Math.PI) * 3, i < 5 ? C.plM : C.pl); } }
+  }
+}
+
+/* ---------- Settings and state ---------- */
+const set = { tank: 0, light: 0, fish: 14, music: 6, sound: 7, shape: 0, size: 100, rumble: 1, me: 'clown' };
+try { const s = JSON.parse(localStorage.lowtide || '{}'); for (const k in set) if (typeof s[k] === typeof set[k]) set[k] = s[k]; } catch {}
+if (!KINDS[set.me]) set.me = 'clown'; if (!TANKS[set.tank]) set.tank = 0; if (!LIGHTS[set.light]) set.light = 0;
+const save = () => { try { localStorage.lowtide = JSON.stringify(set); } catch {} };
+let time = 0, dark = 0, mode = 'title', idle = 0, note = '', noteT = 0, wipe = 0, nextTank = -1, hintT = 0, everMoved = 0;
+let menuAt = 0, controlsFrom = 'title', padName = '';
+const cur = { x: 0, y: 0 };
+const wave = new Float32Array(W), waveV = new Float32Array(W);
+let fish = [], food = [], bubbles = [], bits = [], hearts = [], jellies = [], turtle = null, turtleT = 45, me;
+const say = s => { note = s; noteT = 2.4; };
+
+function newFish(id, x = rnd(30, 290), y) {
+  const kind = KINDS[id]; y ??= rnd(...kind.y);
+  return { kind, x, y, vx: 0, vy: 0, face: rnd() < .5 ? -1 : 1, dir: 1, tilt: 0, phase: rnd(8), tx: x, ty: y, wait: rnd(3), puff: 0, scare: 0, like: 0, follow: false, air: false, back: rnd() < .4 };
+}
+function stock() {
+  while (fish.length > set.fish + 1) { const i = fish.findLastIndex(f => f !== me); fish.splice(i, 1); }
+  const order = ['tetra', 'tang', 'tetra', 'angel', 'tetra', 'gold', 'butter', 'tetra', 'puffer', 'tetra', 'betta', 'shark', 'clown', 'tetra'];
+  while (fish.length < set.fish + 1) fish.push(newFish(order[(fish.length - 1) % order.length]));
+}
+me = newFish(set.me, 160, 120); fish.push(me); stock();
+for (let i = 0; i < 4; i++) jellies.push({ x: rnd(30, 290), y: rnd(60, 150), s: rnd(7), glow: 0 });
+const plankton = Array.from({ length: 46 }, () => ({ x: rnd(W), y: rnd(SURF, FLOOR), s: rnd(7), lit: 0 }));
+
+/* ---------- Sound: all synthesised ---------- */
+let ac, master, musicBus, fxBus, noiseBuf, nextNote = 0, beat = 0;
+function wakeAudio() {
+  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || webkitAudioContext)(); } catch { return; }
+  master = ac.createDynamicsCompressor(); master.connect(ac.destination);
+  musicBus = ac.createGain(); fxBus = ac.createGain();
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500;
+  const d = ac.createDelay(1), g = ac.createGain(); d.delayTime.value = .46; g.gain.value = .42;
+  musicBus.connect(lp); lp.connect(master); lp.connect(d); d.connect(g); g.connect(d); g.connect(master); fxBus.connect(master);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const n = noiseBuf.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  volumes(); nextNote = ac.currentTime + .2;
+}
+const volumes = () => { if (ac) { musicBus.gain.value = (set.music / 10) ** 1.5 * .5; fxBus.gain.value = (set.sound / 10) ** 1.5 * .7; } };
+function tone(bus, type, f0, f1, at, len, vol, attack = .005) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.exponentialRampToValueAtTime(.0008, at + len); o.connect(g); g.connect(bus); o.start(at); o.stop(at + len + .02);
+}
+const ready = () => ac && ac.state === 'running';
+const fx = {
+  blip: (f = rnd(380, 800)) => ready() && tone(fxBus, 'sine', f, f * 2.1, ac.currentTime, .09, .22),
+  munch: () => { if (ready()) for (let i = 0; i < 2; i++) tone(fxBus, 'square', 210, 120, ac.currentTime + i * .09, .06, .1); },
+  tick: () => ready() && tone(fxBus, 'triangle', 660, 640, ac.currentTime, .07, .25),
+  call: () => { if (ready()) [523, 659, 784].forEach((f, i) => tone(fxBus, 'triangle', f, f, ac.currentTime + i * .1, .3, .22)); },
+  heart: () => { if (ready()) [784, 1047].forEach((f, i) => tone(fxBus, 'sine', f, f, ac.currentTime + i * .12, .35, .16)); },
+  chest: () => { if (ready()) [392, 523, 659, 988].forEach((f, i) => tone(fxBus, 'square', f, f, ac.currentTime + i * .08, .28, .07)); },
+  splash: (v = 1) => { if (!ready()) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(350, t + .45); g.gain.setValueAtTime(.45 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); s.connect(f); f.connect(g); g.connect(fxBus); s.start(t, rnd(.4), .55); },
+};
+// Slow generative music: four soft chords, with a wandering melody on top. Each tank has its own key.
+const CHORDS = [[0, 7, 16, 23], [-3, 4, 12, 19], [-7, 0, 9, 16], [-5, 2, 11, 14]], SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+let mel = 4;
+setInterval(() => {
+  if (!ready() || document.hidden) return;
+  if (nextNote < ac.currentTime) nextNote = ac.currentTime + .05;
+  while (nextNote < ac.currentTime + .35) {
+    const key = [261.6, 220, 196][set.tank] * (dark > .7 ? .75 : 1), hz = n => key * 2 ** (n / 12), ch = CHORDS[(beat / 16 | 0) % 4], s = beat % 16;
+    if (set.music) {
+      if (s === 0) { tone(musicBus, 'triangle', hz(ch[0] - 12), hz(ch[0] - 12), nextNote, 6.5, .34, .4); ch.slice(1).forEach(n => tone(musicBus, 'sawtooth', hz(n - 12), hz(n - 12) * 1.003, nextNote, 7, .045, 1.6)); }
+      if (s % 2 === 0 && rnd() < .55) tone(musicBus, 'triangle', hz(ch[(s / 2) % 4]), hz(ch[(s / 2) % 4]), nextNote, 1.1, .12);
+      if (rnd() < (dark > .7 ? .16 : .26)) { mel = clamp(mel + pick([-2, -1, -1, 1, 1, 2]), 0, 8); tone(musicBus, 'square', hz(SCALE[mel] + 12), hz(SCALE[mel] + 12), nextNote, .9, .05, .02); }
+    }
+    beat++; nextNote += .42;
+  }
+}, 120);
+
+/* ---------- Input ---------- */
+const keys = {}, now = {}, was = {};
+let axes = [0, 0, 0, 0], trig = 0, pad = null, seenPad = false;
+const KEYMAP = { Space: 'cross', KeyC: 'circle', KeyX: 'square', KeyV: 'triangle', KeyQ: 'l1', KeyE: 'r1', KeyT: 'touch', Enter: 'options', KeyM: 'options', Escape: 'options', ShiftLeft: 'r2', ShiftRight: 'r2' };
+const NAMES = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'share', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'touch'];
+const RAW = ['square', 'cross', 'circle', 'triangle', 'l1', 'r1', 'l2', 'r2', 'share', 'options', 'l3', 'r3', 'ps', 'touch']; // order when the browser does not recognise the controller
+const dead = v => Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82;
+function readInput() {
+  Object.assign(was, now); for (const n of NAMES) now[n] = false;
+  let ax = [0, 0, 0, 0]; trig = 0; pad = null;
+  let list = []; try { list = [...navigator.getGamepads()].filter(p => p && p.connected && p.buttons.length > 9); } catch {}
+  // A laptop can list other devices too, so use the one being touched, or the one used last.
+  const active = p => p.buttons.some(b => b.pressed);
+  pad = list.find(active) || list.find(p => p.id === padName) || list[0] || null;
+  if (pad) {
+    padName = pad.id; const std = pad.mapping === 'standard', a = pad.axes;
+    (std ? NAMES : RAW).forEach((n, i) => { if (pad.buttons[i]?.pressed) now[n] = true; });
+    ax = [a[0], a[1], a[2], std ? a[3] : a.length > 5 ? a[5] : a[3]].map(v => dead(v || 0));
+    trig = Math.max(pad.buttons[7]?.value || 0, 0);
+    if (!std && a.length > 9 && a[9] >= -1 && a[9] <= 1) { const h = Math.round((a[9] + 1) * 3.5); now.up ||= h === 0 || h === 1 || h === 7; now.right ||= h > 0 && h < 4; now.down ||= h > 2 && h < 6; now.left ||= h > 4; }
+  }
+  if (!!pad !== seenPad) { seenPad = !!pad; if (mode === 'play') say(pad ? 'CONTROLLER CONNECTED' : 'CONTROLLER LOST'); }
+  for (const c in KEYMAP) if (keys[c]) { now[KEYMAP[c]] = true; if (KEYMAP[c] === 'r2') trig = 1; }
+  if (keys.ArrowUp || keys.KeyW) now.up = true; if (keys.ArrowDown || keys.KeyS) now.down = true; if (keys.ArrowLeft || keys.KeyA) now.left = true; if (keys.ArrowRight || keys.KeyD) now.right = true;
+  if (now.left) ax[0] = -1; if (now.right) ax[0] = 1; if (now.up) ax[1] = -1; if (now.down) ax[1] = 1;
+  axes = ax;
+  if (ax.some(v => v) || NAMES.some(n => now[n])) idle = 0;
+  now.mu = ax[1] < -.55; now.md = ax[1] > .55; now.ml = ax[0] < -.55; now.mr = ax[0] > .55;
+}
+const hit = n => now[n] && !was[n];
+const rumble = (weak, strong, ms) => { if (set.rumble && pad?.vibrationActuator?.playEffect) try { pad.vibrationActuator.playEffect('dual-rumble', { duration: ms, weakMagnitude: weak, strongMagnitude: strong })?.catch?.(() => {}); } catch {} };
+const fullscreen = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
+let lock; const stayAwake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch {} };
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; wakeAudio(); if (e.code === 'KeyF' && !e.repeat) { fullscreen(); return; } keys[e.code] = true; if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) stayAwake(); });
+addEventListener('pointerdown', e => {
+  wakeAudio(); stayAwake();
+  if (mode === 'title') { if (!document.fullscreenElement) fullscreen(); start(); return; }
+  const r = cv.getBoundingClientRect(); if (mode === 'play') { feed((e.clientX - r.left) / r.width * W); idle = 0; }
+});
+function fit() {
+  const w = innerWidth, h = innerHeight, s = set.size / 100; let a = w, b = h;
+  if (set.shape === 1) { a = Math.min(w, h * 4 / 3); b = a * 3 / 4; }
+  cv.style.width = Math.round(a * s) + 'px'; cv.style.height = Math.round(b * s) + 'px';
+}
+addEventListener('resize', fit);
+
+/* ---------- Things that happen ---------- */
+function start() { mode = 'play'; hintT = 14; me.arrow = 3; idle = 0; fx.call(); stayAwake(); }
+function bubble(x, y, r = rnd(1, 3.4), vx = 0) { if (bubbles.length < 160) bubbles.push({ x, y, r, vx, vy: 0, s: rnd(7) }); }
+function feed(x) { if (food.length > 60) return; for (let i = 0; i < 5; i++) food.push({ x: clamp(x + rnd(-9, 9), 8, 312), y: SURF - 4 - rnd(8), vy: .5, s: rnd(7), c: pick([C.orange, C.yellow, C.rust]), wet: 0, age: 0 }); fx.tick(); }
+function heart(x, y) { hearts.push({ x, y, t: 0 }); }
+function splash(x, v) {
+  const X = clamp(x | 0, 6, W - 7); for (let i = -6; i <= 6; i++) waveV[X + i] += v * .55 * Math.cos(i / 6 * 1.5);
+  const n = Math.abs(v) * 7 | 0; for (let i = 0; i < n; i++) bits.push({ x, y: SURF - 1, vx: rnd(-1.1, 1.1), vy: -rnd(.6, 1 + Math.abs(v) * .7), t: 0 });
+  fx.splash(clamp(Math.abs(v) / 3, .25, 1));
+}
+function swap() {
+  // Become the nearest fish of another kind; everyone in the tank gets a turn.
+  me.last = time; const o = fish.filter(f => f !== me).sort((a, b) => (a.last || 0) - (b.last || 0) || Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  const f = o.find(f => f.kind !== me.kind) || o[0]; if (!f) return;
+  me.wait = 0; me = f; me.follow = false; me.arrow = 3; set.me = f.kind.id; save(); say(f.kind.name); fx.call(); for (let i = 0; i < 6; i++) bubble(me.x + rnd(-8, 8), me.y);
+}
+function call() {
+  const near = fish.filter(f => f !== me && !f.follow && Math.hypot(f.x - me.x, f.y - me.y) < 120);
+  if (near.length) { near.forEach((f, i) => { f.follow = true; f.slot = i; if (i < 5) heart(f.x, f.y - 10); }); fx.call(); say('FOLLOW ME'); }
+  else if (fish.some(f => f.follow)) { fish.forEach(f => f.follow = false); fx.tick(); say('OFF YOU GO'); } else { fx.call(); say('NOBODY NEAR'); }
+}
+const changeLight = d => { set.light = (set.light + d + 4) % 4; save(); say(LIGHTS[set.light]); fx.tick(); };
+const changeTank = d => { if (nextTank < 0) { nextTank = (set.tank + d + 3) % 3; wipe = 0; fx.splash(.5); } };
+
+const onoff = v => v ? 'ON' : 'OFF', bars = v => v ? v * 10 + '%' : 'OFF';
+const MENU = [
+  ['TANK', () => TANKS[nextTank < 0 ? set.tank : nextTank].name, d => changeTank(d)],
+  ['LIGHT', () => LIGHTS[set.light], d => { set.light = (set.light + d + 4) % 4; }],
+  ['FISH', () => '' + set.fish, d => { set.fish = clamp(set.fish + d * 2, 2, 30); stock(); }],
+  ['MUSIC', () => bars(set.music), d => { set.music = clamp(set.music + d, 0, 10); volumes(); }],
+  ['SOUNDS', () => bars(set.sound), d => { set.sound = clamp(set.sound + d, 0, 10); volumes(); }],
+  ['RUMBLE', () => onoff(set.rumble), () => { set.rumble ^= 1; rumble(.4, .2, 150); }],
+  ['PICTURE', () => set.shape ? '4:3 CENTER' : 'FILL SCREEN', () => { set.shape ^= 1; fit(); }],
+  ['SIZE', () => set.size + '%', d => { set.size = clamp(set.size + d * 2, 76, 100); fit(); }],
+  ['CONTROLS', () => '', null],
+  ['BACK TO THE TANK', () => '', null],
+];
+
+/* ---------- One step of the world, 60 a second ---------- */
+const DT = 1 / 60;
+function thinkFish(f, dt) {
+  const k = f.kind, calm = 1 - dark * .35; let sp = k.sp * calm, tx = f.tx, ty = f.ty;
+  f.wait -= dt; f.scare = Math.max(0, f.scare - dt);
+  const snack = food.reduce((b, p) => { const d = Math.hypot(p.x - f.x, p.y - f.y); return p.wet && d < (b?.d ?? 130) ? { p, d } : b; }, null);
+  if (f.scare > 0) sp *= 3.2;
+  else if (snack) { tx = snack.p.x - f.dir * k.L * .45; ty = snack.p.y; sp = sp * 1.5 + .35; }
+  else if (f.follow && f !== me) { const a = f.slot * 2.4 + time * .3, r = 26 + f.slot * 4.5; tx = me.x - me.dir * 14 + Math.cos(a) * r; ty = clamp(me.y + Math.sin(a) * r * .7, SURF + 14, FLOOR - 6); sp = Math.min(1.7, .3 + Math.hypot(tx - f.x, ty - f.y) * .035); }
+  else {
+    if (f.wait < 0 || Math.hypot(tx - f.x, ty - f.y) < 8) {
+      if (k.id === 'tetra') { const lead = fish.find(o => o.kind === k && o !== me); if (f === lead || !lead) { f.tx = rnd(40, 280); f.ty = rnd(...k.y); f.wait = rnd(4, 9); } else { f.tx = clamp(lead.tx + rnd(-26, 26), 16, 304); f.ty = clamp(lead.ty + rnd(-16, 16), SURF + 14, FLOOR - 8); f.wait = rnd(.6, 1.6); } }
+      else { f.tx = rnd() < .5 ? clamp(f.x + rnd(-60, 60), 24, 296) : rnd(24, 296); f.ty = rnd(...k.y); f.wait = rnd(4, 11); }
+      tx = f.tx; ty = f.ty;
+    }
+  }
+  const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy) || 1, s = sp * Math.min(1, d / 14);
+  f.vx += (dx / d * s - f.vx) * .035; f.vy += (dy / d * s * .8 - f.vy) * .035;
+  for (const o of fish) if (o !== f) { const ax = f.x - o.x, ay = f.y - o.y, q = Math.hypot(ax, ay); if (q < 15 && q > .1) { f.vx += ax / q * .009; f.vy += ay / q * .012; } }
+}
+function steer(dt) {
+  const f = me, k = f.kind, [sx, sy] = axes, m = Math.hypot(sx, sy), n = m > 1 ? 1 / m : 1;
+  if (m) everMoved = 1;
+  const top = 1.25 + trig * 1.75, acc = .07 + trig * .06;
+  if (!f.air) { f.vx += sx * n * acc * top; f.vy += sy * n * acc * top; f.vx *= .945; f.vy *= .945; if (!m) f.vy += Math.sin(time * 2) * .003; }
+  if (trig > .5 && m > .3 && !f.air) {
+    if (Math.random() < .3) bubble(f.x - f.dir * k.L * .6, f.y + rnd(-3, 3), rnd(.8, 1.8));
+    for (const o of fish) if (o !== f && !o.follow && Math.hypot(o.x - f.x, o.y - f.y) < 30 && !o.scare) { o.scare = .9; o.tx = clamp(o.x + (o.x - f.x) * 3 + rnd(-20, 20), 16, 304); o.ty = clamp(o.y + (o.y - f.y) * 3 + rnd(-20, 20), SURF + 14, FLOOR - 8); if (o.kind.big) { o.puff = 4; fx.blip(200); } }
+  }
+}
+function moveFish(f, dt) {
+  const auto = f !== me || idle > 30;
+  if (auto && !f.air) thinkFish(f, dt); else if (!auto) steer(dt);
+  const low = ground(f.x) - f.kind.H * .7, r = f.kind.L * .55;
+  if (f.air) { f.vy += .075; if (f.y > SURF && f.vy > 0) { f.air = false; splash(f.x, f.vy); if (f === me) rumble(.5, .6, 180); for (let i = 0; i < 12; i++) bubble(f.x + rnd(-8, 8), SURF + rnd(4, 16)); } }
+  else { f.vx += cur.x * .035; f.vy += cur.y * .035;
+    if (f.y < SURF + 5) { if (f === me && f.vy < -1.35) { f.air = true; f.vy = Math.max(-1.7, f.vy); splash(f.x, f.vy); } else if (f.vy < 0 || f.y < SURF + 3) { waveV[clamp(f.x | 0, 0, W - 1)] -= Math.abs(f.vy) * .15; f.vy = Math.max(f.vy * .5, .04); } } }
+  f.x += f.vx; f.y += f.vy;
+  if (f.x < 12 + r) { f.x = 12 + r; f.vx = Math.abs(f.vx) * .3; } if (f.x > 308 - r) { f.x = 308 - r; f.vx = -Math.abs(f.vx) * .3; }
+  if (f.y > low) { if (f === me && f.vy > .8) for (let i = 0; i < 5; i++) bits.push({ x: f.x, y: low + 5, vx: rnd(-.6, .6), vy: -rnd(.4), t: 0, sand: 1 }); f.y = low; f.vy = Math.min(0, f.vy); }
+  const want = auto ? f.vx : axes[0] || f.vx; if (Math.abs(want) > .09) f.dir = Math.sign(want);
+  f.face += clamp(f.dir - f.face, -.11, .11);
+  const v = Math.hypot(f.vx, f.vy); f.phase += .07 + v * .2; f.tilt += (clamp(f.vy / (Math.abs(f.vx) + .7), -.9, .9) * f.dir - f.tilt) * .12;
+  f.puff = Math.max(0, f.puff - dt); f.arrow = Math.max(0, (f.arrow || 0) - dt); f.full = Math.max(0, (f.full || 0) - dt);
+  const mx = f.x + f.dir * f.kind.L * .45;
+  for (let i = food.length; i--;) if (Math.hypot(food[i].x - mx, food[i].y - f.y) < 4 + f.kind.H * .5) { food.splice(i, 1); fx.munch(); if (f === me) rumble(.25, 0, 70); if (!f.full) { heart(f.x, f.y - f.kind.H - 4); f.full = 6; } }
+  if (Math.random() < .0009) bubble(mx, f.y, 1.4);
+  // sit still beside a fish and it warms to you
+  if (f !== me && mode === 'play' && f.like >= 0 && idle < 30 && !f.follow && Math.hypot(f.x - me.x, f.y - me.y) < 34 && Math.hypot(me.vx, me.vy) < .3) { f.like += dt; f.tx = me.x + Math.sign(f.x - me.x || 1) * (me.kind.L + f.kind.L) * .55; f.ty = me.y; f.wait = 1; if (f.like > 2.2) { f.like = -25; f.wait = 0; heart((f.x + me.x) / 2, Math.min(f.y, me.y) - 12); fx.heart(); rumble(.2, 0, 120); } } else f.like = f.like < 0 ? Math.min(0, f.like + dt) : 0;
+}
+let blow = 0;
+function step(dt) {
+  time += dt; idle += dt; noteT -= dt;
+  if (mode === 'play') {
+    hintT -= dt;
+    blow -= dt; if (now.cross && blow < 0 && !me.air) { blow = .07; bubble(me.x + me.dir * me.kind.L * .6, me.y, rnd(1, 3.6), me.dir * rnd(.5, 1.3) + me.vx * .5); if (Math.random() < .6) fx.blip(); if (me.kind.big) me.puff = .6; }
+    cur.x += (axes[2] * 1.6 - cur.x) * .06; cur.y += (axes[3] * 1.1 - cur.y) * .06;
+  } else { cur.x *= .95; cur.y *= .95; }
+  if (nextTank >= 0) { wipe += dt * 1.5; if (wipe > 1 && set.tank !== nextTank) { set.tank = nextTank; buildTank(); stepPalette(1); save(); say(TANKS[set.tank].name); } if (wipe > 2) { nextTank = -1; wipe = 0; } }
+  const a0 = axes; if (mode !== 'play') { axes = [0, 0, 0, 0]; } const t0 = trig; if (mode !== 'play') trig = 0;
+  fish.forEach(f => moveFish(f, dt)); axes = a0; trig = t0;
+  for (let i = food.length; i--;) { const p = food[i]; p.age += dt; if (!p.wet) { p.vy += .05; p.y += p.vy; if (p.y > SURF) { p.wet = 1; waveV[clamp(p.x | 0, 0, W - 1)] += .5; } } else { p.x = clamp(p.x + Math.sin(time * 2 + p.s) * .15 + cur.x * .8, 6, 314); p.y = Math.min(ground(p.x) + 3, Math.max(SURF + 2, p.y + .2 + cur.y * .6)); } if (p.age > 50) food.splice(i, 1); }
+  for (let i = bubbles.length; i--;) { const b = bubbles[i]; b.vx *= .95; b.x += b.vx + Math.sin(time * 4 + b.s) * .22 + cur.x; b.y -= .35 + b.r * .13 - cur.y * .7;
+    for (const j of jellies) if (Math.hypot(b.x - j.x, b.y - j.y) < 9) j.glow = 1;
+    if (b.y < SURF + 1) { bubbles.splice(i, 1); waveV[clamp(b.x | 0, 0, W - 1)] -= b.r * .12; } else if (b.y > H || b.x < -9 || b.x > W + 9) bubbles.splice(i, 1); }
+  for (let i = bits.length; i--;) { const b = bits[i]; b.t += dt; b.x += b.vx; b.y += b.vy; b.vy += b.sand ? .008 : .07; if (b.sand ? b.t > 1 : b.y > SURF + 1) bits.splice(i, 1); }
+  for (let i = hearts.length; i--;) { const h = hearts[i]; h.t += dt; h.y -= .22; if (h.t > 1.7) hearts.splice(i, 1); }
+  for (const p of plants) { const d = p.x - me.x, near = Math.abs(d) < 22 && me.y > p.y - p.h - 8; p.bend += ((near ? clamp(me.vx * 9 + Math.sign(d) * 4, -18, 18) : 0) + cur.x * 16 - p.bend) * .07; }
+  for (const j of jellies) { const beat = Math.sin(time * 1.6 + j.s); j.glow *= .985; j.x += Math.sin(time * .2 + j.s) * .12 + cur.x * .6; j.y += (beat > .3 ? -.24 : .12) + cur.y * .5; if (j.y < 58) j.y += .2; if (j.y > 165) j.y -= .3; j.x = (j.x + 340) % 340; if (Math.hypot(j.x - me.x, j.y - me.y) < 17) { j.glow = 1; j.x += Math.sign(j.x - me.x) * .4; } }
+  for (const p of plankton) { p.x = (p.x + Math.sin(time * .3 + p.s) * .08 + cur.x * .7 + W) % W; p.y += Math.cos(time * .4 + p.s) * .06 + cur.y * .5; if (p.y < SURF + 4) p.y = FLOOR - 4; if (p.y > FLOOR) p.y = SURF + 6; p.lit *= .985; if (Math.hypot(p.x - me.x, p.y - me.y) < 26) p.lit = 1; }
+  for (const p of props) {
+    const d = Math.hypot(p.x - me.x, p.y - 8 - me.y);
+    if (p.type === 'chest' || p.type === 'clam') { const o = d < 26; if (o && !p.was) { fx.chest(); rumble(.3, .1, 140); for (let i = 0; i < 14; i++) bubble(p.x + rnd(-8, 8), p.y - 8 - rnd(6)); } p.was = o; p.open += ((o ? 1 : 0) - p.open) * .09; }
+    if (p.type === 'octo') { const shy = d < 34 && Math.hypot(me.vx, me.vy) > .7; if (shy && p.out > .4) { fx.blip(260); for (let i = 0; i < 5; i++) bubble(p.x, p.y - 6); p.hide = 5; } p.hide = Math.max(0, (p.hide || 0) - dt); p.out += ((p.hide ? 0 : .75 + .25 * Math.sin(time * .3)) - p.out) * (p.hide ? .2 : .02); }
+    if (p.type === 'crab') { const run = d < 34 ? 3.2 : 1; if (run > 1) p.v = Math.abs(p.v) * (Math.sign(p.x - me.x) || 1); else if (Math.random() < .004) p.v *= -1; const rest = run === 1 && Math.sin(time * .5) > .3; if (!rest) p.x += p.v * run; p.leg = rest ? 0 : time * 12 * run; if (p.x < 60) p.v = Math.abs(p.v); if (p.x > 280) p.v = -Math.abs(p.v); const c = food.findIndex(q => q.wet && Math.hypot(q.x - p.x, q.y - p.y) < 14); if (c >= 0) { food.splice(c, 1); fx.munch(); heart(p.x, p.y - 12); } }
+  }
+  turtleT -= dt; if (turtleT < 0 && !turtle) { const d = pick([-1, 1]); turtle = { x: d > 0 ? -40 : 360, y: rnd(70, 125), d }; }
+  if (turtle) { turtle.x += turtle.d * .32 + cur.x * .3; turtle.y += Math.sin(time * .7) * .1; if (turtle.x < -45 || turtle.x > 365) { turtle = null; turtleT = rnd(70, 150); } }
+  if (Math.random() < .012) bubble(set.tank === 2 ? 232 : 276, 196, rnd(.8, 2)); // the air pump
+  for (let i = 0; i < W; i++) { const l = wave[Math.max(0, i - 1)], r = wave[Math.min(W - 1, i + 1)]; waveV[i] = (waveV[i] + (l + r - 2 * wave[i]) * .22 - wave[i] * .006) * .985; }
+  for (let i = 0; i < W; i++) wave[i] = clamp(wave[i] + waveV[i], -9, 9);
+  stepPalette(set.light === 3 ? .02 : .035);
+}
+
+/* ---------- Picture ---------- */
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+function drawProp(p) {
+  const { x, y } = p;
+  if (p.type === 'chest') { const o = Math.round(p.open * 8);
+    if (o > 1) { rect(x - 10, y - 11 - o, 21, o, C.ink); for (let i = 0; i < 8; i++) oval(x - 8 + i * 2.3, y - 11 - (i % 3), 1.6, 1.5, i % 2 ? C.yellow : C.gold); }
+    rect(x - 12, y - 12, 25, 13, C.ink); rect(x - 11, y - 11, 23, 11, C.woodM); rect(x - 11, y - 11, 23, 2, C.wood); rect(x - 7, y - 11, 2, 11, C.gold); rect(x + 6, y - 11, 2, 11, C.gold);
+    rect(x - 12, y - 18 - o, 25, 7, C.ink); rect(x - 11, y - 17 - o, 23, 5, C.wood); rect(x - 10, y - 17 - o, 21, 1, C.yellow); rect(x - 7, y - 17 - o, 2, 5, C.gold); rect(x + 6, y - 17 - o, 2, 5, C.gold); rect(x - 1, y - 12, 3, 4, C.yellow);
+  }
+  if (p.type === 'clam') { const o = p.open * 9; oval(x, y, 13, 5, C.ink); oval(x, y, 12, 4, C.coM); if (o > 1) { oval(x, y - 2, 10, 3, C.coD); oval(x, y - 4, 3, 3, C.white); put(x - 1, y - 6, C.cyan); } oval(x, y - 5 - o, 13, 5.5, C.ink); oval(x, y - 5 - o, 12, 4.5, C.co); for (let i = -8; i <= 8; i += 4) line(x + i * .5, y - 8 - o, x + i, y - 2 - o, C.coM); }
+  if (p.type === 'pot') { oval(x, y - 6, 15, 11, C.ink); lump(x, y - 6, 14, 10, [C.orange, C.rust, C.woodD]); }
+  if (p.type === 'octo') { const u = p.out * 14, Y = y + 5 - u; if (p.out < .1) return;
+    for (let i = -3; i <= 3; i++) for (let j = 0; j < u * .8; j++) rect(x + i * 3 + Math.sin(time * 2 + i + j * .4) * 1.5, Y + 4 + j, 2, 1, i % 2 ? C.purple : C.coD);
+    oval(x, Y - 1, 9, 9, C.ink); oval(x, Y - 1, 8, 8, C.purple); oval(x - 2, Y - 4, 3, 2, C.glowP); const lx = Math.sign(me.x - x); for (const e of [-4, 3]) { rect(x + e - 1, Y - 1, 4, 4, C.white); rect(x + e + (lx > 0 ? 1 : 0) - (lx < 0 ? 1 : 0), Y, 2, 3, C.black); } }
+  if (p.type === 'crab') { const l = Math.sin(p.leg || 0); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) line(x + s * 5, y - 2, x + s * (8 + i * 2), y + 2 + (i % 2 ? l : -l), C.rust); line(x + s * 7, y - 5, x + s * 10, y - 9 + l, C.rust, 2); oval(x + s * 11, y - 11 + l, 2.5, 2, C.orange); put(x + s * 11, y - 13 + l, C.ink); }
+    oval(x, y - 3, 8, 5, C.ink); oval(x, y - 3, 7, 4, C.orange); oval(x - 1, y - 5, 4, 1, C.yellow); for (const s of [-2, 2]) { rect(x + s - 1, y - 10, 2, 3, C.white); put(x + s, y - 10, C.black); } }
+  if (p.type === 'lily') { const Y = SURF + wave[clamp(x | 0, 0, W - 1)]; line(x, Y, x + Math.sin(time * .6 + x) * 5, Y + 46, C.plD); oval(x, Y, 14, 2, C.plD); oval(x, Y - 1, 13, 1.5, C.pl); if (x === 88) { oval(x + 2, Y - 5, 4, 3, C.co); oval(x + 2, Y - 6, 1.5, 2, C.white); } }
+}
+function drawTurtle(t) {
+  const d = t.d, x = t.x, y = t.y, f = Math.sin(time * 1.5) * 7;
+  for (const [ox, len, k] of [[10, 17, 1], [-12, 8, .6]]) for (let i = 0; i < len; i++) oval(x + d * (ox - i * .7), y + 4 + i * .95 + f * k * i / len, 3.4 - i / len * 1.6, 2, i % 5 < 2 ? C.teal : C.plM);
+  oval(x + d * 24, y - 1, 7, 5, C.ink); oval(x + d * 24, y - 1, 6, 4, C.pl); rect(x + d * 26, y - 3, 2, 2, C.black);
+  oval(x, y, 20, 10, C.ink); lump(x, y - 1, 19, 9, [C.gold, C.woodM, C.woodD]); for (let i = -12; i <= 12; i += 8) { line(x + i, y - 6, x + i + 4, y - 1, C.woodD); line(x + i + 4, y - 1, x + i, y + 4, C.woodD); } oval(x - 1, y + 7, 14, 1.5, C.sand);
+}
+function drawJelly(j) {
+  const g = j.glow > .25 || dark > .6, b = Math.sin(time * 1.6 + j.s), w = 8 + b * 1.5, x = Math.round(j.x), y = Math.round(j.y);
+  for (let i = -2; i <= 2; i++) for (let k = 0; k < 15 - Math.abs(i) * 2; k++) if ((k + i) % 4) put(x + i * 3 + Math.sin(time * 2 + k * .35 + i) * 2, y + 2 + k, g ? C.glowP : C.co);
+  for (let v = -6; v <= 1; v++) { const q = Math.sqrt(1 - (v / 7) ** 2) * w | 0; for (let u = -q; u <= q; u++) { const e = Math.abs(u) >= q - 1 || v === -6; if (e || (u + v & 1)) put(x + u, y + v, e ? g ? C.glowP : C.co : g ? C.white : C.glowP); } }
+}
+const RAY = new Float32Array(560);
+function render() {
+  const s = screen, sun = 1 - dark * .55; fb = screen;
+  for (let u = 0; u < RAY.length; u++) RAY[u] = (Math.sin(u * .043 + time * .16) + Math.sin(u * .101 - time * .23) * .6 + Math.sin(u * .019 + time * .07) * .7 - .55) * sun;
+  for (let y = 0, i = 0; y < H; y++) { const fade = 1 - (y - SURF) / 190;
+    for (let x = 0; x < W; x++, i++) { let c = bg[i];
+      if (c > C.w0 && c <= C.mid) { const r = RAY[(x + (y >> 1) + 60) | 0] * fade; if (r > bay(x, y)) c = c > C.w4 ? c === C.mid ? C.far : C.w3 : c - 1; }
+      else if (c === C.sandM || c === C.sand) { const q = Math.sin(x * .13 + time * .7 + Math.sin(y * .3 + time * .4)) + Math.sin(x * .07 - time * .5 + y * .25); if (c === C.sandM && q > 1.25) c = C.sand; }
+      s[i] = c; } }
+  for (let x = 0; x < W; x++) { const y = Math.round(SURF + wave[x] + Math.sin(x * .05 + time) * .8 + Math.sin(x * .13 - time * 1.4) * .5); for (let j = 0; j < y; j++) s[j * W + x] = C.air; for (let j = SURF - 8; j < y + 2; j++) if (j >= y) s[j * W + x] = C.foam; if (y > 0 && y < SURF) for (let j = y + 2; j <= SURF; j++) s[j * W + x] = C.w0; }
+  if (dark > .5) for (let i = 0; i < 14; i++) if (Math.sin(time + i * 5) > -.6) put(i * 83 % W, 4 + i * 31 % 20, C.white);
+  if (turtle) drawTurtle(turtle);
+  for (const p of plankton) if (dark > .5 ? p.lit > .25 || Math.sin(time + p.s) > .2 : Math.sin(time * .4 + p.s) > .5) { put(p.x, p.y, dark > .5 ? C.glow : C.foam); if (p.lit > .5 && dark > .5) { put(p.x + 1, p.y, C.glow); put(p.x, p.y + 1, C.glow); put(p.x + 1, p.y + 1, C.glow); } }
+  jellies.forEach(drawJelly); fish.forEach(f => f.back && f !== me && drawFish(f));
+  plants.forEach(p => p.near || drawPlant(p)); props.forEach(drawProp);
+  for (const p of food) rect(p.x, p.y, 2, 2, p.c);
+  fish.forEach(f => f.back || f === me || drawFish(f)); drawFish(me);
+  for (const b of bubbles) { const r = Math.round(b.r), x = Math.round(b.x), y = Math.round(b.y); if (r < 2) rect(x, y, r + 1, r + 1, C.foam); else { for (let a = 0; a < 6.3; a += .35) put(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), C.foam); put(x - 1, y - 1, C.white); } }
+  for (const b of bits) rect(b.x, b.y, 2, 2, b.sand ? C.sandM : C.foam);
+  for (let i = 0; i < front.length; i++) if (front[i]) s[i] = front[i];
+  plants.forEach(p => p.near && drawPlant(p));
+  for (const h of hearts) { const x = Math.round(h.x + Math.sin(h.t * 5) * 2) - 3, y = Math.round(h.y); if (h.t < 1.3 || h.t * 12 & 1) HEART.forEach((r, j) => [...r].forEach((c, i) => c === '#' && put(x + i, y + j, i === 1 && j === 1 ? C.white : C.coM))); }
+  if (mode === 'play' && me.arrow > 0 && (me.arrow > .8 || me.arrow * 10 & 1)) { const y = me.y - me.kind.H - 13 + Math.sin(time * 6) * 2 - (me.kind.id === 'angel' ? 7 : 0); for (let i = 0; i < 5; i++) rect(me.x - 4 + i, y + i, 9 - i * 2, 1, C.white); }
+  overlay();
+  for (let i = 0; i < s.length; i++) out[i] = pal[s[i]];
+  cx.putImageData(img, 0, 0);
+}
+const panel = (x, y, w, h) => { rect(x, y, w, h, C.ui); rect(x + 2, y + 2, w - 4, h - 4, C.ink); };
+const CONTROLS = [['LEFT STICK', 'SWIM'], ['R2', 'GO FASTER, LEAP OUT'], ['{', 'BLOW BUBBLES'], ['[', 'DROP FOOD'], ['}', 'CALL FISH / LET GO'], ['^', 'BE ANOTHER FISH'], ['RIGHT STICK', 'STIR THE WATER'], ['L1 R1', 'DAY AND NIGHT'], ['TOUCHPAD', 'NEXT TANK'], ['OPTIONS', 'MENU']];
+function overlay() {
+  if (nextTank >= 0) { const k = wipe < 1 ? wipe : 2 - wipe; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const cxl = (x & 15) - 7.5, cyl = (y & 15) - 7.5; if (cxl * cxl + cyl * cyl < (k * 1.5 - .5 * (1 - y / H)) * 125) put(x, y, C.ink); } }
+  if (mode === 'title') {
+    text('LOW TIDE', null, 56 + Math.sin(time) * 2 | 0, C.ui, 5);
+    if (time * 1.4 % 2 < 1.5) text(pad ? 'PRESS { TO DIVE IN' : 'PRESS A BUTTON ON THE PAD', null, 122, C.yellow);
+    text('CLICK THE MOUSE ONCE FOR', null, 178); text('FULL SCREEN AND SOUND', null, 189);
+  } else if (mode === 'menu') {
+    panel(44, 40, 232, 166); text('MENU', null, 50, C.cyan, 1, false);
+    MENU.forEach(([n, v], i) => { const y = 66 + i * 13, on = i === menuAt; if (on) rect(50, y - 3, 220, 13, C.navy); text(n, 58, y, on ? C.yellow : C.ui, 1, false); const t = v(); if (t) { const x = 262 - textW(t) - 10; text(t, x, y, on ? C.yellow : C.ui, 1, false); if (on) { text('<', x - 9, y, C.cyan, 1, false); text('>', 256, y, C.cyan, 1, false); } } });
+  } else if (mode === 'controls') {
+    panel(32, 36, 256, 172); text('CONTROLS', null, 46, C.cyan, 1, false);
+    CONTROLS.forEach(([a, b], i) => { text(a, 44, 64 + i * 13, C.yellow, 1, false); text(b, 160, 64 + i * 13, C.ui, 1, false); }); text('} BACK', null, 196, C.ui, 1, false);
+  } else if (noteT > 0) text(note, null, 46);
+  else if (hintT > 0) { text(everMoved ? '{ BUBBLES  [ FOOD  } CALL' : 'LEFT STICK TO SWIM', null, 200); if (everMoved) text('^ SWAP FISH  OPTIONS MENU', null, 211); }
+}
+
+/* ---------- Buttons ---------- */
+let held = 0;
+function buttons(dt) {
+  if (NAMES.some(n => hit(n))) wakeAudio();
+  if (mode === 'title') { if (NAMES.some(n => hit(n))) start(); return; }
+  if (mode === 'play') {
+    if (hit('square')) feed(me.x); if (hit('triangle')) swap(); if (hit('circle')) call();
+    if (hit('l1')) changeLight(-1); if (hit('r1')) changeLight(1); if (hit('touch') || hit('share')) changeTank(1);
+    if (hit('options')) { mode = 'menu'; menuAt = 0; fx.tick(); } return;
+  }
+  if (mode === 'controls') { if (hit('circle') || hit('cross') || hit('options')) { mode = 'menu'; fx.tick(); } return; }
+  if (hit('options') || hit('circle')) { mode = 'play'; fx.tick(); return; }
+  held = now.mu || now.md || now.ml || now.mr ? held + dt : 0; const again = held > .4 && held % .13 < dt, go = n => hit(n) || now[n] && again;
+  if (go('mu')) { menuAt = (menuAt + MENU.length - 1) % MENU.length; fx.tick(); } if (go('md')) { menuAt = (menuAt + 1) % MENU.length; fx.tick(); }
+  const m = MENU[menuAt], d = go('mr') || m[2] && hit('cross') ? 1 : go('ml') ? -1 : 0;
+  if (m[2] && d) { m[2](d); save(); fx.tick(); }
+  if (!m[2] && hit('cross')) { mode = menuAt === 8 ? 'controls' : 'play'; fx.tick(); }
+}
+
+/* ---------- Go ---------- */
+buildTank(); stepPalette(1); fit();
+let last = performance.now(), owed = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (t - last) / 1000); last = t; readInput(); buttons(dt);
+  owed += dt; while (owed >= DT) { step(DT); owed -= DT; } render();
+}
+requestAnimationFrame(frame);
+window.lowtide = { set, get me() { return me; }, get mode() { return mode; }, get fish() { return fish; }, get food() { return food; }, callTurtle() { turtleT = 0; } };
+}
+</script>
+</body>
+</html>
