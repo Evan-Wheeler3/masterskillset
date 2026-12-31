@@ -4,7 +4,8 @@ Fly, mine and look after an old asteroid hauler, then sleep your way back to the
 
 You wake in a cryo pod aboard the *Second Wind*. Fly to marked ore, keep the beam's heat in the band until the rock cracks, and pull the pieces in.
 Carry the canisters to the racks: metals level across A and B, ice in the cold. Keep the air, coolant, breakers and lenses in order, or ask Halloran to help.
-With the contract filled, set course, sleep nine months and land at Kestrel Depot. Nothing here can kill you.
+With the contract filled, set course, sleep three months and land at Kestrel Depot. Nothing here can kill you.
+A new game opens with a card and the log he records before every sleep (`opening.js`). Its words are the scene `log` at the top of `words.story.txt`: change them there, and the timing follows. Press twice to skip.
 Plays with keys and a mouse, by touch, or with a PS5 or Xbox controller; the hints on the screen follow whichever is in use.
 
     python3 -m http.server -d web        # then open http://localhost:8000/cold-haul/ (add ?debug for window.coldHaul)
