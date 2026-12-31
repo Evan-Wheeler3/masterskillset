@@ -1,0 +1,13 @@
+/* The ground rules for a full-screen game on a phone. Colours and fonts belong to the game: set --ink, --go, --go-ink, --panel, --font. */
+:root { color-scheme: dark; --ink: #fff; --go: #ffd15c; --go-ink: #1a1405; --panel: rgb(10 16 28 / .72); --font: system-ui, sans-serif; --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; color: var(--ink); font: 17px/1.45 var(--font); }
+body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas.view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+[hidden] { display: none !important; }
+button { font: 600 17px/1.1 var(--font); color: var(--ink); background: none; border: 0; min-height: 48px; min-width: 48px; padding: 0 18px; cursor: pointer; touch-action: manipulation; }
+button.go { background: var(--go); color: var(--go-ink); border-radius: 28px; min-height: 56px; padding: 0 34px; font-size: 19px; }
+button:disabled { opacity: .55; cursor: default; } button:focus-visible, a:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+.hud { position: absolute; inset: 0; padding: calc(12px + var(--t)) calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l)); pointer-events: none; } .hud button { pointer-events: auto; }
+.panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; overflow: auto; touch-action: pan-y; background: var(--panel); padding: calc(24px + var(--t)) calc(24px + var(--r)) calc(24px + var(--b)) calc(24px + var(--l)); }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
