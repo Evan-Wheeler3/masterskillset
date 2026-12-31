@@ -187,7 +187,7 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The phone ran out of graphics memory. Close other tabs and reload the page.'); });
 let last = performance.now(), frames = 0, since = last, slowFor = 0, tick = 0;
 function frame(now) {
-  const real = clamp((now - last) / 1000, 0, .05); last = now; if (game.mode !== 'pause') step(real, now); renderer.shadowMap.needsUpdate = world.sun.visible && tick++ % 2 === 0; renderer.render(scene, camera);
+  const real = clamp((now - last) / 1000, 0, .05); last = now; if (game.mode !== 'pause') step(real, now); /* Reflections draw the room six times, so the shadows wait for the next frame */ if (world.reflected) { world.reflected = false; renderer.shadowMap.needsUpdate = false; tick = 0; } else renderer.shadowMap.needsUpdate = world.sun.visible && tick++ % 2 === 0; renderer.render(scene, camera);
   frames++; if (now - since > 1000) { const fps = frames * 1000 / (now - since); game.fps = fps; frames = 0; since = now; slowFor = game.mode === 'play' && fps < 45 ? slowFor + 1 : 0; if (slowFor >= 3 && ratio > .8) { ratio = Math.max(.8, ratio - .25); renderer.setPixelRatio(ratio); resize(); slowFor = 0; } }
 }
 function step(real, now) {

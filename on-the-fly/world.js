@@ -214,7 +214,7 @@ export async function makeWorld(renderer, info, blob) {
     sun.position.copy(sun.target.position).addScaledVector(L, 4); const low = 1 - smooth(alt, .1, .45); warm.setRGB(1, mix(.88, .5, low), mix(.7, .2, low)); sun.color.copy(warm); sun.intensity = 21 * smooth(d, 0, .05) * (1 - smooth(d, .84, .9)) * mix(1, .75, low); sun.visible = sun.intensity > .01; w.sunDir = L;
     w.lamp = smooth(d, .8, .88); sky.material.color.setRGB(q[0], q[1], q[2]).multiplyScalar(q[3] * mix(1.7, .5, smooth(d, .8, 1)));
     const h = 6 + d * 15; hour.rotation.z = -h / 12 * Math.PI * 2; minute.rotation.z = -(h % 1) * Math.PI * 2; w.hour = h;
-    if (Math.abs(d - envAt) > .03) { envAt = d; lampLight.value = w.lamp; reflect(); }
+    if (Math.abs(d - envAt) > .03) { envAt = d; lampLight.value = w.lamp; reflect(); w.reflected = true; }
   };
   w.breakVase = (i, push) => {
     const v = vases[i]; if (v.broken) return false; v.broken = true; v.surface.on = false; v.group.visible = false;
