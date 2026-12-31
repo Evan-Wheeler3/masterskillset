@@ -26,8 +26,8 @@ Each project has its own folder with its own README. The live ones are at https:
 | Sketch to shot | [web/storyboard](web/storyboard) | `sketch-to-shot` | yes |
 | Portrait lessons | [web/portrait](web/portrait) | `portrait` | needs `vendor/` |
 
-The menu also links to two games on their own sites, whose source is on other branches:
-Daily CTP (`claude/modest-goodall-p28nqk`) and Crockett Disc Golf (`claude/keen-goodall-d74pf3`).
+The menu also links to two games on their own sites: Daily CTP, whose source is in a private repository, and
+Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 
 ## Not on the games site
 
