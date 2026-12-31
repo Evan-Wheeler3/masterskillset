@@ -7,3 +7,5 @@ __pycache__/
 node_modules
 downloads/
 web/portrait/vendor/
+/web/forge/build/
+/web/forge/src_assets/
