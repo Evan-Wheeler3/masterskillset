@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dead Even</title>
+<meta name="claude:search" content="A quick daily game about cutting things exactly in half by weight. Drag a blade over a hammer, a guitar or a flamingo, let go to chop, and watch the two halves tip a scale. Five objects a day for a score out of 500, plus streaks, history and friend challenges. Bold flat cartoon look.">
+<meta name="description" content="Cut five things exactly in half by weight. New every day.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1430;--bg:#ff8f7d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 Rubik,system-ui,sans-serif;transition:background .35s;overflow:hidden;-webkit-tap-highlight-color:transparent}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:ew-resize;outline:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ui{position:fixed;inset:0;max-width:640px;margin:auto;padding:8px 18px 18px;display:flex;flex-direction:column;pointer-events:none}
+#ui button{pointer-events:auto}
+header{display:flex;align-items:center;gap:10px;height:46px}
+h1{font-size:21px;font-weight:900;letter-spacing:-.02em;margin:0;flex:1}
+h1 small{font-size:15px;font-weight:500;letter-spacing:0;margin-left:6px}
+h2,p{margin:0}
+button{font:700 17px Rubik,system-ui,sans-serif;color:var(--ink);background:none;border:0;border-radius:99px;min-height:46px;padding:0 20px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#mute{width:46px;padding:0}#mute svg{display:block;width:26px;margin:auto}
+#pips{display:flex;gap:6px;height:24px}
+#pips i{flex:1;border-radius:99px;background:#1b14301f;font:700 14px/24px Rubik,sans-serif;text-align:center;position:relative;overflow:hidden}
+#pips i.now{box-shadow:inset 0 0 0 2.5px var(--ink)}#pips i.done{background:#fff}
+#head{margin-top:16px}
+#head h2{font-size:clamp(32px,9vw,48px);font-weight:900;letter-spacing:-.035em;line-height:1}
+#head p{margin-top:5px}
+#res{text-align:center;margin-top:16px}
+#pts{font-size:clamp(92px,27vw,136px);font-weight:900;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums}
+#word{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-top:6px}
+#note{max-width:340px;margin:4px auto 0;text-wrap:balance}
+.slam{animation:slam .38s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes slam{from{transform:scale(2.3) rotate(-7deg);opacity:0}}
+#foot{margin-top:auto;text-align:center}
+#hint{font-weight:700;padding-bottom:4px}
+.go{background:var(--ink);color:#fff;width:100%;max-width:440px;min-height:62px;font-size:20px;font-weight:900}
+.go:active{transform:scale(.97)}
+#end{position:fixed;inset:0;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch}
+#top{background:var(--bg);padding:14px 18px 26px}
+.in{max-width:560px;margin:auto}
+#sum{display:flex;align-items:end;gap:16px;flex-wrap:wrap;justify-content:space-between}
+#tot{font-size:clamp(96px,29vw,150px);font-weight:900;letter-spacing:-.06em;line-height:.88;font-variant-numeric:tabular-nums}
+#tot+span{font-weight:700}
+#row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:20px 0}
+#row div{text-align:center;font-weight:900;font-size:20px}#row canvas{display:block;width:100%;aspect-ratio:1;border-radius:16px}
+.acts{display:flex;flex-direction:column;align-items:center;gap:8px}
+.acts .go{max-width:none}
+#said{font-weight:700;min-height:1.35em;white-space:pre-wrap;overflow-wrap:anywhere}
+#more{padding:22px 18px 40px}
+.st{display:flex;justify-content:space-between;gap:10px}.st div{font-size:14px}.st b{display:block;font-size:31px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+#more h3{font-size:19px;font-weight:900;margin:26px 0 10px}
+#bars div{display:grid;grid-template-columns:72px minmax(0,1fr) 40px;gap:10px;align-items:center;height:34px;font-weight:700}
+#bars u{display:block;height:20px;border-radius:99px;background:#1b14302e;transform-origin:0;animation:grow .7s cubic-bezier(.2,.9,.3,1)}#bars div:first-child u{background:var(--bg)}
+@keyframes grow{from{transform:scaleX(0)}}
+#hist{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;height:110px;align-items:end}
+#hist i{display:block;border-radius:7px;background:#1b143012;min-height:7px}#hist i.on{background:#1b143055}#hist i.t{background:var(--bg)}
+#hist+p{display:flex;justify-content:space-between;font-size:14px;margin-top:6px}
+#wait{margin-top:24px;font-weight:700}
+@media(max-height:620px){#head{margin-top:8px}#res{margin-top:4px}#head h2{font-size:30px}#pts{font-size:84px}#word{font-size:20px;margin:0}#note{font-size:14px;margin-top:0}}
+@media(prefers-reduced-motion:reduce){.slam,#bars u{animation:none}body{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="application" tabindex="0" aria-label="Blade. Left and right arrow keys move it, space cuts."></canvas>
+<div id="ui">
+  <header><h1>Dead Even<small id="no"></small></h1><button id="mute" aria-label="Sound"></button></header>
+  <div id="pips"></div>
+  <div id="head"><h2 id="name"></h2><p id="sub"></p></div>
+  <div id="res" hidden aria-live="polite"><div id="pts"></div><div id="word"></div><p id="note"></p></div>
+  <div id="foot"><p id="hint"></p><button id="next" class="go" hidden>Next</button></div>
+</div>
+<section id="end" hidden>
+  <div id="top"><div class="in">
+    <header><h1>Dead Even<small id="eno"></small></h1></header>
+    <div id="sum"><div><div id="tot"></div><span id="of"></span></div></div>
+    <p id="vs"></p>
+    <div id="row"></div>
+    <div class="acts"><button id="share" class="go">Challenge a friend</button><p id="said" role="status"></p></div>
+  </div></div>
+  <div id="more"><div class="in">
+    <div class="st" id="st"></div>
+    <div id="daily"><h3>Today against your average</h3><div id="bars"></div><h3>Last 14 days</h3><div id="hist"></div><p><span>Two weeks ago</span><span>Today</span></p></div>
+    <p id="wait"></p>
+  </div></div>
+</section>
+<script src="objects.js"></script><script src="weights.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), INK = '#1b1430';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const out = t => 1 - (1 - clamp(t, 0, 1)) ** 3, back = t => { t = clamp(t, 0, 1) - 1; return 1 + 2.7 * t ** 3 + 1.7 * t ** 2 };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('deadeven-' + k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem('deadeven-' + k, JSON.stringify(v)) } catch {} };
+
+// ---- Today's puzzle, scoring, history ----
+const FIRST = Date.UTC(2026, 11, 29);
+const today = () => { const d = new Date; return Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - FIRST) / 864e5) + 1) };
+// Everyone gets the same five: the pool minus yesterday's objects, shuffled with the day as the seed.
+const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+function deal(day) {
+  let five = [];
+  for (let d = 1; d <= day; d++) {
+    const rnd = seeded(d * 7919), pool = Object.keys(OBJECTS).filter(id => !five.some(f => f.id === id));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }
+    five = pool.slice(0, 5).map(id => ({ id, flip: rnd() < .5 }));
+  }
+  return five;
+}
+// A day already begun keeps its objects, even if the pool changes under it.
+const day = today(), saved = load('day', {}), begun = saved.day === day && Array.isArray(saved.five) && saved.five.every(f => OBJECTS[f.id]), DAILY = begun ? saved.five : deal(day);
+const view = it => { const w = WEIGHTS[it.id], [a, b, c, d] = w.box; return it.view ??= it.flip ? { box: [-c, b, -a, d], cum: w.cum.map((_, i) => 1e4 - w.cum[160 - i]) } : w };
+const dare = location.hash.match(/^#d(\d+)-(\d{1,3})$/), rival = dare && +dare[1] === day && +dare[2] <= 500 ? +dare[2] : null;
+// Share of the weight left of the blade, in percent. p runs from 0 to 1 across the object.
+const left = (it, p) => { const c = view(it).cum, x = clamp(p, 0, 1) * 160, i = Math.min(159, Math.floor(x)); return Math.round(lerp(c[i], c[i + 1], x - i) / 10) / 10 };
+const half = it => { const c = view(it).cum, i = c.findIndex(v => v >= 5000); return (i - (c[i] - 5000) / (c[i] - c[i - 1])) / 160 };
+const score = (it, p) => Math.max(0, Math.round(100 - 5 * Math.abs(left(it, p) - 50)));
+
+const cuts = begun ? saved.cuts : [], hist = load('hist', {});
+const total = () => cuts.reduce((s, p, i) => s + score(DAILY[i], p), 0);
+
+// ---- Sound ----
+let ac, sound = load('sound', true), noise;
+const wake = () => { try { ac ??= new AudioContext; ac.resume(); if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 } } catch {} };
+const env = (n, at, len, vol) => { const a = ac.createGain(); a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(a).connect(ac.destination); n.start(at); n.stop(at + len) };
+const tone = (f, len = .2, vol = .15, at = 0, type = 'triangle', to) => { if (!ac || !sound) return; const o = ac.createOscillator(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + len); env(o, s, len, vol) };
+const hush = (f, len, vol) => { if (!ac || !sound || !noise) return; const b = ac.createBufferSource(), q = ac.createBiquadFilter(), a = ac.createGain(), s = ac.currentTime; b.buffer = noise; q.type = 'bandpass'; q.frequency.value = f; a.gain.setValueAtTime(vol, s); a.gain.exponentialRampToValueAtTime(.001, s + len); b.connect(q).connect(a).connect(ac.destination); b.start(s); b.stop(s + len) };
+const buzz = n => { if (sound) try { navigator.vibrate?.(n) } catch {} };
+const drawMute = () => { $('mute').setAttribute('aria-pressed', sound); $('mute').innerHTML = '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11v8h5l7 6V5l-7 6z" fill="currentColor"/>' + (sound ? '<path d="M21 11q3 4 0 8M25 7q6 8 0 16"/>' : '<path d="M21 12l6 6M27 12l-6 6"/>') + '</svg>' };
+
+// ---- Drawing an object, posed, into its own canvas ----
+function sprite(it, k) {
+  const o = OBJECTS[it.id], { box } = view(it), turn = OBJECTS[it.id].turn || 0, pad = 4, c = document.createElement('canvas');
+  c.width = Math.ceil((box[2] - box[0]) * k + pad * 2); c.height = Math.ceil((box[3] - box[1]) * k + pad * 2);
+  const x = c.getContext('2d'), m = new DOMMatrix().scaleSelf(it.flip ? -1 : 1, 1).rotateSelf(turn), back = m.inverse(); x.translate(pad - box[0] * k, pad - box[1] * k); x.scale(k, k); x.transform(m.a, m.b, m.c, m.d, 0, 0); x.translate(-200, -150);
+  const move = (dx, dy) => new DOMMatrix([1, 0, 0, 1, dx * back.a + dy * back.c, dx * back.b + dy * back.d]);
+  for (const p of o.parts) {
+    const path = new Path2D(p.d); x.lineCap = x.lineJoin = 'round';
+    if (p.line) { x.strokeStyle = p.c; x.lineWidth = p.line; x.stroke(path); continue }
+    x.fillStyle = p.c; x.fill(path, 'evenodd'); if (p.flat) continue;
+    x.save(); x.clip(path, 'evenodd');                  // light from the top left, whichever way it faces
+    for (const [dx, dy, col] of [[-9, -11, 'rgba(27,20,48,.17)'], [5, 6, 'rgba(255,255,255,.3)']]) { const q = new Path2D; q.rect(-300, -300, 1000, 900); q.addPath(path, move(dx, dy)); x.fillStyle = col; x.fill(q, 'evenodd') }
+    x.restore();
+  }
+  c.pad = pad; return c;
+}
+function piece(src, from, to, edge, colour, k, ghost) {   // a slice of the sprite, with the inside showing at the cut
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(to - from)); c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, -from, 0); x.globalCompositeOperation = 'source-atop';
+  const w = 9 * k; x.fillStyle = colour; x.fillRect(edge > 0 ? c.width - w : 0, 0, w, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height).data; let t = c.height, b = 0;
+  for (let y = 0; y < c.height; y += 2) for (let i = 0; i < c.width; i += 2) if (d[(y * c.width + i) * 4 + 3] > 60) { t = Math.min(t, y); b = Math.max(b, y); break }
+  if (t > b) { t = 0; b = 1 }
+  return Object.assign(c, { t, b, ghost });
+}
+
+// ---- The stage ----
+let W, H, D, it, spr, shade, K, box, X0, OW, CY, blade = .5, state = 'in', T = 0, held = null, bits = [], shake = 0, L, R, res, th = 0, vel = 0, landed, spoke, wob = 0, tick = 0;
+const cx = () => X0 + blade * OW, panY = () => H * (H < 620 ? .63 : .69);
+function size() {
+  D = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+  if (it) { fit(); if (res) slice() }
+}
+function fit() {
+  box = view(it).box; const w = box[2] - box[0], h = box[3] - box[1];
+  const top = H < 620 ? 188 : 264, bot = H - 128, s = Math.min(Math.min(W - 44, 520) / w, Math.max(90, bot - top) / h);
+  K = s * D; OW = w * s; X0 = (W - OW) / 2; CY = (top + bot) / 2; spr = sprite(it, K);
+  shade = document.createElement('canvas'); shade.width = spr.width; shade.height = spr.height; const x = shade.getContext('2d'); x.drawImage(spr, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, shade.width, shade.height);
+}
+function slice() {
+  const at = spr.pad + res.p * OW * D, h = spr.pad + half(it) * OW * D, col = OBJECTS[it.id].inside, k = D;
+  L = piece(spr, 0, at, 1, col, k, h < at ? h : null); R = piece(spr, at, spr.width, -1, col, k, h >= at ? h - at : null);
+}
+function begin() {
+  it = DAILY[cuts.length]; if (!it) return finish();
+  const o = OBJECTS[it.id]; document.body.style.setProperty('--bg', o.bg);
+  res = null; state = 'in'; T = 0; blade = .5; th = vel = 0; landed = spoke = false; bits = []; held = null;
+  $('end').hidden = true; $('ui').hidden = false; $('res').hidden = $('next').hidden = true; $('head').hidden = $('hint').hidden = false;
+  $('name').textContent = o.name; $('sub').textContent = o.hint;
+  $('hint').textContent = cuts.length === 0 ? 'Drag to aim. Let go to cut it in half by weight.' : cuts.length === 1 ? 'Even weight, not even size.' : '';
+  if (rival !== null && cuts.length) $('hint').textContent = `Your friend got ${rival}. You have ${total()}.`;
+  if (rival !== null && !cuts.length) $('hint').textContent = `Beat ${rival}. Drag to aim, let go to cut it in half by weight.`;
+  if (dare && +dare[1] !== day && !cuts.length) $('hint').textContent = `That challenge was for No. ${+dare[1]}. Here is today's. Drag to aim, let go to cut.`;
+  $('no').textContent = 'No. ' + day; pips(); fit(); tone(260, .12, .06, 0, 'sine', 420);
+}
+function pips() {
+  $('pips').innerHTML = DAILY.map((d, i) => i < cuts.length ? `<i class="done">${score(d, cuts[i])}</i>` : `<i class="${i === cuts.length ? 'now' : ''}"></i>`).join('');
+}
+function chop() {
+  if (state !== 'aim') return;
+  const p = Math.round(clamp(blade, .01, .99) * 1e4) / 1e4, l = left(it, p); res = { p, l, r: Math.round((100 - l) * 10) / 10, s: score(it, p) }; blade = p;
+  state = 'cut'; T = 0; held = null; slice(); hush(2600, .12, .25);
+  cuts.push(p); save('day', { day, cuts, five: DAILY.map(({ id, flip }) => ({ id, flip })) }); if (cuts.length === DAILY.length) { hist[day] = total(); save('hist', hist) }
+  $('head').hidden = $('hint').hidden = true;
+}
+function burst(n, x, y, cols, up, spread) { for (let i = 0; i < (calm ? 0 : n); i++) bits.push({ x: x + (Math.random() - .5) * 10, y: y + (Math.random() - .5) * spread, vx: (Math.random() - .5) * 620, vy: -Math.random() * up, r: 4 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - .5) * 14, c: cols[i % cols.length], life: 1 }) }
+function reveal() {
+  if (spoke) return; spoke = true; const s = res.s, o = OBJECTS[it.id], sh = WEIGHTS[it.id].share;
+  $('res').hidden = false; $('pts').textContent = s; $('pts').className = ''; void $('pts').offsetWidth; $('pts').className = 'slam';
+  $('word').textContent = s === 100 ? 'Dead even!' : s >= 95 ? 'So nearly perfect' : s >= 85 ? 'Great cut' : s >= 70 ? 'Not bad' : s >= 45 ? 'A bit lopsided' : s > 0 ? 'Way off' : 'Not even close';
+  $('note').textContent = o.note.replace(/\{(\d)\}/g, (_, i) => sh[i]);
+  $('next').hidden = false; $('next').textContent = cuts.length < DAILY.length ? 'Next' : 'See my score'; cv.focus({ preventScroll: true });
+  pips();
+  const n = s >= 95 ? 5 : s >= 85 ? 4 : s >= 70 ? 3 : 0; [523, 659, 784, 1047, 1319].slice(0, n).forEach((f, i) => tone(f, .35, .13, i * .07)); if (!n) { tone(220, .25, .14, 0, 'triangle', 150); tone(165, .35, .12, .14, 'triangle', 100) }
+  if (s >= 95) { burst(70, W / 2, 190, ['#fff', INK, '#ffdf3d', '#ff4f7b', '#2f6bff'], 520, 60); shake = 9; buzz([20, 40, 60]) } else buzz(18);
+}
+function go() { if (state === 'done') begin() }
+
+function bladeArt(y, a) {       // seen edge-on: a wooden grip and a thin steel wedge
+  g.save(); g.globalAlpha = a; g.translate(cx(), y);
+  g.fillStyle = '#e9eef6'; g.beginPath(); g.moveTo(-6, -58); g.lineTo(6, -58); g.lineTo(0, 0); g.fill();
+  g.fillStyle = '#aab5c8'; g.beginPath(); g.moveTo(0, -58); g.lineTo(6, -58); g.lineTo(0, 0); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.roundRect(-11, -96, 22, 42, 8); g.fill(); g.restore();
+}
+const label = (s, x, y, f, a = 1) => { g.globalAlpha = a; g.fillStyle = INK; g.textAlign = 'center'; g.font = f; g.fillText(s, x, y); g.globalAlpha = 1 };
+let prev = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.033, (now - prev) / 1000 || 0); prev = now; if (!it || !$('end').hidden) return;
+  T += dt; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+  shake *= Math.exp(-9 * dt); if (!calm && shake > .3) g.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  const hh = (box[3] - box[1]) * K / D, top = CY - hh / 2, bot = CY + hh / 2, P = spr.pad / D;
+  if (state === 'in' || state === 'aim') {
+    const e = state === 'in' && !calm ? back(T / .38) : 1; if (state === 'in' && T > .38) state = 'aim';
+    g.save(); g.translate(W / 2, CY); g.scale(e, e); g.translate(-W / 2, -CY);
+    g.globalAlpha = .14; g.drawImage(shade, X0 - P + 7, top - P + 12, spr.width / D, spr.height / D); g.globalAlpha = 1;
+    g.drawImage(spr, X0 - P, top - P, spr.width / D, spr.height / D); g.restore();
+    const x = cx(), nudge = !held && cuts.length === 0 && !calm ? Math.sin(now / 260) * 5 : 0;
+    g.strokeStyle = INK; g.lineWidth = 5; g.lineCap = 'round'; g.setLineDash([]); g.globalAlpha = .9; g.beginPath(); g.moveTo(x, top - 6); g.lineTo(x, bot + 26); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, top - 6); g.lineTo(x, bot + 26); g.stroke(); g.globalAlpha = 1;
+    bladeArt(top - 8 - (held ? 10 : 0), 1);
+    const kx = x + nudge, ky = bot + 46, r = held ? 25 : 22; g.fillStyle = INK; g.beginPath(); g.arc(kx, ky, r, 0, 7); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(kx - 5, ky - 6); g.lineTo(kx - 11, ky); g.lineTo(kx - 5, ky + 6); g.moveTo(kx + 5, ky - 6); g.lineTo(kx + 11, ky); g.lineTo(kx + 5, ky + 6); g.stroke();
+  } else {
+    const hit = .09; if (T >= hit && T - dt < hit) { shake = 16; hush(700, .16, .8); tone(120, .16, .4, 0, 'sine', 50); buzz(25); burst(26, cx(), CY, [OBJECTS[it.id].inside, OBJECTS[it.id].inside, OBJECTS[it.id].parts[0].c], 480, hh * .7) }
+    const lw = L.width / D, rw = R.width / D, arm = Math.min(W * .245, 170), py = panY(), t1 = .34, t2 = .72;
+    const room = py - (H < 620 ? 240 : 305), f = Math.min(1, arm * 1.9 / Math.max(lw, rw), Math.max(70, room) / Math.max(L.b - L.t, R.b - R.t) * D);
+    if (T > t2 && !landed) { landed = true; vel += (Math.random() < .5 ? -1 : 1) * .9; shake = 6; hush(300, .14, .6); tone(90, .18, .35, 0, 'sine', 55); buzz(12) }
+    const d = res.r - res.l, goal = Math.sign(d) * .27 * (1 - Math.exp(-Math.abs(d) / 9)) * (landed ? out((T - t2) / .5) : 0);
+    for (let n = 0; n < 4; n++) { vel += ((goal - th) * 62 - vel * 6.2) * dt / 4; th += vel * dt / 4 }
+    const rise = out((T - .2) / .4), oy = (1 - rise) * (H - py + 60), bx = W / 2, by = py + 34 + oy, dy = Math.sin(th) * arm;
+    // scale
+    if (rise > 0) {
+      const base = Math.min(H - 104, py + 116) + oy; g.fillStyle = INK; g.beginPath(); g.moveTo(bx - 7, by); g.lineTo(bx + 7, by); g.lineTo(bx + 12, base); g.lineTo(bx - 12, base); g.fill();
+      g.beginPath(); g.roundRect(bx - 52, base - 6, 104, 13, 6); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx - arm, by - dy); g.lineTo(bx + arm, by + dy); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 7, 0, 7); g.fill();
+      for (const s of [-1, 1]) { const x = bx + s * arm, y = by + s * dy; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 26); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - arm * .92, y - 34, arm * 1.84, 10, 5); g.fill() }
+    }
+    // halves
+    const open = T < hit ? 0 : out((T - hit) / .16) * 12, q = clamp((T - t1) / (t2 - t1), 0, 1), fall = q * q, side = out(q);
+    [[L, -1, X0 - P, lw], [R, 1, X0 - P + lw, rw]].forEach(([c, s, x, w]) => {
+      const h = c.height / D, k = lerp(1, f, side), sq = landed && !calm ? 1 - .13 * Math.exp(-(T - t2) * 9) * Math.cos((T - t2) * 26) : 1;
+      const ex = bx + s * arm, ey = py + s * dy, foot = c.b / D, sx = lerp(x + w / 2 + s * open, ex, side), sy = lerp(top - P + foot, ey, fall);
+      g.save(); g.translate(sx, sy); g.scale(k / Math.sqrt(sq), k * sq); g.drawImage(c, -w / 2, -foot, w, h);
+      if (spoke && c.ghost != null && res.s < 100) { const gx = -w / 2 + c.ghost / D, a = out((T - 1.7) * 3); g.globalAlpha = a; g.setLineDash([6, 6]); g.lineCap = 'butt'; g.lineWidth = 3 / k; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(gx, c.t / D - foot - 8); g.lineTo(gx, 0); g.stroke(); g.strokeStyle = INK; g.lineDashOffset = 6; g.beginPath(); g.moveTo(gx, c.t / D - foot - 8); g.lineTo(gx, 0); g.stroke(); g.lineDashOffset = 0; g.setLineDash([]) }
+      g.restore();
+      if (spoke && c.ghost != null && res.s < 100) label('True half', clamp(sx + (-w / 2 + c.ghost / D) * k, 44, W - 44), sy - (foot - c.t / D) * k - 14, '700 14px Rubik,sans-serif', out((T - 1.7) * 3));
+      if (landed) { const e = out((T - t2) / .85), v = lerp(50, s < 0 ? res.l : res.r, e) + (e < 1 && !calm ? (Math.random() - .5) * 9 * (1 - e) : 0); label((e < 1 ? v : s < 0 ? res.l : res.r).toFixed(1) + '%', ex, by + 34 + s * dy + 12, '900 25px Rubik,sans-serif') }
+    });
+    if (landed && T < 1.55 && T - tick > .07) { tick = T; tone(300 + T * 260, .04, .05, 0, 'square') } if (T < .1) tick = 0;
+    if (T < .5) bladeArt(T < hit ? lerp(top - 18, bot + 30, (T / hit) ** 2) : lerp(bot + 30, -20, out((T - hit) / .4)), 1);
+    if (T > 1.6 && state === 'cut') { state = 'done'; reveal() }
+  }
+  for (const b of bits) { b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; b.life -= dt * .65; g.save(); g.globalAlpha = clamp(b.life * 3, 0, 1); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.beginPath(); g.roundRect(-b.r / 2, -b.r / 2, b.r, b.r * .7, 2); g.fill(); g.restore() }
+  bits = bits.filter(b => b.life > 0 && b.y < H + 20);
+}
+
+// ---- Results page ----
+function finish() {
+  const n = total();
+  $('ui').hidden = true; $('end').hidden = false; $('end').scrollTop = 0; $('eno').textContent = 'No. ' + day; document.body.style.setProperty('--bg', '#ffcc33');
+  const from = performance.now(), roll = t => { const e = calm ? 1 : out((t - from) / 800); $('tot').textContent = Math.round(n * e); if (e < 1) requestAnimationFrame(roll) }; roll(from);
+  $('of').textContent = 'out of 500';
+  $('vs').textContent = rival === null ? '' : n > rival ? `You beat your friend's ${rival}.` : n === rival ? 'Dead even with your friend.' : `Your friend is ahead with ${rival}.`;
+  $('vs').style.fontWeight = 700; $('row').innerHTML = '';
+  DAILY.forEach((d, i) => { const o = document.createElement('div'), c = document.createElement('canvas'), x = c.getContext('2d'), b = view(d).box, w = b[2] - b[0], h = b[3] - b[1], k = 170 / Math.max(w, h), s = sprite(d, k), at = s.pad + cuts[i] * w * k, ox = 110 - s.width / 2, oy = 110 - s.height / 2;
+    c.width = c.height = 220; x.fillStyle = OBJECTS[d.id].bg; x.fillRect(0, 0, 220, 220); x.drawImage(s, 0, 0, at, s.height, ox - 7, oy, at, s.height); x.drawImage(s, at, 0, s.width - at, s.height, ox + at + 7, oy, s.width - at, s.height); o.append(c, String(score(d, cuts[i]))); $('row').append(o) });
+  $('said').textContent = '';
+  const days = Object.keys(hist).map(Number).sort((a, b) => a - b), v = days.map(d => hist[d]), avg = v.length ? Math.round(v.reduce((a, b) => a + b) / v.length) : 0, top = Math.max(0, ...v);
+  let streak = 0; for (let d = hist[day] == null ? day - 1 : day; hist[d] != null; d--) streak++;
+  $('st').innerHTML = [['Day streak', streak], ['Days played', v.length], ['Best day', top]].map(([a, b]) => `<div><b>${+b}</b>${a}</div>`).join('');
+  $('bars').innerHTML = [['Today', n], ['Average', avg], ['Best', top]].map(([a, b]) => `<div><span>${a}</span><span><u style="width:${b / 5}%"></u></span><span>${+b}</span></div>`).join('');
+  $('hist').innerHTML = Array.from({ length: 14 }, (_, i) => { const d = day - 13 + i, s = hist[d]; return `<i class="${s == null ? '' : d === day ? 't' : 'on'}" style="height:${s == null ? 0 : s / 5}%" title="${s == null ? 'Not played' : +s}"></i>` }).join('');
+  clock();
+}
+function clock() {
+  if ($('end').hidden) return; if (today() !== day) return $('wait').textContent = 'A new puzzle is ready. Reload the page to play it.';
+  const d = new Date, m = Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d) / 6e4); $('wait').textContent = `Five new objects in ${Math.floor(m / 60)} h ${m % 60} min.`;
+}
+setInterval(clock, 2e4);
+$('share').onclick = async () => {
+  const marks = cuts.map((p, i) => { const s = score(DAILY[i], p); return s >= 95 ? '🎯' : s >= 85 ? '🟩' : s >= 70 ? '🟨' : s >= 45 ? '🟧' : '🟥' }).join('');
+  const url = /claude|localhost/.test(location.host) || !/^http/.test(location.protocol) ? '' : `\n${location.origin}${location.pathname}#d${day}-${total()}`, text = `Dead Even No. ${day}: ${total()}/500\n${marks}\nCan you cut closer?${url}`;
+  try { await navigator.clipboard.writeText(text); $('said').textContent = url ? 'Challenge link copied. Paste it to a friend.' : 'Copied. Paste it to a friend.' } catch { $('said').textContent = text }
+};
+$('next').onclick = go; $('mute').onclick = () => { sound = !sound; save('sound', sound); drawMute(); wake() };
+
+// ---- Aiming. The first touch brings the blade to the finger; after that slow drags move it finely, fast ones further. ----
+cv.addEventListener('pointerdown', e => {
+  if (e.button || held) return; e.preventDefault(); wake(); cv.focus({ preventScroll: true });
+  if (state === 'done') return go(); if (state === 'cut') { if (T > t0()) T = Math.max(T, 1.6); return } if (state === 'in') state = 'aim';
+  try { cv.setPointerCapture(e.pointerId) } catch {}
+  held = { id: e.pointerId, x: e.clientX, t: e.timeStamp, at: performance.now(), v: 0 }; if (Math.abs(e.clientX - cx()) > 34) blade = clamp((e.clientX - X0) / OW, .01, .99); tone(500, .04, .05);
+});
+const t0 = () => .8;
+cv.addEventListener('pointermove', e => {
+  if (!held || e.pointerId !== held.id) return; const dx = e.clientX - held.x, dt = Math.max(1, e.timeStamp - held.t); held.x = e.clientX; held.t = e.timeStamp;
+  held.v = lerp(held.v, Math.abs(dx) / dt, .35); const was = Math.floor(blade * 25); blade = clamp(blade + dx * lerp(.3, 1.25, clamp((held.v - .05) / .5, 0, 1)) / OW, .01, .99);
+  if (Math.floor(blade * 25) !== was) { tone(900, .02, .025, 0, 'square'); buzz(3) }
+});
+cv.addEventListener('pointerup', e => { if (!held || e.pointerId !== held.id) return; const quick = performance.now() - held.at < 160; held = null; if (quick) $('hint').textContent = 'Hold and drag to aim. Let go to cut.'; else chop() });
+cv.addEventListener('pointercancel', () => held = null); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('keydown', e => { const s = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (s) { e.preventDefault(); blade = clamp(blade + s * (e.shiftKey ? .03 : .004), .01, .99) } else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); wake(); state === 'done' ? go() : chop() } });
+addEventListener('resize', size); addEventListener('hashchange', () => location.reload());
+drawMute(); size(); begin(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
