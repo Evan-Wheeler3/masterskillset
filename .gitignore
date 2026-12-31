@@ -12,3 +12,6 @@ web/portrait/vendor/
 /web/forge/build/
 /web/forge/src_assets/
 /web/storyboard/build/
+# Scans of a real home: never commit these, this repository is public
+/scans/
+xcuserdata/

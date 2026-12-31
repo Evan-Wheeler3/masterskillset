@@ -1,0 +1,34 @@
+name: House Scan app
+
+# Compiles the iPhone app on a Mac and keeps an unsigned .ipa. Signing happens when you install it.
+on:
+  push:
+    paths: [ios/HouseScan/**, .github/workflows/house-scan.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/HouseScan/HouseScan.xcodeproj -target HouseScan -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning:|BUILD" || { tail -50 build.log; exit 1; }
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Release-iphoneos/HouseScan.app Payload/
+          plutil -p Payload/HouseScan.app/Info.plist
+          zip -qry HouseScan.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HouseScan-unsigned
+          path: HouseScan.ipa
+          if-no-files-found: error
