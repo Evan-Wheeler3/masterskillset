@@ -1,0 +1,5 @@
+export * as THREE from 'three';
+export {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+export {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+export {Reflector} from 'three/addons/objects/Reflector.js';
+export {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
