@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Woolmoor</title>
+<meta name="description" content="A felt fox, a very sharp needle, and an island whose colour the moths ate.">
 <meta name="claude:search" content="A 3D third-person open world fantasy adventure where everything is fuzzy needle-felted wool. Play as Pip, a felt fox with a felting needle for a sword, and explore an island of meadows, autumn woods, mushroom fens and snowy peaks. Fight moths and bosses, ride a ram, glide with a cape, and bring colour back to the land. Works on computers and phones. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3a2430">
@@ -55,7 +56,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 16px; m
 @media (max-height: 480px) { #map .sheet { width: auto; max-width: calc(100vw - 24px); grid-template-columns: auto 190px; align-items: center; padding: 18px; } #mapc { width: calc(100vh - 76px); }  .sheet { padding: 20px 26px; gap: 11px; } h2 { font-size: 28px; } #land { bottom: 8%; } #title .logo { width: 40vw; } }
 @media (prefers-reduced-motion: reduce) { #note, #land { transition: none; } }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"../kit/three-0.180.0/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="c" aria-label="The felt island of Woolmoor"></canvas>

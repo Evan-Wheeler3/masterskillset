@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Touchdown</title>
+<meta name="description" content="You are a tornado. Tear up a breakable town and spend the damage on a bigger storm.">
 <meta name="claude:search" content="A tornado game with a long upgrade path, for phone and desktop browsers. Start as a small spiral cloud on a sunny day over a voxel farm town, choose where the funnel touches down, and tear things apart for damage money. Spend it between storms on wind, size, lift, throwing, gusts, lightning, hail and bigger skies, up to a supercell. Progress is saved in the browser. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d2629">
@@ -82,7 +83,7 @@ h2 { font-size: clamp(38px, 6vw, 72px); }
   <ul id="list"></ul><div class="foot"><button id="next" class="go">Next storm</button></div>
 </section>
 <div id="load0" class="screen"><p id="msg">Loading</p><div id="track"><div id="fill"></div></div></div>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js" } }</script>
 <script type="module">
 import('./main.js').then(m => m.boot()).catch(e => { console.error(e); document.getElementById('track').hidden = true; document.getElementById('msg').textContent = /fetch|import|load/i.test(e.message) ? 'The game could not load. Check your connection and reload the page.' : 'This browser could not start the 3D graphics. Try an up-to-date Safari or Chrome.'; });
 </script>

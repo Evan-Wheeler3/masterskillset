@@ -10,7 +10,7 @@ Not on the games site. Its menu entry, for `web/index.html`:
 
 Everything is drawn and synthesised by the page, music included; it only downloads three.js. TV setup in the menu fixes a squashed picture and cut-off edges.
 
-    python3 -m http.server -d web/hako-drift
+    python3 -m http.server -d web        # then open http://localhost:8000/hako-drift/
     node web/hako-drift/test.mjs         # checks the courses and has a robot drive every car
 
 - `track.js`: course shapes. `drive.js`: driving, drifting, scoring and rivals. Neither draws anything, so they can be tested alone.

@@ -3,6 +3,15 @@
 Browser games, tools, 3D films, an iPhone app, and the catalogue of free 3D assets they are built from.
 Each project has its own folder with its own README. The live ones are at https://evan-wheeler3.github.io/masterskillset/.
 
+## Starting something
+
+    node scripts/new_project.mjs my-game "My Game" "What it is, in one sentence."      # a game that already passes every check
+    node scripts/new_project.mjs my-film "My Film" "What it is." --template video      # a film or Short
+    node scripts/check.mjs my-game                                                     # the gate
+
+[STANDARDS.md](STANDARDS.md) has the limits and how they are enforced. [web/kit](web/kit) is the code all new games share.
+[docs/TOOLS.md](docs/TOOLS.md) records which outside tools were tried, with measurements.
+
 ## On the games site
 
 | Name | Source | Folder on the site | Build first? |
@@ -43,8 +52,10 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 | [film/](film) | The Long Low Tide, a procedural 3D short film |
 | [video/](video) | Forest creek, a 21-second film in one shot |
 | [ios/HouseScan/](ios/HouseScan) | House Scan, an iPhone app for scanning a house |
-| [scripts/](scripts) | Asset download, catalogue build, and publishing to the games site |
-| [SKILLS.md](SKILLS.md) | Claude skills for Unreal and Blender. None installed |
+| [scripts/](scripts) | New projects, the gate, 3D models, films, publishing, and the asset catalogue |
+| [templates/](templates), [standards/](standards) | Starting points for games and films, and the limits they are checked against |
+| [.claude/skills/](.claude/skills) | Claude's instructions for making a game, a film, adding a model, and publishing |
+| [SKILLS.md](SKILLS.md) | Other Claude skills, for Unreal and Blender. None installed |
 
 ## Publishing
 

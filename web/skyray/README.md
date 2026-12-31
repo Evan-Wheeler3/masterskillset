@@ -6,7 +6,7 @@ Live at https://evan-wheeler3.github.io/masterskillset/skyray/.
 
 There are no models, textures or sound files: everything is generated when the page loads, so there is nothing to build. `kit.js` holds the body parts, `creatures.js` the 25 bodies, `roster.js` their stats and moves, `duel.js` the rules and `battle.js` the staging.
 
-    python3 -m http.server -d web/skyray
+    python3 -m http.server -d web        # then open http://localhost:8000/skyray/
 
 - `main.js`: drawing, game loop, input and screens. It lowers the picture resolution when the frame rate drops.
 - `shaders.js`: sky, sea, rocks and post-processing. The clouds are drawn once per world, so each frame only looks them up.

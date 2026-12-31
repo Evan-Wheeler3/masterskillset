@@ -1,0 +1,8 @@
+{
+ "name": "Strange Skies",
+ "about": "Fly from space to the ground, land anywhere, build bases and follow a signal to the quasar.",
+ "status": "live",
+ "site": "strange-skies",
+ "test": "node web/strange-skies/test.mjs",
+ "credits": "none"
+}

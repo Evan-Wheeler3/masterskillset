@@ -8,7 +8,7 @@ Live at https://evan-wheeler3.github.io/masterskillset/nothing-moves/ (the site 
 pip install bpy pillow pyoidn        # plus Node.js, used to compact the mesh
 python3 scripts/download_assets.py --res 1k $(python3 web/museum/build.py --assets)
 python3 web/museum/build.py          # under a minute, 7 MB
-python3 -m http.server -d web/museum
+python3 -m http.server -d web        # then open http://localhost:8000/museum/
 ```
 
 - `game.js`: the rules, with no graphics. The numbers to tune are in `RULES` and `NIGHTS`. Only `Game.players` knows who is an intruder, so that an online version can keep it on the server.

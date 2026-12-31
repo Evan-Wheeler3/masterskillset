@@ -9,7 +9,7 @@ models, calculates the lighting in Cycles and saves it into textures; `index.htm
 pip install bpy pillow pyoidn        # plus Node.js, used to compact the mesh
 python3 scripts/download_assets.py --res 2k $(python3 web/storeroom/build.py --assets)
 python3 web/storeroom/build.py       # --draft for a quick preview
-python3 -m http.server -d web/storeroom
+python3 -m http.server -d web        # then open http://localhost:8000/storeroom/
 ```
 
 The built files go to `web/storeroom/build/`, which Git ignores.

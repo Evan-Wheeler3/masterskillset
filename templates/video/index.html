@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{NAME}}</title>
+<style>
+/* Mark all words with data-text: the gate keeps them out of the parts that apps cover with buttons */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1d33; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-text] { position: absolute; left: 8%; right: 8%; color: #fff; font: 800 104px/1.05 system-ui, sans-serif; text-align: center; text-wrap: balance; } #b { font-weight: 600; font-size: 54px; line-height: 1.3; }
+#a { top: 16%; } #b { top: 64%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div data-text id="a">{{NAME}}</div><div data-text id="b">{{ABOUT}}</div>
+<script>
+// Everything comes from t, in seconds. No clocks, no Math.random, no CSS animations: then every render is the same
+const FPS = 30, SECONDS = 10, c = document.getElementById('c'), W = c.width = innerWidth, H = c.height = innerHeight, g = c.getContext('2d'), $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => 1 - (1 - clamp(x)) ** 3, span = (t, from, to) => clamp((t - from) / (to - from)), rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const enter = (el, t, from, to = SECONDS) => { const k = ease(span(t, from, from + .5)) * (1 - ease(span(t, to - .35, to))); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 60}px)`; };
+function frame(t) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0f1d33'); sky.addColorStop(1, `hsl(${18 + t * 3} 70% 52%)`); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { const y = (rnd(i) * H - t * (20 + rnd(i + 200) * 90) + H * 9) % H; g.fillStyle = `rgb(255 236 200 / ${.15 + rnd(i + 400) * .6})`; g.beginPath(); g.arc(rnd(i + 100) * W + Math.sin(t + i) * 20, y, 2 + rnd(i + 300) * 7, 0, 7); g.fill(); }
+  const r = W * .2 * (1 + .06 * Math.sin(t * Math.PI)) * ease(t / .8); g.fillStyle = '#ffd58a'; g.beginPath(); g.arc(W / 2, H * .48, r, 0, 7); g.fill(); enter($('a'), t, 0); enter($('b'), t, 1.2);
+}
+// Soft chords, made in the page. For a recording: decode it with ctx.decodeAudioData and start a buffer source
+function sound(ctx, seconds) {
+  const out = ctx.createGain(); out.gain.setValueAtTime(0, 0); out.gain.linearRampToValueAtTime(.5, .3); out.gain.setValueAtTime(.5, seconds - 1); out.gain.linearRampToValueAtTime(.02, seconds); out.connect(ctx.destination);
+  const chords = [[220, 277.2, 329.6], [185, 220, 277.2], [146.8, 220, 293.7], [164.8, 207.7, 246.9]]; for (let t = 0, i = 0; t < seconds; t += 2, i++) for (const hz of chords[i % 4]) { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.16, t + .15); v.gain.exponentialRampToValueAtTime(.01, t + 2.3); o.connect(v); v.connect(out); o.start(t); o.stop(t + 2.4); }
+}
+window.film = { fps: FPS, seconds: SECONDS, frame, sound }; frame(0);
+if (new URLSearchParams(location.search).has('play')) { const s = performance.now(), go = () => { frame((performance.now() - s) / 1000 % SECONDS); requestAnimationFrame(go); }; go(); }   // open with ?play to watch it
+</script>
+</body>
+</html>

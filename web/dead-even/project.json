@@ -1,0 +1,7 @@
+{
+ "name": "Dead Even",
+ "about": "Cut five things exactly in half by weight. New every day.",
+ "status": "draft",
+ "test": "cd web/dead-even && node weigh.mjs",
+ "credits": "none"
+}

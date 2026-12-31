@@ -15,3 +15,5 @@ web/portrait/vendor/
 # Scans of a real home: never commit these, this repository is public
 /scans/
 xcuserdata/
+/standards/shots/
+/videos/*/out/

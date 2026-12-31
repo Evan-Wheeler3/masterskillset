@@ -1,0 +1,7 @@
+{
+ "name": "Hako Drift",
+ "about": "Slide a boxy old coupe through rain and neon. Touch, keyboard or controller.",
+ "status": "draft",
+ "test": "node web/hako-drift/test.mjs",
+ "credits": "none"
+}

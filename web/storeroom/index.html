@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Castle storeroom</title>
+<meta name="description" content="Walk around a lantern-lit storeroom built from scanned objects.">
 <meta name="claude:search" content="A walkable 3D castle storeroom that runs in a phone browser. Move with a thumb stick and drag to look around a lantern-lit stone room with a treasure chest, barrels, a shield, a sword and a bookshelf. Dark, realistic, first-person scene, like a small exploration game or virtual tour. Built with three.js and pre-calculated lighting.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
@@ -45,7 +46,7 @@ button:focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
   <p id="how">Left thumb walks, right thumb looks around.</p>
   <button id="go" disabled><i></i><span>Loading</span></button>
 </section>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
 <script type="module">
 const $ = id => document.getElementById(id);
 const fail = text => { $('start').hidden = false; $('how').textContent = text; $('go').hidden = true; };

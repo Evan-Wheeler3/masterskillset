@@ -1,0 +1,9 @@
+{
+ "name": "Castle storeroom",
+ "about": "Walk around a lantern-lit storeroom built from scanned objects.",
+ "status": "live",
+ "site": "storeroom",
+ "start": "#go",
+ "build": "build",
+ "credits": "README.md"
+}

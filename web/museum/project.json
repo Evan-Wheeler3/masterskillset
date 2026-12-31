@@ -1,0 +1,10 @@
+{
+ "name": "Nothing moves",
+ "about": "You guard a museum at night. Some of the exhibits are not exhibits.",
+ "status": "live",
+ "site": "nothing-moves",
+ "start": "#go",
+ "build": "build",
+ "test": "node web/museum/balance.mjs 20",
+ "credits": "README.md"
+}

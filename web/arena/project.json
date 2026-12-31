@@ -1,0 +1,10 @@
+{
+ "name": "Arena",
+ "about": "Sword and shield in a roaring Colosseum. Win gold, buy better gear.",
+ "status": "live",
+ "site": "arena",
+ "start": "#go",
+ "build": "build",
+ "test": "node web/arena/balance.mjs",
+ "credits": "README.md"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "Sketch to shot",
+ "about": "Draw a storyboard frame, label it, and it becomes a 3D shot. Export video, a PDF board and a shot list.",
+ "status": "live",
+ "site": "sketch-to-shot",
+ "build": "build",
+ "test": "node web/storyboard/test.mjs",
+ "credits": "README.md"
+}

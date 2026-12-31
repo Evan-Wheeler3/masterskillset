@@ -6,7 +6,7 @@ Live at https://evan-wheeler3.github.io/masterskillset/touchdown/.
 
 Drag (or W A S D) to steer, Touch down / Throw button (or Space), Gust button (or G), tap or click to strike with lightning, P to pause. There are no models, textures or sound files, so there is nothing to build.
 
-    python3 -m http.server -d web/touchdown
+    python3 -m http.server -d web        # then open http://localhost:8000/touchdown/
 
 - `progress.js`: skies, goals, upgrades and prices. `PAY` is what a storm earns at each sky; prices hang on it. No graphics, so it can be tested alone.
 - `main.js`: game loop, steering, camera, abilities and screens. `TUNE` at the top sets how fast a storm wins back energy.

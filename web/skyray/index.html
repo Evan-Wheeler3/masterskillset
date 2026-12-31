@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Skyray</title>
+<meta name="description" content="Fly between seven worlds, duel the creatures you meet and collect all 25.">
 <meta name="claude:search" content="A 3D creature dueling and collecting game for iPhone and other phone browsers. Fly through seven worlds, meet dragons and other creatures in cutscenes, fight turn-based duels with timed taps, and fly as every creature you win. 25 creatures, portals between worlds, saved progress. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Forum&display=swap">
@@ -84,7 +85,7 @@ h1, h2, #chap { font-family: Forum, Georgia, serif; font-weight: 400; margin: 0;
 <section id="dex" class="panel scroll" hidden><header><h2>Creatures</h2><button id="dexback">Back</button></header><p id="dexcount"></p><p id="teamline"></p><div id="grid"></div></section>
 <section id="load" class="panel"><h1>Skyray</h1><p id="msg">Loading</p><div id="bar"><i></i></div></section>
 <div id="stats" hidden></div>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js" } }</script>
 <script type="module">
 const fail = t => { document.getElementById('msg').textContent = t; document.getElementById('bar').hidden = true; };
 import('./main.js').then(m => m.boot()).catch(e => { console.error(e); fail(/fetch|import|load/i.test(e.message) ? 'The game could not load. Check your connection and reload the page.' : 'This browser could not start the 3D graphics. Try Safari or Chrome, up to date.'); });

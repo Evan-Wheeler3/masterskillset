@@ -10,7 +10,7 @@ Not on the games site. Its menu entry, for `web/index.html`:
 
 Everything is generated when the page loads, so there is nothing to build.
 
-    python3 -m http.server -d web/changeover
+    python3 -m http.server -d web        # then open http://localhost:8000/changeover/
 
 - `main.js`: the evening, cameras, controls, prices and main loop. `stage()` decides what the card says and offers at every moment.
 - `films.js`: the five films, three 72-second reels each, with sets, cast, camera cuts and title cards.

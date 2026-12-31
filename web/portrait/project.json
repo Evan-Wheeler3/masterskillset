@@ -1,0 +1,8 @@
+{
+ "name": "Portrait lessons",
+ "about": "Learn to draw a face from your own photo, one small pencil step at a time.",
+ "status": "live",
+ "site": "portrait",
+ "build": "vendor",
+ "credits": "README.md"
+}

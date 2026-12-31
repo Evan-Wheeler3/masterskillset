@@ -124,6 +124,7 @@ const total = () => cuts.reduce((s, p, i) => s + score(DAILY[i], p), 0);
 
 // ---- Sound ----
 let ac, sound = load('sound', true), noise;
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 const wake = () => { try { ac ??= new AudioContext; ac.resume(); if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 } } catch {} };
 const env = (n, at, len, vol) => { const a = ac.createGain(); a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(a).connect(ac.destination); n.start(at); n.stop(at + len) };
 const tone = (f, len = .2, vol = .15, at = 0, type = 'triangle', to) => { if (!ac || !sound) return; const o = ac.createOscillator(), s = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + len); env(o, s, len, vol) };

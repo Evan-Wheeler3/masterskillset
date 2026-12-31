@@ -1,0 +1,9 @@
+{
+ "name": "The Drowned Library",
+ "about": "Wade through a flooded library, by day or by night.",
+ "status": "live",
+ "site": "drowned-library",
+ "start": "#go",
+ "build": "build",
+ "credits": "README.md"
+}

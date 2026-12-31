@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{NAME}}</title>
+<meta name="description" content="{{ABOUT}}">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a2c">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../kit/v1/base.css">
+<style>
+/* Give the game its own colours, fonts and layout here */
+:root { --go: #ffd15c; --go-ink: #1a1405; --panel: rgb(10 18 34 / .55); }
+h1 { font-size: clamp(44px, 14vw, 84px); line-height: 1; margin: 0; } p { margin: 0; max-width: 26em; text-wrap: balance; }
+#top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
+</style>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
+<link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
+</head>
+<body>
+<canvas class="view" id="view" aria-label="Game view"></canvas>
+<div class="hud" id="hud" hidden><div id="top"><span id="score" aria-live="polite">0</span><span id="time"></span><button id="stop">Pause</button></div></div>
+<section class="panel" id="title"><h1>{{NAME}}</h1><p>{{ABOUT}}</p><p id="best"></p><button class="go" id="go" disabled>Loading</button><button id="mute">Sound: on</button></section>
+<section class="panel" id="paused" hidden><h1>Paused</h1><button class="go" id="on">Keep going</button><button id="quit">Title screen</button></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>

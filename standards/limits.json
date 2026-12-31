@@ -1,0 +1,30 @@
+{
+  "device": "iPhone 13",
+  "three": "0.180.0",
+  "web": {
+    "firstLoadMB": 10,
+    "drawCalls": 250,
+    "triangles": 1000000,
+    "textureMB": 256,
+    "folderMB": 25,
+    "fileMB": 5,
+    "tapTargetPx": 40
+  },
+  "asset": {
+    "hero":  { "triangles": 60000, "textureSize": 2048, "fileMB": 3 },
+    "prop":  { "triangles": 15000, "textureSize": 1024, "fileMB": 1 },
+    "far":   { "triangles": 2000,  "textureSize": 512,  "fileMB": 0.3 },
+    "materials": 4,
+    "licenses": ["CC0", "CC-BY", "MIT", "own"]
+  },
+  "video": {
+    "long":  { "width": 1920, "height": 1080, "maxSeconds": 14400 },
+    "short": { "width": 1080, "height": 1920, "maxSeconds": 180 },
+    "fps": [24, 25, 30, 50, 60],
+    "loudness": -14,
+    "loudnessTolerance": 1.5,
+    "truePeak": -1,
+    "blackSeconds": 1,
+    "silenceSeconds": 3
+  }
+}

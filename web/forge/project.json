@@ -1,0 +1,10 @@
+{
+ "name": "First Heat",
+ "about": "Run a busy smithy. Juggle orders for knives, axes and swords before customers walk out.",
+ "status": "live",
+ "site": "forge",
+ "start": "#start",
+ "build": "build",
+ "test": "node web/forge/balance.mjs",
+ "credits": "README.md"
+}

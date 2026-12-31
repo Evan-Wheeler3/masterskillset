@@ -1,0 +1,9 @@
+{
+ "name": "On the Fly",
+ "about": "One day as a housefly, a bucket list, and a grumpy man with a swatter.",
+ "status": "live",
+ "site": "on-the-fly",
+ "start": "#play",
+ "build": "build",
+ "credits": "credits.json"
+}

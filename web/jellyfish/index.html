@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Jellyfish in ASCII</title>
+<meta name="description" content="Dive from the surface to 3,400 meters and meet five jellyfish.">
 <meta name="claude:search" content="An interactive deep sea scene drawn entirely from live ASCII characters. Glowing jellyfish swim with trailing tentacles that react to the pointer: move to stir the water, click to send a pulse, hold to lure them, scroll to dive from the surface to the sea floor past five species. Comb jellies, a siphonophore, an anglerfish and smoking vents appear on the way. Dark, bioluminescent, full screen. Also: ASCII art animation, virtual aquarium, generative art toy.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;600&family=Spline+Sans+Mono:wght@500&display=swap">
@@ -440,6 +441,7 @@ function frame(now){
  if(!paused){acc=min(acc+el,.05);while(acc>=1/60){step(1/60);acc-=1/60}}
  if(!gl.isContextLost())draw();hud();requestAnimationFrame(frame);
 }
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const f=cam/H,g=camTo/H;resize();cam=f*H;camTo=g*H},120)});
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{init();resize()});
 if(init()){resize();populate();hud();requestAnimationFrame(frame);document.fonts?.load('500 12px "Spline Sans Mono"').then(resize).catch(()=>{})}

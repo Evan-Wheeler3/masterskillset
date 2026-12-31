@@ -1,0 +1,7 @@
+{
+ "name": "Mayfly",
+ "about": "Wander a quiet valley, tie your own flies, and fill a log of ever rarer fish.",
+ "status": "draft",
+ "start": "#go",
+ "credits": "assets/credits.json"
+}

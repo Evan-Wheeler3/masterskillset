@@ -1,0 +1,93 @@
+{
+ "allfour": [
+  "test"
+ ],
+ "aquarium": [
+  "test"
+ ],
+ "arena": [
+  "download",
+  "textures"
+ ],
+ "changeover": [
+  "test"
+ ],
+ "coast-road": [
+  "download",
+  "draw-calls",
+  "test"
+ ],
+ "electrician": [
+  "test",
+  "three"
+ ],
+ "forge": [
+  "download"
+ ],
+ "hako-drift": [
+  "draw-calls"
+ ],
+ "hungry-sea": [
+  "test"
+ ],
+ "jellyfish": [
+  "test"
+ ],
+ "jet": [
+  "test"
+ ],
+ "kraken": [
+  "test"
+ ],
+ "last-exit": [
+  "test"
+ ],
+ "library": [
+  "download",
+  "test",
+  "textures",
+  "triangles"
+ ],
+ "mayfly": [
+  "no-cdn",
+  "test",
+  "three",
+  "triangles"
+ ],
+ "mirage": [
+  "test"
+ ],
+ "museum": [
+  "draw-calls",
+  "textures"
+ ],
+ "on-the-fly": [
+  "download",
+  "draw-calls",
+  "test",
+  "textures"
+ ],
+ "portrait": [
+  "download",
+  "test"
+ ],
+ "skyray": [
+  "test"
+ ],
+ "storeroom": [
+  "download",
+  "test",
+  "textures"
+ ],
+ "storyboard": [
+  "tap-targets",
+  "three"
+ ],
+ "touchdown": [
+  "test"
+ ],
+ "woolmoor": [
+  "test",
+  "triangles"
+ ]
+}

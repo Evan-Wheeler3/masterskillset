@@ -1,0 +1,7 @@
+{
+ "name": "{{NAME}}",
+ "about": "{{ABOUT}}",
+ "status": "draft",
+ "format": "short",
+ "credits": "none"
+}

@@ -1,0 +1,10 @@
+{
+ "name": "Coast Road",
+ "about": "Longboard down twenty winding roads. Dodge traffic and build your board.",
+ "status": "live",
+ "site": "coast-road",
+ "play": "game/index.html",
+ "start": "#play",
+ "build": "game/base.bin",
+ "credits": "README.md"
+}

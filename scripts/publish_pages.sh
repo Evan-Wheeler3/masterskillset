@@ -5,6 +5,7 @@
 #   scripts/publish_pages.sh kraken web/kraken jellyfish web/jellyfish     # several at once
 #   scripts/publish_pages.sh                          # the menu only
 # Every other game on the site stays as it is. A new game also needs a link in web/index.html and a cover.
+# Every game must pass scripts/check.mjs first. The shared kit (web/kit) goes along when a game uses it.
 # It stops before removing a menu link or part of a live game. ALLOW_REMOVE=1 in front lets it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,6 +13,8 @@ games=("$@"); root=$PWD; site=$(mktemp -d)/site; names=
 for ((i = 0; i < $#; i += 2)); do name=${games[i]}; game=${games[i+1]:-}; names+="${names:+, }$name"
   [[ $name =~ ^[a-z0-9-]+$ && $name != covers && -f $game/index.html ]] || { echo "usage: $0 <name> <folder with an index.html>" >&2; exit 1; }
 done
+folders=(); for ((i = 1; i < $#; i += 2)); do f=$(realpath --relative-to=web "${games[i]}"); folders+=("${f%%/*}"); done
+if (($#)); then node scripts/check.mjs "${folders[@]}" || { echo "Not published: fix what is marked NEW" >&2; exit 1; }; fi
 git fetch -q origin gh-pages
 git worktree add -q --detach "$site" FETCH_HEAD; trap 'cd "$root"; git worktree remove --force "$site"' EXIT
 cp web/index.html "$site/"; rm -rf "$site/covers"; mkdir "$site/covers"; touch "$site/.nojekyll"
@@ -19,7 +22,7 @@ for ((i = 0; i < $#; i += 2)); do name=${games[i]}; game=${games[i+1]}; rm -rf "
 import json, shutil, sys
 from pathlib import Path
 src, dst = map(Path, sys.argv[1:])
-shutil.copytree(src, dst, ignore=shutil.ignore_patterns('*.py', '*.mjs', '*.npy', 'README.md', 'src_*', '.git*', '__pycache__', 'node_modules', 'package*.json', 'downloads', 'tools'))
+shutil.copytree(src, dst, ignore=shutil.ignore_patterns('*.py', '*.mjs', '*.npy', 'README.md', 'src_*', '.git*', '__pycache__', 'node_modules', 'package*.json', 'downloads', 'tools', 'project.json'))
 if (src / 'build/scene.json').exists() and isinstance((scene := json.load(open(src / 'build/scene.json'))).get('bytes'), dict):     # so does the forge's
     for f in (dst / 'build').iterdir():
         if f.is_file() and f.name not in {*scene['bytes'], 'scene.json'}: f.unlink()
@@ -32,6 +35,7 @@ if (src / 'build/game.bin').exists():       # On the Fly packs everything it loa
         if f.is_file() and f.name not in ('game.bin', 'game.json'): f.unlink()
 PY
 done
+if grep -rqs --include='*.html' --include='*.js' '\.\./kit/' "$site"; then mkdir -p "$site/kit"; cp -r web/kit/v* web/kit/three-* "$site/kit/"; fi
 python3 - "$site" ${games[@]+"${games[@]}"} <<'PY'
 import os, re, shutil, subprocess, sys
 from pathlib import Path

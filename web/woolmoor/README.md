@@ -10,7 +10,7 @@ Not on the games site. Its menu entry, for `web/index.html`:
 
 There are no models, textures or sound files, so there is nothing to build.
 
-    python3 -m http.server -d web/woolmoor
+    python3 -m http.server -d web        # then open http://localhost:8000/woolmoor/
 
 - `felt.js`: the fuzz. A fibre texture on the skin, a stack of thin shells above it that keep only the tall fibres, and loose hairs drawn as ribbons. Also the kit that sculpts shapes, puppets with bones, and scattered scenery.
 - `models.js`: the characters, creatures and scenery, sculpted with that kit.

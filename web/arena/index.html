@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Arena test fight</title>
+<meta name="description" content="Sword and shield in a roaring Colosseum. Win gold, buy better gear.">
 <meta name="claude:search" content="A first-person gladiator fight against one opponent at a time in a towering Colosseum with thousands of cheering spectators and an emperor on his throne. You walk out of a high torch-lit hall, look up at the stands, and the emperor raises his arm to open your opponent's gate. The entrance can be skipped. Playable in a phone browser. Swipe to swing, tap to jab, hold to block, flick to dodge, throw your weapon, and swipe into a blow to parry it. Between fights, an armory sells six weapons, four shields, helmets and armor for the gold each round pays; gold and gear are kept on the device. Shields splinter and break, and blood and severed limbs can be turned off. A test of the combat for a gladiator game, with rounds that get harder. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
@@ -88,7 +89,7 @@ button i { position: absolute; inset: 0 auto 0 0; width: 0; background: #84571a;
     <div id="deal"><button id="take"></button><button id="fight">Fight</button></div>
   </div>
 </section>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
 <script type="module">
 const $ = id => document.getElementById(id);
 const fail = text => { $('panel').hidden = false; $('text').textContent = text; $('go').hidden = true; };
@@ -373,6 +374,7 @@ let sungAt = -9;
 // The end of a loop fades into its start, so it never clicks, however the phone pads the file.
 const seamless = d => { const r = d.sampleRate, cut = Math.round(.06 * r), f = Math.round(.5 * r), n = d.length - 2 * cut - f, o = ac.createBuffer(d.numberOfChannels, n, r);
   for (let c = 0; c < d.numberOfChannels; c++) { const a = d.getChannelData(c).subarray(cut, d.length - cut), b = o.getChannelData(c); b.set(a.subarray(0, n)); for (let i = 0; i < f; i++) { const u = i / f * Math.PI / 2; b[i] = a[i] * Math.sin(u) + a[n + i] * Math.cos(u); } } return o; };
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 function soundOn() {
   if (ac) return ac.resume();
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }

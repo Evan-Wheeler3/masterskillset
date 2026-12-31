@@ -1,0 +1,14 @@
+{
+ "name": "repo-tools",
+ "private": true,
+ "type": "module",
+ "description": "Used by scripts/asset.mjs only. Install with: npm ci --prefix scripts",
+ "dependencies": {
+  "@gltf-transform/core": "4.5.1",
+  "@gltf-transform/extensions": "4.5.1",
+  "@gltf-transform/functions": "4.5.1",
+  "ktx2-encoder": "0.6.0",
+  "meshoptimizer": "1.3.0",
+  "sharp": "^0.34.0"
+ }
+}

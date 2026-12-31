@@ -1,0 +1,8 @@
+{
+ "name": "{{NAME}}",
+ "about": "{{ABOUT}}",
+ "status": "draft",
+ "start": "#go",
+ "test": "node web/{{ID}}/test.mjs",
+ "credits": "none"
+}

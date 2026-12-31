@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Changeover</title>
+<meta name="description" content="A slow evening running the projectors at a 1930s movie theater. There is a cat.">
 <meta name="claude:search" content="A relaxing voxel game about being the projectionist of a 1930s movie theater. Thread film reels, light the arc lamp, focus the picture and switch projectors when the dot flashes, while little voxel films play on the screen. Five original films, a street with a marquee, things to buy for the booth, and a cat. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141a28">
@@ -56,7 +57,7 @@ input::-webkit-slider-thumb { -webkit-appearance: none; width: 48px; height: 48p
 <section class="sheet" id="ledger" hidden><h2 id="lhead"></h2><div id="sums"></div><blockquote id="note"></blockquote><cite id="who"></cite><button class="go" id="home">Good night</button></section>
 <button id="mute" aria-label="Sound" aria-pressed="true" style="position:absolute;right:calc(10px + var(--r));top:calc(10px + var(--t))" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 <div id="load"><h1>Changeover</h1><p id="msg">Warming up the projector</p></div>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js" } }</script>
 <script type="module">
 import('./main.js').then(m => m.boot()).catch(e => { console.error(e); document.getElementById('msg').textContent = /fetch|import|load/i.test(e.message) ? 'The game could not load. Check your connection and reload the page.' : 'This browser could not start the 3D graphics. Try Safari or Chrome, up to date.'; });
 </script>

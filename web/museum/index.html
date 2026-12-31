@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nothing moves</title>
+<meta name="description" content="You guard a museum at night. Some of the exhibits are not exhibits.">
 <meta name="claude:search" content="A 3D horror-comedy game for phones and computers. You are the night guard of a museum, watching eight security cameras on a wall of old black-and-white televisions. Some exhibits are intruders in disguise that creep towards you when nobody looks: catch them before one gets through your door. Like prop hunt mixed with red light, green light and Five Nights at Freddy's. Built with three.js.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
@@ -61,7 +62,7 @@ li { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid #323c38;
   <p id="keys">Keys: 1 to 8 cameras, Esc all screens, Space capture, R rewind, M motion, T turn round</p>
 </section>
 <section id="end" hidden><h1 id="verdict"></h1><p id="why"></p><ul id="fates"></ul><div class="row"><button class="go" id="again">Play again</button><button id="menu">Change night</button></div></section>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
 <script type="module">
 const $ = id => document.getElementById(id);
 addEventListener('unhandledrejection', e => { console.error(e.reason); if (!$('hud').hidden) return; $('go').lastElementChild.textContent = 'Could not load. Reload the page.'; });
@@ -376,6 +377,7 @@ function tick(dt) {
 }
 for (let i = 0; i < 8; i++) shoot(i, small[i]);
 $('go').disabled = false; $('go').firstElementChild.style.width = 0; $('go').lastElementChild.textContent = 'Start the shift';
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 window.debug = { get game() { return game; }, look, tick, tap, capture, world, renderer, eye, E, begin, stop() { frame = () => {}; } };
 requestAnimationFrame(frame);
 </script>
