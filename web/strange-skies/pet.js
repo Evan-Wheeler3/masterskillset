@@ -1,0 +1,22 @@
+// The animal that follows you. It keeps up on foot, rides along in the rover and the ship, and now and then brings you something.
+import * as THREE from 'three';
+import { Rng, clamp } from './rng.js';
+import { makeSystem, speciesOf } from './planets.js';
+import { creatureMaterial, creatureShade } from './shaders.js';
+import { bodyShape } from './life.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export class Pet {
+  constructor(scene, u) { this.scene = scene; this.u = u; this.m = null; this.r = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.v = 0; this.ph = 0; this.amp = 0; this.low = 0; this.vy = 0; this.alt = 0; this.joy = 0; this.next = 150; this.still = 0; }
+  // o: what is saved: { sys, w, body, size, name }
+  set(o) { if (this.o === o) return; this.o = o; if (this.m) { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.m = null; } if (!o) return; const w = makeSystem(o.sys).worlds[o.w], k = this.k = w && speciesOf(w).find(q => q.body === o.body); if (!k) { this.o = null; return; } const g = bodyShape(k).geometry(true); for (const n of ['at', 'info', 'act']) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); g.instanceCount = 1; this.m = new THREE.Mesh(g, creatureMaterial(this.u, 400, k.body)); this.m.userData.shade = creatureShade(this.u, 400, k.body); this.m.frustumCulled = false; this.scene.add(this.m); this.at = null; }
+  floor(foot, r) { const d = r.clone().normalize(); return Math.max(foot.w.floor(d.x, d.y, d.z), foot.stand(r)); }
+  // gives 'gift' when it has found something for you
+  step(dt, foot, ride) {
+    if (!this.m) return null; const side = V().crossVectors(foot.look, foot.up), near = 1.6 + this.o.size * .7; if (this.at !== foot.w || this.r.distanceTo(foot.r) > 45) { this.at = foot.w; this.r.copy(foot.r).addScaledVector(foot.face, -near).addScaledVector(side, 1.2); this.alt = this.floor(foot, this.r); this.r.setLength(foot.w.R + this.alt); this.f.copy(foot.face); }
+    this.up.copy(this.r).normalize(); this.joy = Math.max(0, this.joy - dt); if (ride) { this.r.copy(ride.r).addScaledVector(ride.lean, 1.08).addScaledVector(ride.f, -1.2); this.f.copy(ride.f); this.up.copy(ride.lean); this.alt = this.r.length() - foot.w.R; this.amp *= Math.exp(-dt * 6); this.v = 0; return null; }
+    const goal = foot.r.clone().addScaledVector(foot.face, -near * .6).addScaledVector(side, near * .75), to = goal.sub(this.r); to.addScaledVector(this.up, -to.dot(this.up)); const d = to.length(), want = d > 1.6 || (this.v > .5 && d > .6) ? clamp(d * 1.5, 1.2, 13.5) : 0; this.v += (want - this.v) * (1 - Math.exp(-dt * 6)); if (d > .3 && want) { to.normalize(); this.f.lerp(to, 1 - Math.exp(-dt * 7)); } else if (this.v < .3) { const q = foot.r.clone().sub(this.r); this.f.lerp(q.normalize(), 1 - Math.exp(-dt * 2)); } this.f.addScaledVector(this.up, -this.f.dot(this.up)).normalize(); this.r.addScaledVector(this.f, Math.min(this.v * dt, d)); const fl = this.floor(foot, this.r), fly = this.k.body === 'flyer'; if (fly) this.alt += (Math.max(fl, foot.alt) + 1.9 + Math.sin(this.ph * .3) * .15 - this.alt) * (1 - Math.exp(-dt * 3)); else if (this.alt > fl + .02) { this.vy -= 13 * dt; this.alt = Math.max(fl, this.alt + this.vy * dt); } else { this.alt = fl; this.vy = 0; } this.r.setLength(foot.w.R + this.alt); this.still = this.v < .4 ? this.still + dt : 0;
+    const run = clamp(this.v / 5); this.amp += (Math.max(fly ? .7 : run, this.joy > 0 ? .8 : 0) - this.amp) * (1 - Math.exp(-dt * 7)); this.low += ((this.still > 4 && Math.sin(this.ph * .2) > .2 ? 1 : 0) - this.low) * (1 - Math.exp(-dt * 2)); this.ph += dt * (this.k.body === 'hopper' ? 8 + run * 3 : fly ? 11 : 3 + this.v * 1.9 / this.o.size); if ((this.next -= dt) < 0 && this.still > .5) { this.next = 170 + Math.random() * 130; this.joy = 2; return 'gift'; } return null;
+  }
+  update(off, on) { if (!this.m) return; this.m.visible = on; if (!on) return; const w = this.at, a = this.m.geometry.attributes; this.m.position.set(this.r.x + w.x + off.x, this.r.y + w.y + off.y, this.r.z + w.z + off.z); a.at.array.set([0, 0, 0, this.o.size]); a.info.array.set([this.f.x, this.f.y, this.f.z, 0]); a.act.array.set([this.ph % 6283, this.amp, this.low * (this.joy > 0 ? 0 : 1), 0]); for (const k of ['at', 'info', 'act']) a[k].needsUpdate = true; }
+}
+export const petName = (o, r = new Rng(o.id)) => r.pick(['Bo', 'Mim', 'Tuk', 'Pip', 'Lo', 'Nub', 'Kiki', 'Wen', 'Oto', 'Fig', 'Zuzu', 'Bim']) + r.pick(['', '', 'bo', 'li', 'ka', 'ra']);
