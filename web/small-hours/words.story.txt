@@ -1,0 +1,208 @@
+// Small Hours. dot1 is what Dot says when she sits down on her first visit; dot1b is after her drink.
+// The game starts each scene itself; the gate proofreads it
+== intro
+The key still sticks. You lift the door a little, the way Aunt May showed you.
+Five nights, her note says. Keep the lamps lit. See if you like it.
+It is raining. Somebody will want to come in.
+-> END
+== dot1
+Dot: An ale, love. May always poured it to the line. [glad]
+-> END
+== dot1b
+Dot: I drove the number nine tram for thirty years. This was the last stop.
+Dot: You hold a glass the way she does. [glad]
+-> END
+== dot2
+Dot: The usual, please. You do remember? [glad]
+-> END
+== dot2b
+Dot: May and I danced right there, the night we opened. Before the tables.
+Dot: My knees say I'm done with all that.
+* Knees can be wrong -> dot2yes
+* Tell me about that night -> dot2no
+== dot2yes
+~ dance = yes
+Dot: Ha! They have been before. [glad]
+-> END
+== dot2no
+Dot: Rain, like this. One record. We wore a hole in it. [glad]
+-> END
+== dot3
+Dot: The usual. And whatever keeps that lamp from flickering.
+-> END
+== dot3b
+Dot: May rang me. She asks how you are, and pretends she's asking about the pipes. [glad]
+-> END
+== dot4
+Dot: The usual, love. I put my good shoes on. No reason.
+-> END
+== dot4b
+Dot: Last night of the five. Leave the big lamp for last. She always did.
+-> END
+== theo1
+Theo: Something bright, please. I start work when everyone else goes to bed. A Sunrise?
+-> END
+== theo1b
+Theo: I bake for a hotel. Four hundred rolls, all the same.
+Theo: They count them.
+-> END
+== theo2
+Theo: The usual. I brought you a roll. It's not one of the four hundred.
+-> END
+== theo2b
+Theo: The shop on the corner is empty. I walked past it twice. Then twice more.
+* What would you bake first? -> theo2yes
+* A steady job is worth a lot -> theo2no
+== theo2yes
+~ shop = yes
+Theo: Something ugly. With too much cheese in it. [glad]
+-> END
+== theo2no
+Theo: It is. My mother would like you.
+-> END
+== theo3
+Theo: The usual, and quickly, before I lose my nerve.
+-> END
+== theo3b
+Theo: I asked how much the corner shop costs. Only asked! [glad]
+-> END
+== theo4
+Theo: The usual! I have flour on my face, don't I.
+-> END
+== theo4b
+Theo: Whatever happens with the shop, I'm bringing the bread for this place.
+-> END
+== wick1
+Wick: Whisky, one ice. Is that piano for looking at?
+-> END
+== wick1b
+Wick: I used to play. Then I played for people, and that was that.
+-> END
+== wick2
+Wick: The usual. I'm only here for the rain.
+-> END
+== wick2b
+Wick: It's a quarter tone flat. The piano. Not that I touched it.
+* You could tune it -> wick2yes
+* It's fine just to listen -> wick2no
+== wick2yes
+~ piano = yes
+Wick: I do have the tools at home. Somewhere. Under everything.
+-> END
+== wick2no
+Wick: Nobody ever says that. Thank you.
+-> END
+== wick3
+Wick: The usual. My hands are cold, that's all.
+-> END
+== wick3b
+Wick: Eleven notes. That's how far I got, before somebody came in. It was the cat.
+-> END
+== wick4
+Wick: The usual. If I sit near the piano, don't say anything.
+-> END
+== wick4b
+Wick: You didn't say anything. Good. [glad]
+-> END
+== okoro1
+Mr. Okoro: A gin and tonic, please. And may I borrow a pen?
+-> END
+== okoro1b
+Mr. Okoro: I write to my brother every week. I have a drawer full of the letters.
+-> END
+== okoro2
+Mr. Okoro: The usual, thank you. And the pen, if it's free.
+-> END
+== okoro2b
+Mr. Okoro: We argued about a boat. The boat sank years ago.
+* There's a postbox outside -> okoro2yes
+* Read me one? -> okoro2no
+== okoro2yes
+~ letter = yes
+Mr. Okoro: Yes. I walk around it, on my way here.
+-> END
+== okoro2no
+Mr. Okoro: "The tomatoes did badly. You would have laughed." That's the best line. [glad]
+-> END
+== okoro3
+Mr. Okoro: The usual. No pen tonight. I brought my own.
+-> END
+== okoro3b
+Mr. Okoro: This one is short. Short ones are harder.
+-> END
+== okoro4
+Mr. Okoro: The usual, please. Look at this place. All lit up.
+-> END
+== okoro4b
+Mr. Okoro: My brother would complain about the music, and stay until closing.
+-> END
+== priya1
+Priya: Anything hot. Twelve hours on the ward. A toddy, if you know how.
+-> END
+== priya1b
+Priya: Nobody died today. That's a good day. People think I'm joking.
+-> END
+== priya2
+Priya: The usual. Can I put my feet up? Nobody can see them from there.
+-> END
+== priya2b
+Priya: There's a job by the sea. Small clinic. You can hear the waves, they said.
+* You'd be good for them -> priya2yes
+* We'd miss you here -> priya2no
+== priya2yes
+~ sea = yes
+Priya: I keep looking up the bus times. Is that silly?
+-> END
+== priya2no
+Priya: You've known me two drinks. [glad]
+-> END
+== priya3
+Priya: The usual. Tonight I fell asleep in the lift.
+-> END
+== priya3b
+Priya: I gave them my answer. I'll tell you tomorrow, when I believe it.
+-> END
+== priya4
+Priya: The usual! And I'm not tired. Write that down somewhere.
+-> END
+== priya4b
+Priya: This is where I came to stop being a nurse for an hour. It worked.
+-> END
+== end
+The fifth night. The rain has stopped, and nobody has noticed.
+-> END
+== end_wick_yes
+Wick sits down at the piano. It is in tune.
+-> END
+== end_wick_no
+Wick hums along to the record. A quarter tone flat, on purpose.
+-> END
+== end_dot_yes
+Dot: One dance. If my knees ask, I was never here. [glad]
+-> END
+== end_dot_no
+Dot: That's the very record, you know. Hole and all. [glad]
+-> END
+== end_theo_yes
+Theo: I signed for the corner shop. The first loaf is for you. It's hideous. [glad]
+-> END
+== end_theo_no
+Theo: They made me head baker. I'm changing the rolls. [glad]
+-> END
+== end_priya_yes
+Priya: I start by the sea on Monday. There's a bus back on Fridays. I checked.
+-> END
+== end_priya_no
+Priya: I stayed. They gave me the day shift. I've seen the sun twice. [glad]
+-> END
+== end_okoro_yes
+Mr. Okoro: I posted it. He wrote back one word. "Finally." [glad]
+-> END
+== end_okoro_no
+Mr. Okoro: I read him one over the telephone. The tomatoes. He laughed. [glad]
+-> END
+== end_last
+There is a note under the till, in Aunt May's hand.
+"If you are reading this, you stayed until closing. It's yours, if you like."
+You leave the big lamp for last.
+-> END

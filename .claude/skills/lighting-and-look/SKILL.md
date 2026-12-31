@@ -25,6 +25,8 @@ Cheap tricks that look expensive:
 - Many lamps, one real light: move it to the nearest lamp. `web/workshop/main.js` does this with five lamps.
 - Vertex colours: darker near the ground and in corners looks like soft shadow, and is free.
 - Light that never changes: bake it. `web/arena` bakes its light in Blender.
+- A room of cubes: `web/kit/v1/voxel.js` paints lamplight and shadows into it at start-up. `web/small-hours/world.js` has 15 lamps and no real shadows.
+- Warm lamps on brown wood turn blood red under ACES. Use pale lamp colours, plenty of ambient light, and `NeutralToneMapping`.
 - Shadows: cover only what is near the player, 1024 px, and use `normalBias` against stripes.
 
 Look at pictures at phone size on every pass. Compare with a photo or painting of the same mood, and name the largest difference.

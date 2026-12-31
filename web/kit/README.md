@@ -16,6 +16,7 @@ Code shared by every new game. On the site it sits next to the games, so a phone
 | `v1/particles.js` | Sparks, fire, smoke, dust and confetti in one draw call |
 | `v1/sfx.js` | Sound effects made by code |
 | `v1/music.js` | Music made by code: six moods, in layers |
+| `v1/voxel.js` | Models and rooms from little cubes, with soft shadows and lamplight painted in |
 | `v1/story.js` | Conversations and choices from a text file, and a proofreader for them |
 | `v1/base.css` | Full-screen page, safe areas, 48 px buttons, panels |
 | `three-0.180.0/` | three.js (MIT) with the add-ons above need |
