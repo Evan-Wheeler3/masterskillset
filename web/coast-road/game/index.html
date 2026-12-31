@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coast Road</title>
+<meta name="claude:search" content="Coast Road is a first-person downhill longboarding game with a realistic look. Ride twenty winding roads through coast, redwoods, canyon, snow and a neon city, pass close to traffic for points, earn stars to open harder roads, and spend cash on decks, trucks, wheels, artwork and shoes that change how the board rides. Plays with touch, keyboard or gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15191b">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="c" aria-label="View from the longboard"></canvas>
+<div id="fade"></div>
+<div id="hud" hidden>
+  <div class="track"><i id="prog"></i></div>
+  <button id="pause" aria-label="Pause">Pause</button>
+  <ol id="goals" aria-label="Goals"></ol>
+  <div id="pts"><span id="score">0</span><span id="combo"></span></div>
+  <div id="speed"><span id="mph">0</span><small id="unit">mph</small></div>
+  <div id="pop" role="status"></div>
+  <div id="tip" role="status"></div>
+  <div id="touch"><div id="pad"></div><button id="btuck">Tuck</button><button id="bslide">Slide</button></div>
+</div>
+<header id="bar" hidden><button id="back" aria-label="Back">Back</button><h2 id="where"></h2><p id="purse"><span id="nstars"></span><span id="ncash"></span></p></header>
+
+<section id="load" class="panel"><h1 id="loadname">Coast Road</h1><p id="stage" role="status">Loading the road</p><div class="track"><i id="loadbar"></i></div><p id="loadtip"></p></section>
+<section id="menu" class="panel" hidden>
+  <h1>Coast Road</h1>
+  <p id="nextline"></p>
+  <div class="row"><button id="play" class="main">Ride</button><button data-go="roads">Roads</button><button data-go="garage">Garage</button><button data-go="feats">Feats</button><button data-go="settings">Settings</button></div>
+</section>
+<section id="roads" class="sheet" hidden><nav id="sets" class="tabs" role="tablist" aria-label="Places"></nav><p id="setline"></p><div id="cards" class="cards"></div></section>
+<section id="garage" class="shop" hidden>
+  <div id="spin" aria-hidden="true"></div>
+  <div class="bench">
+    <nav id="slots" class="tabs" role="tablist" aria-label="Parts"></nav>
+    <div id="parts" class="shelf"></div>
+    <div id="about"><div><h3 id="pname"></h3><p id="pline"></p></div><button id="buy" class="main"></button></div>
+    <div id="bars"></div>
+    <div id="looks"></div>
+  </div>
+</section>
+<section id="feats" class="sheet" hidden><dl id="totals"></dl><ul id="featlist"></ul></section>
+<section id="settings" class="sheet" hidden><div id="opts"></div><div class="row"><button data-go="credits">Credits</button><button id="replay">Replay the lesson</button><button id="wipe">Reset progress</button></div><p id="perf"></p></section>
+<section id="credits" class="sheet" hidden></section>
+<section id="paused" class="panel" hidden><h2>Paused</h2><ol id="pgoals" class="goals"></ol><div class="row"><button id="resume" class="main">Keep riding</button><button id="redo">Start over</button><button data-go="settings">Settings</button><button class="home">Leave the road</button></div></section>
+<section id="over" class="panel" hidden>
+  <h2 id="otitle"></h2><p id="osub"></p>
+  <div id="ocols"><ol id="ogoals" class="goals"></ol><dl id="ostats"></dl><dl id="ocash"></dl></div>
+  <p id="onews"></p>
+  <div class="row"><button id="again" class="main"></button><button id="onward"></button><button id="top">From the top</button><button data-go="garage">Garage</button><button data-go="roads">Roads</button></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

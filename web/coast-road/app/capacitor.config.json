@@ -1,0 +1,8 @@
+{
+  "appId": "com.coastroad.game",
+  "appName": "Coast Road",
+  "webDir": "www",
+  "backgroundColor": "#15191b",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false },
+  "android": { "allowMixedContent": false }
+}

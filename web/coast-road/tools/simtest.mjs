@@ -1,0 +1,5 @@
+import{createRide,autopilot}from'./game/js/sim.js';import{curvature,roadY,height,place}from'./game/js/world.js';
+let ok=0,R={};let ex;for(let s=1;s<=60;s++){const g=createRide(s);let n=0;while(g.state=='ride'&&n++<120*200)g.step(1/120,autopilot(g));if(g.state=='done')ok++;else R[g.why]=(R[g.why]||0)+1;if(s<4)console.log(s,g.state,g.why,'time',g.time.toFixed(1),'top mph',(g.top*2.237).toFixed(0),'score',g.score|0,'passes',g.passes,'at',g.s|0)}
+console.log('autopilot finished',ok,'/60',R);
+for(const[n,i]of[['no input',{steer:0}],['tuck only',{steer:0,tuck:1}],['full right',{steer:1}],['full slide',{steer:0,slide:1}]]){const g=createRide(2);let k=0;while(g.state=='ride'&&k++<120*30)g.step(1/120,i);console.log(n,g.state,g.why,'t',g.time.toFixed(1),'s',g.s|0,'mph',(g.v*2.237).toFixed(0))}
+let mk=0,mj=0;for(let s=0;s<1250;s++){mk=Math.max(mk,Math.abs(curvature(s)));mj=Math.max(mj,Math.abs(roadY(s+1)-roadY(s)));const[x,z]=place(s,4.5);if(!isFinite(height(x,z)))throw s}console.log('tightest bend radius',(1/mk).toFixed(0),'m, steepest',(mj*100).toFixed(1)+'%');
