@@ -3,7 +3,7 @@
 import argparse, math
 from shape import *
 A = argparse.ArgumentParser(); A.add_argument("--quick", action="store_true"); A.add_argument("--build", default="/tmp/cold-haul"); A = A.parse_args(); B = Path(A.build); B.mkdir(exist_ok=True, parents=True)
-SG = json.loads((HERE / "signs.json").read_text()); UV = {k: (x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024) for k, (x, y, w, h) in SG.items()}; WQ = np.array([[16 / 1024, 1 - 16 / 1024]] * 4)
+SG = json.loads((HOME / "signs.json").read_text()); UV = {k: (x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024) for k, (x, y, w, h) in SG.items()}; WQ = np.array([[16 / 1024, 1 - 16 / 1024]] * 4)
 CREAM, GREY, DARK, BLACK, ORANGE, STEEL = "#aba594", "#666b6d", "#34383b", "#141618", "#b84c17", "#8d9194"
 def lamp(s, c, size, col, p, r=None): s.box(c, size, rgb(col, 1.0), "sign", r, bevel=0, worn=False, glow=p, uv=WQ)
 def beam(s, p, q, w=.2, d=.2, col=DARK, **k):

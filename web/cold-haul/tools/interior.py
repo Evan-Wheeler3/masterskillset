@@ -3,7 +3,7 @@
 import argparse, math
 from shape import *
 A = argparse.ArgumentParser(); A.add_argument("--quick", action="store_true"); A.add_argument("--shapes", action="store_true"); A.add_argument("--only"); A.add_argument("--build", default="/tmp/cold-haul"); A = A.parse_args(); B = Path(A.build); B.mkdir(exist_ok=True, parents=True)
-SG = json.loads((HERE / "signs.json").read_text()); UV = {k: (x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024) for k, (x, y, w, h) in SG.items()}; WQ = np.array([[(UV["white"][0] + UV["white"][2]) / 2, (UV["white"][1] + UV["white"][3]) / 2]] * 4)
+SG = json.loads((HOME / "signs.json").read_text()); UV = {k: (x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024) for k, (x, y, w, h) in SG.items()}; WQ = np.array([[(UV["white"][0] + UV["white"][2]) / 2, (UV["white"][1] + UV["white"][3]) / 2]] * 4)
 CREAM, GREY, DARK, BLACK, ORANGE, STEEL, RED, BLUE = "#b3ad9d", "#6f7476", "#34383b", "#16181a", "#c4551a", "#8d9194", "#8e2a20", "#3b5a70"
 PORT, STAR, AFT, BOW = turn(y=math.pi / 2), turn(y=-math.pi / 2), np.eye(3), turn(y=math.pi)
 L = dict(solids=[], screens={}, spots={}, slots=dict(port=[], starboard=[], cold=[], intake=[]), props=[], pods={}, doors=[], lamps=[])
