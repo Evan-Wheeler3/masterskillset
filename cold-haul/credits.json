@@ -1,0 +1,338 @@
+[
+ {
+  "file": "sounds/hum.mp3",
+  "as": "loop",
+  "name": "Sci-Fi Computer Room Ambience",
+  "by": "Qvantor",
+  "license": "CC0",
+  "source": "https://freesound.org/s/883500/"
+ },
+ {
+  "file": "sounds/step1.mp3",
+  "as": "effect",
+  "name": "Boots_On_Hollow_Metal_Deep_10",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778408/"
+ },
+ {
+  "file": "sounds/step2.mp3",
+  "as": "effect",
+  "name": "Boots_On_Hollow_Metal_Deep_08",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778406/"
+ },
+ {
+  "file": "sounds/step3.mp3",
+  "as": "effect",
+  "name": "Boots_On_Hollow_Metal_Deep_14",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778412/"
+ },
+ {
+  "file": "sounds/step4.mp3",
+  "as": "effect",
+  "name": "Boots_On_Hollow_Metal_Deep_13",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778411/"
+ },
+ {
+  "file": "sounds/radio.mp3",
+  "as": "effect",
+  "name": "Radio Sign Off / Squelch",
+  "by": "JovianSounds",
+  "license": "CC0",
+  "source": "https://freesound.org/s/524205/"
+ },
+ {
+  "file": "sounds/hiss.mp3",
+  "as": "effect",
+  "name": "Steam/hiss",
+  "by": "wubitog",
+  "license": "CC0",
+  "source": "https://freesound.org/s/234782/"
+ },
+ {
+  "file": "sounds/breaker.mp3",
+  "as": "effect",
+  "name": "Breaker Switch",
+  "by": "ZapertyHD",
+  "license": "CC0",
+  "source": "https://freesound.org/s/465696/"
+ },
+ {
+  "file": "sounds/ratchet.mp3",
+  "as": "effect",
+  "name": "Ratchet Wrench Fast Multiple",
+  "by": "Rudmer_Rotteveel",
+  "license": "CC0",
+  "source": "https://freesound.org/s/591529/"
+ },
+ {
+  "file": "sounds/clamp.mp3",
+  "as": "effect",
+  "name": "MechanicalClamp.wav",
+  "by": "Skullsmasha",
+  "license": "CC0",
+  "source": "https://freesound.org/s/123253/"
+ },
+ {
+  "file": "tex/panel_c.webp",
+  "name": "Blue Metal Plate",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/blue_metal_plate"
+ },
+ {
+  "file": "tex/tread_c.webp",
+  "name": "Metal Plate",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/metal_plate"
+ },
+ {
+  "file": "tex/rust_c.webp",
+  "name": "Rusty Metal 04",
+  "by": "Amal Kumar",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rusty_metal_04"
+ },
+ {
+  "file": "tex/soft_c.webp",
+  "name": "Fabric Leather 01",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/fabric_leather_01"
+ },
+ {
+  "file": "tex/cloth_c.webp",
+  "name": "Hessian 380",
+  "by": "colormass, Rico Cilliers",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/hessian_380"
+ },
+ {
+  "file": "tex/crag_c.webp",
+  "name": "Rock Boulder Dry",
+  "by": "Dimitrios Savva, Rico Cilliers",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rock_boulder_dry"
+ },
+ {
+  "file": "tex/grit_c.webp",
+  "name": "Moon Macro 01",
+  "by": "Greg Zaal, Jenelle van Heerden, Rico Cilliers, Dario Barresi",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_macro_01"
+ },
+ {
+  "file": "tex/dust_c.webp",
+  "name": "Moon 02",
+  "by": "Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_02"
+ },
+ {
+  "file": "sounds/clank1.mp3",
+  "as": "effect",
+  "name": "Metallic Clank 1.wav",
+  "by": "HenKonen",
+  "license": "CC0",
+  "source": "https://freesound.org/s/682148/"
+ },
+ {
+  "file": "models/moon-rock-02.glb",
+  "as": "far",
+  "name": "Moon Rock 02",
+  "by": "Rico Cilliers, Greg Zaal, Jenelle van Heerden",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_rock_02"
+ },
+ {
+  "file": "models/moon-rock-04.glb",
+  "as": "far",
+  "name": "Moon Rock 04",
+  "by": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_rock_04"
+ },
+ {
+  "file": "models/moon-rock-06.glb",
+  "as": "far",
+  "name": "Moon Rock 06",
+  "by": "Greg Zaal, Jenelle van Heerden, Rico Cilliers",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_rock_06"
+ },
+ {
+  "file": "models/moon-rock-07.glb",
+  "as": "far",
+  "name": "Moon Rock 07",
+  "by": "Greg Zaal, Rico Cilliers, Jenelle van Heerden",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/moon_rock_07"
+ },
+ {
+  "file": "models/vintage-spacecraft-instrument.glb",
+  "as": "prop",
+  "name": "Vintage Spacecraft Instrument",
+  "by": "Michał Wiśniewski",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/vintage_spacecraft_instrument"
+ },
+ {
+  "file": "models/metal-tool-chest.glb",
+  "as": "prop",
+  "name": "Metal Tool Chest",
+  "by": "Yann Kervran, John Hutcheson",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/metal_tool_chest"
+ },
+ {
+  "file": "models/modified-thermos.glb",
+  "as": "prop",
+  "name": "Modified Thermos",
+  "by": "Alex Weber",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/modified_thermos"
+ },
+ {
+  "file": "models/bench-vice-01.glb",
+  "as": "prop",
+  "name": "Bench Vice 01",
+  "by": "Yann Kervran, Antanas Kep",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/bench_vice_01"
+ },
+ {
+  "file": "models/industrial-storage-cart.glb",
+  "as": "prop",
+  "name": "Industrial Storage Cart",
+  "by": "Jule Bielitz",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/industrial_storage_cart"
+ },
+ {
+  "file": "models/long-life-food.glb",
+  "as": "prop",
+  "name": "Long Life Food",
+  "by": "Mia Pecina Zorko",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/long_life_food"
+ },
+ {
+  "file": "models/plastic-crate-03.glb",
+  "as": "prop",
+  "name": "Plastic Crate 03",
+  "by": "Pacific Penguin",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/plastic_crate_03"
+ },
+ {
+  "file": "models/hull.glb",
+  "as": "hero",
+  "name": "Cold Haul: hull",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/depot.glb",
+  "as": "hero",
+  "name": "Cold Haul: depot",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/door.glb",
+  "as": "prop",
+  "name": "Cold Haul: door",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/lid.glb",
+  "as": "prop",
+  "name": "Cold Haul: lid",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/canister.glb",
+  "as": "prop",
+  "name": "Cold Haul: canister",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/wheel.glb",
+  "as": "prop",
+  "name": "Cold Haul: wheel",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/lever.glb",
+  "as": "prop",
+  "name": "Cold Haul: lever",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/fore1.glb",
+  "as": "hero",
+  "name": "Cold Haul: fore1",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/fore2.glb",
+  "as": "hero",
+  "name": "Cold Haul: fore2",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/fore3.glb",
+  "as": "hero",
+  "name": "Cold Haul: fore3",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/aft1.glb",
+  "as": "hero",
+  "name": "Cold Haul: aft1",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/aft2.glb",
+  "as": "hero",
+  "name": "Cold Haul: aft2",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/suit.glb",
+  "as": "hero",
+  "name": "Working suit, on the Universal Animation Library figure",
+  "by": "This repository; figure and moves by Quaternius",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/universal-animation-library"
+ }
+]
