@@ -5,6 +5,7 @@ __pycache__/
 /web/arena/build/
 /web/jet/build/
 /web/library/build/
+/web/mirage/build/
 node_modules
 downloads/
 web/portrait/vendor/
