@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mayfly fishing</title>
+<meta name="claude:search" content="Mayfly is a cosy open-world fly fishing game in a low-poly valley of creeks, rivers, a lake, a marsh and the sea. The player walks, wades and paddles, ties flies from parts, casts and fights fish, fills a fish log, sets traps, cooks, sells at a market stall and builds a camp. Soft evening light, 3D, deep green panels. Also called a fishing simulator or free-roam fishing sandbox.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="title" data-fish="idle">
+<canvas id="view" aria-label="The valley"></canvas>
+<div id="touch" aria-hidden="true"><i id="stick"><b></b></i></div>
+<div id="hud">
+  <div id="tl"><div id="stat"><span id="wx"></span><b id="time"></b></div><div class="purse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffd166"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d99a2b" stroke-width="1.8"/></svg><b id="coin">0</b></div><div class="purse" title="Valley care"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 3 9 7 5c2.500 1.500 4 3 5 6 1-3 2.500-4.500 5-6 4 4 3 10-5 16z" fill="#8fd694"/></svg><b id="carev">0</b></div><button id="menu" data-do="menu" aria-label="Journal and menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500C7 4 10 4.500 12 6c2-1.500 5-2 8-.5V19c-3-1.500-6-1-8 .5-2-1.500-5-2-8-.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v13" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  <button id="note" data-do="tab notes" hidden><b></b><p></p></button>
+  <div id="buffs"></div>
+  <div id="gains"></div>
+  <div id="fly"></div>
+  <div id="keys"></div>
+  <div id="prompt" hidden></div>
+  <div id="fight" hidden><div id="lean" data-s="l"><span></span><p id="fmsg"></p><span></span></div><div class="tb"><i id="ten"></i></div><div class="sb"><i id="stam"></i></div><small>Strain above, strength below. <b id="fdist"></b></small></div>
+  <div id="bang" hidden>!</div>
+  <div id="cross"></div>
+</div>
+<div id="tbtns"><button id="tmend">Mend</button><button id="treel">Reel in</button><button id="act">Cast</button></div>
+<div id="zone"></div>
+<div id="toasts" role="status"></div>
+<div id="place" hidden></div>
+<section id="card" hidden></section>
+<section id="panel" tabindex="-1" role="dialog" aria-label="Game menu" hidden></section>
+<main id="title"><h1>Mayfly</h1><p>A valley of quiet water, and all the time in the world.</p><div id="load"><i></i></div><p id="loadt">Filling the rivers</p><div class="row" id="start" hidden><button class="go" id="go" data-do="play">Go fishing</button><button id="anew" data-do="fresh" hidden>New valley</button><button class="warn on" id="sure" data-do="wipe" hidden>Erase the old one and start</button></div><p id="fail" hidden></p></main>
+<div id="fade"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
