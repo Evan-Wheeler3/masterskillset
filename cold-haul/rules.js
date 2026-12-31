@@ -3,14 +3,14 @@
 import { Quaternion, Vector3 } from '../kit/three-0.180.0/three.module.min.js';
 export const ORE = {
   iron: { name: 'Nickel-iron', mass: 420, pay: 90, from: 3, color: '#a8a49b' },
-  plat: { name: 'Platinum group', mass: 310, pay: 340, from: 2, color: '#d9b45a' },
+  loam: { name: 'Loam', mass: 310, pay: 340, from: 2, color: '#b07a44' },
   ice: { name: 'Water ice', mass: 160, pay: 130, from: 2, color: '#8fc7e6', cold: true },
 };
 export const RULES = {
   speed: 46, boost: 150, push: 9, side: 6, turn: [.5, .5, .75], grip: .85, reach: 170, lock: .1, scoop: 130, intake: 4, walk: 1.45, hurry: 2.7, body: .27,
   heat: .3, cool: .2, band: [.52, .84], crack: 6.5, wear: { scrubber: 1 / 900, coolant: 1 / 1100, drill: 1 / 260 }, fix: { scrubber: 3.2, coolant: 2.6, breakers: 1.8, drill: 4 }, warn: .35, melt: 1 / 240,
 };
-export const CONTRACTS = [{ iron: 3, plat: 2, ice: 2 }, { iron: 5, plat: 2, ice: 3 }, { iron: 6, plat: 4, ice: 3 }, { iron: 7, plat: 5, ice: 4 }];
+export const CONTRACTS = [{ iron: 3, loam: 2, ice: 2 }, { iron: 5, loam: 2, ice: 3 }, { iron: 6, loam: 4, ice: 3 }, { iron: 7, loam: 5, ice: 4 }];
 export const UPGRADES = { beam: { name: 'Tighter beam', note: 'Rock cracks a third faster', cost: 700 }, thrust: { name: 'New thruster valves', note: 'Quicker to start and to stop', cost: 800 }, scoop: { name: 'Longer scoop field', note: 'Pulls ore in from twice as far', cost: 600 }, coffee: { name: 'Better coffee', note: 'Halloran will notice', cost: 150 } };
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -34,12 +34,12 @@ const BOWLS = (() => { const r = dice(88), out = []; for (let i = 0; i < 46; i++
 // ---- The rooms, for walking: [from, to, half the width]
 export const ROOMS = [['cockpit', -11.6, -8.3, 1.78], ['hab', -8.3, -1.6, 2.18], ['cryo', -1.6, 2.4, 2.18], ['cargo', 2.4, 13.4, 3.85], ['engine', 13.4, 18.9, 2.68]];
 export const roomAt = z => ROOMS.find(r => z < r[2])?.[0] || 'engine';
-const RIGHT = { iron: ['port', 'starboard'], plat: ['port', 'starboard'], ice: ['cold'] };
+const RIGHT = { iron: ['port', 'starboard'], loam: ['port', 'starboard'], ice: ['cold'] };
 
 export class Haul {
   constructor(layout, saved = {}) {
     this.L = layout; this.trip = saved.trip || 0; this.money = saved.money || 0; this.owned = saved.owned || []; this.phase = saved.phase || 'work'; this.time = saved.time || 0; this.facts = saved.facts || {}; this.events = [];
-    this.systems = { scrubber: .82, coolant: .74, breakers: 1, drill: .9, ...saved.systems }; this.cargo = saved.cargo || []; this.next = saved.next || 1; this.trips = 0; this.fuse = 200 + 160 * dice(this.trip + 3)(); this.contract = CONTRACTS[Math.min(this.trip, CONTRACTS.length - 1)];
+    this.systems = { scrubber: .82, coolant: .74, breakers: 1, drill: .9, ...saved.systems }; this.cargo = (saved.cargo || []).map(c => c.kind === 'plat' ? { ...c, kind: 'loam' } : c); this.next = saved.next || 1; this.trips = 0; this.fuse = 200 + 160 * dice(this.trip + 3)(); this.contract = CONTRACTS[Math.min(this.trip, CONTRACTS.length - 1)];
     this.me = { x: -.75, z: .75, vx: 0, vz: 0, yaw: -Math.PI / 2, pitch: 0, seat: false, carry: null, ...saved.me }; if (this.me.carry) this.me.carry = this.cargo.find(c => c.id === this.me.carry) || null; this.mate = { x: -.3, z: -3.6, yaw: 0, job: 'rest', act: 'idle', wait: 6, at: 'table', carry: null, path: [], speed: 0, ...saved.mate, carry: null, path: [] }; for (const c of this.cargo) if (c.at === 'mate') this.place(c, 'intake', true);
     this.fly = { p: V(0, 0, 0), q: new Quaternion(), v: V(), w: V(), ...null }; this.beam = { on: false, heat: 0, hit: null, to: V(), lock: null }; this.chunks = []; this.fixing = 0; this.say = null; this.enter(saved.phase === 'approach' || saved.phase === 'docked' ? 'depot' : 'belt', saved.broken); if (saved.phase === 'docked') this.fly.p.set(0, 2.45, 0);
   }
@@ -53,7 +53,7 @@ export class Haul {
     if (place === 'depot') { f.p.set(120, 240, 1150); f.q.setFromAxisAngle(V(0, 1, 0), .1); return; }
     f.p.set(0, 0, 0); f.q.set(0, 0, 0, 1); const r = dice(this.trip * 991 + 41), gap = 60;
     for (let i = 0; i < 26; i++) for (let k = 0; k < 60; k++) { const size = i < 3 ? 62 + r() * 30 : 34 + 105 * r() ** 2.2, far = i < 3 ? 250 + i * 150 : 420 + 1900 * Math.sqrt(r()), a = i < 3 ? [-1.68, -1.12, -2.05][i] : r() * 6.283, p = V(Math.cos(a) * far, (r() - .5) * (i < 3 ? 60 : far * .34), Math.sin(a) * far); if (this.rocks.some(o => o.p.distanceTo(p) < (o.size + size) * 1.5 + gap)) continue; this.rocks.push({ id: i, p, size, shape: i % SHAPES, q: new Quaternion(r() - .5, r() - .5, r() - .5, r() - .5).normalize() }); break; }
-    const kinds = ['iron', 'ice', 'plat']; this.rocks.slice(0, 14).forEach((o, i) => { const n = i < 3 ? 2 : 1 + (r() * 2.4 | 0); for (let j = 0; j < n; j++) { const kind = i < 3 ? kinds[i] : kinds[(i + j * 2) % 3], to = t1.copy(f.p).sub(o.p).normalize(); let d; for (let k = 0; k < 40; k++) { d = V(r() - .5, r() - .5, r() - .5).normalize(); if (d.dot(to) > (i < 3 ? .75 : -.2) && !this.deposits.some(x => x.rock === o && x.d.dot(d) > .9)) break; } const l = d.clone().applyQuaternion(tq.copy(o.q).invert()), s = surface(o.shape, l.x, l.y, l.z) * o.size; this.deposits.push({ id: this.deposits.length, rock: o, kind, d, l, p: d.clone().multiplyScalar(s).add(o.p), size: 3.6 + r() * 2, crack: 0, left: true, seen: i < 3 }); } }); for (const i of broken || []) if (this.deposits[i]) this.deposits[i].left = false;
+    const kinds = ['iron', 'ice', 'loam']; this.rocks.slice(0, 14).forEach((o, i) => { const n = i < 3 ? 2 : 1 + (r() * 2.4 | 0); for (let j = 0; j < n; j++) { const kind = i < 3 ? kinds[i] : kinds[(i + j * 2) % 3], to = t1.copy(f.p).sub(o.p).normalize(); let d; for (let k = 0; k < 40; k++) { d = V(r() - .5, r() - .5, r() - .5).normalize(); if (d.dot(to) > (i < 3 ? .75 : -.2) && !this.deposits.some(x => x.rock === o && x.d.dot(d) > .9)) break; } const l = d.clone().applyQuaternion(tq.copy(o.q).invert()), s = surface(o.shape, l.x, l.y, l.z) * o.size; this.deposits.push({ id: this.deposits.length, rock: o, kind, d, l, p: d.clone().multiplyScalar(s).add(o.p), size: 3.6 + r() * 2, crack: 0, left: true, seen: i < 3 }); } }); for (const i of broken || []) if (this.deposits[i]) this.deposits[i].left = false;
   }
 
   // ---- Flying. c: { x, y stick; roll; go, side, lift; stop, fast }

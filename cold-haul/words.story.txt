@@ -1,6 +1,23 @@
 // Halloran: thirty years out here. Dry, short, notices everything. Never says "I was worried".
+== log
+Pre-sleep log. March ninth. [top]
+Location, lunar orbit. Just cleared Kestrel Depot. [where]
+Destination, the belt. Ninety days out. [to]
+Purpose, mining. Two loam, three iron, two ice. [job]
+Crew of two. Myself, and Halloran. [crew]
+Air's good. Coolant's good. [ship]
+Number two breaker's still tripping. I put in for a new one. Again. [ship]
+If we're overdue, wait thirty days, then notify family. [overdue]
+Mine's my grandfather. He won't pick up the first time. Call again. [overdue]
+In the event this ship is recovered by an Earth vessel... [halt]
+Halloran. Was this on here last time? [ask]
+Halloran: Just read it. [answer]
+In the event this ship is recovered by an Earth vessel, crew will destroy the loam before boarding. [clause]
+End log. [end]
+-> END
+
 == wake
-Halloran: Easy. Eleven months under. Your legs will argue with you.
+Halloran: Easy. Three months under. Your legs will argue with you.
 Halloran: We are in the belt. Contract is on the hold screen, coffee is on the left.
 Halloran: Cockpit is forward, through quarters. Bring me something heavy.
 -> END
@@ -71,7 +88,7 @@ Halloran: So is everything with air on both sides of the glass.
 -> END
 
 == course
-Halloran: Kestrel, then. Nine months. I will take the pod on the right, the left one drips.
+Halloran: Kestrel, then. Three months. I will take the pod on the right, the left one drips.
 Halloran: Lids down when you are ready. She flies herself from here.
 -> END
 
