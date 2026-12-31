@@ -1,0 +1,730 @@
+{
+ "nashville": {
+  "hide": ["Nashville"],
+  "rename": {"East": "East Nashville"},
+  "title": "Nashville",
+  "lat": 36.1622,
+  "lon": -86.7785,
+  "detail": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "half": 12288,
+    "level": 5
+   },
+   {
+    "at": [
+     0,
+     0
+    ],
+    "half": 6144,
+    "level": 6
+   },
+   {
+    "at": [
+     0,
+     0
+    ],
+    "half": 3072,
+    "level": 7
+   },
+   {
+    "at": [
+     0,
+     0
+    ],
+    "half": 1536,
+    "level": 8
+   },
+   {
+    "at": [
+     -3135,
+     -1391
+    ],
+    "half": 1100,
+    "level": 7
+   },
+   {
+    "at": [
+     -3135,
+     -1391
+    ],
+    "half": 380,
+    "level": 8
+   },
+   {
+    "at": [
+     7700,
+     4900
+    ],
+    "half": 1500,
+    "level": 6
+   },
+   {
+    "at": [
+     7700,
+     4900
+    ],
+    "half": 700,
+    "level": 7
+   },
+   {
+    "at": [
+     9500,
+     -4300
+    ],
+    "half": 3000,
+    "level": 6
+   },
+   {
+    "at": [
+     9700,
+     -3500
+    ],
+    "half": 700,
+    "level": 7
+   },
+   {
+    "at": [
+     1160,
+     -3560
+    ],
+    "half": 500,
+    "level": 7
+   }
+  ],
+  "replace": [
+   {
+    "at": [
+     126,
+     -9
+    ],
+    "r": 15,
+    "min": 3000
+   },
+   {
+    "at": [
+     -3135,
+     -1391
+    ],
+    "r": 20,
+    "min": 1500
+   },
+   {
+    "at": [
+     -517,
+     402
+    ],
+    "r": 20,
+    "min": 500
+   },
+   {
+    "at": [
+     652,
+     473
+    ],
+    "r": 60,
+    "min": 2000
+   },
+   {
+    "at": [
+     882,
+     628
+    ],
+    "r": 40,
+    "min": 9000
+   }
+  ],
+  "fix": [
+   {
+    "at": [
+     -133,
+     -197
+    ],
+    "r": 15,
+    "min": 2000,
+    "h": 118,
+    "style": 3
+   },
+   {
+    "at": [
+     -52,
+     129
+    ],
+    "r": 15,
+    "style": 2,
+    "color": "#d9d2c2"
+   },
+   {
+    "at": [
+     47,
+     72
+    ],
+    "r": 15,
+    "style": 3,
+    "color": "#3f4c55"
+   },
+   {
+    "at": [
+     288,
+     -378
+    ],
+    "r": 15,
+    "style": 3,
+    "color": "#8fb0c4"
+   },
+   {
+    "at": [
+     339,
+     -210
+    ],
+    "r": 15,
+    "style": 3,
+    "color": "#5f8790"
+   },
+   {
+    "at": [
+     -149,
+     172
+    ],
+    "r": 12,
+    "style": 2,
+    "color": "#c9b7a6"
+   },
+   {
+    "at": [
+     1,
+     -106
+    ],
+    "r": 12,
+    "style": 1,
+    "color": "#8f4f3e",
+    "h": 21
+   },
+   {
+    "at": [
+     1,
+     -336
+    ],
+    "r": 20,
+    "min": 5000,
+    "style": 4,
+    "h": 30,
+    "color": "#c8ccd0"
+   }
+  ],
+  "satellite": [
+   "S2C_16SEF_20261018_0_L2A",
+   "S2C_16SDF_20261018_0_L2A",
+   "S2C_16SEE_20261018_0_L2A",
+   "S2C_16SDE_20261018_0_L2A"
+  ],
+  "landmarks": [
+   {
+    "name": "Batman Building",
+    "at": [
+     138,
+     23
+    ],
+    "h": 190
+   },
+   {
+    "name": "Nissan Stadium",
+    "at": [
+     646,
+     480
+    ],
+    "h": 50
+   },
+   {
+    "name": "New Nissan Stadium",
+    "at": [
+     884,
+     615
+    ],
+    "h": 62
+   },
+   {
+    "name": "Tennessee State Capitol",
+    "at": [
+     -517,
+     402
+    ],
+    "h": 66
+   },
+   {
+    "name": "Ryman Auditorium",
+    "at": [
+     1,
+     -106
+    ],
+    "h": 24
+   },
+   {
+    "name": "Bridgestone Arena",
+    "at": [
+     1,
+     -336
+    ],
+    "h": 34
+   },
+   {
+    "name": "Country Music Hall of Fame",
+    "at": [
+     216,
+     -447
+    ],
+    "h": 30
+   },
+   {
+    "name": "Music City Center",
+    "at": [
+     6,
+     -594
+    ],
+    "h": 42
+   },
+   {
+    "name": "Schermerhorn Symphony Center",
+    "at": [
+     267,
+     -273
+    ],
+    "h": 20
+   },
+   {
+    "name": "Union Station Hotel",
+    "at": [
+     -562,
+     -555
+    ],
+    "h": 40
+   },
+   {
+    "name": "Frist Art Museum",
+    "at": [
+     -460,
+     -510
+    ],
+    "h": 22
+   },
+   {
+    "name": "Pedestrian Bridge",
+    "at": [
+     562,
+     -3
+    ],
+    "h": 28
+   },
+   {
+    "name": "Municipal Auditorium",
+    "at": [
+     -336,
+     582
+    ],
+    "h": 36
+   },
+   {
+    "name": "First Horizon Park",
+    "at": [
+     -593,
+     1225
+    ],
+    "h": 14
+   },
+   {
+    "name": "Bicentennial Mall",
+    "at": [
+     -800,
+     1000
+    ],
+    "h": 12
+   },
+   {
+    "name": "Parthenon",
+    "at": [
+     -3135,
+     -1391
+    ],
+    "h": 24
+   },
+   {
+    "name": "Vanderbilt Stadium",
+    "at": [
+     -2733,
+     -2040
+    ],
+    "h": 26
+   },
+   {
+    "name": "Kirkland Hall",
+    "at": [
+     -2182,
+     -1556
+    ],
+    "h": 34
+   },
+   {
+    "name": "Belmont Mansion",
+    "at": [
+     -1457,
+     -2953
+    ],
+    "h": 16
+   },
+   {
+    "name": "Fort Negley",
+    "at": [
+     349,
+     -1904
+    ],
+    "h": 14
+   },
+   {
+    "name": "Adventure Science Center",
+    "at": [
+     275,
+     -1743
+    ],
+    "h": 24
+   },
+   {
+    "name": "GEODIS Park",
+    "at": [
+     1134,
+     -3566
+    ],
+    "h": 36
+   },
+   {
+    "name": "Nashville Airport",
+    "at": [
+     9816,
+     -3441
+    ],
+    "h": 30
+   },
+   {
+    "name": "Grand Ole Opry",
+    "at": [
+     7776,
+     4978
+    ],
+    "h": 22
+   },
+   {
+    "name": "Gaylord Opryland",
+    "at": [
+     7559,
+     5506
+    ],
+    "h": 30
+   },
+   {
+    "name": "Opry Mills",
+    "at": [
+     7731,
+     4551
+    ],
+    "h": 18
+   },
+   {
+    "name": "Old State Prison",
+    "at": [
+     -11007,
+     2601
+    ],
+    "h": 26
+   },
+   {
+    "name": "The Hermitage",
+    "at": [
+     14863,
+     5905
+    ],
+    "h": 14
+   },
+   {
+    "name": "Percy Priest Dam",
+    "at": [
+     14528,
+     -476
+    ],
+    "h": 30
+   }
+  ],
+  "bridges": {
+   "John Seigenthaler Pedestrian Bridge": {
+    "style": "truss"
+   },
+   "Korean Veterans Memorial Bridge": {
+    "style": "arch"
+   },
+   "Downtown Loop": {
+    "title": "Interstate bridge"
+   },
+   "Briley Parkway": {
+    "title": "Briley Parkway Bridge"
+   },
+   "Woodland Street": {
+    "title": "Woodland Street Bridge"
+   },
+   "James Robertson Parkway": {
+    "title": "Victory Memorial Bridge"
+   },
+   "Clarksville Pike": {
+    "title": "Clarksville Pike Bridge"
+   },
+   "CSX Nashville Terminal Subdivision": {
+    "style": "truss",
+    "title": "CSX railroad bridge"
+   },
+   "CSX Nashville Terminal Subdivision Radnor Cut-Off": {
+    "style": "truss",
+    "title": "Shelby Park railroad bridge"
+   }
+  },
+  "courses": [
+   {
+    "title": "River run",
+    "note": "Down the Cumberland and under the bridges",
+    "line": "Cumberland River",
+    "from": [
+     4300,
+     100
+    ],
+    "to": [
+     -900,
+     3130
+    ],
+    "every": 520,
+    "h": 9,
+    "over": "river",
+    "gold": 38
+   },
+   {
+    "title": "Broadway dash",
+    "note": "Low between the towers of downtown",
+    "every": 230,
+    "points": [
+     [
+      1300,
+      380,
+      80
+     ],
+     [
+      900,
+      215,
+      60
+     ],
+     [
+      600,
+      90,
+      45
+     ],
+     [
+      368,
+      -22,
+      38
+     ],
+     [
+      170,
+      -108,
+      36
+     ],
+     [
+      -22,
+      -192,
+      36
+     ],
+     [
+      -300,
+      -338,
+      38
+     ],
+     [
+      -592,
+      -492,
+      48
+     ],
+     [
+      -880,
+      -640,
+      62
+     ],
+     [
+      -1060,
+      -420,
+      70
+     ],
+     [
+      -880,
+      -60,
+      66
+     ],
+     [
+      -690,
+      270,
+      80
+     ],
+     [
+      -430,
+      680,
+      70
+     ],
+     [
+      -90,
+      690,
+      60
+     ],
+     [
+      190,
+      440,
+      50
+     ],
+     [
+      340,
+      170,
+      45
+     ],
+     [
+      430,
+      -60,
+      48
+     ],
+     [
+      640,
+      -230,
+      60
+     ],
+     [
+      900,
+      -80,
+      60
+     ],
+     [
+      880,
+      260,
+      80
+     ],
+     [
+      646,
+      480,
+      80
+     ]
+    ],
+    "gold": 43
+   },
+   {
+    "title": "Stadium hop",
+    "note": "Low over five fields, from baseball to soccer",
+    "every": 420,
+    "points": [[-1500, 1700, 60], [-593, 1225, 34], [-336, 582, 58], [240, 480, 50], [646, 480, 42], [884, 615, 74], [1150, 200, 50], [800, -900, 50], [349, -1904, 44], [700, -2900, 45], [1134, -3566, 45], [300, -3900, 60], [-1200, -3200, 50], [-2300, -2500, 50], [-2733, -2040, 42], [-3135, -1391, 50]],
+    "gold": 78
+   },
+   {
+    "title": "Dam and back",
+    "note": "Out to Percy Priest Dam, then home by the Opry",
+    "every": 900,
+    "points": [[8300, -2600, 80], [9816, -3441, 60], [12000, -2600, 60], [13700, -1300, 45], [14528, -476, 40], [14700, 900, 50], [14300, 3200, 55], [14863, 5905, 50], [12600, 6600, 60], [10000, 6000, 60], [7776, 4978, 55], [5600, 3900, 60], [3600, 2100, 60]],
+    "gold": 122
+   },
+   {
+    "title": "Grand tour",
+    "note": "From the Parthenon to the Opry by way of the airport",
+    "every": 1150,
+    "points": [
+     [
+      646,
+      480,
+      110
+     ],
+     [
+      -517,
+      402,
+      120
+     ],
+     [
+      -1900,
+      -300,
+      90
+     ],
+     [
+      -3135,
+      -1391,
+      55
+     ],
+     [
+      -2733,
+      -2040,
+      60
+     ],
+     [
+      -1200,
+      -3300,
+      80
+     ],
+     [
+      1134,
+      -3566,
+      70
+     ],
+     [
+      4500,
+      -4600,
+      110
+     ],
+     [
+      8300,
+      -4900,
+      90
+     ],
+     [
+      9700,
+      -3500,
+      70
+     ],
+     [
+      11000,
+      -600,
+      90
+     ],
+     [
+      9800,
+      3300,
+      90
+     ],
+     [
+      7776,
+      4978,
+      65
+     ],
+     [
+      5200,
+      4300,
+      90
+     ],
+     [
+      3600,
+      1500,
+      90
+     ],
+     [
+      1900,
+      300,
+      110
+     ],
+     [
+      138,
+      130,
+      215
+     ]
+    ],
+    "gold": 185
+   }
+  ],
+  "river": "Cumberland River"
+ }
+}

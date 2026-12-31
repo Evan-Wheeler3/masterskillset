@@ -3,6 +3,7 @@
 __pycache__/
 /web/storeroom/build/
 /web/arena/build/
+/web/jet/build/
 node_modules
 downloads/
 web/portrait/vendor/
