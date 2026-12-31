@@ -116,7 +116,13 @@ void main(){vec2 b=aI.yx*uSpan;vec2 w=mod(b-uCam.xz,uSpan)+uCam.xz-uSpan*.5;floa
 float h=.34+.34*aI.w;vec3 p=position;p.y*=h;p.xz*=.42*(1.+dist*.035);float s=sin(uTime*2.+w.x*.7+w.y)*.05*p.y;vec3 wp=vec3(w.x+p.x+s,y+p.y*keep,w.y+p.z);
 float k=g.b+aI.w*.16;vec3 pc=k<.42?vec3(.98,.93,.98):k<.52?vec3(.62,.40,.92):k<.6?vec3(1.,.80,.16):k<.68?vec3(.98,.42,.50):vec3(.42,.56,.98);vC=aT<.5?vec3(.25,.42,.12):aT<1.5?pc*pc:vec3(.95,.6,.08);vWp=wp;vT=1.;if(keep<.001)wp.y=-999.;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     fragmentShader: `#include <common>\n#include <lights_pars_begin>\nvarying vec3 vC,vWp;${SKY}${FOG}void main(){vec3 c=vC*(ambientLightColor+hemisphereLights[0].skyColor+directionalLights[0].color*(max(uSun.y,.1)*.75+.2))*RECIPROCAL_PI;gl_FragColor=vec4(fogged(c,vWp,cameraPosition),1.);}` })); f.frustumCulled = false; scene.add(f);
-  return { grass: m, flowers: f, span: u.uSpan, density(q) { blade.instanceCount = count * q | 0; fg.instanceCount = fc * q | 0; } };
+  // The shader wraps every tuft around the camera. Doing the same sum here sends only the tufts it can see
+  const lists = [[blade, 0, 1, count, .52], [fg, 1, 0, fc, .5]].map(([g, x, z, n, far]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', a); return { g, x, z, n, far, a, use: n }; }), dir = new THREE.Vector3();
+  const cull = cam => {
+    const S = u.uSpan.value, cx = cam.position.x, cz = cam.position.z; cam.getWorldDirection(dir); const flat = Math.hypot(dir.x, dir.z) || 1e-6, fx = dir.x / flat, fz = dir.z / flat, wide = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, slack = 1.6 + Math.abs(dir.y) * 30 * wide, wrap = v => v - Math.floor(v / S) * S - S / 2;
+    for (const L of lists) { const to = L.a.array, R = (S * L.far) ** 2; let k = 0; for (let i = 0; i < L.use; i++) { const j = i * 4, dx = wrap(A[j + L.x] * S - cx), dz = wrap(A[j + L.z] * S - cz), ahead = dx * fx + dz * fz; if (dx * dx + dz * dz > R || Math.abs(dx * fz - dz * fx) > ahead * flat * wide * 1.05 + slack) continue; to[k] = A[j]; to[k + 1] = A[j + 1]; to[k + 2] = A[j + 2]; to[k + 3] = A[j + 3]; k += 4; } L.g.instanceCount = k / 4; L.a.clearUpdateRanges(); if (k) { L.a.addUpdateRange(0, k); L.a.needsUpdate = true; } }
+  };
+  return { grass: m, flowers: f, span: u.uSpan, cull, density(q) { lists[0].use = count * q | 0; lists[1].use = fc * q | 0; } };
 }
 
 export const waterU = { tScene: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2() }, uSSR: { value: 1 }, uGlass: { value: 0 }, uRing: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, -99, 0)) } };

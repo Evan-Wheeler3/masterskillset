@@ -18,7 +18,7 @@ Every project passes the gate before it goes live. The numbers are in [standards
 | `files` | At most 25 MB in Git, no file over 5 MB |
 | `models` | Every model in `models/` is packed, within its class and credited |
 | `test` | The test named in `project.json` passes |
-| `starts`, `no-errors`, `fits` | On a phone screen it loads, starts, reports no errors and does not scroll sideways |
+| `starts`, `no-errors`, `fits` | On a phone screen it loads, starts, survives six seconds of random taps, drags and keys without an error, and does not scroll sideways |
 | `download` | At most 10 MB before the player can start |
 | `draw-calls`, `triangles`, `textures` | At most 250 draw calls and 1,000,000 triangles a frame, 256 MB of textures |
 | `tap-targets` | Buttons are at least 40 px |

@@ -272,7 +272,9 @@ export class Puppet {
     for (const [k, [par, x, y, z]] of Object.entries(model.bones)) { const o = new T.Bone(); o.wx = V3(x, y, z); o.position.copy(o.wx); if (par) { o.position.sub(this.b[par].wx); this.b[par].add(o); } else this.root.add(o); o.rest = o.position.clone(); this.b[k] = o; list.push(o); }
     this.root.updateMatrixWorld(true); this.skel = new T.Skeleton(list);
     this.mats = [felt({ tile: model.tile, pure: 1 }), felt({ tile: model.tile, defs: ['SHELL'], pure: 1 }), felt({ defs: ['STRAY'], side: T.DoubleSide, pure: 1 })];
-    this.mesh = [model.g, model.shell, model.stray].map((g, i) => { const m = new T.SkinnedMesh(g, this.mats[i]); m.frustumCulled = false; m.castShadow = i === 0; m.receiveShadow = i < 2; this.root.add(m); m.bind(this.skel, new T.Matrix4()); m.renderOrder = i === 1 ? -1 : 0; return m; });
+    this.mesh = [model.g, model.shell, model.stray].map((g, i) => { const m = new T.SkinnedMesh(g, this.mats[i]); m.frustumCulled = false; m.castShadow = i === 0; m.receiveShadow = i < 2; this.root.add(m); m.bind(this.skel, new T.Matrix4()); m.renderOrder = i === 1 ? -1 : 0;
+      if (i) { m.frustumCulled = true; m.boundingSphere = (g.computeBoundingSphere(), g.boundingSphere.clone()); m.boundingSphere.radius = m.boundingSphere.radius * 1.7 + .6; } // room for moving limbs. The skin itself always draws, for its shadow
+      return m; });
     this.root.scale.setScalar(scale);
   }
   flash(v) { for (const m of this.mats) m.own.uFlash.value = v; }
@@ -299,9 +301,19 @@ export class Scatter {
       if (d < hiD && a < this.M.instanceMatrix.count) { this.M.setMatrixAt(a, it.m); this.M.setColorAt(a++, it.c); if (d < this.near * Q.near / 30) near.push([d, it]); }
       else if (this.L) { this.L.setMatrixAt(l, it.m); this.L.setColorAt(l++, it.c); }
     }
-    near.sort((p, q) => p[0] - q[0]); let s = 0; const full = Math.max(3, Math.round(Q.shells * this.shells));
-    for (const [d, it] of near) { const n = d < this.near * .5 ? full : Math.max(3, full >> 1); if (s + n > this.cap) break; for (let i = 0; i < n; i++) { this.S.setMatrixAt(s, it.m); this.S.setColorAt(s, it.c); this.sh.array[s++] = (n - i) / n; } if (this.H && h < this.H.instanceMatrix.count) { this.H.setMatrixAt(h, it.m); this.H.setColorAt(h++, it.c); } }
-    this.sh.needsUpdate = true;
-    for (const [m, n] of [[this.M, a], [this.L, l], [this.S, s], [this.H, h]]) if (m) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+    near.sort((p, q) => p[0] - q[0]); let s = 0; const fuzzy = []; const full = Math.max(3, Math.round(Q.shells * this.shells));
+    for (const [d, it] of near) { const n = d < this.near * .5 ? full : Math.max(3, full >> 1); if (s + n > this.cap) break; s += n; fuzzy.push([it, n, !!this.H && h++ < this.H.instanceMatrix.count]); }
+    this.fuzzy = fuzzy; this.seen = null;
+    for (const [m, n] of [[this.M, a], [this.L, l]]) if (m) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
+  }
+  // Each frame: fuzz only what the camera sees. Rewrites the lists only when that changes
+  view(fr) {
+    if (!this.fuzzy) return; const on = [], b = this.g.boundingSphere; let key = '';
+    for (const [i, f] of this.fuzzy.entries()) { ball.copy(b).applyMatrix4(f[0].m); ball.radius = ball.radius * 1.25 + .6; if (fr.intersectsSphere(ball)) { on.push(f); key += i + ','; } }
+    if (key === this.seen) return; this.seen = key; let s = 0, h = 0;
+    for (const [it, n, stray] of on) { for (let i = 0; i < n; i++) { this.S.setMatrixAt(s, it.m); this.S.setColorAt(s, it.c); this.sh.array[s++] = (n - i) / n; } if (stray) { this.H.setMatrixAt(h, it.m); this.H.setColorAt(h++, it.c); } }
+    const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }; if (s) send(this.sh, s);
+    for (const [m, n] of [[this.S, s], [this.H, h]]) if (m) { m.count = n; m.visible = n > 0; if (n) { send(m.instanceMatrix, n); send(m.instanceColor, n); } }
   }
 }
+const ball = new T.Sphere();

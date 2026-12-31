@@ -222,9 +222,10 @@ function step(raw) {
   U.uHero.value.set(h.x, h.y, h.z); if (live) S.time = (S.time + dt / 660) % 1; sky.set(S.time, h.x, h.y, h.z, dt); land.follow(h.x, h.z); if (hypot(sorted[0] - h.x, sorted[1] - h.z) > 3.5) { sorted = [h.x, h.z]; for (const k in props) props[k].sort(h.x, h.z); }
   dimV += (dimT - dimV) * min(1, raw * 2.5); const G = gradeM.uniforms; G.dim.value = clamp(dimV + (h.down > 1.6 ? (h.down - 1.6) * 1.3 : 0)); G.hurt.value = hurtV * .55 + (S.hp === 1 && live ? .16 + .08 * sin(clock * 5) : 0); G.focus.value = mix(G.focus.value, cam.position.distanceTo(look), .1); if (!live) K.hit = false;
   const here = LANDS.find(L => hypot(L.x - h.x, L.z - h.z) < L.r * .85); if (live) tune(here?.id ?? 'meadow', !!boss || g.foes.some(f => f.state !== 'idle' && !f.dead)); if (live && here !== lastLand) { lastLand = here; if (here) { $('land').textContent = here.name; $('land').classList.add('on'); setTimeout(() => $('land').classList.remove('on'), 3200); } }
+  cam.updateMatrixWorld(); frus.setFromProjectionMatrix(frusM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const k in props) props[k].view(frus);
   if (!window.noDraw) draw();
 }
-let lastLand;
+let lastLand; const frus = new T.Frustum(), frusM = new T.Matrix4();
 
 // ---- Loading
 const wait = (f, t) => new Promise(r => { $('bar').style.transform = `scaleX(${f})`; if (t) $('lt').textContent = t; let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); });

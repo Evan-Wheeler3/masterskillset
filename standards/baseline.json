@@ -18,8 +18,7 @@
   "test"
  ],
  "electrician": [
-  "test",
-  "three"
+  "test"
  ],
  "forge": [
   "download"
@@ -49,10 +48,7 @@
   "triangles"
  ],
  "mayfly": [
-  "no-cdn",
-  "test",
-  "three",
-  "triangles"
+  "test"
  ],
  "mirage": [
   "test"

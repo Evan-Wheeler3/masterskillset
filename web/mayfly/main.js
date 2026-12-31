@@ -86,7 +86,7 @@ function stage() { // the fly on the bench is drawn into the gap in the panel
 }
 function draw() {
   const p = G.player.pos, c = G.cam; c.getWorldDirection(tmp); focus.copy(G.title ? c.position : p).addScaledVector(tmp, 24); G.light.set(G.hour, focus, G.cloud, G.rain); G.night = U.uNight.value; if (G.nv > .01) { G.light.hemi.intensity *= 1 + G.nv * 1.4; } U.uWind.value = .7 + G.cloud * .5 + G.rain * .8; U.uMist.value = (smooth(4.5, 6, G.hour) * smooth(9.5, 6.8, G.hour) * .36 + smooth(19, 21, G.hour) * .14) * (1 - G.cloud * .4) + G.rain * .22; U.uMistY.value = mix(U.uMistY.value, World.level(p.x, p.z) + 1, .02);
-  G.terrain.update(c.position); G.flora.update(c); G.pipe.render(G.scene, c); if (G.ui.open === 'bench') stage();
+  G.terrain.update(c.position); G.flora.update(c); G.grass.cull(c); G.pipe.render(G.scene, c); if (G.ui.open === 'bench') stage();
 }
 function loop(now) { requestAnimationFrame(loop); if (dead || document.hidden || G.manual) return; const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; step(dt); draw(); G.ui.tick(dt); fps = mix(fps, 1 / Math.max(.001, dt), .04); if (!G.S.set.quality && G.time > 6 && !G.title) { slow = fps < 33 ? slow + dt : 0; if (slow > 4 && G.q > 0) { G.autoQ = --G.q; slow = 0; fps = 60; quality(); } } }
 

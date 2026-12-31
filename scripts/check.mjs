@@ -93,6 +93,14 @@ async function browserChecks(b, base, d, p, play) {
     await g.waitForFunction(() => window.__gate.frames > 40, null, { timeout: 30000 }).catch(() => { }); await g.waitForTimeout(2500); const S = await g.evaluate(() => window.__gate);
     await g.screenshot({ path: path.join(shots, `${d}-2.jpg`), type: 'jpeg', quality: 70, timeout: 45000 }).catch(() => { });
     for (const [id, k, v] of [['draw-calls', 'drawCalls', S.maxCalls], ['triangles', 'triangles', Math.round(S.maxTris)], ['textures', 'textureMB', Math.round(S.tex / 1e6)]]) { add(id, v <= lim(p, k), `${v.toLocaleString('en')} (limit ${lim(p, k).toLocaleString('en')})`); out.at(-1).near = v > lim(p, k) * .8; }
+    // Clumsy play: the same random taps, drags and keys every time. Links are left alone. Anything that breaks shows up in no-errors
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyD', 'Enter', 'Escape'];
+    for (const until = Date.now() + 6000; Date.now() < until;) {
+      const x = 10 + rnd() * 370, y = 10 + rnd() * 824, k = rnd();
+      if (k < .5) { if (await g.evaluate(([x, y]) => !document.elementFromPoint(x, y)?.closest('a, input[type=file], label'), [x, y])) await g.touchscreen.tap(x, y); }
+      else if (k < .75) { const t = (type, dx) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y }] }); await t('touchStart', 0); for (let i = 1; i < 5; i++) await t('touchMove', i * 14 * (rnd() < .5 ? -1 : 1)); await t('touchEnd'); }
+      else await g.keyboard.press(keys[rnd() * keys.length | 0], { delay: 30 });
+    }
     const wide = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth); add('fits', wide <= 1, `the page is ${wide} px wider than the phone`);
   } catch (e) { errs.add(e.message.split('\n')[0]); }
   add('no-errors', !errs.size, [...errs].slice(0, 3).join(' | ')); await c.close(); return out;

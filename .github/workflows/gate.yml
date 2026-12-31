@@ -35,7 +35,7 @@ jobs:
       - name: Are the tools themselves sound?
         run: |
           if git diff --name-only "$REF...HEAD" | grep -qE '^(scripts|templates|standards|web/kit)/|gate.yml'; then NODE_PATH=/tmp/pw/node_modules scripts/selftest.sh; fi
-      - run: NODE_PATH=/tmp/pw/node_modules node scripts/check.mjs --changed "$REF" --jobs 2
+      - run: NODE_PATH=/tmp/pw/node_modules node scripts/check.mjs --changed "$REF" --jobs 4
       - run: NODE_PATH=/tmp/pw/node_modules node scripts/video.mjs check --changed "$REF"
       - uses: actions/upload-artifact@v4
         if: always()

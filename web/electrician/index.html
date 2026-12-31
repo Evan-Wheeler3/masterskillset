@@ -20,11 +20,11 @@
 <section id="menu"><h1>Crooked wires</h1><p id="lead">Lay some cable, strip some wire, switch on a light. No rush.</p><div id="rooms"></div><div class="foot"><button id="mute" class="two">Sound off</button><span>A game, not wiring advice. Real repairs need a licensed electrician.</span></div></section>
 <p id="oops" hidden></p>
 <script>addEventListener('error',e=>{const o=document.getElementById('oops');if(e.message){o.hidden=false;o.textContent='Something broke: '+e.message+'. Try reloading the page.'}})</script>
-<script src="three.min.js"></script>
-<script src="kit.js"></script>
-<script src="owner.js"></script>
-<script src="audio.js"></script>
-<script src="room.js"></script>
-<script src="game.js"></script>
+<script type="module">import * as THREE from "../kit/three-0.180.0/three.module.min.js"; window.THREE = THREE;</script>
+<script defer src="kit.js"></script>
+<script defer src="owner.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="room.js"></script>
+<script defer src="game.js"></script>
 </body>
 </html>

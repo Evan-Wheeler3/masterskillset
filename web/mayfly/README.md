@@ -10,6 +10,6 @@ Not on the games site. Its menu entry, for `web/index.html`:
 
 Run it from any static server; there is no build step:
 
-    python3 -m http.server -d web/mayfly
+    python3 -m http.server -d web        # then open http://localhost:8000/mayfly/
 
 `tools/build_assets.py` and `tools/build_audio.sh` recreate the packed models and sounds. `tools/hero.mjs` trims the angler (KayKit Rogue) to the animations the game uses; edit its input path first. Sources and licences are in `assets/credits.json` and `assets/audio/credits.json`, and in the game under Settings. The models by Poly by Google and a few others are CC-BY; the rest is CC0.
