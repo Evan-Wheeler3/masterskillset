@@ -115,6 +115,9 @@ async function browserChecks(b, base, d, p, play, patience = 75000) {
 
 // ---- Run
 if (flag('--guard')) {
+  // Everything has a place: no stray files or folders at the top, and every folder in web/ is a project. videos/ is checked by video.mjs
+  const top = [...new Set(git('ls-files').split('\n').filter(Boolean).map(f => f.split('/')[0]))].filter(f => !LIMITS.layout.top.includes(f)), odd = [...new Set(git('ls-files', 'web').split('\n').filter(Boolean).map(f => f.split('/')[1]))].filter(f => !LIMITS.layout.web.includes(f) && !existsSync(path.join(ROOT, 'web', f, 'project.json')));
+  if (top.length || odd.length) { console.log(`FAIL no place for: ${[...top, ...odd.map(f => `web/${f}`)].join(', ')}. Games go in web/, films in videos/, both with scripts/new_project.mjs; notes in docs/, tools in scripts/`); process.exit(1); }
   let old; try { old = JSON.parse(git('show', `${val('--guard')}:${BASE}`)); } catch { console.log(`${val('--guard')} has no baseline yet`); process.exit(0); }
   const now = existsSync(path.join(ROOT, BASE)) ? read(BASE) : {}, more = Object.entries(now).flatMap(([d, l]) => l.filter(x => !(old[d] || []).includes(x)).map(x => `${d}: ${x}`));
   console.log(more.length ? `FAIL these were added to ${BASE}; fix them instead:\n   ${more.join('\n   ')}` : 'PASS the list of old failures has not grown'); process.exit(more.length ? 1 : 0);

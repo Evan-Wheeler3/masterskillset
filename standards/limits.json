@@ -17,6 +17,10 @@
     "materials": 4,
     "licenses": ["CC0", "CC-BY", "MIT", "own"]
   },
+  "layout": {
+    "top": [".claude", ".github", ".gitignore", "CLAUDE.md", "README.md", "SKILLS.md", "STANDARDS.md", "assets", "demo", "docs", "film", "ios", "scripts", "standards", "templates", "video", "videos", "web"],
+    "web": ["allfour-rooms", "covers", "index.html", "kit"]
+  },
   "sound": {
     "effect": { "seconds": 6, "fileMB": 0.1 },
     "loop": { "seconds": 60, "fileMB": 0.8 },

@@ -29,4 +29,8 @@ sed -i 's/rnd(i + 300) \* 7/Math.random() * 7/' $v/index.html
 want 1 "bad film fails" node scripts/video.mjs check zz-selftest
 mkdir -p $k; printf -- '---\nname: zz-selftest\ndescription: Does a thing. Use when testing.\nmetadata:\n  group: Quality\n  proof: node web/kit/test.mjs\n---\nRun `scripts/not-there.mjs`.\n' > $k/SKILL.md
 want 1 "skill that points at nothing fails" node scripts/skills.mjs check
+mkdir zz-stray; touch zz-stray/a; git add -N zz-stray/a
+want 1 "stray folder fails" node scripts/check.mjs --guard HEAD
+git reset -q zz-stray; rm -r zz-stray
+want 0 "tidy layout passes" node scripts/check.mjs --guard HEAD
 exit $bad

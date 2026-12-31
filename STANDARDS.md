@@ -28,6 +28,18 @@ Every project passes the gate before it goes live. The numbers are in [standards
 Some games have built files that are not in Git. Where they are missing, the gate borrows them from the live site and tests the code that is here. A project
 with `"borrow": false` packs its files differently for the site, so its live copy is measured instead.
 
+## Where things go
+
+| Folder | Holds |
+|---|---|
+| `web/<id>/` | One game or page each. `web/kit/` is the code they share |
+| `videos/<id>/` | One film each |
+| `.claude/skills/` | One craft each |
+| `scripts/`, `templates/`, `standards/`, `docs/` | Tools, starting points, limits, notes |
+| `film/`, `video/`, `demo/`, `ios/`, `assets/` | Older projects and the asset catalogue. Nothing new goes here |
+
+GitHub refuses anything else at the top level, and any folder in `web/` that is not a project. The list is `layout` in `standards/limits.json`.
+
 ## 3D models
 
 | Class | Triangles | Textures | File |
