@@ -2,6 +2,7 @@
  "name": "Cold Haul",
  "about": "Fly, mine and look after an old asteroid hauler, then sleep your way back to the moon that buys the ore.",
  "status": "live",
+ "site": "cold-haul",
  "start": "#go",
  "test": "node web/cold-haul/test.mjs",
  "credits": "credits.json"
