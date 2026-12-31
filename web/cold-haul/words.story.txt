@@ -159,3 +159,189 @@ Halloran: Nothing out that way but the next thousand years. Bring her round.
 == bump
 Halloran: That was a rock.
 -> END
+
+// ==== The second haul. Word reaches the belt late and in pieces
+== news
+Radio: Kestrel notice, forty days old. A deportee from Earth has been moved to the gaol. No name given.
+Radio: Visits are stopped until further notice. Water ration is unchanged.
+Halloran: They sent somebody up here as a punishment. Think about that.
+-> END
+
+== news_later
+Radio: Kestrel notice. The eastern stairs are closed. Residents of the gaol level, stay in.
+Halloran: Since when does the gaol have an eastern anything.
+-> END
+
+== wake_home
+Halloran: Kestrel is not answering. Pad lights are red. I have never seen them red.
+Radio: All craft, hold off. The gaol is open. I say again, the gaol is open.
+Halloran: We have two days of air. Take the chair. We are not holding off.
+-> END
+
+== home
+Radio: This is the committee. We have the Speaker and eleven of her staff. Nine, now.
+Radio: The one Earth threw away has seen their kitchens. They are eating the seed.
+Radio: So the council has seen sense. Every hull on the Moon is called up. Everyone over sixteen, too.
+Radio: Second Wind. You carry a cutting beam. You are listed as a gunship.
+Miner: She is a mining ship.
+Halloran: Not since Tuesday.
+Halloran: The desk still has a line to the blocks. Call your grandfather.
+-> END
+
+== urge
+Halloran: The desk still has a line. Use it while there is somebody on the switch.
+-> END
+
+== call_one
+It rings. It rings for a long time.
+Halloran: Call again.
+-> END
+
+== call_two
+Grandfather: You said ninety days. It is ninety-one.
+Grandfather: They came up the stairs this morning for the Okafor boy. He took his school bag.
+Miner: They want the ship. They want me to fly it.
+Grandfather: My mother was the last one up the ramp of the last ship. She was carrying me.
+Grandfather: They called that running, too.
+Grandfather: Is she fuelled?
+Miner: Yes.
+Grandfather: Then do not tell me where.
+-> END
+
+== goodbye
+Halloran: My sister's lot are in block nine. Somebody ought to be standing on those stairs.
+Halloran: You take her. She pulls to port when she is light. You know that.
+Miner: Come with me.
+Halloran: If there is weather where you stop, stand in it.
+-> END
+
+== flee
+Radio: Second Wind, you are not cleared. Shut down and open your lock.
+Radio: Second Wind. We have your name. We have the block your family is in.
+-> END
+
+== away
+Radio: ...let that one go. There are forty more behind it.
+-> END
+
+// ==== The long sleep. The word in [brackets] is a moment in exile.js
+== exile
+Pre-sleep log. [top]
+Location, leaving. [form]
+Destination. [form]
+Crew of one. [form]
+If we're overdue... [stop]
+End log. [end]
+-> END
+
+== caught
+Voice: It is alive. It is speaking something.
+Voice: Give it a moment. The ear was told this language is dead.
+Warden: Can you follow me now? Good. Hands where they are.
+Warden: You came in under the beam. The beam is not free. Neither is being thawed.
+Warden: Fourteen thousand days. You will work it off on the Net.
+Miner: What year is it?
+Warden: Whose?
+-> END
+
+// ==== The Net. Dray: sixty years a labourer. Talks in prices. Never says "home"
+== dray_first
+Dray: You are the one from the box. They say ten thousand years. You look tired.
+Dray: Three jobs on a shift. A coupling on the bridge, a relay further on, a filter in a house past the hub.
+Dray: Do not talk to the house unless it talks to you. That is a two-day fine.
+* What is that down there? -> dray_down
+* How long have you been here? -> dray_long
+* I will get on with it -> END
+
+== dray_down
+Dray: Ground. It rains there, and whatever is in the rain, you stop getting old. Near enough.
+Dray: We get what is left in the pipes. Up here a year costs you about half a year.
+* So who lives there? -> dray_who
+* Right -> END
+
+== dray_who
+Dray: People who could buy this deck and not notice they had.
+-> END
+
+== dray_long
+Dray: Sixty-one years. I came with money. I had a number in the queue for the ground.
+Dray: It is a good number. I still have it.
+-> END
+
+== dray_shift
+Dray: Coupling, relay, filter. The bridge is the long bit with the view.
+-> END
+
+== dray_plan
+Dray: You are back. New ones usually stop in the middle of the bridge and stare.
+Miner: The filter was brown. I know that brown. I used to dig it.
+Dray: Then you know what it is worth. Keep your voice down.
+Dray: The lift past the hub goes to deck eight. Water crew only. The card sits on the warden's desk.
+Dray: One warden at night, round and round. The water column is wider than you are.
+* Why tell me? -> dray_why
+* What is on deck eight? -> dray_eight
+
+== dray_why
+Dray: Because you did not ask me what it costs.
+Dray: Lie down. They dim the lights at ten.
+-> END
+
+== dray_eight
+Dray: Deck seven, under it. Then six. After that I only know prices.
+Dray: Lie down. They dim the lights at ten.
+-> END
+
+== dray_bed
+Dray: Lie down. You are making the others nervous.
+-> END
+
+== host
+Resident: Oh. It is in the corner. The water tastes of pipe again.
+Resident: Do they let you keep the old face, or is that just how it comes?
+-> END
+
+== host_after
+Resident: Much better. You can go out the way you came.
+-> END
+
+== warden
+Warden: Seven one one four. Eyes on your work. The view is for residents.
+-> END
+
+== shift_leak
+It smells of wet ground. He has never stood on wet ground.
+-> END
+
+== shift_filter
+The old filter comes out brown and heavy. He knows the weight of it.
+-> END
+
+== shift_done
+Speaker: Seven one one four, shift complete. Thirteen thousand, nine hundred and ninety-nine days remain.
+-> END
+
+== night_seen
+Warden: You. Back to your berth. That is two hundred days.
+-> END
+
+== night_beaten
+Warden: Carry him back. Two hundred days, and the cost of carrying.
+-> END
+
+== night_notice
+Warden: Somebody there?
+-> END
+
+== lift_warden
+Warden: That card is not yours.
+-> END
+
+== lift_won
+Miner: No. The ship was.
+-> END
+
+== descent
+Pre-sleep... no. Log. [top]
+Deck nine. Going down. [form]
+Crew of one. [form]
+-> END
