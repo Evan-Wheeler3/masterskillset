@@ -25,6 +25,9 @@ Cheap tricks that look expensive:
 - Many lamps, one real light: move it to the nearest lamp. `web/workshop/main.js` does this with five lamps.
 - Vertex colours: darker near the ground and in corners looks like soft shadow, and is free.
 - Light that never changes: bake it. `web/arena` bakes its light in Blender.
+- Whole rooms: `web/cold-haul/tools` models them in Python, bakes a log light map, and the page photographs each room for its shine. Tune with a bake at
+  512 px and 24 samples (1 minute); the final one takes 20. If light looks like bar codes or lamps glow in the wrong place, the light map places no longer match the
+  model: anything that removes points after packing must renumber them too.
 - Shadows: cover only what is near the player, 1024 px, and use `normalBias` against stripes.
 
 Look at pictures at phone size on every pass. Compare with a photo or painting of the same mood, and name the largest difference.

@@ -1,0 +1,144 @@
+// Halloran: thirty years out here. Dry, short, notices everything. Never says "I was worried".
+== wake
+Halloran: Easy. Eleven months under. Your legs will argue with you.
+Halloran: We are in the belt. Contract is on the hold screen, coffee is on the left.
+Halloran: Cockpit is forward, through quarters. Bring me something heavy.
+-> END
+
+== wake_later
+Halloran: Morning. If you can call it that.
+Halloran: New belt, new list. Same coffee.
+-> END
+
+== wake_depot
+Halloran: That is Kestrel, down there. Lights are on, so somebody still pays the bill.
+Halloran: Take the chair and bring us over the pad. She will settle herself once you are close.
+-> END
+
+== talk
+Halloran: Say it.
+* Sort the hold for me {sorting != yes} -> sort
+* Watch the systems {watching != yes} -> systems
+* You can rest {busy = yes} -> rest
+* How are we doing? -> report
+
+== sort
+~ job = sort
+Halloran: Metals level across A and B, ice in the cold. I have done this once or twice.
+-> END
+
+== systems
+~ job = systems
+Halloran: Engine room it is. She only leaks when nobody is looking.
+-> END
+
+== rest
+~ job = rest
+Halloran: I will be at the table, pretending to read.
+-> END
+
+== report
+-> report_a
+
+== report_a
+Halloran: Air, coolant, breakers, lenses. Four things. Keep them happy and she forgives the rest.
+* How long have you been out here? -> years
+* What will you do with your share? -> share
+* Back to it -> END
+
+== years
+Halloran: Thirty-one years on the calendar. I have been awake for nine of them.
+Halloran: My sister's kids are older than me now. They send pictures. That is the house, over the bunk.
+~ asked_years = yes
+* Would you do it again? -> again
+* I should get back -> END
+
+== again
+Halloran: Ask me when the coffee is better.
+-> END
+
+== share
+Halloran: A door that opens onto weather. That is the whole plan.
+* And after that? -> after
+* Sounds expensive -> dear
+
+== after
+Halloran: Stand in it.
+-> END
+
+== dear
+Halloran: So is everything with air on both sides of the glass.
+-> END
+
+== course
+Halloran: Kestrel, then. Nine months. I will take the pod on the right, the left one drips.
+Halloran: Lids down when you are ready. She flies herself from here.
+-> END
+
+== course_out
+Halloran: Another one? Fine. I had just learned to walk again.
+-> END
+
+== found
+Halloran: Something bright on that rock. Get inside two hundred metres.
+-> END
+
+== first_heat
+Halloran: Hold the heat in the band. Let go when it climbs, or you will boil off the good part.
+-> END
+
+== burst
+Halloran: Clean break. Pull it in before it wanders.
+-> END
+
+== burnt
+Halloran: Too hot. Some of that is a gas now.
+-> END
+
+== first_catch
+Halloran: I hear it in the hopper. It comes out in the hold, in cans.
+-> END
+
+== full
+Halloran: Intake is full. Somebody has to carry some of it.
+-> END
+
+== melting
+Halloran: You have left ice out of the cold locker. It is turning into a puddle we get paid less for.
+-> END
+
+== complete
+Halloran: That is the list filled. Set the course at the nav desk whenever you like.
+-> END
+
+== warn_scrubber
+Halloran: Air is going stale. Filter is in the engine room, port side.
+-> END
+
+== warn_coolant
+Halloran: Coolant is low. The beam will run hot until someone opens the valve.
+-> END
+
+== warn_drill
+Halloran: Lenses are cooked. Fresh ones on the bench, engine room, starboard.
+-> END
+
+== warn_breakers
+Halloran: There go the breakers. Engine room. Mind your shins.
+-> END
+
+== coffee
+Halloran: Better?
+-> END
+
+== landed
+Halloran: Down and still. Hear that? Nothing. Lovely.
+-> END
+
+== edge
+Halloran: Nothing out that way but the next thousand years. Bring her round.
+-> END
+
+== bump
+Halloran: That was a rock.
+-> END

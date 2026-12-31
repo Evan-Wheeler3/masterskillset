@@ -26,3 +26,4 @@ People and their movements: see the animate skill.
 - After packing, look at it in the game at the distance it is seen. If it broke, use the next class up or fix the source; do not raise the limit.
 - Only CC0, CC-BY, MIT and our own work. This repository is public, so nothing from BlenderKit, Fab or a scan of a home.
 - CC-BY needs a visible credit in the game.
+- `pack` joins materials that look the same, whatever their names. If the page swaps in its own materials by name, give each a different roughness first.

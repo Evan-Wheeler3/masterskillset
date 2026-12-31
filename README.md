@@ -35,6 +35,7 @@ Each project has its own folder with its own README. The live ones are at https:
 | Jellyfish in ASCII | [web/jellyfish](web/jellyfish) | `jellyfish` | no |
 | Sketch to shot | [web/storyboard](web/storyboard) | `sketch-to-shot` | yes |
 | Portrait lessons | [web/portrait](web/portrait) | `portrait` | needs `vendor/` |
+| Cold Haul | [web/cold-haul](web/cold-haul) | not published | no |
 
 The menu also links to two games on their own sites: Daily CTP, whose source is in a private repository, and
 Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.

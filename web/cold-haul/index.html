@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cold Haul</title>
+<meta name="description" content="Fly, mine and look after an old asteroid hauler, then sleep your way back to the moon that buys the ore.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../kit/v1/base.css">
+<style>
+:root { --go: #e8a04c; --go-ink: #1b1005; --ink: #ece7db; --panel: rgb(9 11 13 / .74); --dim: #a9a598; }
+body { background: #07090b; color: var(--ink); } h1 { font-size: clamp(46px, 12vw, 104px); line-height: .94; margin: 0; font-weight: 600; letter-spacing: -.02em; } h2 { margin: 0; font-size: 30px; font-weight: 600; } p { margin: 0; max-width: 32em; text-wrap: balance; }
+#title { background: linear-gradient(75deg, rgb(6 8 10 / .86), rgb(6 8 10 / .35) 45%, transparent 70%); align-items: flex-start; justify-content: flex-end; text-align: left; padding: calc(7vmin + var(--t)) calc(7vmin + var(--r)) calc(7vmin + var(--b)) calc(7vmin + var(--l)); } #title .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } #keys { color: var(--dim); font-size: 15px; line-height: 1.6; }
+button { border-radius: 6px; } button.go { border-radius: 6px; } #marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#job { position: absolute; left: calc(18px + var(--l)); top: calc(16px + var(--t)); font-size: 14px; line-height: 1.5; text-shadow: 0 1px 4px #000; } #job b { font-weight: 600; } #job .ok { color: var(--dim); text-decoration: line-through; } #hint { color: var(--go); max-width: 20em; margin-top: 4px; }
+#top { position: absolute; right: calc(8px + var(--r)); top: calc(6px + var(--t)); display: flex; }
+#use { position: absolute; left: 50%; bottom: calc(22% + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgb(8 10 12 / .62); border-radius: 6px; padding: 0 16px 0 8px; font-size: 16px; font-weight: 500; min-height: 46px; white-space: nowrap; } #use i { font-style: normal; font-weight: 700; font-size: 14px; min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 5px; background: conic-gradient(var(--go) var(--k, 0%), rgb(236 231 219 / .22) 0); } #use.no { opacity: .6; } #use.no i { display: none; } #use.no { padding-left: 16px; }
+#say { position: absolute; left: 0; right: 0; bottom: calc(7% + var(--b)); display: grid; justify-items: center; gap: 10px; padding: 0 20px; text-align: center; pointer-events: none; } #line { font-size: clamp(18px, 2.4vw, 23px); line-height: 1.35; max-width: 30em; text-wrap: balance; text-shadow: 0 0 8px #000, 0 1px 3px #000; } #line b { color: var(--go); font-weight: 600; margin-right: .4em; } #choices { display: grid; gap: 6px; pointer-events: auto; } #choices button { background: rgb(8 10 12 / .74); text-align: left; min-height: 44px; font-size: 17px; font-weight: 500; } #choices button:hover { background: rgb(232 160 76 / .28); } #choices kbd { color: var(--go); font: inherit; margin-right: 10px; }
+#touch { display: none; } @media (pointer: coarse) { #touch { display: block; } #use i { display: none; } #use { padding-left: 16px; } } #left, #right { position: absolute; top: 0; bottom: 0; touch-action: none; pointer-events: auto; } #left { left: 0; width: 44%; } #right { right: 0; width: 56%; } #pads { position: absolute; right: calc(16px + var(--r)); bottom: calc(24px + var(--b)); display: grid; gap: 12px; justify-items: end; } #pads button { min-width: 76px; min-height: 60px; background: rgb(8 10 12 / .5); border: 1px solid rgb(236 231 219 / .35); font-size: 15px; } #fire { border-color: var(--go) !important; }
+#card { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: clamp(20px, 3vw, 30px); text-shadow: 0 0 12px #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+#bill .sheet { width: min(460px, 100%); text-align: left; display: grid; gap: 10px; } #bill .sheet div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid rgb(236 231 219 / .16); padding: 5px 0; font-variant-numeric: tabular-nums; } #bill .sum { font-size: 22px; font-weight: 600; } #bill { overflow-y: auto; justify-content: safe center; } #bill .sheet #lines, #bill .sheet #shop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; border: 0; padding: 0; } #bill .sheet #shop { gap: 6px; } @media (max-height: 560px) { #bill .sheet { width: min(780px, 100%); grid-template-columns: 1fr 1fr; column-gap: 28px; } #bill .sheet #lines, #bill .sheet .sum { grid-column: 1; } #bill .sheet #shop { grid-column: 2; grid-row: 1 / 3; } } #shop button { display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left; background: rgb(236 231 219 / .08); font-weight: 500; padding: 8px 14px; } #shop small { display: block; color: var(--dim); font-weight: 400; margin-top: 3px; }
+[hidden] { display: none !important; }
+</style>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
+<link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
+</head>
+<body>
+<canvas class="view" id="view" aria-label="Game view"></canvas>
+<canvas id="marks" aria-hidden="true"></canvas>
+<div class="hud" id="hud" hidden>
+<div id="touch"><div id="left"></div><div id="right"></div><div id="pads"><button id="pull">Pull in</button><button id="fire">Beam</button></div></div>
+<div id="job"><div id="list"></div><div id="hint" role="status"></div></div>
+<div id="top"><button id="eye">View</button><button id="stop">Pause</button></div>
+<button id="use" hidden><i>E</i><span></span></button>
+</div>
+<div id="say" hidden><div id="line" aria-live="polite"></div><div id="choices"></div></div>
+<div id="card"></div>
+<section class="panel" id="title"><h1>Cold Haul</h1><p>Two miners, one old ship, and a belt full of ore eleven months from anywhere.</p><div class="row"><button class="go" id="go" disabled>Loading</button><button id="fresh" hidden>Start over</button><button id="mute">Sound: on</button></div><p id="keys"></p></section>
+<section class="panel" id="paused" hidden><h2>Paused</h2><button class="go" id="on">Keep going</button><button id="quit">Title screen</button><p id="keys2"></p></section>
+<section class="panel" id="bill" hidden><h2>Kestrel Depot</h2><div class="sheet"><div id="lines"></div><div class="sum"><span>In the account</span><span id="money"></span></div><div id="shop"></div></div><button class="go" id="back">Back aboard</button></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
