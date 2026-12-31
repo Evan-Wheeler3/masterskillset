@@ -1,5 +1,7 @@
 # On the Fly
 
+Live at https://evan-wheeler3.github.io/masterskillset/on-the-fly/.
+
 You are a housefly with one day to live, a bucket list, and a very grumpy old man with a swatter. Cross off six of the eight items and the window opens. Three generations of flies share one day; each death lets the next egg inherit a trait.
 
 Everything here is separate from the arena and the storeroom. It reads the shared scripts and assets and changes none of them.
