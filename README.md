@@ -18,6 +18,7 @@ Each project has its own folder with its own README. The live ones are at https:
 | Name | Source | Folder on the site | Build first? |
 |---|---|---|---|
 | Skyray | [web/skyray](web/skyray) | `skyray` | no |
+| Small Hours | [web/small-hours](web/small-hours) | `small-hours` | no |
 | Low Pass | [web/jet](web/jet) | `low-pass` | yes |
 | Strange Skies | [web/strange-skies](web/strange-skies) | `strange-skies` | no |
 | Touchdown | [web/touchdown](web/touchdown) | `touchdown` | no |
@@ -42,8 +43,7 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 ## Not on the games site
 
 [Mirage](web/mirage), [Woolmoor](web/woolmoor), [Dead Even](web/dead-even), [Hako Drift](web/hako-drift), [Mayfly](web/mayfly),
-[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop),
-[Small Hours](web/small-hours)
+[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
 
 ## Everything else
 

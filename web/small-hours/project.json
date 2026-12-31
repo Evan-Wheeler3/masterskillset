@@ -1,7 +1,7 @@
 {
  "name": "Small Hours",
  "about": "A cozy voxel bar on a rainy night. Pour drinks, hear stories, and make the place your own.",
- "status": "draft",
+ "status": "live",
  "start": "#go",
  "test": "node web/small-hours/test.mjs",
  "credits": "none"
