@@ -1,6 +1,9 @@
 ---
 name: make-video
 description: Make, render, finish or check a film, Short or animation in this repository. Use for page-drawn motion graphics and for finishing Blender renders or footage for upload.
+metadata:
+  group: Start and finish
+  proof: scripts/selftest.sh
 ---
 
 # Make a video
@@ -15,3 +18,5 @@ three.js works here too: import it from `/web/kit/three-0.180.0/three.module.min
 For loading, set `film.ready` to a promise.
 
 Films from Blender or a camera: `node scripts/video.mjs finish in.mp4 out.mp4`, then `check out.mp4`.
+
+Sound: `place()` from the music skill inside `film.sound`. Shots and camera: the cutscene skill. Blender: the render-blender skill.

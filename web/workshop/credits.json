@@ -1,0 +1,10 @@
+[
+ {
+  "file": "models/lamplighter.glb",
+  "as": "hero",
+  "name": "Universal Animation Library 1",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/universal-animation-library"
+ }
+]

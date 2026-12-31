@@ -8,7 +8,9 @@
 - This repository is public. Never commit keys, scans of a home, or assets whose licence forbids sharing.
 - Built files and downloads stay out of Git. Each README says how to rebuild them.
 - `web/index.html` and `web/covers/` are the live menu. Publish only with `scripts/publish_pages.sh`, and only when asked.
-- New game or film: `node scripts/new_project.mjs`, never an empty folder. Models only through `scripts/asset.mjs`. Shared code is in `web/kit/v1`;
+- New game or film: `node scripts/new_project.mjs`, never an empty folder. Models only through `scripts/asset.mjs`, recorded sounds only through
+  `scripts/sound.mjs`. Shared code is in `web/kit/v1`;
   live games load it, so what a function there does must not change.
 - Before looking for another tool or library, read `docs/TOOLS.md`.
 - Never read `assets/catalog.json` or anything minified; search with `node scripts/asset.mjs find <words>`.
+- Each craft has a skill: `SKILLS.md`. When you learn something that will help next time, put it there with the grow-skills skill, not in this file.

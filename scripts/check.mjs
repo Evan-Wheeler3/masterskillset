@@ -11,9 +11,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import path from 'node:path';
+import { proof } from '../web/kit/v1/story.js'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Node ignores the proxy unless asked
+if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) process.exit(spawnSync(process.execPath, ['--disable-warning=UNDICI-EHPA', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' } }).status ?? 1);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://evan-wheeler3.github.io/masterskillset/';
 const read = f => JSON.parse(readFileSync(path.join(ROOT, f), 'utf8')), LIMITS = read('standards/limits.json'), BASE = 'standards/baseline.json', INDEX = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
 const args = process.argv.slice(2), VALUED = ['--jobs', '--changed', '--guard'], flag = n => args.includes(n), val = n => args[args.indexOf(n) + 1];
@@ -45,6 +47,9 @@ function statics(d) {
   add('index', INDEX.includes(`web/${d}`), 'README.md has no line for it');
   const models = files.filter(f => f.startsWith(`web/${d}/models/`) && f.endsWith('.glb'));
   if (models.length) { const r = spawnSync('node', ['scripts/asset.mjs', 'check', ...models], { cwd: ROOT, encoding: 'utf8' }); if (r.status === 2) add('models', true, 'not checked. Run: npm ci --prefix scripts', true); else add('models', !r.status, r.stdout.trim().split('\n').filter(l => !l.startsWith('ok')).map(l => l.trim()).join(' ').slice(0, 300)); }
+  const stories = files.filter(f => f.startsWith(`web/${d}/`) && f.endsWith('.story.txt')); if (stories.length) { const wrong = stories.flatMap(f => proof(readFileSync(path.join(ROOT, f), 'utf8'), { called: true }).map(w => `${path.basename(f)} ${w}`)); add('story', !wrong.length, wrong.slice(0, 4).join('; ')); }
+  const sounds = files.filter(f => f.startsWith(`web/${d}/sounds/`) && f.endsWith('.mp3')), book = path.join(dir, 'credits.json');
+  if (sounds.length && existsSync(book)) { const r = spawnSync('node', ['scripts/sound.mjs', 'check', ...sounds], { cwd: ROOT, encoding: 'utf8' }); add('sounds', !r.status, (r.stdout + r.stderr).trim().split('\n').filter(l => !l.startsWith('ok')).map(l => l.trim()).join(' ').slice(0, 300)); }
   const versions = [...new Set([...all.matchAll(/three@(\d+\.\d+\.\d+)/g)].map(m => m[1]))]; for (const f of files.filter(f => /three[^/]*\.js$/.test(f))) { const m = text(f).match(/(?:const [\w$]+|REVISION) ?= ?["'](1\d\d)["']/); if (m) versions.push(`0.${m[1]}.0`); }
   const old = [...new Set(versions)].filter(v => v !== LIMITS.three); add('three', !old.length, `three.js ${old.join(', ')}; the standard is ${LIMITS.three}`);
   const cdn = [...new Set([...all.matchAll(/https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdnjs\.cloudflare\.com)/g)].map(m => m[1]))]; add('no-cdn', !cdn.length, `loads code from ${cdn.join(', ')}; use web/kit instead`);
@@ -61,7 +66,9 @@ const lim = (p, k) => p.limits?.[k]?.max ?? LIMITS.web[k];
 
 // ---- What only a browser can tell
 const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', css: 'text/css', wasm: 'application/wasm', svg: 'image/svg+xml', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', glb: 'model/gltf-binary' };
-const serve = () => new Promise(ok => { const s = createServer((q, r) => { let f = path.join(ROOT, 'web', decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(path.join(ROOT, 'web'))) { r.writeHead(403).end(); return; } if (existsSync(f) && statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (/favicon\.ico$/.test(f)) { r.writeHead(204).end(); return; } if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'application/octet-stream', 'content-length': statSync(f).size }); createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
+// Built files that are not here are borrowed from the site, so that the code that is here gets tested, not the live copy of it
+const lent = new Map(), borrow = f => { const [, d, ...rest] = path.relative(ROOT, f).split(path.sep), pj = path.join(ROOT, 'web', d || '-', 'project.json'); if (!existsSync(pj)) return null; const p = read(path.relative(ROOT, pj)), home = path.dirname(p.play || 'index.html'); if (!p.build || !p.site || existsSync(path.join(ROOT, 'web', d, p.build))) return null; const u = `${SITE}${p.site}/${path.posix.relative(home, rest.join('/'))}`; if (!lent.has(u)) lent.set(u, fetch(u).then(async r => r.ok ? Buffer.from(await r.arrayBuffer()) : null, () => null)); return lent.get(u); };
+const serve = () => new Promise(ok => { const s = createServer((q, r) => { let f = path.join(ROOT, 'web', decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(path.join(ROOT, 'web'))) { r.writeHead(403).end(); return; } if (existsSync(f) && statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (/favicon\.ico$/.test(f)) { r.writeHead(204).end(); return; } if (!existsSync(f)) { Promise.resolve(borrow(f)).then(b => b ? r.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'application/octet-stream', 'content-length': b.length }).end(b) : r.writeHead(404).end()); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'application/octet-stream', 'content-length': statSync(f).size }); createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
 // Counts what the page asks the graphics card to do. The numbers are the same on any machine, unlike the frame rate
 const PROBE = () => {
   const S = window.__gate = { frames: 0, calls: 0, tris: 0, maxCalls: 0, maxTris: 0, tex: 0 }, sizes = new WeakMap(), bound = new WeakMap();
@@ -121,7 +128,8 @@ const slow = [], queue = [...list], work = async () => {
   const mine = await b?.();
   for (let d; d = queue.shift();) {
     const { p, out, play } = statics(d);
-    if (b && play) { const local = path.join(ROOT, 'web', d), built = !p.build || existsSync(path.join(local, p.build)), live = flag('--live') || !built; if (live && !p.site) out.push({ id: 'browser', ok: true, warn: true, note: `${p.build} is not built, and there is no live copy to measure` }); else { if (live) out.push({ id: 'browser', ok: true, warn: true, note: 'measured the live copy' + (built ? '' : `, because ${p.build} is not built here`) }); const run = (browser, patience) => browserChecks(browser, live ? `${SITE}${p.site}/` : `http://127.0.0.1:${server.address().port}/${d}/`, d, p, live ? 'index.html' : play, patience), got = await run(mine);
+    if (b && play) { const local = path.join(ROOT, 'web', d), built = !p.build || existsSync(path.join(local, p.build)), live = flag('--live') || !built && p.borrow === false, lend = !built && !live; // borrow: false when the site packs its files differently
+      if (!built && !p.site) out.push({ id: 'browser', ok: true, warn: true, note: `${p.build} is not built, and there is no live copy to measure` }); else { if (live || lend) out.push({ id: 'browser', ok: true, warn: true, note: live ? 'measured the live copy' : `${p.build} is not built here, so the built files came from the live copy` }); const run = (browser, patience) => browserChecks(browser, live ? `${SITE}${p.site}/` : `http://127.0.0.1:${server.address().port}/${d}/`, d, p, live ? 'index.html' : play, patience), got = await run(mine);
       if (got.some(o => o.id === 'starts' && !o.ok)) { slow.push({ d, out, run }); continue; } out.push(...got); } }
     results[d] = out; if (!flag('--json')) show(d, out);
   }

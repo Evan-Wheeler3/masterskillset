@@ -37,6 +37,22 @@ textures take 16.8 MB, against about 4 MB with KTX2. Memory is what makes phones
 
 **No build step for games.** Minifying with esbuild saved 6 to 27 kB per game after compression. Not worth a build step.
 
+**Movement, cutscenes, particles, sound, music, story: our own small kit files, not libraries.** Together they are about 33 kB of plain code.
+Libraries were compared by licence and unpacked size; their quality was not measured.
+
+| Craft | Looked at | Why not |
+|---|---|---|
+| Sound effects | [zzfx](https://github.com/KilledByAPixel/ZzFX) 1.4 (MIT, 30 kB) | Good and tiny, but its sounds are rows of bare numbers. Our recipes can be read and layered |
+| Music | [Tone.js](https://github.com/Tonejs/Tone.js) 15.1 (MIT, 5.4 MB) | Far more than a game loop needs |
+| Dialogue | [inkjs](https://github.com/y-lohse/inkjs) 2.4 (MIT, 6.9 MB), [bondage](https://github.com/hylyh/bondage.js) 2.2 (MIT) | Use inkjs for a game that is mostly branching story. For the rest, a page of plain text is enough |
+| Cutscenes | [Theatre.js](https://github.com/theatre-js/theatre) 0.7 (core Apache-2.0, editor AGPL) | A visual editor that Claude cannot use, with no release since May 2024 |
+| Particles | [three.quarks](https://github.com/Alchemist0823/three.quarks) 0.18 (MIT, 1.3 MB) | Use it for effects made in its editor. Ours is one draw call per set |
+| Movement | [GSAP](https://gsap.com) 3.15 | Its own licence, not an open one |
+
+**People's movements: the Universal Animation Library 1 and 2** by Quaternius (CC0), about 89 moves. The full file is 6.7 MB; a figure with six moves is 328 kB.
+
+**Blender: `scripts/blender/fast.py`.** On 4 cores a test scene took 1.8 s instead of 9.6 s with 256 samples, and the pictures differed by 0.6 %.
+
 ## Use when a game needs it
 
 | Tool | Licence | When |

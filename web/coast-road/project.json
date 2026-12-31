@@ -5,6 +5,7 @@
  "site": "coast-road",
  "play": "game/index.html",
  "start": "#play",
+ "borrow": false,
  "build": "game/base.bin",
  "credits": "README.md"
 }

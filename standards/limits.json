@@ -17,6 +17,13 @@
     "materials": 4,
     "licenses": ["CC0", "CC-BY", "MIT", "own"]
   },
+  "sound": {
+    "effect": { "seconds": 6, "fileMB": 0.1 },
+    "loop": { "seconds": 60, "fileMB": 0.8 },
+    "music": { "seconds": 240, "fileMB": 3 },
+    "licenses": ["CC0", "CC-BY", "own"]
+  },
+  "skill": { "lines": 120, "descriptionChars": 330, "allDescriptionsChars": 7000 },
   "video": {
     "long":  { "width": 1920, "height": 1080, "maxSeconds": 14400 },
     "short": { "width": 1080, "height": 1920, "maxSeconds": 180 },

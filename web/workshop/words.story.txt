@@ -1,0 +1,20 @@
+// The Lamplighter. Written for web/kit/v1/story.js; the gate proofreads it
+== start
+The lamps on Hollow Street have been dark all winter.
+Oren: Five lamps. One match each. [calm]
+Oren: Walk with me? [hope]
+-> END
+== third
+Oren: Hear that? The street is waking up. [glad]
+-> END
+== finish
+Oren: Well. Look at that. [glad]
+* Dance in the street -> dance
+* Stay a while, quietly -> rest
+== dance
+~ danced = yes
+Oren: At my age? Oh, go on then! [glad]
+-> END
+== rest
+Oren: Yes. Just the light, and us. [calm]
+-> END

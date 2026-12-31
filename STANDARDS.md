@@ -17,11 +17,16 @@ Every project passes the gate before it goes live. The numbers are in [standards
 | `credits`, `no-keys` | Outside assets are listed. Nothing looks like a password or key |
 | `files` | At most 25 MB in Git, no file over 5 MB |
 | `models` | Every model in `models/` is packed, within its class and credited |
+| `sounds` | Every file in `sounds/` has the right length and size, and is credited |
+| `story` | Every `.story.txt` reads well: no broken links, dead ends or lines too long for a phone |
 | `test` | The test named in `project.json` passes |
 | `starts`, `no-errors`, `fits` | On a phone screen it loads, starts, survives six seconds of random taps, drags and keys without an error, and does not scroll sideways |
 | `download` | At most 10 MB before the player can start |
 | `draw-calls`, `triangles`, `textures` | At most 250 draw calls and 1,000,000 triangles a frame, 256 MB of textures |
 | `tap-targets` | Buttons are at least 40 px |
+
+Some games have built files that are not in Git. Where they are missing, the gate borrows them from the live site and tests the code that is here. A project
+with `"borrow": false` packs its files differently for the site, so its live copy is measured instead.
 
 ## 3D models
 
@@ -50,3 +55,10 @@ Page-made films must also draw the same picture every time and keep words clear 
 
 It does not measure frame rate, because that depends on the phone, and it cannot tell whether something looks good or is fun.
 So before a release, someone looks at the screenshots in `standards/shots/` and plays it on a phone.
+
+## Skills
+
+    node scripts/skills.mjs check --prove
+
+Each skill in `.claude/skills` is at most 120 lines, says when to use it, points only at files, commands and kit functions that exist, and names a proof
+that passes. All descriptions together stay under 7,000 characters, because they are read in every session.

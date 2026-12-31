@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lamplighter</title>
+<meta name="description" content="A one-minute scene that shows what the shared kit can do: acting, camera, sparks, sound and music.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a2c">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../kit/v1/base.css">
+<style>
+:root { --go: #ffc46b; --go-ink: #231503; --panel: rgb(9 13 28 / .28); }
+h1, #line { font-family: Georgia, "Iowan Old Style", serif; } h1 { font-size: clamp(40px, 12vw, 76px); line-height: 1; font-weight: 500; margin: 0; } p { margin: 0; max-width: 26em; text-wrap: balance; }
+#top { display: flex; justify-content: space-between; align-items: center; } #lamps { letter-spacing: .3em; font-size: 20px; color: #ffd48f; }
+#talk { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 24px); display: grid; justify-items: center; gap: 12px; padding: 0 20px; text-align: center; pointer-events: none; } #line { font-size: clamp(20px, 5.4vw, 28px); line-height: 1.3; max-width: 24em; min-height: 2.6em; text-wrap: balance; text-shadow: 0 1px 10px #060a18, 0 0 3px #060a18; } #line b { display: block; font: 600 14px/1.8 system-ui, sans-serif; color: #ffc46b; }
+#talk button { pointer-events: auto; } #choices { display: grid; gap: 10px; }
+</style>
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
+<link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
+</head>
+<body>
+<canvas class="view" id="view" aria-label="Game view"></canvas>
+<div class="hud" id="hud" hidden><div id="top"><span id="lamps" role="status"></span><button id="stop">Pause</button></div></div>
+<div id="talk" hidden><div id="line" aria-live="polite"></div><div id="choices"></div><button id="skip">Skip</button></div>
+<section class="panel" id="title"><h1>The Lamplighter</h1><p>Five dark lamps, one short street. Drag or use the arrow keys to walk with Oren.</p><button class="go" id="go" disabled>Loading</button><button id="mute">Sound: on</button></section>
+<section class="panel" id="paused" hidden><h1>Paused</h1><button class="go" id="on">Keep going</button><button id="quit">Title screen</button></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>

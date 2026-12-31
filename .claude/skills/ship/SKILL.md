@@ -1,6 +1,9 @@
 ---
 name: ship
 description: Check, commit and publish a project from this repository, or work out why the gate failed. Use before every push, and when asked to publish a game or fix a failing gate.
+metadata:
+  group: Start and finish
+  proof: scripts/selftest.sh
 ---
 
 # Ship

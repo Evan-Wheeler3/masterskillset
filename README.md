@@ -11,6 +11,7 @@ Each project has its own folder with its own README. The live ones are at https:
 
 [STANDARDS.md](STANDARDS.md) has the limits and how they are enforced. [web/kit](web/kit) is the code all new games share.
 [docs/TOOLS.md](docs/TOOLS.md) records which outside tools were tried, with measurements.
+[SKILLS.md](SKILLS.md) lists what Claude can do here: animation, sound, music, story, cutscenes, particles, rendering and more.
 
 ## On the games site
 
@@ -41,7 +42,7 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 ## Not on the games site
 
 [Mirage](web/mirage), [Woolmoor](web/woolmoor), [Dead Even](web/dead-even), [Hako Drift](web/hako-drift), [Mayfly](web/mayfly),
-[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium)
+[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
 
 ## Everything else
 
@@ -52,10 +53,9 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 | [film/](film) | The Long Low Tide, a procedural 3D short film |
 | [video/](video) | Forest creek, a 21-second film in one shot |
 | [ios/HouseScan/](ios/HouseScan) | House Scan, an iPhone app for scanning a house |
-| [scripts/](scripts) | New projects, the gate, 3D models, films, publishing, and the asset catalogue |
+| [scripts/](scripts) | New projects, the gates, 3D models, sounds, films, publishing, and the asset catalogue |
 | [templates/](templates), [standards/](standards) | Starting points for games and films, and the limits they are checked against |
-| [.claude/skills/](.claude/skills) | Claude's instructions for making a game, a film, adding a model, and publishing |
-| [SKILLS.md](SKILLS.md) | Other Claude skills, for Unreal and Blender. None installed |
+| [.claude/skills/](.claude/skills) | Claude's skills. [SKILLS.md](SKILLS.md) is the list |
 
 ## Publishing
 

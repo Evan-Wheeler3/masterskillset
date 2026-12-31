@@ -1,0 +1,8 @@
+{
+ "name": "The Lamplighter",
+ "about": "A one-minute scene that shows what the shared kit can do: acting, camera, sparks, sound and music.",
+ "status": "draft",
+ "start": "#go",
+ "test": "node web/workshop/test.mjs",
+ "credits": "credits.json"
+}

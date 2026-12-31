@@ -32,9 +32,9 @@ jobs:
           npm install --no-save --prefix /tmp/pw playwright@1.63.0
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
           sudo apt-get install -y -q ffmpeg
-      - name: Are the tools themselves sound?
+      - name: Are the tools and skills themselves sound?
         run: |
-          if git diff --name-only "$REF...HEAD" | grep -qE '^(scripts|templates|standards|web/kit)/|gate.yml'; then NODE_PATH=/tmp/pw/node_modules scripts/selftest.sh; fi
+          if git diff --name-only "$REF...HEAD" | grep -qE '^(scripts|templates|standards|web/kit|web/workshop|\.claude/skills)/|gate.yml|^SKILLS.md'; then NODE_PATH=/tmp/pw/node_modules node scripts/skills.mjs check --prove; else node scripts/skills.mjs check; fi
       - run: NODE_PATH=/tmp/pw/node_modules node scripts/check.mjs --changed "$REF" --jobs 4
       - run: NODE_PATH=/tmp/pw/node_modules node scripts/video.mjs check --changed "$REF"
       - uses: actions/upload-artifact@v4

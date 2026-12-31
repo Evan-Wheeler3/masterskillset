@@ -1,6 +1,9 @@
 ---
 name: new-game
 description: Start or build a browser game or 3D web page in this repository, from the template to a passing gate. Use for any new game, toy, visualiser or interactive page, and when adding a big feature to a game made from the template.
+metadata:
+  group: Start and finish
+  proof: scripts/selftest.sh
 ---
 
 # New game
@@ -20,4 +23,5 @@ Staying inside the limits:
 - Make nothing new inside `step` or `draw`: reuse vectors and arrays, because clearing up causes stutter.
 - Load what the first screen needs, then the rest while the player reads the title.
 - Full-screen effects cost most on phones. Turn them off on lower rungs of the quality ladder (`rung.detail`).
+- More: the optimize skill. Movement, cutscenes, particles, effects, music and story each have a skill and a kit file; `web/workshop` uses them all.
 - Many rays or collisions against detailed models: see three-mesh-bvh in `docs/TOOLS.md`.
