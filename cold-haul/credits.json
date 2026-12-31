@@ -334,5 +334,45 @@
   "by": "This repository; figure and moves by Quaternius",
   "license": "CC0",
   "source": "https://opengameart.org/content/universal-animation-library"
+ },
+ {
+  "file": "models/sidearm.glb",
+  "as": "prop",
+  "name": "Cold Haul: sidearm",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/net1.glb",
+  "as": "hero",
+  "name": "Cold Haul: net1",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/net2.glb",
+  "as": "hero",
+  "name": "Cold Haul: net2",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/net3.glb",
+  "as": "hero",
+  "name": "Cold Haul: net3",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
+ },
+ {
+  "file": "models/net4.glb",
+  "as": "hero",
+  "name": "Cold Haul: net4",
+  "by": "This repository",
+  "license": "own",
+  "source": "web/cold-haul/tools"
  }
 ]
