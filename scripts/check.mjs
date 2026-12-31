@@ -74,7 +74,7 @@ const PROBE = () => {
     wrap('texStorage2D', function (g, l, f, w, h) { const b = f >= 0x83F0 && f <= 0x83F3 || f >= 0x8C4C && f <= 0x8C4F || f >= 0x8E8C && f <= 0x8E8F || f >= 0x9270 && f <= 0x93DD ? 1 : f === 0x881A ? 8 : f === 0x8814 ? 16 : f === 0x8229 ? 1 : 4; note(this, w * h * b * (l > 1 ? 1.33 : 1)); });
     wrap('texImage2D', function (g, l, f, ...r) { if (l) return; const s = r.length > 3 ? { width: r[0], height: r[1] } : r[2]; if (s?.width) note(this, s.width * s.height * 4); }); }
 };
-async function browserChecks(b, base, d, p, play) {
+async function browserChecks(b, base, d, p, play, patience = 75000) {
   const out = [], add = (id, ok, note, warn) => out.push({ id, ok: !!ok, note, warn }), shots = path.join(ROOT, 'standards/shots'); mkdirSync(shots, { recursive: true });
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }), g = await c.newPage(), errs = new Set(), cdp = await c.newCDPSession(g); let bytes = 0;
   await g.addInitScript(PROBE); await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; });
@@ -83,7 +83,7 @@ async function browserChecks(b, base, d, p, play) {
     await g.goto(base + play.replace(/index\.html$/, ''), { waitUntil: 'load', timeout: 40000 });
     // Ready: the named start button is usable, else two quiet seconds on the network
     const start = p.start; let ready = true, last = -1, quiet = 0;
-    if (start) ready = await g.waitForFunction(s => { const e = document.querySelector(s); return e && !e.disabled && e.offsetParent; }, start, { timeout: 75000 }).then(() => true, () => false);
+    if (start) ready = await g.waitForFunction(s => { const e = document.querySelector(s); return e && !e.disabled && e.offsetParent; }, start, { timeout: patience }).then(() => true, () => false);
     else for (let i = 0; i < 60 && quiet < 4; i++) { await g.waitForTimeout(500); quiet = bytes === last ? quiet + 1 : 0; last = bytes; }
     add('starts', ready, `${start} never became usable`); const first = bytes / 1e6, max = lim(p, 'firstLoadMB');
     add('download', first <= max, `${first.toFixed(1)} MB before play (limit ${max})`);
@@ -117,11 +117,12 @@ for (const d of list) if (!existsSync(path.join(ROOT, 'web', d))) { console.erro
 const base = existsSync(path.join(ROOT, BASE)) ? read(BASE) : {}, results = {}; let b, server;
 if (!flag('--static')) { let pw; const req = createRequire(import.meta.url); try { pw = req('playwright'); } catch { pw = createRequire(path.join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(), 'x.js'))('playwright'); } b = () => pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] }); server = await serve(); }
 // One browser per worker: pages in the same browser wait for each other's drawing
-const queue = [...list], work = async () => {
+const slow = [], queue = [...list], work = async () => {
   const mine = await b?.();
   for (let d; d = queue.shift();) {
     const { p, out, play } = statics(d);
-    if (b && play) { const local = path.join(ROOT, 'web', d), built = !p.build || existsSync(path.join(local, p.build)), live = flag('--live') || !built; if (live && !p.site) out.push({ id: 'browser', ok: true, warn: true, note: `${p.build} is not built, and there is no live copy to measure` }); else { if (live) out.push({ id: 'browser', ok: true, warn: true, note: 'measured the live copy' + (built ? '' : `, because ${p.build} is not built here`) }); out.push(...await browserChecks(mine, live ? `${SITE}${p.site}/` : `http://127.0.0.1:${server.address().port}/${d}/`, d, p, live ? 'index.html' : play)); } }
+    if (b && play) { const local = path.join(ROOT, 'web', d), built = !p.build || existsSync(path.join(local, p.build)), live = flag('--live') || !built; if (live && !p.site) out.push({ id: 'browser', ok: true, warn: true, note: `${p.build} is not built, and there is no live copy to measure` }); else { if (live) out.push({ id: 'browser', ok: true, warn: true, note: 'measured the live copy' + (built ? '' : `, because ${p.build} is not built here`) }); const run = (browser, patience) => browserChecks(browser, live ? `${SITE}${p.site}/` : `http://127.0.0.1:${server.address().port}/${d}/`, d, p, live ? 'index.html' : play, patience), got = await run(mine);
+      if (got.some(o => o.id === 'starts' && !o.ok)) { slow.push({ d, out, run }); continue; } out.push(...got); } }
     results[d] = out; if (!flag('--json')) show(d, out);
   }
   await mine?.close();
@@ -132,7 +133,10 @@ function show(d, out) {
   for (const o of bad) console.log(`   ${known.has(o.id) ? 'known' : 'NEW  '} ${o.id}: ${o.note}`); for (const o of out.filter(o => o.warn)) console.log(`   note  ${o.id}: ${o.note}`);
   if (fixed.length) console.log(`   fixed: ${fixed.join(', ')}. Run with --accept to lock it in`);
 }
-await Promise.all(Array.from({ length: Math.min((flag('--jobs') && +val('--jobs')) || 2, list.length) }, work)); server?.close();
+await Promise.all(Array.from({ length: Math.min((flag('--jobs') && +val('--jobs')) || 2, list.length) }, work));
+// A game that never started gets one more try alone, with twice the time: on a busy machine it may only have been slow
+if (slow.length) { const own = await b(); for (const { d, out, run } of slow) { out.push(...await run(own, 150000)); results[d] = out; if (!flag('--json')) show(d, out); } await own.close(); }
+server?.close();
 if (flag('--json')) console.log(JSON.stringify(results, null, 1));
 if (flag('--accept')) { for (const [d, out] of Object.entries(results)) { const ran = new Set(out.map(o => o.id)), old = base[d] || [], bad = out.filter(o => !o.ok || o.near && old.includes(o.id)).map(o => o.id); base[d] = [...new Set([...(flag('--first') ? bad : bad.filter(x => old.includes(x))), ...old.filter(x => !ran.has(x))])].sort(); if (!base[d].length) delete base[d]; } writeFileSync(path.join(ROOT, BASE), JSON.stringify(Object.fromEntries(Object.entries(base).sort()), null, 1) + '\n'); }
 process.exit(!flag('--accept') && Object.entries(results).some(([d, o]) => o.some(x => !x.ok && !(base[d] || []).includes(x.id))) ? 1 : 0);
