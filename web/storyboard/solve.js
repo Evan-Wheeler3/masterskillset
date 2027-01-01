@@ -4,6 +4,7 @@ import { readLabel, byId, GROUND } from './catalog.js';
 import { readPose, facing } from './pose.js';
 import * as view from './view.js';
 import { sense } from './sense.js';
+import { camera, read, slant, profile, cropped, inside, MOUNT, sitTop } from './infer.js';
 export const W = 1600, H = 900;
 const FOV = 38 * Math.PI / 180, WIDE = Math.tan(FOV / 2);
 const kindId = id => byId[id]?.kind || 'p';
@@ -44,7 +45,7 @@ export function drawings(strokes) {
 }
 export function labelled(frame, cast = [], looks = {}) {
   const out = drawings(frame.strokes).map(d => {
-    const label = d.own || frame.labels[d.color] || ''; let r = readLabel(label, cast, looks);
+    let label = d.own || frame.labels[d.color] || '', r = readLabel(label, cast, looks); if (r?.spelled) label = r.spelled;
     if (!r && d.w > W * .55 && d.h < H * .12) r = { special: 'horizon', words: '', text: '', auto: true };
     return { ...d, label, read: r };
   }).filter(d => !(d.w < 10 && d.h < 10 && !d.label));
@@ -53,7 +54,7 @@ export function labelled(frame, cast = [], looks = {}) {
 
 // natural(id, d) -> {w, h, d} real size in metres of the model for a drawing (after posing)
 const PERSON = /[ck]/, RIDE = { wheelchair: .35, horse: .3, bicycle: .4, bike: .4, motorcycle: .4, chair: .45, armchair: .4, bench: .5, sofa: .45, couch: .45, throne: .2, stool: .5, scooter: .4 };
-export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
+export function solve(frame, cast, natural, { looks = {}, swap, scene = '' } = {}) {
   const all = labelled(frame, cast, looks), sp = {}, objs = [], missing = [], faces = all.faces.map(f => person(f, looks, swap));
   // Seen close: stand back and use a longer lens, as a film crew would, instead of a wide lens in someone's face
   const lead = faces.reduce((a, b) => !a || b.face.s > a.face.s ? b : a, null), tall = lead && H / lead.face.s, dF = lead && Math.max(.6, Math.min(7, .5 + tall * 2.3)), TAN = lead ? tall / 2 / dF : WIDE;
@@ -75,28 +76,11 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     if (o.many && o.read.many === 1) o.many = 0;
   }
   const hz = sp.horizon?.[0], flies = o => /plane|airliner|jet|turboprop|aircraft|helicopter|balloon|bird|gull|crow|eagle|parrot|pigeon|^bat|butterfly|bee$|dragon|wyvern|pteranodon|speeder|cargo_ship|hover|kite|volantin/.test(o.read.id || '');
-  const stand = o => !o.held && !o.many && o.read.id && o.kind !== 'n' && o.y1 < H - 14 && !flies(o);
-  const feet = objs.filter(o => o.kind !== 'b' && stand(o)).map(o => o.y1), sky = ['sky', 'sun', 'sunset', 'moon', 'cloud', 'night'].some(k => sp[k]);
-  // Ground drawn right up to the top of the picture means there is no sky in it: the camera looks down
-  const high = !hz && !sky && Object.entries(sp).some(([k, l]) => GROUND.has(k) && k !== 'floor' && l.some(d => d.y0 < 40 && d.y1 > H * .3));
-  let hy = hz ? (hz.y0 + hz.y1) / 2 : lead ? H / 2 : null;
-  const tan = (h, y) => Math.tan(-Math.atan((1 - 2 * h / H) * TAN) + Math.atan((1 - 2 * y / H) * TAN));
-  if (hy == null) {
-    let h0 = high ? -260 : Math.max(H * .12, Math.min(H * .47, feet.length ? Math.min(...feet) - 60 : H)); hy = h0;
-    // Two or more things of known size at different places on the ground reveal where the horizon must be
-    const kn = objs.filter(o => stand(o) && /[ckav]/.test(o.kind) && o.h > 50); let best = 1e9;
-    if (kn.length > 1) for (let h = high ? -900 : -500; h < Math.min(...kn.map(o => o.y1)) - 25; h += 20) {
-      const e = kn.map(o => Math.log(o.size.h * -tan(h, o.y1) / (tan(h, o.y0) - tan(h, o.y1)))), m = e.reduce((a, b) => a + b) / e.length, v = e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length + ((h - h0) / 420) ** 2 * .05; if (v < best) { best = v; hy = h; }
-    }
-  }
-  const cam = lead ? null : sighted(objs, room, hz ? -Math.atan((1 - 2 * hy / H) * TAN) : null, high, stand, flies); if (cam) hy = H / 2 * (1 + Math.tan(cam.pitch) / TAN);
-  hy = Math.max(-H * 2.4, Math.min(H * 1.3, hy));
-  const ndc = y => 1 - 2 * y / H, pitch = -Math.atan(ndc(hy) * TAN), tE = y => Math.tan(pitch + Math.atan(ndc(y) * TAN));
-  const xAt = (x, y, d) => { const vx = (2 * x / W - 1) * TAN * W / H, vy = ndc(y) * TAN; return vx * d / (Math.cos(pitch) - vy * Math.sin(pitch)); }; // sideways metres at forward distance d
+  // Who stands, sits or leans on what: read from the picture alone, before the camera is known
+  const seatOf = (o, cx = (o.x0 + o.x1) / 2) => objs.find(s => s !== o && ((/(^|-)(chair|wheelchair|sofa|bench|stool|throne|armchair|booth|seat|log|bed|trolley|examination-couch)(-|$)/.test(s.read.id || '') && (!o.read.pose || /sit|lie/.test(o.read.pose))) || /horse|donkey|camel|mule|elephant|bicycle|bmx|trail-bike|moped|scooter|snowmobile/.test(s.read.id || '')) && cx > s.x0 - s.w * .1 && cx < s.x1 + s.w * .1 && (o.y0 + o.h * .55) > s.y0 - s.h * .25 && o.y0 < s.y0 + s.h * .3 && o.y1 < s.y1 + s.h * .25);
   for (const o of objs) {
-    o.fly = flies(o) && o.y1 < (feet.length ? Math.max(hy + 30, Math.min(...feet) - 40) : hy + 60);
     // A person running off the bottom edge is a close-up: judge how much shows from the size of the head
-    o.cut = o.kind === 'c' && !o.many && (o.y1 > H - 14 || o.read.close);
+    o.cut = o.kind === 'c' && !o.many && (o.y1 > H - 14 || o.read.close) && !seatOf(o);
     if (o.cut) { const hd = headLoop(o); o.seen = Math.max(.32, Math.min(o.size.h, hd ? .27 * o.h / hd : o.read.close ? .55 : .62 * o.h / Math.max(60, o.w))); }
   }
   // Someone drawn only from a counter or wall upwards is standing behind it
@@ -104,11 +88,28 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     const cx = (o.x0 + o.x1) / 2;
     o.behind = objs.find(s => /counter|desk|table|wall|fence|barrier|barricade|bar-|podium/.test(s.read.id || '') && cx > s.x0 && cx < s.x1 && o.y1 > s.y0 - 26 && o.y1 < s.y0 + s.h * .35);
     if (o.behind) o.fig = null;
-    if (!o.behind) o.seat = objs.find(s => s !== o && ((/(^|-)(chair|wheelchair|sofa|bench|stool|throne|armchair|booth|seat|log|bed|trolley|examination-couch)(-|$)/.test(s.read.id || '') && (!o.read.pose || /sit|lie/.test(o.read.pose))) || /horse|donkey|camel|mule|elephant|bicycle|bmx|trail-bike|moped|scooter|snowmobile/.test(s.read.id || '')) && cx > s.x0 - s.w * .1 && cx < s.x1 + s.w * .1 && (o.y0 + o.h * .55) > s.y0 - s.h * .25 && o.y0 < s.y0 + s.h * .3 && o.y1 < s.y1 + s.h * .25);
+    if (!o.behind) o.seat = seatOf(o);
   }
   for (const o of objs) if (o.kind === 'c' && !o.cut && !o.many && !o.seat && !o.behind) { // up on a stage, roof, boat or truck
     const cx = (o.x0 + o.x1) / 2; o.stand = objs.find(s => s !== o && /stage|platform|pier|dock|boat|canoe|raft|roof|podium|galleon|sloop|truck|crate|balcony|stairs|steps|scaffold|tank$/.test(s.read.id || '') && cx > s.x0 && cx < s.x1 && o.y1 > s.y0 - 30 && o.y1 < s.y0 + s.h * .75);
   }
+  for (const o of objs) { // a seat drawn from the side says which way it and its sitter face, more surely than the sitter's limbs do
+    if (o.seat) { o.tall = sitTop(byId[o.read.id]?.h || 1.72); const p = SEAT.test(o.seat.read.id) ? profile(o.seat) : 0; if (p && Math.sign(o.look) !== p) o.look = p * .9; o.seat.turned = Math.abs(o.look) > .3 ? Math.sign(o.look) : p; }
+    else if (SEAT.test(o.read.id || '')) o.turned ||= profile(o);
+  }
+  const stand = o => !o.held && !o.seat && !o.behind && !o.stand && !MOUNT.test(o.read.id || '') && !o.many && o.read.id && o.kind !== 'n' && o.y1 < H - 14 && !flies(o);
+  const feet = objs.filter(o => o.kind !== 'b' && stand(o)).map(o => o.y1), sky = ['sky', 'sun', 'sunset', 'moon', 'cloud', 'night'].some(k => sp[k]);
+  // Ground drawn right up to the top of the picture means there is no sky in it: the camera looks down
+  const high = !hz && !sky && Object.entries(sp).some(([k, l]) => GROUND.has(k) && k !== 'floor' && l.some(d => d.y0 < 40 && d.y1 > H * .3));
+  const level = hz ? -Math.atan((1 - (hz.y0 + hz.y1) / H) * TAN) : null, ceil = objs.some(o => o.kind === 's') && !hz && !sky && !objs.some(o => o.kind === 'v' || o.kind === 'n' || (o.kind === 'b' && !/^x_|door/.test(o.read.id)));
+  const clues = objs.filter(o => o.read.id && o.size.h > .4 && !o.held && !o.many && !o.ghost && !o.behind && !o.stand && !flies(o) && !MOUNT.test(o.read.id) && !/^x_(mountain|wall)$/.test(o.read.id) && !LIE.test(o.seat?.read.id || '')).map(o => Object.assign(o, { sits: o.seat }));
+  for (const o of clues) o.sitters = clues.filter(q => q.sits === o);
+  const sight = lead ? null : sighted(objs, room, level, high, stand, flies), cam = sight || (!lead && clues.length ? camera(clues, { pitch: level, high, indoor: ceil }) : null);
+  let hy = cam ? H / 2 * (1 + Math.tan(cam.pitch) / TAN) : hz ? (hz.y0 + hz.y1) / 2 : lead ? H / 2 : high ? -260 : Math.max(H * .12, Math.min(H * .47, feet.length ? Math.min(...feet) - 60 : H));
+  hy = Math.max(-H * 2.4, Math.min(H * 1.3, hy));
+  const ndc = y => 1 - 2 * y / H, pitch = -Math.atan(ndc(hy) * TAN), tE = y => Math.tan(pitch + Math.atan(ndc(y) * TAN));
+  const xAt = (x, y, d) => { const vx = (2 * x / W - 1) * TAN * W / H, vy = ndc(y) * TAN; return vx * d / (Math.cos(pitch) - vy * Math.sin(pitch)); }; // sideways metres at forward distance d
+  for (const o of objs) o.fly = flies(o) && o.y1 < (feet.length ? Math.max(hy + 30, Math.min(...feet) - 40) : hy + 60);
   // A crowd whose feet are out of frame: we look over their heads
   for (const o of objs) o.over = !!o.many && o.kind === 'c' && o.y1 > H - 14;
   // Camera height: a drawing of known real size, standing on the ground, fixes it exactly
@@ -134,6 +135,7 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
     else if (o.over) d = 1.75 / (Math.max(230, (H - o.y0) * 2.1) / H * 2 * TAN);
     else if (o.cut) d = o.seen / Math.max(.02, top - tE(Math.min(o.y1, H)));
     else if (o.fly) d = Math.min(300, Math.max(o.size.h / span, .6 * Math.hypot(o.size.w, o.size.d) / Math.max(.01, (o.w / W) * 2 * TAN * W / H)));
+    else if (cam && !o.fly && clues.includes(o) && !o.seat) d = Math.min(260, read({ eye, pitch }, o)[0]);
     else if (bot > .006) d = Math.min(260, eye / bot);
     else d = Math.max(eye / .02, Math.min(160, o.size.h / span)); // feet above the horizon: far off, on the ground
     d = Math.max(.6, d); if (o.fly) y = Math.max(0, eye - d * bot);
@@ -170,7 +172,7 @@ export function solve(frame, cast, natural, { looks = {}, swap } = {}) {
   const screen = (x, z) => { const u = Math.atan2(-eye, -z) - pitch, y = H / 2 * (1 - Math.tan(u) / TAN), vy = ndc(y) * TAN; return [W / 2 * (1 + x / -z * (Math.cos(pitch) - vy * Math.sin(pitch)) / (TAN * W / H)), y]; };
   const G = grounds(sp, hy, ground, screen);
   const C = { eye, pitch }, ws = room && view.walls(C, room);
-  return { room: ws && { kind: room.kind, tall: room.posts && view.groundAt(C, ...room.posts[0].foot) ? Math.max(2.3, Math.min(8, eye - view.groundAt(C, ...room.posts[0].foot)[1] * view.slope(C, room.posts[0].top[1]))) : null, walls: ws, at: (x, y) => view.onWall(ws, C, x, y) }, sighted: !!cam, objs, sp, missing, eye, pitch, fov: 2 * Math.atan(TAN) * 180 / Math.PI, close: !!lead, hy, high, ground, at, all, ...G, dir: (x, y) => ({ x: xAt(x, y, 1), y: tE(y), z: -1 }) };
+  return { room: ws && { kind: room.kind, tall: room.posts && view.groundAt(C, ...room.posts[0].foot) ? Math.max(2.3, Math.min(8, eye - view.groundAt(C, ...room.posts[0].foot)[1] * view.slope(C, room.posts[0].top[1]))) : null, walls: ws, at: (x, y) => view.onWall(ws, C, x, y) }, sighted: !!sight, inside: inside(objs, sp, scene), objs, sp, missing, eye, pitch, fov: 2 * Math.atan(TAN) * 180 / Math.PI, close: !!lead, hy, high, ground, at, all, ...G, dir: (x, y) => ({ x: xAt(x, y, 1), y: tE(y), z: -1 }) };
 }
 // Who a face belongs to: the look chosen for that character or uniform, else a lifelike person
 const UNIFORM = /police|officer|cop|nurse|doctor|surgeon|firefighter|sheriff|santa|chef|soldier|knight|samurai|pirate|astronaut|clown|robot|skeleton|zombie|alien|vampire|werewolf|orc|elf|monster|statue|mannequin/;
@@ -179,6 +181,7 @@ function person(f, looks, swap) {
   const head = f.face.beast && .4 * (byId[own || who.id]?.h || 1); // an animal's head: about two fifths of its height
   return { ...f, face: { ...f.face, ...(head && { s: f.face.beast / head }), turn: turn ?? f.face.turn }, read: { ...(who || {}), text: f.label, words: f.words, id: own && byId[own] ? own : keep ? who.id : 'x_human', ids: null, some: undefined, many: undefined, face: undefined, close: undefined } };
 }
+const SEAT = /chair$|armchair|throne|recliner/;
 const LIE = /bed$|trolley$|examination-couch|sofa|cot$/;
 function axis(o) { // head and middle of a drawn body, whichever way up
   const m = Math.max(o.w, o.h); let head = null; for (const s of o.strokes) { const b = bounds([s]), n = s.p.length; if (n > 10 && Math.max(b.w, b.h) < m * .6 && Math.min(b.w, b.h) > m * .07 && Math.hypot(s.p[0] - s.p[n - 2], s.p[1] - s.p[n - 1]) < Math.max(b.w, b.h) * .4) { head = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, s]; break; } }
@@ -187,8 +190,9 @@ function axis(o) { // head and middle of a drawn body, whichever way up
 // Something drawn at an angle, or the corner of a room, says where the camera is
 const BOXY = /^(s|v|b)$/, LOW = /bed$|couch|sofa|trolley|bath|rowboat|canoe|raft/;
 function sighted(objs, room, pitch, high, stand, flies) {
-  const boxy = objs.filter(o => BOXY.test(o.kind) && o.read.id && !/^x_/.test(o.read.id) && !o.held && !o.many && !o.ghost && !flies(o) && o.w > 90 && o.h > 60 && Math.max(o.size.w, o.size.d) > .5 && !(o.y1 > H - 8 && o.y0 < 8));
-  for (const o of boxy) { o.t = view.target(o.strokes, o.size, LOW.test(o.read.id) ? .55 : 0); o.skew = (o.t.area / (o.w * o.h) < .66 || (o.t.area / (o.w * o.h) < .9 && view.corner(o.t.hull, o.t.box))) && o.w > 150 && o.h > 110 && o.kind !== 'b'; }
+  const boxy = objs.filter(o => BOXY.test(o.kind) && o.read.id && !/^x_/.test(o.read.id) && !o.held && !o.many && !o.ghost && !flies(o) && o.w > 90 && o.h > 60 && Math.max(o.size.w, o.size.d) > .5 && !cropped(o) && !o.seat);
+  for (const o of boxy) { o.t = view.target(o.strokes, o.size, LOW.test(o.read.id) ? .55 : 0); o.skew = (o.t.area / (o.w * o.h) < .66 || (o.t.area / (o.w * o.h) < .9 && view.corner(o.t.hull, o.t.box))) && o.w > 150 && o.h > 110 && o.kind !== 'b' && slant(o.strokes) > .2; if (o.kind === 's' && o.w > 150 && slant(o.strokes) > .36) o.skew = true; }
+  if (boxy.some(o => o.skew)) for (const o of boxy) if (o.kind === 's' && o.t.area / (o.w * o.h) < .92 && slant(o.strokes) > .12) o.skew = true; // one camera: when one thing is seen at an angle, its neighbours are too
   if (!boxy.some(o => o.skew) && !room?.sure) return null;
   const doors = (room?.doors || []).flatMap(d => [d.a, d.b]).map(v => ({ ...v, h: 2.05, w: .2 })), list = boxy.filter(o => o.skew || room?.sure).sort((a, b) => b.t.area - a.t.area).slice(0, 5); for (const o of list) o.t.w = o.skew ? 1.2 : .5;
   const known = [...doors, ...(room?.posts || []).map(v => ({ ...v, h: 2.7, w: .08 })), ...objs.filter(o => !list.includes(o) && stand(o) && o.h > 60 && !(PERSON.test(o.kind) && list.some(s => LOW.test(s.read.id) && (o.x0 + o.x1) / 2 > s.x0 && (o.x0 + o.x1) / 2 < s.x1 && o.y0 < s.y1 && o.y1 > s.y0))).map(o => ({ foot: [(o.x0 + o.x1) / 2, o.y1], top: [(o.x0 + o.x1) / 2, o.y0], h: o.size.h, w: PERSON.test(o.kind) ? .4 : .2 }))];
