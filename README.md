@@ -23,6 +23,7 @@ Each project has its own folder with its own README. The live ones are at https:
 | Touchdown | [web/touchdown](web/touchdown) | `touchdown` | no |
 | Coast Road | [web/coast-road](web/coast-road) | `coast-road` | yes |
 | First Heat | [web/forge](web/forge) | `forge` | yes |
+| Straight Down | [web/dig](web/dig) | `straight-down` | no |
 | Arena | [web/arena](web/arena) | `arena` | yes |
 | Release the kraken | [web/kraken](web/kraken) | `kraken` | no |
 | The hungry sea | [web/hungry-sea](web/hungry-sea) | `hungry-sea` | no |
@@ -42,7 +43,7 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 ## Not on the games site
 
 [Mirage](web/mirage), [Woolmoor](web/woolmoor), [Dead Even](web/dead-even), [Hako Drift](web/hako-drift), [Mayfly](web/mayfly),
-[Straight Down](web/dig), [Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
+[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
 
 ## Everything else
 

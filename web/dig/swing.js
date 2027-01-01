@@ -19,7 +19,7 @@ export function swinger(arms, rig, load) {
   const c1 = V(), c2 = V(), cq = new THREE.Quaternion(), cm = new THREE.Matrix4(), one = V(1, 1, 1), clean = m => { m.decompose(c1, cq, c2); return cm.compose(c1, cq, one); };
   const S = { bare: { at: V(), point: V(), palm: V(), curl: 0 }, side: () => side };
   // The ground gave way. size: how much came out
-  S.hit = (size, tool) => { bite = size; kick = 1; t = 0; thrown = false; if (tool.bare) { side = -side; Object.assign(hands[side], { t: 0, thrown: false }); } };
+  S.hit = (size, tool) => { bite = size; kick = 1; t = 0; thrown = !size; if (tool.bare) { side = -side; Object.assign(hands[side], { t: 0, thrown: !size }); } };
   // o: { dt, tool, how, period, hot: digging now, D, wide, draw: 0 to 1 while the tool comes up, sway: [x, y], bob, still }
   S.step = o => {
     const { dt, tool: T, how } = o, pace = clamp(o.period / .3, .35, 1), px = o.wide ? 1 : .6, steady = !TRACK[how] && !T.bare, sink = (1 - soft(o.draw)) * .6; kick *= Math.exp(-dt * 14); t += dt; arms.hide(); load.visible = false; let freed = null;
