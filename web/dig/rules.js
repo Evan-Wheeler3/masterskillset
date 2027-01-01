@@ -2,49 +2,49 @@
 export const CENTRE = 6371000;
 export const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-// r: radius of one bite in metres. rate: bites per second. power: against how hard the rock is. how: which movement the hands make
-const T = (id, name, line, how, r, rate, power, cost, reach = 2.9) => ({ id, name, line, how, r, rate, power, cost, reach });
+// r: how round a bite is, in metres. rate: bites per second. dig: how deep one bite goes in ground that is soft enough. power: against how hard the rock is. how: which movement the hands make
+const T = (id, name, line, how, r, rate, dig, power, cost, reach = 2.9) => ({ id, name, line, how, r, rate, dig, power, cost, reach });
 export const TOOLS = [
-  T('hands', 'Bare hands', 'Free. You were born with them.', 'scoop', .48, 2.6, 1, 0),
-  T('stick', 'A stick', 'From the floor. Still costs money.', 'stab', .48, 3, 1.5, 12),
-  T('spoon', 'Wooden spoon', 'Dishwasher safe.', 'scoop', .54, 2.9, 2.1, 40),
-  T('bigspoon', 'Big spoon', 'The same spoon, but big.', 'scoop', .6, 2.8, 3.2, 95),
-  T('trowel', 'Garden trowel', 'Finally, something made for this.', 'stab', .64, 2.9, 5, 240),
-  T('shovel', 'Spade', 'Older than writing. Still no manual.', 'scoop', .74, 2.3, 9, 650),
-  T('pickaxe', 'Pickaxe', 'For when the ground says no.', 'swing', .76, 2.3, 18, 2300),
-  T('hugespoon', 'Enormous spoon', 'Nobody asked for this. It works.', 'scoop', 1.05, 1.9, 32, 7500, 3.3),
-  T('jackhammer', 'Jackhammer', 'The neighbours know now.', 'drill', .8, 7, 60, 28000),
-  T('auger', 'Petrol auger', 'A corkscrew with opinions.', 'drill', .95, 7, 120, 110000),
-  T('dynamite', 'Dynamite', 'Throw it and look interested.', 'throw', 2.1, 1.2, 260, 450000, 9),
-  T('digger', 'Digger arm', 'Just the arm. The rest is extra.', 'scoop', 1.6, 1.8, 480, 1.9e6, 4.2),
-  T('borer', 'Tunnel borer', 'Made for trains.', 'press', 1.45, 6, 950, 7.5e6, 3.6),
-  T('laser', 'Mantle laser', 'Do not look at it. Or near it.', 'beam', 1.15, 11, 2000, 2.8e7, 14),
-  T('vacuum', 'Earth vacuum', 'Literally sucks up the planet.', 'suck', 1.9, 7, 4200, 7e7, 6),
-  T('blackhole', 'Black hole on a stick', 'The stick is for safety.', 'suck', 2.4, 7, 9000, 1.8e8, 7),
-  T('finalspoon', 'The Spoon', 'It was always going to be the spoon.', 'scoop', 3, 3.2, 20000, 4.5e8, 6),
+  T('hands', 'Bare hands', 'Free. You were born with them.', 'scoop', .38, .7, .09, 1, 0),
+  T('stick', 'A stick', 'From the floor. Still costs money.', 'stab', .38, .8, .1, 1.5, 9),
+  T('spoon', 'Wooden spoon', 'Dishwasher safe.', 'scoop', .4, .75, .12, 2.1, 28),
+  T('bigspoon', 'Big spoon', 'The same spoon, but big.', 'scoop', .44, .72, .15, 3.2, 55),
+  T('trowel', 'Garden trowel', 'Finally, something made for this.', 'stab', .46, .8, .17, 5, 150),
+  T('shovel', 'Spade', 'Older than writing. Still no manual.', 'scoop', .58, .6, .24, 9, 260),
+  T('pickaxe', 'Pickaxe', 'For when the ground says no.', 'swing', .6, .65, .25, 18, 1200),
+  T('hugespoon', 'Enormous spoon', 'Nobody asked for this. It works.', 'scoop', .85, .5, .38, 32, 4500, 3.3),
+  T('jackhammer', 'Jackhammer', 'The neighbours know now.', 'drill', .62, 5, .055, 60, 45000),
+  T('auger', 'Petrol auger', 'A corkscrew with opinions.', 'drill', .75, 5, .07, 120, 80000),
+  T('dynamite', 'Dynamite', 'Throw it and look interested.', 'throw', 1.5, .35, 1, 260, 180000, 9),
+  T('digger', 'Digger arm', 'Just the arm. The rest is extra.', 'scoop', 1.35, .45, .7, 480, 7.5e6, 4.2),
+  T('borer', 'Tunnel borer', 'Made for trains.', 'press', 1.35, 5, .11, 950, 7e7, 3.6),
+  T('laser', 'Mantle laser', 'Do not look at it. Or near it.', 'beam', 1, 6, .1, 2000, 1.8e8, 14),
+  T('vacuum', 'Earth vacuum', 'Literally sucks up the planet.', 'suck', 1.6, 5, .16, 4200, 3.5e8, 6),
+  T('blackhole', 'Black hole on a stick', 'The stick is for safety.', 'suck', 2.1, 5, .22, 9000, 7e8, 7),
+  T('finalspoon', 'The Spoon', 'It was always going to be the spoon.', 'scoop', 2.8, .7, 1.5, 20000, 2e9, 6),
 ];
 // They dig for themselves and leave the money at camp. each: dollars per second
 export const HELPERS = [
-  { id: 'worm', name: 'Worm', line: 'Trying its best', cost: 60, each: .25 }, { id: 'mole', name: 'Mole', line: 'Does this for fun', cost: 900, each: 3 }, { id: 'dog', name: 'Dog', line: 'Comes with you. Looking for one specific bone', cost: 12000, each: 32 },
-  { id: 'bot', name: 'Dig robot', line: 'Has asked what happens afterwards', cost: 180000, each: 380 }, { id: 'rig', name: 'Drilling rig', line: 'Comes with its own weather', cost: 3e6, each: 5200 }, { id: 'sun', name: 'Pocket sun', line: 'Keep away from the worms', cost: 6e7, each: 84000 },
+  { id: 'worm', name: 'Worm', line: 'Trying its best', cost: 42, each: .25 }, { id: 'mole', name: 'Mole', line: 'Does this for fun', cost: 630, each: 3 }, { id: 'dog', name: 'Dog', line: 'Comes with you. Looking for one specific bone', cost: 8400, each: 32 },
+  { id: 'bot', name: 'Dig robot', line: 'Has asked what happens afterwards', cost: 130000, each: 380 }, { id: 'rig', name: 'Drilling rig', line: 'Comes with its own weather', cost: 2.1e6, each: 5200 }, { id: 'sun', name: 'Pocket sun', line: 'Keep away from the worms', cost: 4.2e7, each: 84000 },
 ];
 export const GEAR = [
-  { id: 'bag', name: 'Bigger bag', line: 'Holds 35% more ore', cost: 20, grow: 2.35, max: 14 },
-  { id: 'arms', name: 'Stronger arms', line: 'Digs 12% harder', cost: 30, grow: 1.9, max: 30 },
-  { id: 'pace', name: 'Faster digging', line: '6% more digs per second', cost: 60, grow: 2.6, max: 12 },
-  { id: 'price', name: 'Sales talk', line: 'Everything sells for 12% more', cost: 50, grow: 2.1, max: 30 },
-  { id: 'boots', name: 'Boots', line: 'Walk faster, jump higher', cost: 80, grow: 3.4, max: 8 },
-  { id: 'scan', name: 'Ore scanner', line: 'See ore through the ground, 1.5 m further', cost: 120, grow: 2.9, max: 10 },
-  { id: 'jet', name: 'Jetpack', line: 'Hold jump to fly. More fuel each time', cost: 900, grow: 4, max: 8 },
-  { id: 'lamp', name: 'Head lamp', line: 'Brighter and wider', cost: 70, grow: 3.2, max: 6 },
+  { id: 'bag', name: 'Bigger bag', line: 'Holds 35% more ore', cost: 14, grow: 2.35, max: 14 },
+  { id: 'arms', name: 'Stronger arms', line: 'Digs 12% harder', cost: 21, grow: 1.9, max: 30 },
+  { id: 'pace', name: 'Faster digging', line: '5% more digs per second', cost: 42, grow: 2.6, max: 12 },
+  { id: 'price', name: 'Sales talk', line: 'Everything sells for 12% more', cost: 35, grow: 2.1, max: 30 },
+  { id: 'boots', name: 'Boots', line: 'Walk faster, jump higher', cost: 56, grow: 3.4, max: 8 },
+  { id: 'scan', name: 'Ore scanner', line: 'See ore through the ground, 1.5 m further', cost: 84, grow: 2.9, max: 10 },
+  { id: 'jet', name: 'Jetpack', line: 'Hold jump to fly. More fuel each time', cost: 630, grow: 4, max: 8 },
+  { id: 'lamp', name: 'Head lamp', line: 'Brighter and wider', cost: 49, grow: 3.2, max: 6 },
 ];
 
 // Real layers and real depths. y: where each begins in the ground you walk in. from: where that is in the real Earth, in metres
 // hard: compared with the power of a tool. worth: dollars for one piece of its common ore
 const L = (id, name, y, from, hard, worth) => ({ id, name, y, from, hard, worth });
 export const LAYERS = [
-  L('topsoil', 'Topsoil', 0, 0, 1.2, 1), L('clay', 'Clay', -2, 2, 4, 2), L('gravel', 'Gravel', -6, 8, 11, 5), L('limestone', 'Limestone', -12, 40, 36, 14), L('granite', 'Granite', -23, 800, 150, 48),
-  L('basalt', 'Basalt', -38, 12500, 560, 180), L('upper', 'Upper mantle', -54, 35000, 3000, 750), L('lower', 'Lower mantle', -77, 660000, 18000, 3400), L('outer', 'Outer core', -104, 2890000, 110000, 16000), L('inner', 'Inner core', -131, 5150000, 500000, 80000),
+  L('topsoil', 'Topsoil', 0, 0, 1.2, 1), L('clay', 'Clay', -2, 2, 2.4, 2), L('gravel', 'Gravel', -6, 8, 7, 5), L('limestone', 'Limestone', -12, 40, 23, 14), L('granite', 'Granite', -23, 800, 100, 48),
+  L('basalt', 'Basalt', -38, 12500, 440, 180), L('upper', 'Upper mantle', -54, 35000, 2200, 750), L('lower', 'Lower mantle', -77, 660000, 13700, 3400), L('outer', 'Outer core', -104, 2890000, 92000, 16000), L('inner', 'Inner core', -131, 5150000, 440000, 80000),
 ];
 const KNOTS = [...LAYERS.map(l => [-l.y, l.from]), [157, CENTRE]];
 // From a height in the ground to a depth in the real Earth. True to scale for the first 2 metres, then faster and faster

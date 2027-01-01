@@ -2,16 +2,18 @@
 import { CORE, EDGE, Ground, hill, noise3 } from './ground.js';
 import { CENTRE, FINDS, GEAR, HELPERS, LAYERS, MARKS, ORES, TOOLS, layerOf, real } from './rules.js';
 // Things at camp that you cannot walk through: x, z, radius
-export const SOLID = [[-1.15, 11.1, .62], [0, 11.1, .62], [1.15, 11.1, .62], [2.75, 10.6, .62], [-2.8, 10.9, .6], [-2.9, 9.7, .42]], CAMP = { x: 0, z: 9.6, r: 3.7 }, VEIN = 2.3, DIRT = .045, EYE = 1.6, GIRTH = .34;
-export const blank = () => ({ cash: 0, tool: 0, use: 0, bag: 0, arms: 0, pace: 0, price: 0, boots: 0, scan: 0, jet: 0, lamp: 0, help: HELPERS.map(() => 0), found: [], load: {}, dirt: 0, crew: 0, mark: 0, deepest: 0, digs: 0, time: 0, trips: 0, seed: 1, mined: [], cuts: [], at: null, hole: null, told: 0 });
+export const SOLID = [[-1.15, 11.1, .62], [0, 11.1, .62], [1.15, 11.1, .62], [2.75, 10.6, .62], [-2.8, 10.9, .6], [-2.9, 9.7, .42]], CAMP = { x: 0, z: 9.6, r: 3.7 }, VEIN = 1.6, DIRT = .045, EYE = 1.6, GIRTH = .34;
+export const blank = () => ({ cash: 0, tool: 0, use: 0, bag: 0, arms: 0, pace: 0, price: 0, boots: 0, scan: 0, jet: 0, lamp: 0, help: HELPERS.map(() => 0), found: [], load: {}, dirt: 0, crew: 0, mark: 0, deepest: 0, digs: 0, time: 0, trips: 0, seed: 1, mined: [], cuts: [], at: null, hole: null, told: 0, fine: 1 });
 const round = n => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / k) * k; }, hash = (a, b, c, s) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 2147483647) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 const n3 = { x: 0, y: 0, z: 0 }, SKIN = [[0, -1, 0], [0, 1, 0]]; for (const [y, n] of [[-.7, 6], [0, 8], [.7, 5]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y, c = Math.sqrt(1 - y * y); SKIN.push([Math.cos(a) * c, y, Math.sin(a) * c]); } for (const p of SKIN) for (let i = 0; i < 3; i++) p[i] *= GIRTH;
 export class Game {
   constructor(state = {}) {
     this.s = { ...blank(), ...structuredClone(state) }; this.ground = new Ground(); this.ground.replay(this.s.cuts); this.mined = new Set(this.s.mined); this.veins = new Map(); this.loose = []; this.wait = 0; this.fuel = this.tank; this.over = false; this.said = 0;
+    // Saves from before ore was closer together: whatever would now hang in an open hole counts as found
+    if (state.cuts?.length && !state.fine) for (let j = -100; j <= 0; j++) for (let k = -14; k < 14; k++) for (let i = -14; i < 14; i++) { const v = this.vein(i, j, k); if (v && this.ground.at(v.x, v.y, v.z) > -.06) { v.gone = true; this.mined.add(v.key); } }
     const p = this.s.at || [0, hill(0, 5.5) + .1, 5.5]; this.me = { x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, ground: false, air: 0, jump: 0 };
   }
-  get tool() { return TOOLS[this.s.use]; } get boost() { return 3 ** this.s.trips; } get power() { return this.tool.power * 1.12 ** this.s.arms * this.boost; } get rate() { return this.tool.rate * 1.06 ** this.s.pace; }
+  get tool() { return TOOLS[this.s.use]; } get boost() { return 3 ** this.s.trips; } get power() { return this.tool.power * 1.12 ** this.s.arms * this.boost; } get rate() { return this.tool.rate * 1.05 ** this.s.pace; }
   get room() { return Math.floor(8 * 1.35 ** this.s.bag); } get used() { let n = 0; for (const k in this.s.load) n += this.s.load[k][0]; return n; } get price() { return 1.12 ** this.s.price * (1 + .05 * this.s.found.length); }
   get tank() { return this.s.jet ? .9 + this.s.jet * .55 : 0; } get sight() { return this.s.scan ? 2.5 + this.s.scan * 1.5 : 0; } get speed() { return 4 * 1.07 ** this.s.boots; } get layer() { return layerOf(this.me.y); } get depth() { return real(this.me.y); }
   get crewPay() { return this.s.help.reduce((n, c, i) => n + c * HELPERS[i].each, 0) * this.boost; } get atCamp() { return Math.hypot(this.me.x - CAMP.x, this.me.z - CAMP.z) < CAMP.r && this.me.y > -1.5; }
@@ -28,9 +30,12 @@ export class Game {
   near(x, y, z, r, out = []) { out.length = 0; const f = v => Math.floor(v / VEIN); for (let j = f(y - r); j <= Math.min(0, f(y + r)); j++) for (let k = f(z - r); k <= f(z + r); k++) for (let i = f(x - r); i <= f(x + r); i++) { const v = this.vein(i, j, k); if (v && !v.gone && Math.hypot(v.x - x, v.y - y, v.z - z) < r) out.push(v); } return out; }
   // Sends one bite out of the ground along a line. Returns where it landed, or null
   bite(ox, oy, oz, a, b, c, did) {
-    const t = this.tool, far = t.reach, d = this.ground.ray(ox, oy, oz, a, b, c, far); if (d < 0) { did.push({ is: 'miss' }); return null; } const s = this.s, x = ox + a * d, y = oy + b * d, z = oz + c * d; if (Math.hypot(x - CAMP.x, z - CAMP.z - .6) < 3.5 && y > -4) { did.push({ is: 'camp', x, y, z }); return null; } const l = layerOf(y), e = Math.min(1, this.power / LAYERS[l].hard), r = t.r * (.8 + .2 * e), deep = r * Math.max(.07, Math.min(.92, .7 * Math.sqrt(e))); this.ground.slope(x, y, z, n3);
+    const t = this.tool, far = t.reach, d = this.ground.ray(ox, oy, oz, a, b, c, far); if (d < 0) { did.push({ is: 'miss' }); return null; } const s = this.s, x = ox + a * d, y = oy + b * d, z = oz + c * d; if (Math.hypot(x - CAMP.x, z - CAMP.z - .6) < 3.5 && y > -4) { did.push({ is: 'camp', x, y, z }); return null; } const l = layerOf(y), e = Math.min(1, this.power / LAYERS[l].hard), r = t.r * (.8 + .2 * e), deep = Math.max(.012, t.dig * Math.sqrt(e)); this.ground.slope(x, y, z, n3);
     // The ball goes in against the surface and a little along the view, so that digging sideways makes a tunnel
-    const ux = n3.x * .6 - a * .4, uy = n3.y * .6 - b * .4, uz = n3.z * .6 - c * .4, ul = Math.hypot(ux, uy, uz) || 1, k = (r - deep) / ul, px = x + ux * k, py = y + uy * k, pz = z + uz * k, gone = this.ground.carve(px, py, pz, r - noise3(x * 1.9, y * 1.9, z * 1.9) * Math.min(.16, r * .22)); s.dirt += gone * LAYERS[l].worth * DIRT * 10 / t.r; s.digs++;
+    const ux = n3.x * .6 - a * .4, uy = n3.y * .6 - b * .4, uz = n3.z * .6 - c * .4, ul = Math.hypot(ux, uy, uz) || 1, size = r - noise3(x * 1.9, y * 1.9, z * 1.9) * Math.min(.16, r * .22), fair = Math.PI * deep * deep * (r - deep / 3) * .8; let gone = 0, px, py, pz;
+    // A shallow bite can fall between the points of the grid, so it goes on, a little deeper each time, until it has what it should
+    for (let q = 0; q < 12 && gone < fair; q++) { const k = (r - deep - q * .03) / ul, n = this.ground.cuts.length; px = x + ux * k; py = y + uy * k; pz = z + uz * k; const got = this.ground.carve(px, py, pz, size); gone += got; if (!got) this.ground.cuts.length = n; }
+    s.dirt += gone * LAYERS[l].worth * DIRT * 10 / t.r; s.digs++;
     const hit = { is: 'dig', x, y, z, nx: n3.x, ny: n3.y, nz: n3.z, r, deep, layer: l, gone, soft: e }; did.push(hit); this.free(px, py, pz, r + .6, did); return hit;
   }
   // Ore that no longer sits in the ground comes loose
@@ -59,7 +64,7 @@ export class Game {
     const d = this.depth; if (d > s.deepest) { s.deepest = d; while (s.mark < MARKS.length - 1 && d >= MARKS[s.mark][0]) { did.push({ is: 'mark', text: MARKS[s.mark][1], depth: MARKS[s.mark][0] }); s.mark++; } } if (this.layer !== this.was) { if (this.was !== undefined) did.push({ is: 'layer', i: this.layer, first: this.layer > (s.told || 0) }); this.was = this.layer; s.told = Math.max(s.told || 0, this.layer); }
     if (core < 3.4) { this.over = true; s.deepest = CENTRE; s.mark = MARKS.length; did.push({ is: 'centre' }); } return did;
   }
-  blast(x, y, z, did) { const t = this.tool, l = layerOf(y), e = Math.min(1, TOOLS[10].power * 1.12 ** this.s.arms * this.boost / LAYERS[l].hard), r = TOOLS[10].r * (.45 + .55 * e), gone = this.ground.carve(x, y, z, r); this.s.dirt += gone * LAYERS[l].worth * DIRT * 5; this.s.digs++; did.push({ is: 'dig', x, y, z, nx: 0, ny: 1, nz: 0, r, deep: r, layer: l, gone, soft: e, boom: true }); this.free(x, y, z, r + .6, did); }
+  blast(x, y, z, did) { const t = this.tool, l = layerOf(y), e = Math.min(1, TOOLS[10].power * 1.12 ** this.s.arms * this.boost / LAYERS[l].hard), r = TOOLS[10].r * (.15 + .85 * e ** .6), gone = this.ground.carve(x, y, z, r); this.s.dirt += gone * LAYERS[l].worth * DIRT * 5; this.s.digs++; did.push({ is: 'dig', x, y, z, nx: 0, ny: 1, nz: 0, r, deep: r, layer: l, gone, soft: e, boom: true }); this.free(x, y, z, r + .6, did); }
   // The rope: up to camp from anywhere, and back down to where you left
   rope() { const m = this.me, s = this.s; m.vx = m.vy = m.vz = 0; if (m.y < -2) { s.hole = [m.x, m.y, m.z]; m.x = 0; m.z = 6.6; m.y = Math.max(hill(0, 6.6), -.3) + .05; for (let y = m.y; y < 3 && this.ground.at(0, y + .4, 6.6) < .34; y += .1) m.y = y; return 'up'; } if (s.hole) { [m.x, m.y, m.z] = s.hole; m.y += .1; return 'down'; } return ''; }
   away(seconds) { if (seconds < 60) return 0; const got = this.crewPay * Math.min(3600, seconds) * .5; this.s.crew += got; return got * this.price; }

@@ -1,6 +1,6 @@
 # Straight Down
 
-Dig to the centre of the Earth, starting with your bare hands. A free-roaming incremental game in first person: a full dig takes about 40 minutes.
+Dig to the centre of the Earth, starting with your bare hands. A free-roaming incremental game in first person: a full dig takes about two hours.
 
     python3 -m http.server -d web        # then open http://localhost:8000/dig/
     node scripts/check.mjs dig           # the gate

@@ -49,3 +49,4 @@ import { damp, spring, track, EASE } from '../kit/v1/motion.js';
 ## Judge it
 
 Take pictures 0.1 s apart and look at the poses: each should read as a dark outline. Check that feet stay put and hands reach what they touch.
+- A repeated action (dig, chop, hammer) looks clean as one closed loop: last key equals the first, a smooth curve that never overshoots through the keys, and the effect fired when the tool is *in* the thing, not when it arrives. Slow it by slowing the action itself (`web/dig`: 2.6 to 0.7 digs a second), and let it finish after the button is released. Check top speed and the seam in numbers, then a strip of frames.
