@@ -1,0 +1,8 @@
+{
+ "name": "Afterimage",
+ "about": "Six full-screen visual experiments you can push around with a finger.",
+ "status": "draft",
+ "start": "#next",
+ "test": "node web/afterimage/test.mjs",
+ "credits": "none"
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Afterimage</title>
+<meta name="claude:search" content="Afterimage is a full-screen gallery of six live visual experiments: a black hole that bends light, swirling marbled paint, a particle swarm, liquid metal, sunset clouds and an endless fractal hall. Drag or touch each one to change it, and use the arrows to move between them. A shader toy or generative art demo.">
+<meta name="description" content="Six full-screen visual experiments you can push around with a finger.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../kit/v1/base.css">
+<style>
+:root { --go: currentColor; --font: "Avenir Next", "Segoe UI", system-ui, sans-serif; } body { background: #000; }
+#bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; color: var(--ink); transition: opacity .9s, color .9s; } .rest #bar { opacity: .28; }
+.hud { display: flex; flex-direction: column; justify-content: flex-end; }
+h1 { font-size: clamp(30px, 8vw, 52px); font-weight: 500; line-height: 1.05; letter-spacing: -.02em; margin: 0; } p { margin: 6px 0 0; }
+nav, #dots { display: flex; align-items: center; } nav { margin-inline: -12px; } #dots button { min-width: 40px; min-height: 48px; padding: 0; } #dots i { display: block; width: 9px; height: 9px; margin: auto; border-radius: 9px; background: currentColor; opacity: .4; transition: width .4s, opacity .4s; } #dots [aria-current=true] i { width: 26px; opacity: 1; }
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; display: block; } #back, #next { padding: 0 12px; }
+@media (max-width: 600px) { #dots button { min-width: 40px; } nav { width: calc(100% + 24px); justify-content: space-between; } }
+</style>
+</head>
+<body>
+<canvas class="view" id="view" aria-label="A moving picture that reacts to touch"></canvas>
+<div class="hud"><div id="bar"><div><h1 id="name">Afterimage</h1><p id="hint" aria-live="polite">Loading</p></div>
+<nav aria-label="Pieces"><button id="back" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><div id="dots"></div><button id="next" aria-label="Next" disabled><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></nav></div></div>
+<section class="panel" id="sorry" hidden><p>This needs WebGL 2 with float textures, and this browser does not offer it. Try a current Safari, Chrome or Firefox.</p></section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
