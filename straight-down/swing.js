@@ -1,0 +1,42 @@
+// How the player's arms and tools move. A dig lands at time 0; then lever, lift, throw, and back to strike again just as the next one lands.
+// All in front of the eye: x right, y up, -z away. D is how far away the ground is
+import * as THREE from 'three';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), soft = t => t * t * (3 - 2 * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), UP = V(0, 1, 0), O = V();
+// time, then where the tip is [x, y, z beyond D], where the handle's end leans from its usual place [x, y, z], roll
+const TRACK = {
+  scoop: [[0, 0, 0, 0, 0, .14, -.05, 0], [.15, 0, -.06, .11, 0, .2, -.1, 0], [.33, 0, .01, .06, 0, -.2, 0, .05], [.5, .02, .1, -.16, -.04, -.14, .05, .05], [.66, .5, .2, -.2, -.3, -.02, .05, -1.25], [.8, .26, .14, -.22, -.1, .08, 0, -.5], [1, 0, .03, -.13, 0, .16, 0, 0]],
+  stab: [[0, 0, 0, 0, 0, .1, 0, 0], [.13, 0, -.03, .1, 0, .12, -.04, .2], [.3, -.02, -.01, .08, .22, -.06, 0, .7], [.46, .03, .04, .03, -.2, -.1, 0, -.4], [.7, .06, .05, -.24, .05, 0, .1, 0], [1, 0, .03, -.15, 0, .12, .04, 0]],
+  swing: [[0, 0, -.08, .02, .02, .1, -.05, 0], [.1, 0, -.12, .05, .02, .06, -.05, 0], [.26, .01, -.05, .03, 0, -.14, .05, .06], [.42, .06, .02, -.14, -.02, -.04, .08, .1], [.68, .1, .22, -.12, -.02, -.3, 0, .1], [.8, .1, .25, -.1, -.02, -.3, 0, .08], [1, 0, -.02, -.02, .02, .1, -.05, 0]],
+  throw: [[0, .02, .16, .1, 0, .3, -.2, 0], [.14, -.03, .02, .06, 0, .2, -.2, 0], [.34, .22, -.62, -.1, 0, -.2, 0, 0], [.55, .24, -.62, -.2, 0, -.2, 0, 0], [.8, .2, -.06, -.3, 0, 0, 0, 0], [1, .22, .1, -.36, 0, .16, .1, 0]],
+};
+// Bare hands: time, wrist [x, y, z], where the fingers point, where the palm looks, how closed
+const CLAW = [[0, .07, .05, .19, -.12, -.3, -.95, .05, -.95, -.05, .22], [.1, .06, .0, .17, -.14, -.5, -.86, .05, -.8, .5, .34], [.24, .05, -.02, .24, -.25, -.45, -.86, -.2, -.1, .98, .66], [.4, .07, .1, .28, -.4, .12, -.9, -.25, .95, .2, .58], [.54, .24, .18, .25, .25, .5, -.85, .45, .8, .1, .35], [.64, .34, .15, .23, .75, .2, -.7, .9, .1, .3, .12], [.82, .2, .2, .25, .05, .1, -1, .1, -.95, .2, .16], [1, .09, .15, .25, -.06, -.1, -1, .02, -.98, .1, .14]];
+const IDLE = [.15, -.25, -.4, -.24, .12, -1, -.2, -.96, .1, .36];
+function at(keys, t, out) { let i = 1; while (i < keys.length - 1 && t > keys[i][0]) i++; const a = keys[i - 1], b = keys[i], u = clamp((t - a[0]) / (b[0] - a[0])), last = i === keys.length - 1, k = last ? u * u * (1.6 - .6 * u) : soft(u); for (let n = 1; n < a.length; n++) out[n - 1] = a[n] + (b[n] - a[n]) * k; return out; }
+export function swinger(arms, rig, load) {
+  const a = [], b = [], tip = V(), butt = V(), dir = V(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), palm = V(), hands = { 1: { t: 9, idle: 1, thrown: true }, [-1]: { t: 9, idle: 1, thrown: true } }; let t = 9, idle = 1, thrown = true, press = 0, side = 1, rolls = new WeakMap(), bite = .3, kick = 0;
+  // The handle's place without the size of its tool
+  const c1 = V(), c2 = V(), cq = new THREE.Quaternion(), cm = new THREE.Matrix4(), one = V(1, 1, 1), clean = m => { m.decompose(c1, cq, c2); return cm.compose(c1, cq, one); };
+  const S = { bare: { at: V(), point: V(), palm: V(), curl: 0 }, side: () => side };
+  // The ground gave way. size: how much came out
+  S.hit = (size, tool) => { bite = size; kick = 1; t = 0; thrown = !size; if (tool.bare) { side = -side; Object.assign(hands[side], { t: 0, thrown: !size }); } };
+  // o: { dt, tool, how, period, hot: digging now, D, wide, draw: 0 to 1 while the tool comes up, sway: [x, y], bob, still }
+  S.step = o => {
+    const { dt, tool: T, how } = o, pace = clamp(o.period / .3, .35, 1), px = o.wide ? 1 : .6, steady = !TRACK[how] && !T.bare, sink = (1 - soft(o.draw)) * .6; kick *= Math.exp(-dt * 14); t += dt; arms.hide(); load.visible = false; let freed = null;
+    if (T.bare) {
+      for (const s of [1, -1]) { const h = hands[s], P = Math.max(.3, o.period * 2); h.t += dt; const u = h.t / P; h.idle = clamp(h.idle + dt * (o.hot ? -9 : u > .7 ? 3.4 : 0)); at(CLAW, Math.min(1, u), a); const reach = clamp(o.D, .5, .8), k = soft(h.idle), far = u >= 1 && o.hot && s !== side ? .25 : 0;
+        for (let n = 0; n < 10; n++) { let v = a[n]; if (n === 0) v = a[0] * (.75 + px * .25); if (n === 1) v = a[1] - .13; if (n === 2) v = -reach + a[2]; b[n] = v + (IDLE[n] * (n === 0 ? .55 + px * .45 : 1) - v) * Math.max(k, far); }
+        S.bare.at.set(b[0] + o.sway[0] * s * .6, b[1] + o.sway[1] + Math.sin(o.time * 1.5 + s) * .003 - sink, b[2]); S.bare.point.set(b[3], b[4], b[5]); S.bare.palm.set(b[6], b[7], b[8]); S.bare.curl = b[9]; arms.free(s, S.bare, Math.min(1, dt * 26));
+        if (!h.thrown && u > .12) { arms.palm(s, palm); if (u > .56) { h.thrown = true; freed = { p: palm.clone(), v: V(s * 1.5, 1.5, -.2), side: s }; } else { load.visible = true; load.position.copy(palm); load.rotation.set(u * 1.2, s, u); load.scale.setScalar(.052 * clamp(bite / .3, .8, 1.25) * soft(clamp((u - .1) * 9))); } } }
+      rig.visible = false; return freed;
+    }
+    rig.visible = true; const u = Math.min(1, t / Math.max(.16, o.period)), D = clamp(o.D, T.rest * .92, T.reach * 1.06); idle = clamp(idle + dt * (o.hot ? -9 : u > .72 ? 3.2 : 0)); const k = soft(idle), home = butt.set(.3 * px, -.47, .2); let roll = 0;
+    if (steady) { press += ((o.hot ? 1 : 0) - press) * (1 - Math.exp(-dt * 10)); const e = soft(clamp(press)), long = how === 'beam' || how === 'suck'; tip.set(o.wide ? .16 : .03, -.24, -T.rest).lerp(V(.015, -.05, -D * (long ? .97 : 1)), long ? e * .4 : e); if (o.hot && !o.still) { const j = (T.shake || .003) * 1.1; tip.x += (Math.random() - .5) * j; tip.y += (Math.random() - .5) * j; tip.z += (Math.random() - .5) * j * 2; } if (long) home.set(tip.x + .07, tip.y - .1, .3); }
+    else { at(TRACK[how], u, a); const s = how === 'throw' ? 1 : pace; tip.set(a[0] * s * px, a[1] * s - .03, -D - a[2] * s); home.x += a[3] * s * px; home.y += a[4] * s; home.z += a[5] * s; roll = a[6] * s; const r = V(o.wide ? .17 : .03, how === 'swing' ? -.1 : -.23, -T.rest); tip.lerp(r, k); home.lerp(V(.3 * px, -.47, .2), k); roll *= 1 - k; }
+    tip.x += o.sway[0]; tip.y += o.sway[1] + Math.sin(o.time * 1.5) * .0035 - sink; dir.subVectors(tip, home).normalize(); rig.quaternion.setFromRotationMatrix(m4.lookAt(O, dir, UP)).multiply(q2.setFromAxisAngle(V(0, 0, 1), roll + (T.turn || 0))); rig.position.copy(tip); rig.updateMatrixWorld(true);
+    for (const g of T.g.userData.grips || []) { const { side: s, r } = g.userData; if (!rolls.has(g)) rolls.set(g, arms.roll(s, clean(g.matrixWorld), r)); arms.hold(s, clean(g.matrixWorld), r, rolls.get(g), Math.min(1, dt * 24 + (o.draw < .2 ? 1 : 0))); }
+    if (!thrown && T.load && u > .1) { const [lx, ly, lz, size] = T.load, p = V(lx, ly, lz).applyQuaternion(rig.quaternion).add(tip); if (u > .6) { thrown = true; freed = { p, v: V(2.1, 1.5, -.3), side: 1, size }; } else { load.visible = true; load.position.copy(p); load.quaternion.copy(rig.quaternion); load.scale.setScalar(size * soft(clamp((u - .08) * 8))); } }
+    return freed;
+  };
+  return S;
+}
