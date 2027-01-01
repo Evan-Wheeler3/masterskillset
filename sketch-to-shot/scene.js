@@ -84,9 +84,9 @@ export class Stage {
   lens() { const r = this.ratio, t = Math.tan(this.fov * RAD / 2), wide = 16 / 9; this.cam.aspect = r; this.cam.fov = 2 * Math.atan(r > wide ? t * wide / r : t) / RAD; this.cam.updateProjectionMatrix(); }
 
   async show(frame, { cast = [], roles = {}, scene = '', looks = {}, ratio = 16 / 9 } = {}) {
-    await library(); const indoor = /^INT/.test(scene), at = re => re.test(scene), tk = ++this.token, th = frame.three; th.over ??= {}; this.stop();
+    await library(); const at = re => re.test(scene), tk = ++this.token, th = frame.three; th.over ??= {}; this.stop();
     for (const v of Object.values(th.over)) if (v.id) v.id = known(v.id);
-    const swap = k => th.over[k]?.id, pre = solve(frame, cast, id => ({ w: byId[id]?.w || 1, h: byId[id]?.h || 1, d: byId[id]?.d || 1 }), { looks, swap }), models = new Map();
+    const swap = k => th.over[k]?.id, pre = solve(frame, cast, id => ({ w: byId[id]?.w || 1, h: byId[id]?.h || 1, d: byId[id]?.d || 1 }), { looks, swap, scene }), models = new Map();
     const role = o => { const n = Object.entries(roles).find(([n]) => (' ' + o.read.words + ' ').includes(' ' + n.toLowerCase() + ' ')); return n ? n[1] : ''; };
     const opts = o => { const v = th.over[o.key] || {}, p = v.pose || o.read.pose || (o.lie ? 'lie' : o.seat ? 'sit' : o.fig && !o.behind ? 'drawn' : (o.holds?.some(h => h.read.id === 'x_rod') ? 'fish' : 'stand')); o.pose = p; o.yaw = yawFrom(o, o.read.face); return { pose: p, fig: o.fig, yaw: o.yaw, color: o.color, tint: v.tint || o.read.tint, words: o.read.words + ' ' + role(o), label: o.label, face: o.face, seed: o.read.who || o.label, fixed: !!v.id || !!looks[o.read.who] }; };
     // Load each model first: the layout needs real sizes, poses included
@@ -98,12 +98,12 @@ export class Stage {
     const extra = await Promise.all(pre.objs.filter(o => !o.held && o.read.hold && !(o.read.hold === 'x_rod' && /angler|fisherman/.test(o.read.id)) && !o.holds && !o.many && /[ck]/.test(byId[o.read.id]?.kind || '')).map(async o => [o.key, await make(o.read.hold, { color: '#888', label: '' }), o.read.hold]));
     const heldM = new Map(await Promise.all(pre.objs.filter(o => o.held && o.read.id !== 'x_rod').map(async o => [o.key, await make(o.read.id, { color: o.color, tint: o.read.tint, label: o.label })])));
     if (tk !== this.token) return null;
-    const ids0 = new Map(pre.objs.map(o => [o.key, o.read.id])), S = solve(frame, cast, (id, d) => models.get(d.key)?.userData.size || { w: byId[id]?.w || .3, h: byId[id]?.h || .3, d: .3 }, { looks, swap: k => ids0.get(k) });
+    const ids0 = new Map(pre.objs.map(o => [o.key, o.read.id])), S = solve(frame, cast, (id, d) => models.get(d.key)?.userData.size || { w: byId[id]?.w || .3, h: byId[id]?.h || .3, d: .3 }, { looks, swap: k => ids0.get(k), scene });
     S.objs.forEach(o => { const q = pre.objs.find(p => p.key === o.key); o.pose = q.pose; o.yaw = q.yaw; });
     const w = Object.keys(S.sp), ids = S.objs.map(o => o.read.id || ''), land = S.regions.filter(r => !/water|river|road|path/.test(r.k)).map(r => r.k), some = k => w.includes(k);
     const light = some('night') || some('moon') ? 'night' : some('sunset') ? 'golden' : some('rain') || some('fog') || some('snowfall') ? 'overcast' : at(/NIGHT|MIDNIGHT/) ? 'night' : at(/SUNSET|SUNRISE|MAGIC HOUR|GOLDEN/) ? 'golden' : at(/DUSK|DAWN|EVENING|TWILIGHT/) ? 'dusk' : 'day';
     const all = S.everywhere.map(k => ({ sand: 'desert', road: 'street', path: 'concrete', river: 'water' }[k] || k)), place = S.room ? 'floor' : all.find(k => k !== 'water') || (land.length ? { sand: 'desert' }[land[0]] || land[0] : null) || all[0] || (S.regions.length ? (at(/BEACH|DESERT|DUNE/) ? 'desert' : at(/STREET|CITY|PARKING/) && !S.regions.some(r => /water|river/.test(r.k)) ? 'concrete' : at(/SNOW|ARCTIC/) ? 'snow' : 'grass') : null) ||
-      (at(/DESERT|BEACH|DUNE/) || ids.some(i => /cactus/.test(i)) ? 'desert' : at(/SNOW|ARCTIC/) || some('snowfall') ? 'snow' : at(/PARKING|STREET|CITY|ALLEY|ROOF|GARAGE/) ? 'street' : indoor || (S.objs.some(o => o.kind === 's') && !S.sp.horizon) || S.room ? 'floor' : ids.some(i => /boat|canoe|kayak|galleon|freighter|dolphin|shark/.test(i)) ? 'water' : ids.some(i => /tower|traffic|police-cruiser|cab$|taxi/.test(i)) ? 'street' : ids.some(i => /tree|barn|house|mountain|horse|deer|flower|tent|cabin|cow|sheep|oak|pine/.test(i)) || S.objs.some(o => o.kind === 'n') || at(/PARK|FIELD|FOREST|WOODS|FARM|GARDEN|YARD|RIVER|LAKE|COUNTRY|SUBURB/) ? 'grass' : at(/^EXT/) ? 'concrete' : 'studio');
+      (at(/DESERT|BEACH|DUNE/) || ids.some(i => /cactus/.test(i)) ? 'desert' : at(/SNOW|ARCTIC/) || some('snowfall') ? 'snow' : S.inside > 1 ? 'floor' : at(/PARKING|STREET|CITY|ALLEY|ROOF|GARAGE/) ? 'street' : S.inside > 0 || S.room ? 'floor' : ids.some(i => /boat|canoe|kayak|galleon|freighter|dolphin|shark/.test(i)) ? 'water' : ids.some(i => /tower|traffic|police-cruiser|cab$|taxi/.test(i)) ? 'street' : ids.some(i => /tree|barn|house|mountain|horse|deer|flower|tent|cabin|cow|sheep|oak|pine/.test(i)) || S.objs.some(o => o.kind === 'n') || at(/PARK|FIELD|FOREST|WOODS|FARM|GARDEN|YARD|RIVER|LAKE|COUNTRY|SUBURB/) ? 'grass' : at(/^EXT/) ? 'concrete' : 'studio');
     this.auto = { light, place, back: 'none' }; this.light = th.light || light; this.place = PLACES[th.place] ? th.place : th.place === 'plain' ? 'studio' : place; this.back = th.back || 'none';
     const assets = await preload(this.light, this.place, S); if (tk !== this.token) return null;
     this.solved = S; this.frame = frame; this.clear(); this.ratio = ratio; this.world = buildWorld(this, S, assets, { light: this.light, place: this.place }); const night = this.light === 'night';
@@ -118,7 +118,8 @@ export class Stage {
       else if (person) { // the way they were drawn, else look at the closest other person, else three-quarters to camera
         const p = S.objs.filter(q => q !== o && /[ck]/.test(q.kind) && Math.abs(q.depth - o.depth) < 14).sort((a, b) => Math.abs(a.x - o.x) - Math.abs(b.x - o.x))[0], lk = Math.abs(o.look) > .3 ? o.look : 0;
         ry = lk ? lk * 1.2 + front * .5 : p ? T.MathUtils.lerp(front, Math.atan2(p.x - o.x, o.depth - p.depth), .62) : front + (o.x > 0 ? -.35 : .35);
-      } else if (sz.d > sz.w * 1.25 && o.kind !== 'b') { const a = o.w / Math.max(1, o.h), side = sz.d / sz.h, fr = sz.w / sz.h, t = Math.max(0, Math.min(1, (a - fr) / (side - fr))); ry = (o.x > 0 ? -1 : 1) * (t > .55 ? Math.PI / 2 - .2 : .35 + t * .6); }
+      } else if (o.turned) ry = o.turned * 1.25 + front * .5; // a chair drawn from the side
+      else if (sz.d > sz.w * 1.25 && o.kind !== 'b') { const a = o.w / Math.max(1, o.h), side = sz.d / sz.h, fr = sz.w / sz.h, t = Math.max(0, Math.min(1, (a - fr) / (side - fr))); ry = (o.x > 0 ? -1 : 1) * (t > .55 ? Math.PI / 2 - .2 : .35 + t * .6); }
       else ry = front * (o.kind === 'b' ? .55 : 1);
       if (o.fit) { // drawn at an angle: the turn that matches the outline, front end toward us or to the drawn head
         ry = o.fit.yaw; const face = o.read.face ? yawFrom(o, o.read.face) : front; if (o.head ? o.head > 0 : LIEON.test(o.read.id) ? (sz.w > sz.d ? Math.sin(ry) > 0 : Math.cos(ry) < 0) : Math.cos(ry - face) < 0) ry += Math.PI;
@@ -132,6 +133,7 @@ export class Stage {
       else if (o.kind === 'b') { const r = Math.max(.72, Math.min(1.5, kw / kh)); sy = kh; sx = kh * r; s2 = kh * Math.min(r, 1.25); }
       else if (person) sx = sy = s2 = o.fly ? kh : Math.max(.82, Math.min(1.28, kh));
       else { const k = o.kind === 'n' ? kh * Math.max(.8, Math.min(1.3, Math.sqrt(kw / kh))) : Math.sqrt(kh * Math.max(kh * .5, Math.min(kh * 2, kw))); sx = sy = s2 = o.kind === 'v' || o.kind === 's' ? Math.max(.4, k) : k; }
+      if (o.kind === 's' && o.read.id) { const [a, b] = S.objs.some(q => q.seat === o) ? [.9, 1.12] : [.72, 1.35], k = T.MathUtils.clamp(sx, a, b); sx = sy = s2 = k; } // furniture comes in furniture sizes, however it was drawn
       if (o.fit) sx = sy = s2 = o.fit.k;
       if (o.many) g = this.crowd(o, g.userData.crew, ry, S); g.userData.key = o.key; g.scale.set(sx, sy, s2);
       const back = o.fit ? 0 : o.kind === 'b' || o.kind === 'v' ? (sz.d * s2 * c + sz.w * sx * s) / 2 : 0;
@@ -207,9 +209,24 @@ export class Stage {
     const b = g.userData.base; if (b.hand) { g.scale.copy(b.s).multiplyScalar(v.size || 1); return; }
     g.position.set(v.x ?? b.x, b.y + (v.up || 0), v.z ?? b.z); g.rotation.y = b.r + (v.turn || 0) * RAD; g.scale.copy(b.s).multiplyScalar(v.size || 1);
   }
+  // The last look: hold the finished shot against the drawing and move the camera a little until the framing agrees. What was
+  // drawn inside the picture must be inside it, heads above all. Left alone where the drawing fixes the camera (horizon, ground, walls).
+  compose(S, near) {
+    if (S.close || S.room || S.sp.horizon || S.regions.length || S.objs.some(o => o.cut)) return; const list = [], p = V();
+    for (const o of S.objs) { const g = this.items.get(o.key); if (!g || o.held || o.many || o.fly || o.kind === 'b' || o.read.id === 'x_mountain' || o.depth > 60) continue; const b = boxOf(g), c = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) c.push(V(x, y, z)); list.push({ o, c, w: /[ck]/.test(o.kind) ? 2 : 1 }); }
+    if (!list.length) return; const cam = new T.PerspectiveCamera(S.fov, W / H, .05, 500), soft = x => Math.log(1 + x * x), at = ([dp, de, dz, dx]) => { const pit = S.pitch + dp, y = S.eye + de; cam.position.set(dx, y, dz); cam.lookAt(dx, y + Math.tan(pit), dz - 1); cam.updateMatrixWorld(); return [pit, y]; };
+    const cost = q => {
+      if (S.eye + q[1] < .25) return 1e9; at(q); let v = (q[0] / .12) ** 2 + (q[1] / .5) ** 2 + (q[2] / (near * .35)) ** 2 + (q[3] / .6) ** 2;
+      for (const { o, c, w } of list) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const k of c) { p.copy(k).applyMatrix4(cam.matrixWorldInverse); if (p.z > -.1) { v += 4; continue; } p.applyMatrix4(cam.projectionMatrix); const x = (p.x + 1) * W / 2, y = (1 - p.y) * H / 2; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        v += w * (soft((y0 - o.y0) / 70) + (o.y1 > H - 14 ? 0 : soft((y1 - o.y1) / 90)) + soft(((x0 + x1) - (o.x0 + o.x1)) / 2 / 90)); // where its top, its foot and its middle are
+        if (w > 1 && o.y0 > 12) v += 14 * Math.max(0, 14 - y0) / 60; if (o.x0 > 12) v += 2 * Math.max(0, -x0) / 90; if (o.x1 < W - 12) v += 2 * Math.max(0, x1 - W) / 90; } return v;
+    };
+    let q = [0, 0, 0, 0], best = cost(q); const first = best; for (let st = [.05, .2, near * .15, .2], n = 0; n < 7; n++, st = st.map(x => x * .6)) for (let again = true, i = 0; again && i < 6; i++) { again = false; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const r = q.slice(); r[k] += s * st[k]; const v = cost(r); if (v < best - 1e-4) { best = v; q = r; again = true; } } }
+    if (best > first - .3) return; const [pit, y] = at(q); this.start = { p: [q[3], y, q[2]], t: [q[3], y + Math.tan(pit) * (near + q[2]), -near], fov: S.fov };
+  }
   resetCam(c) {
     const S = this.solved, ds = S.objs.filter(o => o.kind !== 'b' && o.read.id !== 'x_mountain').map(o => o.depth).sort((a, b) => a - b), d = this.near = Math.min(60, ds[ds.length >> 1] || 8);
-    this.start = { p: [0, S.eye, 0], t: [0, S.eye + Math.tan(S.pitch) * d, -d], fov: S.fov }; this.setCam(c || this.start); this.draw();
+    this.start = { p: [0, S.eye, 0], t: [0, S.eye + Math.tan(S.pitch) * d, -d], fov: S.fov }; this.compose(S, d); this.setCam(c || this.start); this.draw();
   }
   clear() {
     this.scene.traverse(o => { if (o.isLight) o.dispose?.(); if (o.userData.own) { o.geometry.dispose(); o.dispose?.(); o.material.dispose(); } }); for (const t of this.trash) t.dispose(); this.trash = [];

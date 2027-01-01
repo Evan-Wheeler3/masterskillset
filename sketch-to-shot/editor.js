@@ -117,8 +117,8 @@ function name(d, v) { // the label goes on the colour while that colour is one d
 }
 const SP = { horizon: 'Sets the camera', sun: 'Lights the shot', sunset: 'Golden light', moon: 'Moonlit night', night: 'Night sky', cloud: 'Clouds', rain: 'Rain', fog: 'Fog', snowfall: 'Falling snow', sky: 'Open sky', road: 'Road, painted where you drew it', path: 'Path, painted where you drew it', river: 'River, painted where you drew it', grass: 'Grass, painted where you drew it', sand: 'Sand, painted where you drew it', dirt: 'Dirt, painted where you drew it', snow: 'Snow, painted where you drew it', water: 'Water, painted where you drew it', floor: 'Indoors' };
 const explain = (t, n, d) => { // d: the drawing, once the whole picture has been read
-  if (!t) return ['Needs a name', 1]; if (d?.read?.special === 'part') return [d.read.say, 0]; if (!d && readPart(t)) return ['A part. It joins the thing it belongs to.', 0]; const r = readLabel(t, cast(), S.P.looks || {}); if (r.special) return [SP[r.special] || r.special, 0]; if (!r.id) return ['No match yet. It will show as a plain box.', 1]; const k = /[ck]/.test(byId[r.id].kind);
-  return [`${r.crowd ? 'Many: ' : r.many > 1 ? r.many + ' × ' : n > 1 ? n + ' × ' : ''}${niceName(r.id)}${k && r.pose ? ', ' + POSE_NAMES[r.pose].toLowerCase() : ''}${r.hold ? ', holding ' + niceName(r.hold).toLowerCase() : ''}`, 0];
+  if (!t) return ['Needs a name', 1]; if (d?.read?.special === 'part') return [d.read.say, 0]; if (!d && readPart(t)) return ['A part. It joins the thing it belongs to.', 0]; const r = readLabel(t, cast(), S.P.looks || {}); if (r.special) return [(r.spelled ? `Read as “${r.spelled}”: ` : '') + (SP[r.special] || r.special), 0]; if (!r.id) return ['No match yet. It will show as a plain box.', 1]; const k = /[ck]/.test(byId[r.id].kind);
+  return [`${r.spelled ? `Read as “${r.spelled}”: ` : ''}${r.crowd ? 'Many: ' : r.many > 1 ? r.many + ' × ' : n > 1 ? n + ' × ' : ''}${niceName(r.id)}${k && r.pose ? ', ' + POSE_NAMES[r.pose].toLowerCase() : ''}${r.hold ? ', holding ' + niceName(r.hold).toLowerCase() : ''}`, 0];
 };
 
 // ---- toolbars ----

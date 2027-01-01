@@ -16,7 +16,7 @@ main>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:
 header button,header .seg{background:#ffffff14;color:var(--barink)}header button.go{background:var(--red)}
 .name{flex:1 1 200px;display:flex;flex-direction:column}
 nav{display:flex;gap:6px}
-.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--well)}.seg button{min-height:38px;border-radius:6px;background:none;padding:0 12px}.seg [aria-pressed=true]{background:var(--ink);color:var(--panel)}header .seg button{background:none}header .seg [aria-pressed=true]{background:var(--barink);color:#1f1c19}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--well)}.seg button{min-height:40px;border-radius:6px;background:none;padding:0 12px}.seg [aria-pressed=true]{background:var(--ink);color:var(--panel)}header .seg button{background:none}header .seg [aria-pressed=true]{background:var(--barink);color:#1f1c19}
 /* board */
 #pname{background:none;border-color:transparent;color:inherit;font:700 34px/1.05 "Barlow Condensed",Impact,sans-serif;padding:2px 6px;margin-left:-6px;min-height:40px;text-overflow:ellipsis}#count{font-size:14px;color:#c9c0b2}
 #board{min-height:100vh;display:flex;flex-direction:column;background:var(--cork);background-image:radial-gradient(var(--fleck) 1px,transparent 1.6px),radial-gradient(var(--fleck) 1.2px,transparent 1.8px),radial-gradient(#0000001f 1px,transparent 1.5px);background-size:17px 19px,29px 23px,11px 13px;background-position:0 0,7px 11px,3px 5px}

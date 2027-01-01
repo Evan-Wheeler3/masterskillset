@@ -633,11 +633,16 @@ const BUILT = [['x_mountain', 'Mountain', 'n', 180, 90, 90], ['x_wall', 'Wall', 
 
 export const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const DICT = {};
+// First names read as people even when there is no script to say so
+const MEN = 'adam alan albert alex andrew andy anthony arthur ben bill billy bob brad brian carl carlos charlie chris daniel dan dave david dennis derek doug dylan eddie edward eric ethan evan frank fred gary george greg harry henry howard ian isaac jack jacob jake james jason jeff jerry jim jimmy joe joel john johnny jonathan jose joseph josh juan justin karl keith ken kenny kevin kyle larry leo liam logan louis lucas luis luke marcus mario martin matt matthew michael miguel mike nathan neil nick noah oliver oscar owen patrick paul pedro pete peter phil philip ralph ray richard rick rob robert roger ron ryan sam scott sean simon stan steve steven stuart ted thomas tim todd tom tommy tony travis tyler victor vince vincent walter wayne william zach';
+const WOMEN = 'abby alice alicia amanda amy andrea angela anna anne annie ashley barbara becky beth betty brenda carla carol caroline catherine chloe christina cindy claire claudia clara danielle debbie deborah denise diana diane donna dorothy elena elizabeth ella ellen emily emma erica erin eva fiona gina hannah heather helen isabel jane janet jenna jennifer jenny jessica jill joan joanna julia julie karen kate katie kelly kim laura lauren linda lisa lucy maggie margaret maria marie martha mary megan melissa mia michelle molly monica nancy naomi natalie nicole nina nora olivia pam patricia paula rachel rebecca rita sandra sara sarah sharon sophia sophie stella stephanie sue susan tara teresa tina tracy vanessa wendy zoe';
 export function setLibrary(rows) { // [id, name, kind, width, height, depth, pack]
   CATALOG = [...rows, ...BUILT].map(([id, name, kind, w, h, d, pack], i) => ({ id, name, kind, w, h, d, pack, i, words: norm(name + ' ' + id.replace(/[-_]/g, ' ')) }));
   byId = Object.fromEntries(CATALOG.map(c => [c.id, c]));
   for (const l of WORDS.trim().split('\n')) { const [names, ids] = l.split('|'), list = ids.split(',').filter(i => byId[i]); if (list.length) names.split(',').forEach(n => { DICT[n] ??= { ids: list }; }); }
   for (const [k, v] of Object.entries(SPECIAL)) for (const n of v.split(',')) DICT[n] = { special: k };
+  for (const [as, l] of [['man', MEN], ['woman', WOMEN]]) for (const n of l.split(' ')) if (DICT[as]) DICT[n] ??= DICT[as];
+  VOCAB = null;
 }
 export const wordList = () => Object.keys(DICT);
 export const badWords = () => WORDS.trim().split('\n').flatMap(l => l.split('|')[1].split(',')).filter(i => !byId[i]);
@@ -690,6 +695,28 @@ function byName(s) { // the library's own names: every word of the label must ap
 
 // "tired cop running left" -> { id, pose:'run', face:'left', tint, many, words }
 export function readLabel(label, cast = [], looks = {}) {
+  const r = readWords(label, cast, looks); if (!r) return r; const sure = !!(r.id || r.special || r.who);
+  const fixed = spell(r.words, [...cast, ...Object.keys(looks)], sure); if (fixed === r.words) return r;
+  return { ...readWords(fixed, cast, looks), text: r.text, spelled: fixed };
+}
+// Typing slips: each word nobody knows becomes the closest word that somebody does
+const PARTS = new Set(); export const knowWords = l => { for (const w of l) PARTS.add(w); }; let VOCAB = null;
+function vocab() {
+  if (VOCAB) return VOCAB; const v = new Map(), add = (w, c) => { if (w.length > 2 && !(v.get(w) <= c)) v.set(w, c); };
+  for (const k of Object.keys(DICT)) for (const w of k.split(' ')) add(w, 0); for (const w of PARTS) add(w, .1); for (const k of Object.values(POSES).concat(Object.values(FACE))) for (const w of k.split(/[ ,]/)) add(w, .1); for (const w of [...Object.keys(COLORS), ...Object.keys(NUM), ...LOOSE]) add(w, .2);
+  for (const w of 'holding carrying with wearing looking talking toward towards behind next front'.split(' ')) add(w, .2); for (const c of CATALOG) for (const w of c.words.split(' ')) if (/^[a-z]+$/.test(w)) add(w, .45); return VOCAB = v;
+}
+function slips(a, b, max) { // letters added, lost, wrong or swapped
+  if (Math.abs(a.length - b.length) > max) return 9; let p2, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], p2[j - 2] + .8); } p2 = p; p = q; } return p[b.length];
+}
+export function spell(text, names = [], careful = false) { // careful: the label already means something, so only plain slips are mended
+  const v = vocab(), who = names.flatMap(n => norm(n).split(' ')); return text.split(' ').map(w => {
+    if (w.length < 3 || /\d/.test(w) || one(w).some(q => v.has(q)) || who.includes(w)) return w; const max = w.length < 7 ? 1 : 2; let best = w, low = max + .75;
+    for (const [q, c] of [...v, ...who.map(n => [n, 0])]) { const d = slips(w, q, max); if (d > max || (careful && (c > .2 || q[0] !== w[0] || d > (w.length < 6 ? .8 : 1))) || (w.length < 4 && (c || (d === 1 && (q.length < 4 || q[0] !== w[0]))))) continue; const t = d + c + (q[0] === w[0] ? 0 : .5) + (q.at(-1) === w.at(-1) ? 0 : .1); if (t < low) { low = t; best = q; } } return best;
+  }).join(' ');
+}
+function readWords(label, cast, looks) {
   const t = norm(label); if (!t) return null;
   const out = { text: label.trim(), words: t };
   for (const [k, v] of Object.entries(POSES)) if (has(t, v)) out.pose = k;
