@@ -5,7 +5,7 @@
 <title>Straight Down</title>
 <meta name="description" content="Dig to the centre of the Earth, starting with your bare hands.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3c5d8c">
+<meta name="theme-color" content="#20150d">
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../kit/v1/base.css">
@@ -14,17 +14,24 @@
 <link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
 </head>
 <body>
-<canvas class="view" id="view" aria-label="The hole. Hold to dig."></canvas>
-<div id="floats" aria-hidden="true"></div>
-<div class="hud" id="hud" hidden>
-  <div id="top"><div><div id="depth">0.00 m</div><div id="layer"></div><div id="next"></div></div><div id="side"><button id="stop">Menu</button><button id="up">Look up</button></div></div>
-  <div id="caption" aria-live="polite"></div>
-  <div id="combo" aria-hidden="true"></div>
-  <div id="bottom"><div id="cash">$0</div><div id="buys"><button id="tool"><i></i><span><b></b><small></small></span><em></em></button><button id="shop" aria-expanded="false">Shop<u hidden></u></button></div></div>
+<canvas class="view" id="view" aria-label="First-person view"></canvas>
+<div id="shade"></div><div id="fade"></div>
+<div id="hud" hidden>
+  <div id="where"><b id="depth">0 m</b><span id="layer"></span></div>
+  <div id="money"><b id="cash">$0</b><span id="worth"></span></div>
+  <div id="dot"></div><div id="hint"></div>
+  <div id="caption" aria-live="polite"><b></b><span></span></div>
+  <div id="got" aria-hidden="true"></div>
+  <div id="bag"><span id="bagn"></span><i><u></u></i><span id="toolname"></span></div>
+  <div id="fuel" hidden><u></u></div>
+  <div id="goal"></div>
+  <div id="pad"><div id="ring" hidden><i></i></div><button id="dig" aria-label="Dig"></button><button id="jump">Jump</button></div>
+  <button id="rope">Rope up</button><button id="act" hidden>Sell and shop</button><button id="swap" hidden>Swap tool</button><button id="menu">Menu</button>
 </div>
-<section id="drawer" hidden aria-label="Shop"><nav><button data-tab="tools">Tools</button><button data-tab="skills">Skills</button><button data-tab="help">Helpers</button><button data-tab="finds">Finds</button><button id="shut" aria-label="Close the shop">Close</button></nav><div id="list"></div></section>
-<section id="title"><div><h1>Straight<br>Down</h1><p>The centre of the Earth is 6,371 km below you. You have hands.</p></div><div><button class="go" id="go" disabled>Loading</button></div></section>
-<section class="panel" id="paused" hidden><h2>Paused</h2><button class="go" id="on">Keep digging</button><button id="mute"></button><button id="auto"></button><button id="wipe">Fill the hole in and start again</button></section>
+<section id="title"><h1>Straight Down</h1><p>The centre of the Earth is 6,371 km below you.<br>You have hands.</p><div><button class="go" id="go" disabled>Loading</button><button id="set1">Settings</button></div></section>
+<section id="shop" hidden><header><h2>Camp</h2><b id="cash2"></b><button id="leave">Leave</button></header><nav><button data-tab="tools">Tools</button><button data-tab="gear">Gear</button><button data-tab="help">Crew</button><button data-tab="finds">Finds</button></nav><p id="sold"></p><div id="list"></div></section>
+<section id="paused" hidden><h2>Paused</h2><button class="go" id="on">Keep digging</button><button id="set2">Settings</button><button id="wipe">New game</button></section>
+<section id="settings" hidden><h2>Settings</h2><label>Look speed<input type="range" id="look" min="0.3" max="2.5" step="0.05"></label><label>Field of view<input type="range" id="fov" min="60" max="100" step="1"></label><label>Sound<input type="range" id="vol" min="0" max="1" step="0.05"></label><label>Music<input type="range" id="mus" min="0" max="1" step="0.05"></label><label>View sway<input type="checkbox" id="sway"></label><div id="keys">WASD to walk, mouse to look, left button to dig. Space jumps, Shift runs, E opens the camp shop, R is the rope, Q swaps tools.</div><button class="go" id="done">Done</button></section>
 <section id="end" hidden><div><h2>You are at the centre of the Earth</h2><p id="sum"></p><p>There is nothing here. It is very warm.</p></div><button class="go" id="again">Keep going, out the other side</button></section>
 <script type="module" src="main.js"></script>
 </body>

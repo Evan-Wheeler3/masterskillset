@@ -1,27 +1,26 @@
-// Plays the whole game with robots, without a picture.
-import assert from 'node:assert/strict'; import { CENTRE, FINDS, Game, HELPERS, LAYERS, MARKS, PIT, TOOLS, UPGRADES, short, deep } from './rules.js';
-const say = process.argv.includes('-v');
-// skill: how often it aims at a crack. thrift: how large a part of its money an upgrade may cost
-function play(seed, { skill = .7, buys = true, digs = true, limit = 3 * 3600, state } = {}) {
-  const g = new Game(state, seed), log = []; let at = { x: 0, z: 0 }, react = 0;
-  for (let i = 0; i < limit * 20 && !g.over; i++) {
-    if (react <= 0) { react = .35; if (g.rnd() < skill) at = (g.crack && g.rnd() < .7 && g.crack) || g.find || g.ores.reduce((a, b) => a && a.worth >= b.worth ? a : b, null) || at; } react -= .05; g.step(.05, digs ? at : null);
-    if (buys && i % 10 === 0) { const next = g.cost('tool'); if (g.buy('tool')) log.push([g.tool.name, g.s.time, g.s.depth]); UPGRADES.forEach((u, k) => { if (g.cost('up', k) < Math.min(g.s.cash, next * .22)) g.buy('up', k); }); HELPERS.forEach((h, k) => { if (g.cost('help', k) < Math.min(g.s.cash, next * .22)) g.buy('help', k); }); if (next === Infinity) { UPGRADES.forEach((u, k) => g.buy('up', k)); HELPERS.forEach((h, k) => g.buy('help', k)); } }
-  } return { g, log, min: (g.s.time - (state?.time || 0)) / 60 };
+// Plays the whole game with robots that walk, dig, carry and shop, without a picture.
+import assert from 'node:assert/strict'; import { CAMP, Game, blank } from './game.js'; import { CORE, hill, mesh } from './ground.js'; import { CENTRE, FINDS, GEAR, HELPERS, LAYERS, MARKS, TOOLS, deep, real, short } from './rules.js';
+const say = process.argv.includes('-v'), still = { x: 0, y: 0, yaw: 0, pitch: 0 };
+function play(state = {}, { limit = 2.5 * 3600, shops = true } = {}) {
+  const g = new Game(state), log = [], dt = 1 / 30, t0 = g.s.time; let trips = 0, a = 0, idle = 0; g.me.z = -4; g.me.y = 1; g.me.x = -3;
+  for (let i = 0; i < limit * 30 && !g.over; i++) {
+    const m = g.me; if (g.wait < .02 || i % 12 === 0) { const o = g.near(m.x, m.y + .9, m.z, Math.min(4, g.tool.reach)).filter(v => v.y > m.y - 1.8).sort((p, q) => q.worth - p.worth)[0]; a += 1.9; const w = Math.max(.25, .5 - g.tool.r * .2); let x = Math.cos(a) * w, y = -1.7, z = Math.sin(a) * w; if (o && g.used < g.room && a % 3 > .8) { x = o.x - m.x; y = o.y - m.y - 1.6; z = o.z - m.z; } else if (Math.abs(m.x) + Math.abs(m.z) > 14) { x -= Math.sign(m.x) * .3; z -= Math.sign(m.z) * .3; } g.want = { ...still, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), dig: true }; if (m.y < CORE.y + 11) g.want = { ...still, yaw: Math.atan2(m.x, m.z), y: .6, pitch: Math.atan2(CORE.y - m.y - 1.6, Math.hypot(m.x, m.z) + .1), dig: true }; }
+    const did = g.step(dt, g.want); for (const e of did) if (e.is === 'throw') { const p = g.want.pitch, c = Math.cos(p), d = g.ground.ray(m.x, m.y + 1.6, m.z, -Math.sin(g.want.yaw) * c, Math.sin(p), -Math.cos(g.want.yaw) * c, 9); if (d > 0) g.blast(m.x - Math.sin(g.want.yaw) * c * d, m.y + 1.6 + Math.sin(p) * d, m.z - Math.cos(g.want.yaw) * c * d, []); }
+    if (g.used >= g.room && m.y < -2 || g.used >= g.room && i % 90 === 0 || g.s.cash + g.haul > 1.05 * (TOOLS[g.s.tool + 1]?.cost ?? Infinity) && i % 60 === 0 || i % 9000 === 8999) { trips++; const back = [m.x, m.y, m.z]; g.s.time += 16; g.s.crew += g.crewPay * 16; g.sell(); if (shops) for (let n = 0; n < 9; n++) { let k = TOOLS.length - 1; while (k > g.s.tool && g.cost('tool', k) > g.s.cash) k--; if (k > g.s.tool) { g.buy('tool', k); log.push([TOOLS[k].name, g.s.time - t0, m.y]); } const next = g.s.tool < TOOLS.length - 1 ? TOOLS[g.s.tool + 1].cost : Infinity; GEAR.forEach((u, q) => { if (g.cost('gear', q) < Math.min(g.s.cash, next * (q < 4 ? .3 : .12))) g.buy('gear', q); }); HELPERS.forEach((h, q) => { if (g.cost('help', q) < Math.min(g.s.cash, next * .15)) g.buy('help', q); }); } [m.x, m.y, m.z] = back; g.used; g.want = null; g.want = { ...still }; }
+  } return { g, log, trips, min: (g.s.time - t0) / 60 };
 }
-
-const good = [1, 2, 3, 4, 5].map(s => play(s)), lazy = play(1, { skill: 0 }), none = play(1, { buys: false, limit: 3600 });
-if (say) { let was = 0; for (const [n, t, d] of good[0].log) { console.log(`${(t / 60).toFixed(1).padStart(6)} min  +${(t - was).toFixed(0).padStart(4)} s  ${deep(d).padStart(10)}  ${n}`); was = t; } console.log(good[0].g.s, 'lazy', lazy.min); }
-for (const { g, min, log } of good) {
-  assert.ok(g.over && g.s.depth === CENTRE, 'a good player reaches the centre'); assert.ok(min > 18 && min < 50, `in a sensible time: ${min.toFixed(1)} min`); assert.equal(g.s.mark, MARKS.length, 'every landmark was passed'); assert.equal(g.s.tool, TOOLS.length - 1, 'every tool was used');
-  log.forEach(([n, t], i) => { const gap = t - (i ? log[i - 1][1] : 0); assert.ok(gap < 300, `${n} took ${gap.toFixed(0)} s`); }); assert.ok(log[0][1] < 30, 'the first new tool comes quickly'); assert.ok(g.s.found.length >= 14, `finds: ${g.s.found.length}`);
-}
-assert.ok(!lazy.g.over || lazy.min > good[0].min * 1.15, 'aiming pays'); assert.ok(lazy.g.s.cash + lazy.g.s.tool > 0, 'digging in one place still finds some ore'); assert.ok(!none.g.over, 'nobody gets there with bare hands'); assert.equal(play(1, { digs: false, limit: 60 }).g.s.depth, 0, 'doing nothing digs nothing');
-const again = play(3, { state: good[0].g.again().s }); assert.ok(again.g.over && again.min < good[0].min * .8 && again.min > 4, `the second trip is faster: ${again.min.toFixed(1)} min`);
-// Dirt pays a little, ore pays a lot, landmarks pay nothing, and any tool can be bought by saving up
-{ const g = new Game({}, 2); g.oreIn = g.findIn = g.crackIn = 1e9; let paid = 0, digs = 0; for (let i = 0; i < 400; i++) for (const e of g.step(.05, { x: 0, z: 0 })) if (e.is === 'dig') { paid += e.cash; digs++; } const dirt = paid / digs; assert.ok(g.s.mark > 0 && dirt > 0); assert.ok(Math.abs(g.s.cash - paid) < 1e-6, 'landmarks pay nothing');
-  g.ores = [{ x: 0, z: 0, worth: 1, left: 3, life: 99 }]; g.wait = 0; const hit = g.step(.05, { x: 0, z: 0 }).find(e => e.is === 'dig').cash; assert.ok(hit > dirt * 10, `ore ${hit} against dirt ${dirt}`);
-  g.s.cash = TOOLS[6].cost; assert.ok(!g.buy('tool', 7)); assert.ok(g.buy('tool', 6)); assert.equal(g.tool.id, 'pickaxe', 'tools can be skipped'); assert.ok(!g.buy('tool', 3)); }
-for (let i = 1; i < TOOLS.length; i++) assert.ok(TOOLS[i].cost > TOOLS[i - 1].cost && TOOLS[i].power > TOOLS[i - 1].power); for (let i = 0; i < LAYERS.length; i++) assert.ok(FINDS.some(f => i >= f.from && i <= f.to), `layer ${i} has finds`);
-for (let i = 0; i < 500; i++) { const p = good[0].g.spot(); assert.ok(Math.hypot(p.x, p.z) < PIT); } assert.equal(short(1234), '1.23K'); assert.equal(deep(12262), '12.26 km');
-console.log(`All good. Centre reached in ${good.map(p => p.min.toFixed(0)).join(', ')} min; without aiming ${lazy.min.toFixed(0)}; second trip ${again.min.toFixed(0)}`);
+// ---- The ground and the body
+{ const g = new Game(), m = g.me; m.x = 3; m.z = -3; m.y = 1.5; for (let i = 0; i < 90; i++) g.step(1 / 60, still); assert.ok(m.ground && Math.abs(m.y - hill(3, -3)) < .12, `stands on the grass: ${m.y} ${hill(3, -3)}`);
+  const z = m.z; for (let i = 0; i < 60; i++) g.step(1 / 60, { ...still, y: 1 }); assert.ok(z - m.z > 3 && z - m.z < 5, `walks: ${z - m.z}`); let top = m.y; const y0 = m.y; for (let i = 0; i < 60; i++) { g.step(1 / 60, { ...still, jump: i < 3 }); top = Math.max(top, m.y); } assert.ok(top - y0 > .7 && top - y0 < 1.5, `jumps ${top - y0}`);
+  for (let i = 0; i < 900; i++) g.step(1 / 60, { ...still, y: 1 }); assert.ok(m.z > -20 && m.y > -1.5, 'stays inside the meadow'); }
+{ const g = new Game(), m = g.me; m.x = 0; m.z = 0; g.ground.carve(0, -2, 0, 2.2); for (let i = 0; i < 120; i++) g.step(1 / 60, still); assert.ok(m.y < -3, 'falls into a hole'); const b = m.y; for (let i = 0; i < 240; i++) g.step(1 / 60, { ...still, y: 1, jump: i % 40 === 0 }); assert.ok(g.ground.at(m.x, m.y + .9, m.z) > .2, 'never ends up inside the ground'); assert.equal(g.rope(), 'up'); assert.ok(m.y > -1); assert.equal(g.rope(), 'down'); assert.ok(m.y < -2);
+  const t = new Game(); Object.assign(t.me, { x: 0, y: -40, z: 0 }); t.ground.carve(0, -39, 0, 1.6); for (let i = 0; i < 2400; i++) t.step(1 / 60, { ...still, y: i > 60 ? 1 : 0, pitch: -.15 - .25 * (i % 50 > 25), dig: true, yaw: 0 }); t.s.arms = 30; assert.ok(t.ground.cuts.length > 50); t.s.use = t.s.tool = 11; for (let i = 0; i < 1800; i++) t.step(1 / 60, { ...still, y: 1, pitch: -.1 - .3 * (i % 50 > 25), dig: true }); assert.ok(t.me.z < -8, `digs a tunnel sideways and walks through it: ${t.me.z}`); }
+{ const g = new Game(); g.ground.carve(1, -1, 1, 1.5); g.ground.carve(1, -3, 1, 1.5); const h = new Game({ cuts: [...g.ground.cuts] }); assert.deepEqual(h.ground.d, g.ground.d, 'a saved hole comes back exactly'); }
+// ---- Money
+{ const g = new Game({ cash: TOOLS[6].cost }); assert.ok(!g.buy('tool', 7)); assert.ok(g.buy('tool', 6), 'tools can be skipped'); g.s.dirt = 2; g.s.load = { Coal: [3, 2] }; assert.ok(Math.abs(g.sell() - 8) < 1e-9); assert.equal(g.used, 0); assert.equal(g.s.cash, 8); }
+assert.equal(real(-1), 1); assert.equal(real(0), 0); for (let y = 0; y > -160; y -= .5) assert.ok(real(y - .5) >= real(y)); for (const l of LAYERS) assert.ok(Math.abs(real(l.y) - l.from) < l.from * .001 + .01);
+for (let i = 1; i < TOOLS.length; i++) assert.ok(TOOLS[i].cost > TOOLS[i - 1].cost && TOOLS[i].power > TOOLS[i - 1].power); for (let i = 0; i < LAYERS.length; i++) assert.ok(FINDS.some(f => i >= f.from && i <= f.to)); assert.equal(short(1234), '1.23K'); assert.equal(deep(12262), '12.26 km');
+// ---- A whole game
+const p = play({}); if (say) { let w = 0; for (const [n, t, y] of p.log) { console.log(`${(t / 60).toFixed(1).padStart(6)} min +${(t - w).toFixed(0).padStart(4)} s ${y.toFixed(0).padStart(5)} ${deep(real(y)).padStart(10)} ${n}`); w = t; } const { cuts, mined, ...s } = p.g.s; console.log(p.min.toFixed(1), 'min', p.trips, 'trips', p.g.ground.cuts.length / 4, 'cuts', JSON.stringify(s), p.g.me); }
+assert.ok(p.g.over, 'the centre can be reached'); assert.ok(p.min > 25 && p.min < 90, `in a sensible time: ${p.min.toFixed(0)} min`); assert.ok(p.g.s.tool >= 12, `tools bought: ${p.g.s.tool}`); assert.ok(p.g.ground.cuts.length < 160000, 'the save stays small');
+console.log(`All good. A robot reaches the centre in ${p.min.toFixed(0)} min with ${p.trips} trips to camp and ${p.g.s.found.length} finds`);

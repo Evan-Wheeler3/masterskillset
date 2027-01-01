@@ -1,20 +1,26 @@
 # Straight Down
 
-Dig to the centre of the Earth, starting with your bare hands. An incremental game in first person: a full dig takes about 25 minutes.
+Dig to the centre of the Earth, starting with your bare hands. A free-roaming incremental game in first person: a full dig takes about 40 minutes.
 
     python3 -m http.server -d web        # then open http://localhost:8000/dig/
     node scripts/check.mjs dig           # the gate
-    node web/dig/test.mjs -v             # a robot plays it all, and prints when it buys each tool
+    node web/dig/test.mjs -v             # a robot walks, digs, carries and shops to the centre, and prints when it buys each tool
 
-Hold the ground to dig. Ore pays well, plain dirt pays about 5% of that. Money buys tools, skills and helpers, in any order: nothing is unlocked by depth.
-Glowing cracks dig several times deeper and shake loose the ore around them. Landmarks on the way down are only something to read.
-Keys: Space digs, arrows aim, B buys the tool on the button, E opens the shop, Q looks up.
+Walk anywhere in the meadow and dig in any direction. Ore goes in your bag; carry it (or take the rope) to the tent to sell it. Dirt pays too, much less.
+Money buys tools, gear and crew in any order: nothing is unlocked by depth.
+Mouse and keyboard: WASD, mouse, left button digs, Space jumps, Shift runs, E shop, R rope, Q swaps tools. Phone: left thumb walks, right thumb looks, round
+button digs. Controllers work too.
 
-- `rules.js`: the game itself, with no graphics. Prices are in `COSTS`, and how fast each depth goes is in `HARD`. Both were fitted with a robot,
-  so after changing what tools, skills or ore pay, run the test and read its times.
-- `world.js`: meadow, sky and the pit. The floor is a grid of heights; one shader colours floor and walls by the depth at which each layer began.
-- `tools.js`: everything held, met or found, modelled in code. A new tool needs a line in `TOOLS`, a price in `COSTS` and a function in `make`.
-- `main.js`: camera, hands, flying dirt, sound and screens. `index.html` and `style.css`: the page.
+- `rules.js`: tools, gear, crew, layers, ores and finds, as data. Prices and hardness were fitted with the robot, so run the test after changing them.
+- `ground.js`: the ground as distances on a grid: dig, collide, cast a ray, turn a chunk into triangles. A save is the list of bites.
+- `game.js`: walking, biting, ore, bag and shop, with no graphics.
+- `world.js`: how it looks: ground, grass, forest, camp, sky, light. `clods.js`: lumps of earth that break off and fly.
+- `arms.js`: the two arms. The elbow follows the wrist, and fingers close until they touch the handle. `swing.js`: the movement of each dig, as keys over time.
+- `tools.js`: everything held or found. `fist(g, z, side, r)` marks where a hand holds a tool. Spoon, trowel and spade are scans, the rest is code.
+- `main.js`: camera, controls, sound and screens.
 
-The depth shown is real. The picture follows it exactly for the first 3.5 m and then goes down at a speed that feels right.
-Textures, sky, sounds and font are listed in `credits.json`.
+The depth shown is real. The world follows it exactly for the first 2 m, then ever faster; it is 157 m from the grass to the core.
+
+The arm comes from MakeHuman's CC0 body. To build it again, unpack the npm package `ara3d-data` 1.4.0 and run
+`python3 -I make-arms.py <its assets folder> arm.glb`, then `node scripts/asset.mjs pack arm.glb web/dig --as hero --id arm ...`.
+Everything borrowed is in `credits.json`.

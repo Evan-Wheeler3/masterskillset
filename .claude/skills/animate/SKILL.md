@@ -27,6 +27,13 @@ hero.move(speed); hero.once('attack', { done: () => {} }); hero.step(dt);
 - Tune `walk` and `run` by watching the feet against the ground.
 - Several copies: `clone` from `three/addons/utils/SkeletonUtils.js`, and start each at a different time (`mixer.setTime`).
 
+## The player's own hands, in first person
+
+Do not model hands from code: people see at once that they are wrong. `web/dig` has a real CC0 arm (MakeHuman, 1 MB, about 25,000 triangles with its sleeve)
+with every finger joint. Copy `web/dig/models/arm.glb` with its credit, and `arms.js`: `hold(side, matrix, r)` closes the fingers around a handle, `free(side, pose)`
+poses an empty hand, and shoulder and elbow follow. Move the camera towards the target until the hand touches it. Judge a movement as a strip of
+pictures at fixed times.
+
 ## Things and screens: use code
 
 ```js
