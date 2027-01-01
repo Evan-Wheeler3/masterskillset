@@ -55,6 +55,7 @@ for (const n of ['Kate', 'Dave', 'Karen running']) assert.equal(byId[readLabel(n
   const s = solve({ strokes: S, labels: { '#000000': 'chair', '#1797a6': 'man', '#d9a400': 'windwo', '#8a5a33': 'table' } }, [], dim, { scene: 'EXT. DINER PARKING LOT' }), o = Object.fromEntries(s.objs.map(o => [o.label, o]));
   assert(Math.abs(s.pitch) < .1 && !s.missing.length && o.window, 'seen level, and the window is a window'); assert(o.man.seat === o.chair && o.man.look > .5 && o.chair.turned === 1, 'he sits on the chair and both face the table'); assert(s.inside > 1, 'a window on no building means a room'); assert(o.chair.depth > 2 && o.chair.depth < 5 && Math.abs(o.chair.depth - o.table.depth) < 1.5, 'near each other'); }
 assert(solve({ strokes: [rect('a', '#000000', 300, 400, 500, 800), rect('b', '#aa0000', 700, 600, 1100, 800)], labels: { '#000000': 'man', '#aa0000': 'car' } }, [], dim, { scene: 'EXT. STREET' }).inside < 0, 'a man by a car is outside');
+assert(solve({ strokes: [rect('a', '#000000', 600, 200, 1000, 450)], labels: { '#000000': 'window' } }, [], dim, { scene: 'EXT. STREET' }).inside > 1, 'a window alone needs a wall');
 // Random rough sketches the engine was not tuned on (bench.mjs). Raise the floor when it gets better; never lower it
 { const sum = await runAll(5001, 160), r = rate(sum); assert(r >= .87, `only ${Math.round(r * 100)}% of rough sketches understood`); }
 console.log('ok');
