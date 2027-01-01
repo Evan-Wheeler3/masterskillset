@@ -1,16 +1,18 @@
 # Slingshot
 
-Swing from planet to planet and see how far you get before the black hole catches you.
+Fling yourself out of a black hole, swing from planet to planet, and see how far you get.
 
     python3 -m http.server -d web        # then open http://localhost:8000/slingshot/
     node scripts/check.mjs slingshot        # the gate
 
-One button. Hold to swing around the planet in reach, which gives speed but pulls you in. Let go to fly straight on. The line turns green when it
-leads to the next planet. Leave within about one turn to keep the chain, and the chain gives more speed. Gold planets boost, cracked ones break.
+One button. You start in orbit around the black hole: hold to build up speed, let go and the ship leaves towards the first good line. After that, hold to
+swing around the planet in reach and let go to fly straight on. The line turns green when it leads to another planet. The hole's pull eats speed all the
+time, more the further out you are, and each planet gives some back once. Out of speed, you are dragged all the way back in. The score is the distance from the hole.
+Leave within about one turn to keep the chain, which gives more speed. Gold planets boost, cracked ones break.
 
-- `rules.js`: the game itself, with no graphics, so it can be tested alone. The numbers to tune are in `RULES`. It also holds the robot player.
-- `look.js`: the playing field, one full-screen shader. `dust.js`: particles. `hole.js`: the ray-traced hole behind the title, and `gl.js`: WebGL 2 helpers, both from [web/afterimage](../afterimage).
-- `main.js`: screens, camera, sound, touch. `index.html`: page. `test.mjs`: 600 robot runs, which print how far good, fair and random players get.
+- `rules.js`: the game itself, with no graphics, so it can be tested alone. The numbers to tune are in `RULES`. Every planet has a fixed place for a seed, in every direction. It also holds the robot player.
+- `look.js`: the whole 3D view in one full-screen shader, with the ray-traced hole from [web/afterimage](../afterimage). `dust.js`: particles. `gl.js`: WebGL 2 helpers.
+- `main.js`: screens, camera, sound, touch. `index.html`: page. `test.mjs`: 450 robot runs, which print how far good, fair and random players get.
 - `node web/slingshot/shots.mjs <folder>` lets the robot play in a browser and saves pictures.
 - Loop, controls, sound, quality and saving come from [web/kit](../kit).
 

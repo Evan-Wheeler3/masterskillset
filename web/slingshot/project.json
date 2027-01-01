@@ -1,6 +1,6 @@
 {
  "name": "Slingshot",
- "about": "Swing from planet to planet and see how far you get before the black hole catches you.",
+ "about": "Fling yourself out of a black hole, swing from planet to planet, and see how far you get.",
  "status": "draft",
  "start": "#go",
  "test": "node web/slingshot/test.mjs",
