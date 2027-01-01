@@ -1,5 +1,5 @@
 // What happens when cars touch: boxes that push, spin, slide and dent. No graphics.
-// A body is { x, z, a, vx, vz, w, long, wide, mass, dent }. a = 0 faces +z and grows towards +x; long and wide are half sizes; dent is how crushed each side is, 0 to 1: front, back, left, right
+// A body is { x, z, a, vx, vz, w, long, wide, mass, dent }. a = 0 faces +z and grows towards +x; long and wide are half sizes; dent is how crushed each side is, 0 to 1: front, back, left, right. at is where along that side, -1 to 1
 const MAX = Math.max, MIN = Math.min, dir = a => [Math.sin(a), Math.cos(a)];
 export const SIZE = [{ long: 2.4, wide: .9, mass: 1450 }, { long: 2.69, wide: .98, mass: 1850 }, { long: 2.6, wide: 1.0, mass: 2300 }];
 const corners = b => { const [s, c] = dir(b.a), out = []; for (const f of [1, -1]) for (const r of [1, -1]) out.push([b.x + s * f * b.long + c * r * b.wide, b.z + c * f * b.long - s * r * b.wide]); return out; };
@@ -19,6 +19,6 @@ export function strike(a, b, t) {
   const j = into * 1.12 / soft(t.nx, t.nz), tx = -t.nz, tz = t.nx, slip = vx * tx + vz * tz, f = MAX(-.4 * j, MIN(.4 * j, -slip / soft(tx, tz))); push(t.nx, t.nz, j); push(tx, tz, f); const cap = 3.2; a.w = MAX(-cap, MIN(cap, a.w)); b.w = MAX(-cap, MIN(cap, b.w)); return into;
 }
 // Crush the side that was hit. Parking taps leave nothing, 30 mph leaves a wreck
-export function dent(b, x, z, into) { const k = MAX(0, into - 1.4) * .05; if (!k) return; const [s, c] = dir(b.a), dx = x - b.x, dz = z - b.z, f = (dx * s + dz * c) / b.long, r = (dx * c - dz * s) / b.wide; b.dent ||= [0, 0, 0, 0]; const n = Math.abs(f) > .8 ? (f > 0 ? 0 : 1) : r > 0 ? 2 : 3; b.dent[n] = MIN(1, b.dent[n] + k); if (Math.abs(f) > .6 && Math.abs(r) > .6) { const m = n < 2 ? (r > 0 ? 2 : 3) : f > 0 ? 0 : 1; b.dent[m] = MIN(1, b.dent[m] + k * .35); } }
+export function dent(b, x, z, into) { const k = MAX(0, into - 1.4) * .05; if (!k) return; const [s, c] = dir(b.a), dx = x - b.x, dz = z - b.z, f = (dx * s + dz * c) / b.long, r = (dx * c - dz * s) / b.wide; b.dent ||= [0, 0, 0, 0]; b.at ||= [0, 0, 0, 0]; const put = (i, k, at) => { const was = b.dent[i]; b.at[i] = (b.at[i] * was + MAX(-1, MIN(1, at)) * k) / (was + k); b.dent[i] = MIN(1, was + k); }, n = Math.abs(f) > .8 ? (f > 0 ? 0 : 1) : r > 0 ? 2 : 3; put(n, k, n < 2 ? r : f); if (Math.abs(f) > .6 && Math.abs(r) > .6) { const m = n < 2 ? (r > 0 ? 2 : 3) : f > 0 ? 0 : 1; put(m, k * .35, m < 2 ? r : f); } }
 // A car nobody is steering slides to a stop. Returns true while it still moves
 export function slide(b, dt) { b.x += b.vx * dt; b.z += b.vz * dt; b.a += b.w * dt; const v = Math.hypot(b.vx, b.vz), [s, c] = dir(b.a), along = Math.abs(b.vx * s + b.vz * c) / (v || 1), k = MAX(0, v - (8.5 - 4.5 * along) * dt) / (v || 1); b.vx *= k; b.vz *= k; b.w *= Math.exp(-2.6 * dt); if (v < .6) b.w *= Math.exp(-9 * dt); return v > .15 || Math.abs(b.w) > .04; }

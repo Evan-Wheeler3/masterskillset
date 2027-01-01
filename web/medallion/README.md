@@ -7,7 +7,7 @@ A New York taxi game, as a first playable mockup. Pick people up, drive them whe
 
 ## What works
 
-Driving with a chase camera on the real streets, crashes that push, spin and dent cars, posts and hydrants that give way, repairs from the menu, traffic that obeys lights, passengers with their own idea of a good ride, a meter and tips,
+Driving with a chase camera on the real streets, crashes that push, spin and dent cars, posts and hydrants that give way, people who cross with the light, jump clear, get knocked over and get up again, repairs from the menu, traffic that obeys lights, passengers with their own idea of a good ride, a meter and tips,
 directions, a radio, and weather and time of day that change by themselves. The menu sets either one by hand.
 Not built yet: spending money (cab decals, apartment, clubs, bars, delis), getting out of the cab.
 
@@ -15,7 +15,9 @@ Not built yet: spending money (cab decals, apartment, clubs, bars, delis), getti
 
 - `city.js`: streets, blocks, one-way signs, traffic lights and directions. `lots()` gives the buildings of a block: an outline and a height each
 - `fleet.js`: loads vehicles, people and scanned surfaces. The man's walk is baked into a picture, so a crowd is one draw call
-- `crash.js`: two boxes meeting: who is pushed where, and how crushed each side gets. The dents are drawn in `auto()` in `looks.js`
+- `crash.js`: two boxes meeting: who is pushed where, and how crushed each side gets. `CRUSH` in `looks.js` turns that into bent metal, once for the points and once for the shading of every pixel
+- `people.js`: everyone on foot: walking, crossings, jumping clear, falling, getting up. The poses are made in `crowd()` in `fleet.js`
+- `pace.js`: a phone that only draws 30 frames a second (Low Power Mode) keeps a sharp picture
 - `rules.js`: driving, traffic, riders and money, with no graphics. `test.mjs` plays it with a robot
 - `world.js`: builds blocks as you come near and drops them behind you. `shapes.js` makes street furniture, `art.js` the signs
 - `looks.js`: all materials. Rooms behind windows, shop fronts, bricks, puddles and car paint are worked out per pixel, so walls stay plain rectangles
