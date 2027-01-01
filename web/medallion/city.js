@@ -1,6 +1,6 @@
 // The city as plain data: where streets run, what stands on each block. No graphics, so the rules and the tests can use it.
 // x grows east, z grows south, metres. A tile is one block and is made from its own number, so it is always the same when you come back.
-// lots() is the one place that invents buildings. Real footprints (NYC Open Data) have the same shape: an outline and a height.
+// lots() is the one place that knows buildings. With real() it uses true outlines and heights (manhattan.json, from tools/city_data.py) and invents only the blocks that file does not have.
 export const AX = 274, SZ = 80, AVE = 10, ST = 6.2, WALK_A = 5.5, WALK_S = 3.8, I0 = -4, I1 = 8, J0 = -12, J1 = 33;   // spacing, half road widths, pavement widths, map limits
 export const AVES = { '-4': '11th Ave', '-3': '10th Ave', '-2': '9th Ave', '-1': '8th Ave', 0: '7th Ave', 1: '6th Ave', 2: '5th Ave', 3: 'Madison Ave', 4: 'Park Ave', 5: 'Lexington Ave', 6: '3rd Ave', 7: '2nd Ave', 8: '1st Ave' };
 const DIR = { '-4': 1, '-3': -1, '-2': 1, '-1': -1, 0: 1, 1: -1, 2: 1, 3: -1, 4: 1, 5: 1, 6: -1, 7: 1, 8: -1 };   // which way each avenue runs: 1 is downtown
@@ -23,12 +23,26 @@ const PLAN = {
   lights: { w: [18, 34], h: [28, 150], kinds: [1, 2, 4, 1], low: .15 }, midtown: { w: [20, 42], h: [45, 210], kinds: [1, 2, 4, 2, 1], low: .12 }, mixed: { w: [9, 24], h: [16, 75], kinds: [0, 2, 3, 0, 4], low: .45 },
   village: { w: [7, 15], h: [13, 27], kinds: [0, 3, 0, 2], low: .8 }, west: { w: [8, 26], h: [13, 55], kinds: [0, 3, 0, 4], low: .6 }, uptown: { w: [10, 22], h: [18, 60], kinds: [2, 0, 2], low: .4 },
 };
+let book = null; export const real = data => { book = data; };
+// What a building is made of is not in the data, so it is guessed from its height and its year
+function known(i, j, list) {
+  const b = block(i, j), place = area(i, j), rnd = random(hash(i, j)), D = b.lz1 - b.lz0; return list.map(([h10, year, ...v]) => {
+    const pts = [], o = []; for (let n = 0; n < v.length; n += 2) { pts.push([v[n] / 10, v[n + 1] / 10]); o.push([b.lx0 + v[n] / 10, b.lz0 + v[n + 1] / 10]); } let turn = 0, face = null, wide = 2.5; for (let n = 0; n < o.length; n++) { const a = o[n], c = o[(n + 1) % o.length]; turn += a[0] * c[1] - c[0] * a[1]; } if (turn < 0) o.reverse();
+    for (let n = 0; n < pts.length; n++) { const a = pts[n], c = pts[(n + 1) % pts.length]; for (const [z, f] of [[0, -1], [D, 1]]) if (Math.abs(a[1] - z) < .9 && Math.abs(c[1] - z) < .9 && Math.abs(a[0] - c[0]) > wide) { wide = Math.abs(a[0] - c[0]); face = [b.lx0 + Math.min(a[0], c[0]), b.lx0 + Math.max(a[0], c[0]), b.lz0 + z, f]; } }
+    const h = h10 / 10, q = rnd(), old = year && year < 1946, xs = o.map(p => p[0]), zs = o.map(p => p[1]), full = Math.abs(turn) / 2 / ((Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)) || 1);
+    const kind = h < 26 ? (old || q < .6 ? (q < .62 ? 0 : q < .85 ? 3 : 2) : 4) : old ? (place === 'mixed' || place === 'village' ? (q < .5 ? 3 : q < .75 ? 0 : 2) : q < .7 ? 2 : 3) : year > 1975 || h > 110 ? (q < .7 ? 1 : 4) : q < .5 ? 4 : q < .8 ? 1 : 2;
+    return { outline: o, h, kind, seed: rnd(), front: face ? face[3] : 1, face, steps: old && h > 62 && full > .82 && o.length < 12 ? 2 : old && h > 44 && full > .82 ? 1 : 0 };
+  });
+}
+// Is there a wall here? along 0: on the line x = at, 1: on the line z = at
+export const built = (list, along, at, v) => list.some(l => l.h > 12 && l.outline.some((a, n) => { const b = l.outline[(n + 1) % l.outline.length], u = along; return Math.abs(a[u] - at) < 1 && Math.abs(b[u] - at) < 1 && Math.min(a[1 - u], b[1 - u]) <= v && Math.max(a[1 - u], b[1 - u]) >= v; }));
 export function lots(i, j) {
+  const true_ = book?.[`${i},${j}`]; if (true_) return known(i, j, true_);
   const kind = area(i, j), P = PLAN[kind], b = block(i, j), rnd = random(hash(i, j)), out = []; if (!P) return out; const mid = (b.lz0 + b.lz1) / 2;
   for (const row of [0, 1]) for (let x = b.lx0; x < b.lx1 - 1;) {
     let w = P.w[0] + rnd() * (P.w[1] - P.w[0]); const left = b.lx1 - x, end = x === b.lx0 || left - w < P.w[0]; if (left - w < P.w[0]) w = left; if (end) w = Math.min(left, w * 1.1); const big = rnd() > P.low, t = rnd() ** 1.8, h = P.h[0] + (big ? t : t * .15) * (P.h[1] - P.h[0]);
     const k = P.kinds[rnd() * P.kinds.length | 0], back = h > 40 || end ? 0 : rnd() * 5, z0 = row ? mid + back : b.lz0, z1 = row ? b.lz1 : mid - back;
-    out.push({ outline: [[x, z0], [x + w, z0], [x + w, z1], [x, z1]], h: k ? h : Math.min(h, 34), kind: k, seed: rnd(), front: row ? 1 : -1, steps: k === 1 ? (rnd() < .3 ? 1 : 0) : h > 60 ? 2 : h > 42 ? 1 : 0 }); x += w;
+    out.push({ outline: [[x, z0], [x + w, z0], [x + w, z1], [x, z1]], h: k ? h : Math.min(h, 34), kind: k, seed: rnd(), front: row ? 1 : -1, face: [x, x + w, row ? z1 : z0], steps: k === 1 ? (rnd() < .3 ? 1 : 0) : h > 60 ? 2 : h > 42 ? 1 : 0 }); x += w;
   }
   return out;
 }

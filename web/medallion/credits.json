@@ -78,5 +78,181 @@
   "by": "Brett+Butter",
   "license": "CC0",
   "source": "https://freesound.org/s/553150/"
+ },
+ {
+  "file": "models/sedan.glb",
+  "as": "hero",
+  "name": "1992 Smaland 150 Sedan",
+  "by": "aduong278",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/000b76f2b03e44e8ab44e1a1614be0f4"
+ },
+ {
+  "file": "models/van.glb",
+  "as": "prop",
+  "name": "Vandura GMC Van",
+  "by": "IAmXenith",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/090a0766293d4bbabc731c151178f2bf"
+ },
+ {
+  "file": "models/man.glb",
+  "as": "prop",
+  "name": "Business Man - Low Polygon game character",
+  "by": "manoeldarochadeoliveira",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/b6f6740f883b4749abac47af0045a9dd"
+ },
+ {
+  "file": "models/man-far.glb",
+  "as": "far",
+  "name": "Business Man - Low Polygon game character",
+  "by": "manoeldarochadeoliveira",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/b6f6740f883b4749abac47af0045a9dd"
+ },
+ {
+  "file": "models/trashbag.glb",
+  "as": "far",
+  "name": "Trashbag",
+  "by": "Benny Weimer",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/trashbag"
+ },
+ {
+  "file": "textures/brick_wall_001.webp",
+  "as": "picture",
+  "name": "Brick Wall 001",
+  "by": "Rob Tuytel, Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brick_wall_001"
+ },
+ {
+  "file": "textures/brick_wall_001-n.webp",
+  "as": "picture",
+  "name": "Brick Wall 001",
+  "by": "Rob Tuytel, Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brick_wall_001"
+ },
+ {
+  "file": "textures/brick_wall_10.webp",
+  "as": "picture",
+  "name": "Brick Wall 10",
+  "by": "Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brick_wall_10"
+ },
+ {
+  "file": "textures/brick_wall_10-n.webp",
+  "as": "picture",
+  "name": "Brick Wall 10",
+  "by": "Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brick_wall_10"
+ },
+ {
+  "file": "textures/red_brick_03.webp",
+  "as": "picture",
+  "name": "Red Brick 03",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/red_brick_03"
+ },
+ {
+  "file": "textures/red_brick_03-n.webp",
+  "as": "picture",
+  "name": "Red Brick 03",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/red_brick_03"
+ },
+ {
+  "file": "textures/concrete_slab_wall.webp",
+  "as": "picture",
+  "name": "Concrete Slab Wall",
+  "by": "Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/concrete_slab_wall"
+ },
+ {
+  "file": "textures/concrete_slab_wall-n.webp",
+  "as": "picture",
+  "name": "Concrete Slab Wall",
+  "by": "Dimitrios Savva",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/concrete_slab_wall"
+ },
+ {
+  "file": "textures/asphalt_02.webp",
+  "as": "picture",
+  "name": "Asphalt 02",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/asphalt_02"
+ },
+ {
+  "file": "textures/asphalt_02-n.webp",
+  "as": "picture",
+  "name": "Asphalt 02",
+  "by": "Rob Tuytel",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/asphalt_02"
+ },
+ {
+  "file": "textures/concrete_pavement.webp",
+  "as": "picture",
+  "name": "Concrete Pavement",
+  "by": "Charlotte Baglioni",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/concrete_pavement"
+ },
+ {
+  "file": "textures/concrete_pavement-n.webp",
+  "as": "picture",
+  "name": "Concrete Pavement",
+  "by": "Charlotte Baglioni",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/concrete_pavement"
+ },
+ {
+  "file": "models/sedan-far.glb",
+  "as": "far",
+  "name": "1992 Smaland 150 Sedan",
+  "by": "aduong278",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/000b76f2b03e44e8ab44e1a1614be0f4"
+ },
+ {
+  "file": "models/van-far.glb",
+  "as": "far",
+  "name": "Vandura GMC Van",
+  "by": "IAmXenith",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/090a0766293d4bbabc731c151178f2bf"
+ },
+ {
+  "file": "models/cab.glb",
+  "as": "hero",
+  "name": "2001 Crown Victoria Taxi Game Prop",
+  "by": "haoliu95",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/2429a825ff1646568e8e6e1453f9c501"
+ },
+ {
+  "file": "models/cab-near.glb",
+  "as": "prop",
+  "name": "2001 Crown Victoria Taxi Game Prop",
+  "by": "haoliu95",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/2429a825ff1646568e8e6e1453f9c501"
+ },
+ {
+  "file": "models/cab-far.glb",
+  "as": "far",
+  "name": "2001 Crown Victoria Taxi Game Prop",
+  "by": "haoliu95",
+  "license": "CC-BY",
+  "source": "https://sketchfab.com/3d-models/2429a825ff1646568e8e6e1453f9c501"
  }
 ]

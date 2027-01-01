@@ -1,4 +1,4 @@
-// Shapes made from numbers: cars, people and street furniture. Nothing is downloaded.
+// Shapes made from numbers: street furniture, roof tanks, fire escapes. Vehicles and people are models (fleet.js).
 import * as THREE from 'three';
 const lerp = (a, b, t) => a + (b - a) * t, curve = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { let t = (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); t = Math.max(0, t); return lerp(pts[i - 1][1], pts[i][1], t * t * (3 - 2 * t) * .5 + t * .5); } return pts.at(-1)[1]; };
 // Joins parts and keeps one number per point, which the shader reads
@@ -9,24 +9,6 @@ export function join(list, name = 'aPart') {
 function skin(rows) { const P = [], I = [], n = rows[0].length; for (const r of rows) for (const p of r) P.push(...p); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; I.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 function smooth(pts, n) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal'); return c.getPoints(n).map(v => [v.x, v.y]); }
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r, len, x, y, z, seg = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, len, seg).translate(x, y, z);
-
-// kind 0 sedan, 1 SUV, 2 van. detail 1 is the cab you drive
-export const CARS = [{ top: 1.45, long: 2.69 }, { top: 1.7, long: 2.38 }, { top: 2.12, long: 2.75 }];
-export function carShape(kind, detail) {
-  const { top, long: L } = CARS[kind], W = .985, list = [], zs = [], corner = detail ? 9 : 4, mid = detail ? 34 : 9, E = 2 / 7; for (let i = 0; i <= corner; i++) zs.push(L * (1 - .24 * (i / corner) ** 2.6)); const inner = zs.at(-1); for (let i = 1; i < mid; i++) zs.push(inner - 2 * inner * i / mid); for (let i = corner; i >= 0; i--) zs.push(-zs[i]);
-  const width = z => { const t = Math.min(1, Math.abs(z) / L); return W * (1 - t ** 7) ** E * (z > 0 ? 1 - .05 * t : 1 - .03 * t); }, deck = kind === 0 ? [[-L, .9], [-L + .1, .97], [-1.7, 1.0], [-1, .985], [.9, .965], [1.9, .9], [L - .25, .83], [L, .74]] : kind === 1 ? [[-L, .95], [-L + .2, 1.0], [.95, 1.0], [1.7, .98], [L - .2, .9], [L, .78]] : [[-L, .97], [-L + .1, 1.0], [1.1, 1.0], [1.9, .98], [L - .2, .88], [L, .78]];
-  const sec = smooth([[.86, .0], [.955, .06], [.985, .22], [1, .42], [.995, .6], [.972, .78], [.945, .9], [.88, .965], [.72, .99], [.4, 1.01], [0, 1.018]], detail ? 26 : 10), full = [...sec, ...sec.slice(0, -1).reverse().map(([x, y]) => [-x, y])];
-  list.push([skin(zs.map(z => { const w = Math.max(width(z), .002), h = curve(deck, z), e = w / W, lo = .2 + .1 * (1 - e) ** 2; return full.map(([x, y]) => [x * w, lo + (h - .05 * (1 - e) - lo) * y, z]); })), 0]);
-  // The cabin
-  const roof = kind === 0 ? [[-1.95, .9], [-1.78, .99], [-1.05, 1.37], [-.75, 1.435], [-.2, 1.452], [.2, 1.43], [.42, 1.38], [1.08, .97], [1.2, .9]] : kind === 1 ? [[-L + .05, .95], [-L + .1, 1.2], [-L + .32, 1.6], [-L + .7, 1.68], [-.4, 1.705], [.2, 1.68], [.45, 1.62], [1.12, 1.0], [1.25, .92]] : [[-L + .02, .95], [-L + .05, 1.95], [-L + .2, 2.08], [0, 2.12], [.7, 2.08], [.95, 1.95], [1.5, 1.05], [1.65, .92]];
-  const a = roof[0][0], b = roof.at(-1)[0], n = detail ? 30 : 9, cab = smooth([[.925, 0], [.895, .2], [.845, .5], [.79, .78], [.745, .91], [.65, .975], [.38, 1], [0, 1.006]], detail ? 20 : 7), cabin = [...cab, ...cab.slice(0, -1).reverse().map(([x, y]) => [-x, y])], rows = [];
-  for (let i = 0; i <= n; i++) { const z = lerp(b, a, i / n), h = curve(roof, z), k = (h - .9) / (top - .9), tight = kind === 2 ? 1.06 : 1; rows.push(cabin.map(([x, y]) => [x * W * tight * (kind === 2 ? lerp(1, .94 / Math.max(.745, x ? Math.abs(x) : 1), .0) : 1) * lerp(.95, 1, Math.min(1, k * 2)), .9 + (h - .9) * y, z])); } list.push([skin(rows), 1]);
-  list.push([box(1.7, .25, L * 1.7, 0, .3, 0), 2]); for (const s of [1, -1]) { list.push([box(.06, .07, .1, s * .93, 1.0, .78), 2]); const m = new THREE.SphereGeometry(.5, detail ? 14 : 5, detail ? 10 : 3).scale(.24, .17, .14).translate(s * 1.05, 1.05, .76); list.push([m, kind === 2 ? 2 : 0]); } // mirrors
-  if (kind < 2) list.push([box(.66, .22, .16, 0, top + .1, -.12), 5], [box(.72, .03, .22, 0, top + .005, -.12), 5]);
-  if (detail) { for (const s of [1, -1]) list.push([rod(.032, .12, 0, 0, 0, 10).rotateX(Math.PI / 2).translate(s * .5, .25, -L + .16), 3]); list.push([box(.36, .17, .012, 0, .5, -L - .008), 7], [box(.36, .17, .012, 0, .42, L + .004), 7], [box(1.1, .035, .02, 0, .865, -L + .0), 3]); }
-  return join(list);
-}
-export const wheelShape = detail => { const s = detail ? 40 : 16, prof = [[.0, .07], [.2, .075], [.235, .09], [.25, .115], [.315, .12], [.335, .1], [.342, .05], [.342, -.05], [.335, -.1], [.315, -.12], [.2, -.1], [.0, -.1]].map(([r, x]) => new THREE.Vector2(r, x)); return new THREE.LatheGeometry(prof, s).rotateZ(-Math.PI / 2); };
 
 // Parts with a colour and a glow, for the prop material
 function paint(list) { const g = join(list.map(p => [p[0], 0])), C = [], G = []; for (const [q, c, gl = 0] of list) { const k = new THREE.Color(c); for (let i = 0; i < q.attributes.position.count; i++) { C.push(k.r, k.g, k.b); G.push(gl); } } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(G, 1)); g.deleteAttribute('aPart'); return g; }
@@ -42,10 +24,5 @@ export const escapeShape = () => { const c = '#15171a', l = [[box(3.6, .05, 1.0,
 export const shedShape = () => { const g = '#1e3d2c', l = [[box(1, .9, .06, 0, 3.55, 3.2), g], [box(1, .1, 3.3, 0, 3.1, 1.6), '#3a2f22'], [box(.35, .05, .16, 0, 3.02, 1.6), '#ffe2b0', 5]]; for (const z of [.3, 3.1]) l.push([rod(.05, 3.1, .46, 1.55, z, 6), '#39424a']); l.push([rod(.03, 3.4, 0, 0, 0, 5).rotateX(.0).rotateZ(.5).translate(0, 1.5, 3.1), '#39424a']); return paint(l); };   // pavement scaffolding, one metre, repeated by stretching
 export const stackShape = () => paint([[rod(.32, 2.6, 0, 1.3, 0, 14), '#c9c4ba'], ...[.5, 1.2, 1.9].map(y => [new THREE.CylinderGeometry(.325, .325, .32, 14, 1, true).translate(0, y, 0), '#c8440f']), [rod(.5, .12, 0, .06, 0, 14), '#222']]);
 
-// A person, 1.78 m, looking along +z. Coat colour comes with each one
-export function personShape() {
-  const list = [], add = (g, c, limb = 0) => list.push([g, c, limb]), C = null; add(new THREE.LatheGeometry([[.235, .62], [.215, .95], [.19, 1.1], [.215, 1.32], [.205, 1.43], [.1, 1.5], [.055, 1.53]].map(([r, y]) => new THREE.Vector2(r, y)), 14).scale(1, 1, .68), C); add(new THREE.SphereGeometry(.105, 12, 10).scale(.9, 1.18, 1).translate(0, 1.655, .01), '#8a5f48'); add(new THREE.SphereGeometry(.113, 12, 7, 0, 6.3, 0, 1.75).scale(.95, 1.1, 1.03).translate(0, 1.68, -.015), '#17110d');
-  for (const s of [1, -1]) { const leg = s > 0 ? 1 : 2; add(rod(.062, .8, s * .09, .46, 0, 8, .085), '#14161c', leg); add(box(.1, .08, .26, s * .09, .045, .045), '#0b0a0a', leg); const arm = s > 0 ? 3 : 4; add(rod(.045, .56, s * .245, 1.13, 0, 8, .06), C, arm); add(new THREE.SphereGeometry(.045, 8, 6).translate(s * .245, .82, 0), '#8a5f48', arm); }
-  const um = new THREE.SphereGeometry(.62, 8, 4, 0, 6.2832, 0, 1.1).scale(1, .62, 1).translate(.14, 1.66, .16); um.computeVertexNormals(); add(um, '#000', 5); add(rod(.012, .95, .14, 1.55, .16, 5), '#000', 5);
-  const g = join(list.map(([q, , k]) => [q, k]), 'aLimb'), col = []; for (const [q, c] of list) { const k = c && new THREE.Color(c); for (let i = 0; i < q.attributes.position.count; i++) col.push(...(k ? [k.r, k.g, k.b] : [-1, -1, -1])); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
-}
+// An umbrella, held at the origin
+export const brollyShape = () => { const um = new THREE.SphereGeometry(.58, 10, 5, 0, 6.2832, 0, 1.15).scale(1, .6, 1).translate(0, .42, 0); um.computeVertexNormals(); return paint([[um, '#0d0d10'], [rod(.011, 1.0, 0, .3, 0, 5), '#3a3a3c'], [rod(.018, .12, 0, -.2, 0, 6), '#1d120b']]); };
