@@ -42,7 +42,7 @@ Crockett Disc Golf, whose source is on the branch `claude/keen-goodall-d74pf3`.
 ## Not on the games site
 
 [Mirage](web/mirage), [Woolmoor](web/woolmoor), [Dead Even](web/dead-even), [Hako Drift](web/hako-drift), [Mayfly](web/mayfly),
-[Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
+[Straight Down](web/dig), [Changeover](web/changeover), [Last Exit 1999](web/last-exit), [Low tide](web/aquarium), [The Lamplighter](web/workshop)
 
 ## Everything else
 
