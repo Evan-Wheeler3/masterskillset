@@ -1,0 +1,82 @@
+[
+ {
+  "file": "sounds/jazz-trio.mp3",
+  "as": "music",
+  "name": "240329_195400_FR_Jazz_trio_in_small_room",
+  "by": "kevp888",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/730226/"
+ },
+ {
+  "file": "sounds/jazz-sax.mp3",
+  "as": "music",
+  "name": "Saxophone solo",
+  "by": "guajir0",
+  "license": "CC0",
+  "source": "https://freesound.org/s/745731/"
+ },
+ {
+  "file": "sounds/jazz-piano.mp3",
+  "as": "music",
+  "name": "Late Jazz Piano.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/570347/"
+ },
+ {
+  "file": "sounds/jazz-me.mp3",
+  "as": "music",
+  "name": "JAZZ ME",
+  "by": "MadGravityStudio",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/859695/"
+ },
+ {
+  "file": "sounds/rain.mp3",
+  "as": "loop",
+  "name": "Ambiance_Rain_Inside_Car_Roof_Loop_Stereo.wav",
+  "by": "Nox_Sound",
+  "license": "CC0",
+  "source": "https://freesound.org/s/535869/"
+ },
+ {
+  "file": "sounds/street.mp3",
+  "as": "loop",
+  "name": "CANAL_STREET_NEW_YORK_A011.wav",
+  "by": "G_M_D_THREE",
+  "license": "CC0",
+  "source": "https://freesound.org/s/424404/"
+ },
+ {
+  "file": "sounds/idle.mp3",
+  "as": "loop",
+  "name": "car_idle_loop.wav",
+  "by": "AndrewAlexander",
+  "license": "CC0",
+  "source": "https://freesound.org/s/369053/"
+ },
+ {
+  "file": "sounds/horn.mp3",
+  "as": "effect",
+  "name": "CarHorn_Takes",
+  "by": "BaggoNotes",
+  "license": "CC0",
+  "source": "https://freesound.org/s/719428/"
+ },
+ {
+  "file": "sounds/door.mp3",
+  "as": "effect",
+  "name": "car door close from outside.wav",
+  "by": "greatsoundstube",
+  "license": "CC0",
+  "source": "https://freesound.org/s/629315/"
+ },
+ {
+  "file": "sounds/far-horn.mp3",
+  "as": "effect",
+  "name": "Car Horn Honk 01- Single, Distant - EXT Day Brooklyn Street corner ambience.wav",
+  "by": "Brett+Butter",
+  "license": "CC0",
+  "source": "https://freesound.org/s/553150/"
+ }
+]

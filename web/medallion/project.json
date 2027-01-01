@@ -1,0 +1,8 @@
+{
+ "name": "Medallion",
+ "about": "Drive a yellow cab through Manhattan: pick people up, take them where they are going, and keep the radio on.",
+ "status": "draft",
+ "start": "#go",
+ "test": "node web/medallion/test.mjs",
+ "credits": "credits.json"
+}

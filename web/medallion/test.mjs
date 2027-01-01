@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict'; import { Shift, RULES, autopilot } from './rules.js'; import * as C from './city.js';
+const drive = (seed, minutes, how) => { const g = new Shift(seed), mem = {}; let crashes = 0, top = 0; for (let i = 0; i < 3600 * minutes; i++) { const did = g.step(1 / 60, how(g, mem)); crashes += did.filter(d => d === 'crash').length; top = Math.max(top, g.me.v); assert.ok(Number.isFinite(g.me.x + g.me.z + g.me.a + g.me.v), 'the cab stays a number'); } return { g, crashes, top }; };
+const parked = drive(1, 2, () => ({ x: 0, y: 0 })); assert.equal(parked.g.money, 0, 'parking earns nothing');
+const a = drive(4, 2, autopilot), b = drive(4, 2, autopilot); assert.equal(a.g.money, b.g.money, 'the same seed plays the same'); assert.equal(a.g.me.x, b.g.me.x);
+const shifts = [1, 2, 3, 4].map(s => drive(s, 8, autopilot)); for (const s of shifts) assert.ok(s.g.rides >= 2 && s.g.money > 15, `a careful driver earns: ${s.g.rides} rides, $${s.g.money}`);
+// Flat out into whatever is there: never inside a building
+const g = new Shift(9), r = C.random(5); let x = 0; for (let i = 0; i < 9000; i++) { if (i % 40 === 0) x = r() * 2 - 1; g.step(1 / 60, { x, y: i % 400 < 330 ? 1 : -1 }); const p = { x: g.me.x, z: g.me.z }; C.wall(p, .2); assert.ok(Math.hypot(p.x - g.me.x, p.z - g.me.z) < .6, 'walls hold'); }
+// The tip follows what the rider likes
+const t = (likes, time, rough, heard) => g.tip({ rider: { likes }, meter: 20, par: 100, time, rough, heard }).tip; assert.ok(t('fast', 60, 2, 0) > t('fast', 170, 0, 170)); assert.ok(t('smooth', 170, 0, 0) > t('smooth', 60, 3, 0)); assert.ok(t('radio', 100, 0, 100) > t('radio', 100, 0, 0) * 1.5);
+// The city: the same block twice, no gaps, and directions that arrive
+assert.deepEqual(C.lots(2, 5), C.lots(2, 5)); for (let i = C.I0; i < C.I1; i++) for (let j = C.J0; j < C.J1; j++) { const k = C.block(i, j), area = C.lots(i, j).filter(l => l.front === -1).reduce((s, l) => s + l.outline[1][0] - l.outline[0][0], 0); assert.ok(Math.abs(area - (k.lx1 - k.lx0)) < .01, 'a row of buildings fills its block'); }
+for (let n = 0; n < 200; n++) { const p = C.nearest((r() * 12 - 4) * C.AX, (r() * 44 - 11) * C.SZ), q = C.nearest((r() * 12 - 4) * C.AX, (r() * 44 - 11) * C.SZ), s = C.spot(p), path = C.route(s.x, s.z, 0, 1, q), e = path.at(-1), w = C.spot(q); assert.ok(Math.hypot(e.x - w.x, e.z - w.z) < .01); for (let k = 1; k < path.length; k++) assert.ok(Math.abs(path[k].x - path[k - 1].x) < .01 || Math.abs(path[k].z - path[k - 1].z) < .01, 'directions follow streets'); }
+for (let time = 0; time < 60; time += .5) { const l = C.lightAt(1, 3, time); assert.ok(l.ave === 2 || l.st === 2, 'never green both ways'); }
+console.log(`All good. Robot shifts of 8 minutes: ${shifts.map(s => `${s.g.rides} rides $${s.g.money} (${s.crashes} bumps)`).join(', ')}`);
