@@ -2,6 +2,7 @@
  "name": "Straight Down",
  "about": "Dig to the centre of the Earth, starting with your bare hands.",
  "status": "live",
+ "site": "straight-down",
  "start": "#go",
  "test": "node web/dig/test.mjs",
  "credits": "credits.json"
