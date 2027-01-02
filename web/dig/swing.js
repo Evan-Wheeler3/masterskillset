@@ -15,7 +15,7 @@ const CLAW = [[0, .07, .05, .19, -.12, -.3, -.95, .05, -.95, -.05, .22], [.1, .0
 const IDLE = [.15, -.25, -.4, -.24, .12, -1, -.2, -.96, .1, .36];
 const HIT = { scoop: .14, stab: .12, swing: .04, throw: .3 }, GRAB = .2;
 // How long it takes from a rested hand to the first bite, in seconds
-export const WINDUP = .5;
+export const WINDUP = .28;
 // A smooth line through the keys that never overshoots: it slows down only where the movement turns round, and comes down on the ground with speed
 function slopes(keys) { const n = keys.length, w = keys[0].length, out = keys.map(() => new Float32Array(w)), d = (i, c) => (keys[i + 1][c] - keys[i][c]) / (keys[i + 1][0] - keys[i][0]); for (let c = 1; c < w; c++) { for (let i = 1; i < n - 1; i++) { const a = d(i - 1, c), b = d(i, c); out[i][c] = a * b > 0 ? 2 * a * b / (a + b) : 0; } out[n - 1][c] = d(n - 2, c) * 1.25; } return out; }
 const known = new Map();
@@ -39,7 +39,7 @@ export function swinger(arms, rig, load) {
       rig.visible = false; return freed;
     }
     rig.visible = true; const hit = HIT[how] ?? 0, u = hit + Math.min(1, t / o.period), D = clamp(o.D, T.rest * .92, T.reach * 1.06); idle = clamp(idle + dt * (o.hot ? (steady ? -5 : -1 / WINDUP * 1.15) : u > .72 ? 1.9 : 0)); const k = soft(idle), home = butt.set(.3 * px, -.47, .2); let roll = 0;
-    if (steady) { press += ((o.hot ? 1 : 0) - press) * (1 - Math.exp(-dt * 10)); const e = soft(clamp(press)), long = how === 'beam' || how === 'suck'; tip.set(o.wide ? .16 : .03, -.24, -T.rest).lerp(V(.015, -.05, -D * (long ? .97 : 1)), long ? e * .4 : e); if (o.hot && !o.still) { const j = (T.shake || .003) * 1.1; tip.x += (Math.random() - .5) * j; tip.y += (Math.random() - .5) * j; tip.z += (Math.random() - .5) * j * 2; } if (long) home.set(tip.x + .07, tip.y - .1, .3); }
+    if (steady) { press += ((o.hot ? 1 : 0) - press) * (1 - Math.exp(-dt * 10)); const e = soft(clamp(press)), long = how === 'beam' || how === 'suck'; tip.set(o.wide ? .16 : .03, -.24, -T.rest).lerp(V(.015, -.05, -D * (long ? .97 : 1)), long ? e * .4 : e); if (o.hot && !o.still) { const j = (T.shake || .003) * .4; tip.x += (Math.random() - .5) * j; tip.y += (Math.random() - .5) * j; tip.z += (Math.random() - .5) * j * 2; } if (long) home.set(tip.x + .07, tip.y - .1, .3); }
     else { at(TRACK[how], u % 1, a); const s = how === 'throw' ? 1 : pace; tip.set(a[0] * s * px, a[1] * s - .03, -D - a[2] * s); home.x += a[3] * s * px; home.y += a[4] * s; home.z += a[5] * s; roll = a[6] * s; const r = V(o.wide ? .17 : .03, how === 'swing' ? -.1 : -.23, -T.rest); tip.lerp(r, k); home.lerp(V(.3 * px, -.47, .2), k); roll *= 1 - k; }
     if (!steady) { tip.x += clamp(lean.x * .6, -.15, .15) * (1 - k); tip.y += clamp(lean.y * .6, -.12, .12) * (1 - k); } tip.x += o.sway[0]; tip.y += o.sway[1] + Math.sin(o.time * 1.5) * .0035 - sink; dir.subVectors(tip, home).normalize(); rig.quaternion.setFromRotationMatrix(m4.lookAt(O, dir, UP)).multiply(q2.setFromAxisAngle(V(0, 0, 1), roll + (T.turn || 0))); rig.position.copy(tip); rig.updateMatrixWorld(true);
     for (const g of T.g.userData.grips || []) { const { side: s, r } = g.userData; if (!rolls.has(g)) rolls.set(g, arms.roll(s, clean(g.matrixWorld), r)); arms.hold(s, clean(g.matrixWorld), r, rolls.get(g), Math.min(1, dt * 24 + (o.draw < .2 ? 1 : 0))); }
