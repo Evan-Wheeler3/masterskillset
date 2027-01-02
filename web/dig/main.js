@@ -124,7 +124,9 @@ $('again').onclick = () => { game = game.again(); begin(); $('end').hidden = tru
 
 // ---- Screens
 function begin() { ended = 0; place.use(game.ground); look.yaw = 0; look.pitch = -.15; hold(game.tool.id); for (const b of bit) b.life = 0; for (const k in pals) delete pals[k]; }
-let saveIn = 12; const keep = () => { saveIn = 12; if (ended) return; save.data.game = game.save(); save.data.at = Date.now(); save.keep(); }, pause = () => { if (!playing || ended) return; halt(); $('paused').hidden = false; $('wipe').textContent = 'New game'; sure = false; keep(); }; let sure = false, back = 'title'; $('menu').onclick = pause; $('on').onclick = enter;
+// All the time ever spent digging and shopping, in seconds. A new game does not reset it. Pauses and a hidden page do not count
+save.data.spent ??= game.s.time; let clockWas = performance.now(); const spentText = () => { const s = Math.floor(save.data.spent), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `Total time spent: ${h ? `${h.toLocaleString('en')} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`}`; }, showSpent = () => { for (const id of ['spent1', 'spent2']) $(id).textContent = spentText(); }; showSpent();
+let saveIn = 12; const keep = () => { saveIn = 12; if (ended) return; save.data.game = game.save(); save.data.at = Date.now(); save.keep(); }, pause = () => { if (!playing || ended) return; halt(); $('paused').hidden = false; $('wipe').textContent = 'New game'; sure = false; showSpent(); keep(); }; let sure = false, back = 'title'; $('menu').onclick = pause; $('on').onclick = enter;
 $('wipe').onclick = () => { if (!sure) { sure = true; $('wipe').textContent = 'This deletes your hole. Tap again to start over'; return; } game = new Game(); begin(); keep(); enter(); };
 const settings = from => () => { back = from; $(from).hidden = true; $('settings').hidden = false; }; $('set1').onclick = settings('title'); $('set2').onclick = settings('paused'); $('done').onclick = () => { $('settings').hidden = true; $(back).hidden = false; save.keep(); }; for (const id of ['look', 'fov', 'vol', 'mus']) { $(id).value = save.data[id]; $(id).oninput = () => { save.data[id] = +$(id).value; if (id === 'fov') fit(); }; } $('sway').checked = save.data.sway; $('sway').onchange = () => { save.data.sway = $('sway').checked; };
 go.onclick = () => { const gone = save.data.at ? (Date.now() - save.data.at) / 1000 : 0, got = game.away(gone); started = true; if (got >= 1) say('Your crew kept digging', `${money(got)} is waiting at camp`); enter(); if (game.over) finish(); }; addEventListener('pagehide', keep); begin();
@@ -140,6 +142,7 @@ function step(dt) {
 }
 function draw(_, real) {
   // Behind a menu a few pictures a second will do
+  const nowMs = performance.now(); if (playing || started && !$('shop').hidden) save.data.spent += Math.min(1, (nowMs - clockWas) / 1000); clockWas = nowMs;
   if (started && !playing && !ended && (idle += real) < .2 && !camera1) return; idle = 0;
   const me = game.me, live = playing || ended, dt = live || !$('title').hidden ? feel.step(real) : 0, calm = save.data.sway; if (ended) ended += real; const v = Math.hypot(me.vx, me.vz);
   // The eye: smooth over small bumps, bob while walking, dip on landing
