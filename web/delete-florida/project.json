@@ -1,7 +1,8 @@
 {
  "name": "Delete Florida",
  "about": "Dig a canal along Florida's northern border until it floats away.",
- "status": "draft",
+ "status": "live",
+ "site": "delete-florida",
  "start": "#go",
  "test": "node web/delete-florida/test.mjs",
  "credits": "credits.json"
