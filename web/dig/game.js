@@ -55,13 +55,19 @@ export class Game {
     if (m.jump > 0 && m.air < .12) { m.vy = 5.9 * 1.06 ** s.boots; m.jump = 0; m.air = 1; did.push({ is: 'jump' }); }
     this.flying = !!(now.jump && s.jet && this.fuel > 0 && m.air > .16); if (this.flying) { m.vy = Math.min(7, m.vy + 34 * dt); this.fuel -= dt; } else if (m.ground) this.fuel = Math.min(this.tank, this.fuel + dt * 2.5); if (now.jump && light < .9) m.vy += 7 * dt;
     m.vy = Math.max(-17, m.vy - 17 * light * dt * (m.vy < 0 ? 1.15 : 1)); if (light < .5) { m.vy *= Math.exp(-dt * .9); }
-    const fall = m.vy, steps = Math.max(1, Math.ceil(Math.hypot(m.vx, m.vy, m.vz) * dt / .15)), was = m.ground; m.ground = false;
+    const fall = m.vy, steps = Math.max(1, Math.ceil(Math.hypot(m.vx, m.vy, m.vz) * dt / .15)), was = m.ground, x0 = m.x, y0 = m.y, z0 = m.z; let touch = 0, hold = 0; m.ground = false;
     for (let n = 0; n < steps; n++) {
       m.x += m.vx * dt / steps; m.y += m.vy * dt / steps; m.z += m.vz * dt / steps; const lim = EDGE - 1.5; m.x = Math.max(-lim, Math.min(lim, m.x)); m.z = Math.max(-lim, Math.min(lim, m.z));
       // Three balls make the body. Distances are only exact close to the surface, so each ball asks at points on its skin
-      for (let q = 0; q < 4; q++) { let moved = false; for (const h of [GIRTH, .88, 1.45]) { if (G.at(m.x, m.y + h, m.z) >= GIRTH) continue; let low = -.004, at = null; for (const p of SKIN) { const d = G.at(m.x + p[0], m.y + h + p[1], m.z + p[2]); if (d < low) { low = d; at = p; } } if (!at) continue; moved = true;
-        G.slope(m.x + at[0], m.y + h + at[1], m.z + at[2], n3); if (n3.x * at[0] + n3.y * at[1] + n3.z * at[2] > 0) { n3.x = -at[0] / GIRTH; n3.y = -at[1] / GIRTH; n3.z = -at[2] / GIRTH; } const push = Math.min(.12, -low); if (n3.y > .55 && !now.x && !now.y && G.at(m.x, m.y - .12, m.z) < 0) { n3.x = n3.z = 0; n3.y = 1; } m.x += n3.x * push; m.y += n3.y * push; m.z += n3.z * push; if (n3.y > .5) m.ground = true; const into = m.vx * n3.x + m.vy * n3.y + m.vz * n3.z; if (into < 0) { m.vx -= n3.x * into; m.vy -= n3.y * into; m.vz -= n3.z * into; } } if (!moved) break; }
+      for (let q = 0; q < 4; q++) { let moved = false; for (const h of [GIRTH, .88, 1.45]) { if (G.at(m.x, m.y + h, m.z) >= GIRTH) continue; let low = -.004, at = null; for (const p of SKIN) { const d = G.at(m.x + p[0], m.y + h + p[1], m.z + p[2]); if (d < low) { low = d; at = p; } } if (!at || low > -.012) { if (at) touch++; continue; } moved = true; touch++;
+        G.slope(m.x + at[0], m.y + h + at[1], m.z + at[2], n3); if (n3.x * at[0] + n3.y * at[1] + n3.z * at[2] > 0) { n3.x = -at[0] / GIRTH; n3.y = -at[1] / GIRTH; n3.z = -at[2] / GIRTH; } const push = Math.min(.12, -low - .006) * (q ? .6 : 1); hold += n3.y; if (n3.y > .55 && !now.x && !now.y && G.at(m.x, m.y - .12, m.z) < 0) { n3.x = n3.z = 0; n3.y = 1; } m.x += n3.x * push; m.y += n3.y * push; m.z += n3.z * push; if (n3.y > .5) m.ground = true; const into = m.vx * n3.x + m.vy * n3.y + m.vz * n3.z; if (into < 0) { m.vx -= n3.x * into; m.vy -= n3.y * into; m.vz -= n3.z * into; } } if (!moved) break; }
     }
+    // In a narrow place two walls push in turn. So nobody goes faster than they really got, a body that cannot sink any further stands, and one that is held and
+    // does not walk stays exactly where it is
+    if (touch) { const real = 1 / dt, dx = m.x - x0, dy = m.y - y0, dz = m.z - z0; if (Math.abs(m.vx) > Math.abs(dx * real)) m.vx = dx * real; if (Math.abs(m.vz) > Math.abs(dz * real)) m.vz = dz * real; if (m.vy < 0 && dy > m.vy * dt * .4) { m.vy = Math.min(0, dy * real); if (hold > .15 || dy > -.002) m.ground = true; }
+      if (!now.x && !now.y && m.vy < .5 && Math.hypot(dx, dy, dz) < .006) { m.x = x0; m.y = y0; m.z = z0; m.vx = m.vy = m.vz = 0; m.ground = true; }
+      // Walking into a corner: a small step straight back is a wall answering, not a walk, so it is left out
+      const px = m.x - x0, py = m.y - y0, pz = m.z - z0, far = Math.hypot(px, py, pz), l = this.went; if (l && far < .03 && px * l[0] + py * l[1] + pz * l[2] < 0) { m.x = x0; m.y = y0; m.z = z0; this.went = null; } else if (far > 1e-5) this.went = [px, py, pz]; } else this.went = null;
     if (m.y > -1 && m.y < 1.3) for (const [x, z, r] of SOLID) { const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz), R = r + GIRTH * .8; if (d < R && d > 0) { m.x = x + dx / d * R; m.z = z + dz / d * R; } }
     if (!was && m.ground && fall < -4) did.push({ is: 'land', hard: Math.min(1, -fall / 15) }); if (was && !m.ground && m.vy <= .5 && m.vy > -3 && G.at(m.x, m.y + .1, m.z) < .12) m.ground = true;
     // Loose ore falls, and comes to you when there is room
@@ -72,7 +78,7 @@ export class Game {
   }
   blast(x, y, z, did) { const t = this.tool, l = layerOf(y), e = Math.min(1, TOOLS[10].power * 1.12 ** this.s.arms * this.boost / LAYERS[l].hard), r = TOOLS[10].r * (.15 + .85 * e ** .6), gone = this.ground.carve(x, y, z, r); this.s.dirt += gone * LAYERS[l].worth * DIRT * 5; this.s.digs++; did.push({ is: 'dig', x, y, z, nx: 0, ny: 1, nz: 0, r, deep: r, layer: l, gone, soft: e, boom: true }); this.free(x, y, z, r + .6, did); }
   // The rope: up to camp from anywhere, and back down to where you left
-  rope() { const m = this.me, s = this.s; m.vx = m.vy = m.vz = 0; if (m.y < -2) { s.hole = [m.x, m.y, m.z]; m.x = 0; m.z = 6.6; m.y = Math.max(hill(0, 6.6), -.3) + .05; for (let y = m.y; y < 3 && this.ground.at(0, y + .4, 6.6) < .34; y += .1) m.y = y; return 'up'; } if (s.hole) { [m.x, m.y, m.z] = s.hole; m.y += .1; return 'down'; } return ''; }
+  rope() { const m = this.me, s = this.s; m.vx = m.vy = m.vz = 0; if (m.y < -1) { s.hole = [m.x, m.y, m.z]; m.x = 0; m.z = 6.6; m.y = Math.max(hill(0, 6.6), -.3) + .05; for (let y = m.y; y < 3 && this.ground.at(0, y + .4, 6.6) < .34; y += .1) m.y = y; return 'up'; } if (s.hole) { [m.x, m.y, m.z] = s.hole; m.y += .1; return 'down'; } return ''; }
   away(seconds) { if (seconds < 60) return 0; const got = this.crewPay * Math.min(3600, seconds) * .5; this.s.crew += got; return got * this.price; }
   save() { const m = this.me; this.s.at = [m.x, m.y, m.z].map(v => +v.toFixed(2)); this.s.cuts = this.ground.cuts; this.s.chips = this.ground.chips; this.s.mined = [...this.mined]; return this.s; }
   again() { const { trips, found, digs, time } = this.s; return new Game({ trips: trips + 1, found, digs, time, seed: trips + 7 }); }
