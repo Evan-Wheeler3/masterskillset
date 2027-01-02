@@ -25,3 +25,4 @@ The depth shown is real. The world follows it exactly for the first 2 m, then ev
 The arm comes from MakeHuman's CC0 body. To build it again, unpack the npm package `ara3d-data` 1.4.0 and run
 `python3 -I make-arms.py <its assets folder> arm.glb`, then `node scripts/asset.mjs pack arm.glb web/dig --as hero --id arm ...`.
 Everything borrowed is in `credits.json`.
+- After every change run `node web/dig/stamp.mjs`. It gives the files a new version, and an open or stored copy of the game on a phone then updates itself.

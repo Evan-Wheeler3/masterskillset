@@ -5,12 +5,13 @@
 <title>Straight Down</title>
 <meta name="description" content="Dig to the centre of the Earth, starting with your bare hands.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="version" content="c0bb95f361">
 <meta name="theme-color" content="#20150d">
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../kit/v1/base.css">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/" } }</script>
+<link rel="stylesheet" href="style.css?v=c0bb95f361">
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/", "./arms.js": "./arms.js?v=c0bb95f361", "./clods.js": "./clods.js?v=c0bb95f361", "./game.js": "./game.js?v=c0bb95f361", "./ground.js": "./ground.js?v=c0bb95f361", "./rules.js": "./rules.js?v=c0bb95f361", "./swing.js": "./swing.js?v=c0bb95f361", "./tools.js": "./tools.js?v=c0bb95f361", "./world.js": "./world.js?v=c0bb95f361" } }</script>
 <link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
 </head>
 <body>
@@ -28,11 +29,11 @@
   <div id="pad"><div id="ring" hidden><i></i></div><button id="dig">Dig</button><button id="jump">Jump</button></div>
   <button id="rope">Rope up</button><button id="act" hidden>Sell and shop</button><button id="swap" hidden>Swap tool</button><button id="menu">Menu</button>
 </div>
-<section id="title"><h1>Straight Down</h1><p>The centre of the Earth is 6,371 km below you.<br>You have hands.</p><div><button class="go" id="go" disabled>Loading</button><button id="set1">Settings</button></div><small class="spent" id="spent1"></small></section>
+<section id="title"><h1>Straight Down</h1><p class="spent" id="spent1"></p><p>The centre of the Earth is 6,371 km below you.<br>You have hands.</p><div><button class="go" id="go" disabled>Loading</button><button id="set1">Settings</button></div></section>
 <section id="shop" hidden><header><h2>Camp</h2><b id="cash2"></b><button id="leave">Leave</button></header><nav><button data-tab="tools">Tools</button><button data-tab="gear">Gear</button><button data-tab="help">Crew</button><button data-tab="finds">Finds</button></nav><p id="sold"></p><div id="list"></div></section>
-<section id="paused" hidden><h2>Paused</h2><button class="go" id="on">Keep digging</button><button id="set2">Settings</button><button id="wipe">New game</button><small class="spent" id="spent2"></small></section>
+<section id="paused" hidden><h2>Paused</h2><p class="spent" id="spent2"></p><button class="go" id="on">Keep digging</button><button id="set2">Settings</button><button id="wipe">New game</button></section>
 <section id="settings" hidden><h2>Settings</h2><label>Look speed<input type="range" id="look" min="0.3" max="2.5" step="0.05"></label><label>Field of view<input type="range" id="fov" min="60" max="100" step="1"></label><label>Sound<input type="range" id="vol" min="0" max="1" step="0.05"></label><label>Music<input type="range" id="mus" min="0" max="1" step="0.05"></label><label>View sway<input type="checkbox" id="sway"></label><div id="keys">WASD to walk, mouse to look, left button or F to dig. Only the ground inside the circle is dug. Space jumps, Shift runs, E opens the camp shop, R is the rope, Q swaps tools.</div><button class="go" id="done">Done</button></section>
 <section id="end" hidden><div><h2>You are at the centre of the Earth</h2><p id="sum"></p><p>There is nothing here. It is very warm.</p></div><button class="go" id="again">Keep going, out the other side</button></section>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=c0bb95f361"></script>
 </body>
 </html>

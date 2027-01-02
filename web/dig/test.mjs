@@ -1,5 +1,5 @@
 // Plays the whole game with robots that walk, dig, carry and shop, without a picture.
-import assert from 'node:assert/strict'; import { CAMP, Game, blank } from './game.js'; import { CORE, hill, mesh } from './ground.js'; import { CENTRE, FINDS, GEAR, HELPERS, LAYERS, MARKS, TOOLS, deep, real, short } from './rules.js';
+import assert from 'node:assert/strict'; import { stamped, version } from './stamp.mjs'; import { CAMP, Game, blank } from './game.js'; import { CORE, hill, mesh } from './ground.js'; import { CENTRE, FINDS, GEAR, HELPERS, LAYERS, MARKS, TOOLS, deep, real, short } from './rules.js';
 const say = process.argv.includes('-v'), still = { x: 0, y: 0, yaw: 0, pitch: 0 };
 function play(state = {}, { limit = 4 * 3600, shops = true } = {}) {
   const g = new Game(state), log = [], dt = 1 / 30, t0 = g.s.time; let trips = 0, a = 0, lost = 0; g.me.z = -4; g.me.y = 1; g.me.x = -3;
@@ -19,6 +19,7 @@ function play(state = {}, { limit = 4 * 3600, shops = true } = {}) {
 // A narrow, crooked hole must not shake the body: count the frames that turn straight back on the one before
 { let seed = 1; const R = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }; for (let n = 0; n < 16; n++) { const g = new Game(), m = g.me, w = .1 + R() * .3; m.x = -3; m.z = -4; m.y = .3; for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * w; g.ground.chip(-3 + Math.cos(a) * d, -.1 - R() * 1.4, -4 + Math.sin(a) * d, [.14, .17, .2, .3][n % 4], 1); }
   let old = null, back = 0; for (let i = 0; i < 240; i++) { const x = m.x, y = m.y, z = m.z; g.step(1 / 60, { ...still, yaw: n, y: n % 2 }); const d = [m.x - x, m.y - y, m.z - z], l = Math.hypot(...d); if (i > 40 && old && l > .0015 && old[3] > .0015 && d[0] * old[0] + d[1] * old[1] + d[2] * old[2] < -.2 * l * old[3]) back++; old = [...d, l]; } assert.ok(back < 12, `does not shake when wedged: hole ${n}, ${back} frames`); } }
+assert.equal(stamped(), version(), 'run node web/dig/stamp.mjs after a change');
 // ---- Money
 { const g = new Game({ cash: TOOLS[6].cost }); assert.ok(!g.buy('tool', 7)); assert.ok(g.buy('tool', 6), 'tools can be skipped'); g.s.dirt = 2; g.s.load = { Coal: [3, 2] }; assert.ok(Math.abs(g.sell() - 8) < 1e-9); assert.equal(g.used, 0); assert.equal(g.s.cash, 8); }
 assert.equal(real(-1), 1); assert.equal(real(0), 0); for (let y = 0; y > -160; y -= .5) assert.ok(real(y - .5) >= real(y)); for (const l of LAYERS) assert.ok(Math.abs(real(l.y) - l.from) < l.from * .001 + .01);
