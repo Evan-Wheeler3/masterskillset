@@ -210,5 +210,13 @@
   "by": "US Census Bureau and Natural Earth, packed by Mike Bostock",
   "license": "Public domain",
   "source": "https://github.com/topojson/us-atlas"
+ },
+ {
+  "file": "models/dog.glb",
+  "as": "hero",
+  "name": "Shiba Inu",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
  }
 ]

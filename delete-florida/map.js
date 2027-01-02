@@ -40,5 +40,7 @@ export async function globe(renderer) {
   return { scene, camera, U, V,
     // lon, lat: what is in the middle. far: height over the ground in Earth radii. part: how much is dug, or -1 for no line
     view(lon, lat, far, part, tilt = 0) { const at = V(lon, lat), eye = V(lon, lat - tilt, 1 + far); camera.position.copy(eye); camera.up.copy(up); camera.lookAt(tilt ? at : scene.position); camera.near = Math.max(.002, far * .2); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); red.visible = tip.visible = part >= 0; if (part >= 0) { const w = far * .3; thick(w); const n = Math.round(part * SEG); geo.setDrawRange(0, n * 6); const p = pts[n]; tip.position.copy(V(p.x, p.y, 1.001)); tip.lookAt(0, 0, 0); tip.rotateY(Math.PI); tip.scale.setScalar(far * .0095 * (1 + .18 * Math.sin(U.uTime.value * 4))); } },
+    // Where the digging has got to, as lon and lat
+    head(part) { const p = pts[Math.round(Math.max(0, part) * SEG)]; return [p.x, p.y]; },
     size(a) { camera.aspect = a; camera.fov = a > 1 ? 34 : 46; camera.updateProjectionMatrix(); }, step(dt) { U.uTime.value += dt; }, draw() { renderer.render(scene, camera); } };
 }
