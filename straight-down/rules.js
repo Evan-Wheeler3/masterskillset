@@ -2,26 +2,27 @@
 export const CENTRE = 6371000;
 export const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
+// chip: breaks out whole pieces: 1 smooth, 2 crumbly, 3 split like rock. Then r is the size of a piece, and dig does nothing.
 // r: how round a bite is, in metres. rate: bites per second. dig: how deep one bite goes in ground that is soft enough. power: against how hard the rock is. how: which movement the hands make
-const T = (id, name, line, how, r, rate, dig, power, cost, reach = 2.9) => ({ id, name, line, how, r, rate, dig, power, cost, reach });
+const T = (id, name, line, how, r, rate, dig, power, cost, reach = 2.9, chip = 0) => ({ id, name, line, how, r, rate, dig, power, cost, reach, chip });
 export const TOOLS = [
-  T('hands', 'Bare hands', 'Free. You were born with them.', 'scoop', .38, .7, .09, 1, 0),
-  T('stick', 'A stick', 'From the floor. Still costs money.', 'stab', .38, .8, .1, 1.5, 9),
-  T('spoon', 'Wooden spoon', 'Dishwasher safe.', 'scoop', .4, .75, .12, 2.1, 28),
-  T('bigspoon', 'Big spoon', 'The same spoon, but big.', 'scoop', .44, .72, .15, 3.2, 55),
-  T('trowel', 'Garden trowel', 'Finally, something made for this.', 'stab', .46, .8, .17, 5, 150),
-  T('shovel', 'Spade', 'Older than writing. Still no manual.', 'scoop', .58, .6, .24, 9, 260),
-  T('pickaxe', 'Pickaxe', 'For when the ground says no.', 'swing', .6, .65, .25, 18, 1200),
-  T('hugespoon', 'Enormous spoon', 'Nobody asked for this. It works.', 'scoop', .85, .5, .38, 32, 4500, 3.3),
-  T('jackhammer', 'Jackhammer', 'The neighbours know now.', 'drill', .62, 5, .055, 60, 45000),
-  T('auger', 'Petrol auger', 'A corkscrew with opinions.', 'drill', .75, 5, .07, 120, 80000),
-  T('dynamite', 'Dynamite', 'Throw it and look interested.', 'throw', 1.5, .35, 1, 260, 180000, 9),
-  T('digger', 'Digger arm', 'Just the arm. The rest is extra.', 'scoop', 1.35, .45, .7, 480, 7.5e6, 4.2),
-  T('borer', 'Tunnel borer', 'Made for trains.', 'press', 1.35, 5, .11, 950, 7e7, 3.6),
-  T('laser', 'Mantle laser', 'Do not look at it. Or near it.', 'beam', 1, 6, .1, 2000, 1.8e8, 14),
-  T('vacuum', 'Earth vacuum', 'Literally sucks up the planet.', 'suck', 1.6, 5, .16, 4200, 3.5e8, 6),
-  T('blackhole', 'Black hole on a stick', 'The stick is for safety.', 'suck', 2.1, 5, .22, 9000, 7e8, 7),
-  T('finalspoon', 'The Spoon', 'It was always going to be the spoon.', 'scoop', 2.8, .7, 1.5, 20000, 2e9, 6),
+  T('hands', 'Bare hands', 'Free. You were born with them.', 'scoop', .14, .7, .09, 1, 0, 2.9, 2),
+  T('stick', 'A stick', 'From the floor. Still costs money.', 'stab', .15, .8, .1, 1.5, 14, 2.9, 2),
+  T('spoon', 'Wooden spoon', 'Dishwasher safe.', 'scoop', .17, .75, .12, 2.1, 30, 2.9, 1),
+  T('bigspoon', 'Big spoon', 'The same spoon, but big.', 'scoop', .2, .72, .15, 3.2, 50, 2.9, 1),
+  T('trowel', 'Garden trowel', 'Finally, something made for this.', 'stab', .22, .8, .17, 5, 95, 2.9, 2),
+  T('shovel', 'Spade', 'Older than writing. Still no manual.', 'scoop', .3, .6, .24, 9, 190, 2.9, 2),
+  T('pickaxe', 'Pickaxe', 'For when the ground says no.', 'swing', .35, .65, .25, 18, 750, 2.9, 3),
+  T('hugespoon', 'Enormous spoon', 'Nobody asked for this. It works.', 'scoop', .5, .5, .38, 32, 3800, 3.3, 1),
+  T('jackhammer', 'Jackhammer', 'The neighbours know now.', 'drill', .27, 4, .055, 60, 80000, 2.9, 3),
+  T('auger', 'Petrol auger', 'A corkscrew with opinions.', 'drill', .37, 5, .07, 120, 450000, 2.9, 2),
+  T('dynamite', 'Dynamite', 'Throw it and look interested.', 'throw', 1.5, .35, 1, 260, 3e6, 9),
+  T('digger', 'Digger arm', 'Just the arm. The rest is extra.', 'scoop', 1.35, .45, .7, 480, 6e7, 4.2),
+  T('borer', 'Tunnel borer', 'Made for trains.', 'press', 1.35, 5, .11, 950, 4e8, 3.6),
+  T('laser', 'Mantle laser', 'Do not look at it. Or near it.', 'beam', 1, 6, .1, 2000, 1.5e9, 14),
+  T('vacuum', 'Earth vacuum', 'Literally sucks up the planet.', 'suck', 1.6, 5, .16, 4200, 4e9, 6),
+  T('blackhole', 'Black hole on a stick', 'The stick is for safety.', 'suck', 2.1, 5, .22, 9000, 9e9, 7),
+  T('finalspoon', 'The Spoon', 'It was always going to be the spoon.', 'scoop', 2.8, .7, 1.5, 20000, 2e10, 6),
 ];
 // They dig for themselves and leave the money at camp. each: dollars per second
 export const HELPERS = [
@@ -43,7 +44,7 @@ export const GEAR = [
 // hard: compared with the power of a tool. worth: dollars for one piece of its common ore
 const L = (id, name, y, from, hard, worth) => ({ id, name, y, from, hard, worth });
 export const LAYERS = [
-  L('topsoil', 'Topsoil', 0, 0, 1.2, 1), L('clay', 'Clay', -2, 2, 2.4, 2), L('gravel', 'Gravel', -6, 8, 7, 5), L('limestone', 'Limestone', -12, 40, 23, 14), L('granite', 'Granite', -23, 800, 100, 48),
+  L('topsoil', 'Topsoil', 0, 0, 1.2, 1), L('clay', 'Clay', -2, 2, 1.9, 2), L('gravel', 'Gravel', -6, 8, 5, 5), L('limestone', 'Limestone', -12, 40, 17, 14), L('granite', 'Granite', -23, 800, 85, 48),
   L('basalt', 'Basalt', -38, 12500, 440, 180), L('upper', 'Upper mantle', -54, 35000, 2200, 750), L('lower', 'Lower mantle', -77, 660000, 13700, 3400), L('outer', 'Outer core', -104, 2890000, 92000, 16000), L('inner', 'Inner core', -131, 5150000, 440000, 80000),
 ];
 const KNOTS = [...LAYERS.map(l => [-l.y, l.from]), [157, CENTRE]];
