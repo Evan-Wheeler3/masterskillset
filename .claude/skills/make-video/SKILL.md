@@ -17,6 +17,9 @@ metadata:
 three.js works here too: import it from `/web/kit/three-0.180.0/three.module.min.js`, use `preserveDrawingBuffer: true`, and render inside `frame(t)`.
 For loading, set `film.ready` to a promise.
 
+Filming a real game for a reel: before the page loads, replace `performance.now` and `requestAnimationFrame` with a queue that you step by 1/30 s, screenshot after each step, and pipe to ffmpeg.
+It stays smooth however slow the machine is (about 1 frame a second at 1080×1920). Skip the draw calls while winding forward.
+
 Films from Blender or a camera: `node scripts/video.mjs finish in.mp4 out.mp4`, then `check out.mp4`.
 
 Sound: `place()` from the music skill inside `film.sound`. Shots and camera: the cutscene skill. Blender: the render-blender skill.

@@ -27,6 +27,8 @@ Measure, change one thing, measure again. `node scripts/check.mjs <id>` prints d
   The same with `textureGrad` was slower than no skipping at all.
 - **Lights that go on and off**: every set of visible lights is another shader. Compile each set while loading (`ready` in `web/dig/world.js`).
 - **Shadows draw everything again.** Turn `castShadow` off for small and distant things, and update every second frame.
+- **Things a shader moves are still hidden by their old place.** Stretch `boundingSphere` with the movement. Turning `frustumCulled` off instead went from 90 to 486 draw calls.
+- **Find the heavy draw before cutting.** Wrap `drawElements` and its three sisters on `WebGL2RenderingContext.prototype` and list count by size. In `web/delete-florida` it was not the dug ground but near grass and clods.
 - **Prove that nothing changed.** Take the same picture with and without the change and compare pixels. Then break it on purpose, to know the comparison works.
 - **Collisions against detailed models**: three-mesh-bvh, see `docs/TOOLS.md`.
 - The test machine has no graphics card. Counts are exact there, frame rates are not: ask the user to try it on their phone.

@@ -19,6 +19,7 @@ A robot plays it, as in the `test.mjs` of the game template (`templates/game/tes
 - A careful robot wins, one that does nothing loses, one that presses at random rarely wins.
 - For levels made by code: play 200 seeds. All can be won, and none is over three times as long as the usual one.
 - Test the simplest input too. In `web/workshop` the robot steered slightly to one side and passed, while a player walking straight ahead never reached a lamp.
+- Also hold the main button where the player starts, and look nowhere else. In `web/delete-florida` that dug a dry hole for 45 s and the sea never came; now it must within 15 s, from five angles.
 - Print time, deaths and score for each level, and change numbers from that.
 
 Open worlds: `web/strange-skies/land.js` and `web/strange-skies/planets.js` have ground that splits into finer tiles near the player, built in a worker. Copy
