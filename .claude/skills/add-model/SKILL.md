@@ -19,6 +19,10 @@ Poly Haven has realistic scans. Poly Pizza has simple, cheerful low-poly models;
 refuses cloud machines: the tool then prints the page to download from by hand and the `pack` command to run.
 People and their movements: see the animate skill.
 
+A low-poly model next to realistic scans: smooth it instead of rejecting it. `web/delete-florida/make-dog.mjs` joins the materials into vertex colours,
+shares points, subdivides once and keeps the skeleton (1,950 to 7,800 triangles, 155 kB); `dog.js` adds fur in one draw call. Quaternius' animals are
+also in the CC0 npm package `@netforge/asset-library-files`, when Poly Pizza and his own folder refuse.
+
 `get` and `pack` write `web/<id>/models/<name>.glb` and `credits.json`. Load it with `models(renderer)` from `web/kit/v1/models.js`.
 
 - `hero` is looked at closely, `prop` is used or walked past, `far` is scenery. Pick the smallest that looks right in the shot.

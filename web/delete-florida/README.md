@@ -16,7 +16,8 @@ Progress is how much of the way is flooded. The stand that buys dirt moves along
 - `game.js`: walking, swimming, digging, the bag, the stand, with no graphics.
 - `world.js`: how it looks. `uSplit`, `uRock` and `uCrack` move everything south of the canal at the end; `drift` in the shaders is the only place that does it.
 - `map.js`: the Earth. Title, map and ending are the same ball and shader; coasts are stored as distances, so they stay sharp at any zoom.
-- `main.js`: camera, controls, sound, screens, the ending (`filmed`, `orbit`). `arms.js`, `swing.js`, `tools.js`, `clods.js` came from `web/dig`.
+- `dog.js`, `mind.js`: the dogs. `mind.js` decides what a dog does and where it goes (tested without a picture), `dog.js` shows it: recorded moves, fur in layers, head and tail. `make-dog.mjs` makes the model from Quaternius' Shiba Inu; its first lines say how.
+- `main.js`: `chart` is the map's moving and zooming. Also camera, controls, sound, screens, the ending (`filmed`, `orbit`). `arms.js`, `swing.js`, `tools.js`, `clods.js` came from `web/dig`.
 - `make-map.py`: bakes the map pictures and `border.js`. Its first lines say how.
 
 What keeps it fast: only what is in view and near is drawn, grass is sorted by square, dug blocks that are left alone are joined into 8 m pieces, the sun's shadow
