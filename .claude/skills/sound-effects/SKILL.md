@@ -26,6 +26,9 @@ Real recordings for things people know by ear: animals, crowds, rain, voices, en
     node scripts/sound.mjs check web/my-game/sounds/clang.mp3
 
 - Choose by rating and downloads, and prefer CC0. CC-BY needs a visible credit.
+- Nothing may sound like a loop: 8 to 20 recordings of each kind, shuffled, each with its own pitch, level and brightness; engines and places from random stretches faded together. `web/delete-florida/ears.js` does it.
+- After a batch, read every name in `credits.json`: a "footstep" once was a victory jingle.
+- Freesound refuses everything (403) for a long time after about 60 quick downloads: one every few seconds. OpenGameArt has whole CC0 packs for `sound.mjs pack`.
 - You cannot hear. Say so, choose by name and length, and tell the user which sounds to listen to.
 - Every action answers within 50 ms. Vary the pitch of repeats (`fx` does this). Steps and clicks quiet, rewards and danger clear.
 - Loudness, from loud to soft: speech, important events, music, ambience. Use `pan` for things to the side.

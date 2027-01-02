@@ -956,11 +956,1707 @@
   "source": "https://freesound.org/s/778556/"
  },
  {
+  "file": "sounds/splash1.mp3",
+  "as": "effect",
+  "name": "Water Swirl, Small, 10.wav",
+  "by": "InspectorJ",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/398701/"
+ },
+ {
+  "file": "sounds/splash2.mp3",
+  "as": "effect",
+  "name": "splash1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash3.mp3",
+  "as": "effect",
+  "name": "splash5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash4.mp3",
+  "as": "effect",
+  "name": "splash9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash5.mp3",
+  "as": "effect",
+  "name": "splash13",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash6.mp3",
+  "as": "effect",
+  "name": "splash17",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/6-short-water-splashes"
+ },
+ {
+  "file": "sounds/mud3.mp3",
+  "as": "effect",
+  "name": "mud2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud4.mp3",
+  "as": "effect",
+  "name": "mud6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud5.mp3",
+  "as": "effect",
+  "name": "mud10",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud6.mp3",
+  "as": "effect",
+  "name": "mud14",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/swater1.mp3",
+  "as": "effect",
+  "name": "swater2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/swater2.mp3",
+  "as": "effect",
+  "name": "swater6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/sdirt1.mp3",
+  "as": "effect",
+  "name": "sdirt3",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt2.mp3",
+  "as": "effect",
+  "name": "sdirt7",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt3.mp3",
+  "as": "effect",
+  "name": "sdirt11",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt4.mp3",
+  "as": "effect",
+  "name": "sdirt15",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
   "file": "sounds/ssand10.mp3",
   "as": "effect",
-  "name": "Victory and Defeat Soundbites",
-  "by": "Quazy1",
+  "name": "ssand1",
+  "by": "Peludo",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/water-splash-and-sand-footsteps"
+ },
+ {
+  "file": "sounds/bark1.mp3",
+  "as": "effect",
+  "name": "bark4",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/frog1.mp3",
+  "as": "effect",
+  "name": "frog1",
+  "by": "EZduzziteh",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/frog-croaks"
+ },
+ {
+  "file": "sounds/frog2.mp3",
+  "as": "effect",
+  "name": "frog5",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/bug1.mp3",
+  "as": "effect",
+  "name": "bug4",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/bug2.mp3",
+  "as": "effect",
+  "name": "bug8",
+  "by": "LokiF",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/swamp-environment-audio"
+ },
+ {
+  "file": "sounds/bug3.mp3",
+  "as": "effect",
+  "name": "bug12",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/gull1.mp3",
+  "as": "effect",
+  "name": "gull2",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/gull2.mp3",
+  "as": "effect",
+  "name": "gull6",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/boom1.mp3",
+  "as": "effect",
+  "name": "boom1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom2.mp3",
+  "as": "effect",
+  "name": "boom5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom3.mp3",
+  "as": "effect",
+  "name": "boom9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom4.mp3",
+  "as": "effect",
+  "name": "boom13",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom5.mp3",
+  "as": "effect",
+  "name": "boom17",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/metal-clang-explosions-zing"
+ },
+ {
+  "file": "sounds/crash1.mp3",
+  "as": "effect",
+  "name": "crash3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/crash2.mp3",
+  "as": "effect",
+  "name": "crash7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/branch1.mp3",
+  "as": "effect",
+  "name": "branch2",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch2.mp3",
+  "as": "effect",
+  "name": "branch6",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch3.mp3",
+  "as": "effect",
+  "name": "branch10",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/body1.mp3",
+  "as": "effect",
+  "name": "body4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body2.mp3",
+  "as": "effect",
+  "name": "body8",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body3.mp3",
+  "as": "effect",
+  "name": "body12",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/coin1.mp3",
+  "as": "effect",
+  "name": "coin4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "file": "sounds/tick1.mp3",
+  "as": "effect",
+  "name": "tick3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang1.mp3",
+  "as": "effect",
+  "name": "clang3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang2.mp3",
+  "as": "effect",
+  "name": "clang7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang3.mp3",
+  "as": "effect",
+  "name": "clang11",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/chain1.mp3",
+  "as": "effect",
+  "name": "chain3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "file": "sounds/chain2.mp3",
+  "as": "effect",
+  "name": "chain7",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain3.mp3",
+  "as": "effect",
+  "name": "chain7",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain4.mp3",
+  "as": "effect",
+  "name": "chain7",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain5.mp3",
+  "as": "effect",
+  "name": "chain11",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain6.mp3",
+  "as": "effect",
+  "name": "chain11",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain7.mp3",
+  "as": "effect",
+  "name": "chain11",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain8.mp3",
+  "as": "effect",
+  "name": "chain11",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/hydro1.mp3",
+  "as": "effect",
+  "name": "hydro3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/creak1.mp3",
+  "as": "effect",
+  "name": "creak3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/start1.mp3",
+  "as": "effect",
+  "name": "start2",
+  "by": "looneybits",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/car-engine-start-01"
+ },
+ {
+  "file": "sounds/thunder1.mp3",
+  "as": "effect",
+  "name": "thunder1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/splash7.mp3",
+  "as": "effect",
+  "name": "splash2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash8.mp3",
+  "as": "effect",
+  "name": "splash6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash9.mp3",
+  "as": "effect",
+  "name": "splash10",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash10.mp3",
+  "as": "effect",
+  "name": "splash14",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash11.mp3",
+  "as": "effect",
+  "name": "splash18",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/6-short-water-splashes"
+ },
+ {
+  "file": "sounds/splash12.mp3",
+  "as": "effect",
+  "name": "splash22",
+  "by": "Peludo",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/water-splash-and-sand-footsteps"
+ },
+ {
+  "file": "sounds/mud7.mp3",
+  "as": "effect",
+  "name": "mud3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud8.mp3",
+  "as": "effect",
+  "name": "mud7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud9.mp3",
+  "as": "effect",
+  "name": "mud11",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud10.mp3",
+  "as": "effect",
+  "name": "mud15",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/swater3.mp3",
+  "as": "effect",
+  "name": "swater3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/swater4.mp3",
+  "as": "effect",
+  "name": "swater7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/sdirt5.mp3",
+  "as": "effect",
+  "name": "sdirt4",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt6.mp3",
+  "as": "effect",
+  "name": "sdirt8",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt7.mp3",
+  "as": "effect",
+  "name": "sdirt12",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt8.mp3",
+  "as": "effect",
+  "name": "sdirt16",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/bark2.mp3",
+  "as": "effect",
+  "name": "bark1",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark3.mp3",
+  "as": "effect",
+  "name": "bark1",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark4.mp3",
+  "as": "effect",
+  "name": "bark1",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark5.mp3",
+  "as": "effect",
+  "name": "bark5",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/frog3.mp3",
+  "as": "effect",
+  "name": "frog2",
+  "by": "EZduzziteh",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/frog-croaks"
+ },
+ {
+  "file": "sounds/bug4.mp3",
+  "as": "effect",
+  "name": "bug1",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/bug5.mp3",
+  "as": "effect",
+  "name": "bug5",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/crow1.mp3",
+  "as": "effect",
+  "name": "crow1",
+  "by": "zeroisnotnull",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crow-caw"
+ },
+ {
+  "file": "sounds/gull3.mp3",
+  "as": "effect",
+  "name": "gull3",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/bird1.mp3",
+  "as": "effect",
+  "name": "bird1",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/boom6.mp3",
+  "as": "effect",
+  "name": "boom2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom7.mp3",
+  "as": "effect",
+  "name": "boom6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom8.mp3",
+  "as": "effect",
+  "name": "boom10",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom9.mp3",
+  "as": "effect",
+  "name": "boom14",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom10.mp3",
+  "as": "effect",
+  "name": "boom18",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/metal-clang-explosions-zing"
+ },
+ {
+  "file": "sounds/crash3.mp3",
+  "as": "effect",
+  "name": "crash4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/crash4.mp3",
+  "as": "effect",
+  "name": "crash8",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/branch4.mp3",
+  "as": "effect",
+  "name": "branch3",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch5.mp3",
+  "as": "effect",
+  "name": "branch7",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/body4.mp3",
+  "as": "effect",
+  "name": "body1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body5.mp3",
+  "as": "effect",
+  "name": "body5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body6.mp3",
+  "as": "effect",
+  "name": "body9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/coin2.mp3",
+  "as": "effect",
+  "name": "coin1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "file": "sounds/cash1.mp3",
+  "as": "effect",
+  "name": "cash1",
+  "by": "Amarikah",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/sack-of-gold"
+ },
+ {
+  "file": "sounds/cash2.mp3",
+  "as": "effect",
+  "name": "cash1",
+  "by": "Amarikah",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/sack-of-gold"
+ },
+ {
+  "file": "sounds/tick2.mp3",
+  "as": "effect",
+  "name": "tick4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang4.mp3",
+  "as": "effect",
+  "name": "clang4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang5.mp3",
+  "as": "effect",
+  "name": "clang8",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang6.mp3",
+  "as": "effect",
+  "name": "clang12",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/chain9.mp3",
+  "as": "effect",
+  "name": "chain4",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain10.mp3",
+  "as": "effect",
+  "name": "chain4",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain11.mp3",
+  "as": "effect",
+  "name": "chain8",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/chain12.mp3",
+  "as": "effect",
+  "name": "chain8",
+  "by": "bart",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/chain-winch-sounds"
+ },
+ {
+  "file": "sounds/hydro2.mp3",
+  "as": "effect",
+  "name": "hydro4",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/quick-drill-fix"
+ },
+ {
+  "file": "sounds/creak2.mp3",
+  "as": "effect",
+  "name": "creak4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/start2.mp3",
+  "as": "effect",
+  "name": "start3",
+  "by": "looneybits",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/car-engine-start-up-02"
+ },
+ {
+  "file": "sounds/splash13.mp3",
+  "as": "effect",
+  "name": "splash3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash14.mp3",
+  "as": "effect",
+  "name": "splash7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash15.mp3",
+  "as": "effect",
+  "name": "splash11",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash16.mp3",
+  "as": "effect",
+  "name": "splash15",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash17.mp3",
+  "as": "effect",
+  "name": "splash19",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/6-short-water-splashes"
+ },
+ {
+  "file": "sounds/splash18.mp3",
+  "as": "effect",
+  "name": "splash23",
+  "by": "Peludo",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/water-splash-and-sand-footsteps"
+ },
+ {
+  "file": "sounds/mud11.mp3",
+  "as": "effect",
+  "name": "mud4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud12.mp3",
+  "as": "effect",
+  "name": "mud8",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud13.mp3",
+  "as": "effect",
+  "name": "mud12",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud14.mp3",
+  "as": "effect",
+  "name": "mud16",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/swater5.mp3",
+  "as": "effect",
+  "name": "swater4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/sdirt9.mp3",
+  "as": "effect",
+  "name": "sdirt1",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt10.mp3",
+  "as": "effect",
+  "name": "sdirt5",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt11.mp3",
+  "as": "effect",
+  "name": "sdirt9",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt12.mp3",
+  "as": "effect",
+  "name": "sdirt13",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt13.mp3",
+  "as": "effect",
+  "name": "sdirt17",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/bark6.mp3",
+  "as": "effect",
+  "name": "bark2",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark7.mp3",
+  "as": "effect",
+  "name": "bark2",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark8.mp3",
+  "as": "effect",
+  "name": "bark2",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bark9.mp3",
+  "as": "effect",
+  "name": "bark6",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/bug6.mp3",
+  "as": "effect",
+  "name": "bug2",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/bug7.mp3",
+  "as": "effect",
+  "name": "bug6",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/bug8.mp3",
+  "as": "effect",
+  "name": "bug10",
+  "by": "LokiF",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/swamp-environment-audio"
+ },
+ {
+  "file": "sounds/crow2.mp3",
+  "as": "effect",
+  "name": "crow2",
+  "by": "IgnasD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crows-singing"
+ },
+ {
+  "file": "sounds/crow3.mp3",
+  "as": "effect",
+  "name": "crow2",
+  "by": "IgnasD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crows-singing"
+ },
+ {
+  "file": "sounds/crow4.mp3",
+  "as": "effect",
+  "name": "crow2",
+  "by": "IgnasD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crows-singing"
+ },
+ {
+  "file": "sounds/crow5.mp3",
+  "as": "effect",
+  "name": "crow2",
+  "by": "IgnasD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crows-singing"
+ },
+ {
+  "file": "sounds/crow6.mp3",
+  "as": "effect",
+  "name": "crow2",
+  "by": "IgnasD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crows-singing"
+ },
+ {
+  "file": "sounds/gull4.mp3",
+  "as": "effect",
+  "name": "gull4",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/bird2.mp3",
+  "as": "effect",
+  "name": "bird2",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/boom11.mp3",
+  "as": "effect",
+  "name": "boom3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/boom12.mp3",
+  "as": "effect",
+  "name": "boom7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/25-cc0-bang-firework-sfx"
+ },
+ {
+  "file": "sounds/crash5.mp3",
+  "as": "effect",
+  "name": "crash1",
+  "by": "Spring Spring",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/mechanical-explosion"
+ },
+ {
+  "file": "sounds/crash6.mp3",
+  "as": "effect",
+  "name": "crash5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/crash7.mp3",
+  "as": "effect",
+  "name": "crash9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/branch6.mp3",
+  "as": "effect",
+  "name": "branch4",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch7.mp3",
+  "as": "effect",
+  "name": "branch8",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/body7.mp3",
+  "as": "effect",
+  "name": "body2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body8.mp3",
+  "as": "effect",
+  "name": "body6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body9.mp3",
+  "as": "effect",
+  "name": "body10",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/coin3.mp3",
+  "as": "effect",
+  "name": "coin2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "file": "sounds/tick3.mp3",
+  "as": "effect",
+  "name": "tick1",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/metal-interactions"
+ },
+ {
+  "file": "sounds/clang7.mp3",
+  "as": "effect",
+  "name": "clang1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang8.mp3",
+  "as": "effect",
+  "name": "clang5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang9.mp3",
+  "as": "effect",
+  "name": "clang9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/hydro3.mp3",
+  "as": "effect",
+  "name": "hydro1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/creak3.mp3",
+  "as": "effect",
+  "name": "creak1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/creak4.mp3",
+  "as": "effect",
+  "name": "creak5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/start3.mp3",
+  "as": "effect",
+  "name": "start4",
+  "by": "GGBotNet",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/car-sound-effects-pack-low-quality"
+ },
+ {
+  "file": "sounds/splash19.mp3",
+  "as": "effect",
+  "name": "splash4",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/splash20.mp3",
+  "as": "effect",
+  "name": "splash8",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud15.mp3",
+  "as": "effect",
+  "name": "mud1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud16.mp3",
+  "as": "effect",
+  "name": "mud5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud17.mp3",
+  "as": "effect",
+  "name": "mud9",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/mud18.mp3",
+  "as": "effect",
+  "name": "mud13",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "file": "sounds/swater6.mp3",
+  "as": "effect",
+  "name": "swater1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/swater7.mp3",
+  "as": "effect",
+  "name": "swater5",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/sdirt14.mp3",
+  "as": "effect",
+  "name": "sdirt2",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt15.mp3",
+  "as": "effect",
+  "name": "sdirt6",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/sdirt16.mp3",
+  "as": "effect",
+  "name": "sdirt10",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/42-snow-and-gravel-footsteps"
+ },
+ {
+  "file": "sounds/bark10.mp3",
+  "as": "effect",
+  "name": "bark3",
+  "by": "pauliuw",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/dog-sounds"
+ },
+ {
+  "file": "sounds/frog4.mp3",
+  "as": "effect",
+  "name": "frog4",
+  "by": "EZduzziteh",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/frog-croaks"
+ },
+ {
+  "file": "sounds/bug9.mp3",
+  "as": "effect",
+  "name": "bug3",
+  "by": "fvcalderan",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/insect-sounds"
+ },
+ {
+  "file": "sounds/bug10.mp3",
+  "as": "effect",
+  "name": "bug7",
+  "by": "LokiF",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/swamp-environment-audio"
+ },
+ {
+  "file": "sounds/bug11.mp3",
+  "as": "effect",
+  "name": "bug11",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/gull5.mp3",
+  "as": "effect",
+  "name": "gull1",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/gull6.mp3",
+  "as": "effect",
+  "name": "gull1",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/gull7.mp3",
+  "as": "effect",
+  "name": "gull1",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/gull8.mp3",
+  "as": "effect",
+  "name": "gull1",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/gull9.mp3",
+  "as": "effect",
+  "name": "gull5",
+  "by": "Rango Mango",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/solo-seagull-sound-effects"
+ },
+ {
+  "file": "sounds/bird3.mp3",
+  "as": "effect",
+  "name": "bird3",
+  "by": "Aj_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds"
+ },
+ {
+  "file": "sounds/crash8.mp3",
+  "as": "effect",
+  "name": "crash2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/crash9.mp3",
+  "as": "effect",
+  "name": "crash6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/branch8.mp3",
+  "as": "effect",
+  "name": "branch1",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch9.mp3",
+  "as": "effect",
+  "name": "branch5",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/branch10.mp3",
+  "as": "effect",
+  "name": "branch9",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/35-wooden-crackshitsdestructions"
+ },
+ {
+  "file": "sounds/body10.mp3",
+  "as": "effect",
+  "name": "body3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body11.mp3",
+  "as": "effect",
+  "name": "body7",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/body12.mp3",
+  "as": "effect",
+  "name": "body11",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/coin4.mp3",
+  "as": "effect",
+  "name": "coin3",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "file": "sounds/tick4.mp3",
+  "as": "effect",
+  "name": "tick2",
+  "by": "qubodup",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/metal-interactions"
+ },
+ {
+  "file": "sounds/clang10.mp3",
+  "as": "effect",
+  "name": "clang2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang11.mp3",
+  "as": "effect",
+  "name": "clang6",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/clang12.mp3",
+  "as": "effect",
+  "name": "clang10",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sounds/hydro4.mp3",
+  "as": "effect",
+  "name": "hydro2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/creak5.mp3",
+  "as": "effect",
+  "name": "creak2",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/start4.mp3",
+  "as": "effect",
+  "name": "start1",
+  "by": "looneybits",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/car-engine-start-01"
+ },
+ {
+  "file": "sounds/bite1.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/bite2.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/bite3.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/bite4.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/bite5.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/bite6.mp3",
+  "as": "effect",
+  "name": "bite1",
+  "by": "Voltiment555",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/rabbit-eating"
+ },
+ {
+  "file": "sounds/diesel.mp3",
+  "as": "loop",
+  "name": "diesel1",
+  "by": "Nayckron",
   "license": "CC-BY",
-  "source": "https://freesound.org/s/778560/"
+  "source": "https://opengameart.org/content/engine-loop-heavy-vehicletank"
+ },
+ {
+  "file": "sounds/city.mp3",
+  "as": "loop",
+  "name": "city1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/wind.mp3",
+  "as": "loop",
+  "name": "wind1",
+  "by": "Luke.RUSTLTD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/wind1"
+ },
+ {
+  "file": "sounds/quad.mp3",
+  "as": "loop",
+  "name": "quad1",
+  "by": "GGBotNet",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/car-sound-effects-pack-low-quality"
+ },
+ {
+  "file": "sounds/tracks.mp3",
+  "as": "loop",
+  "name": "tracks1",
+  "by": "Nayckron",
+  "license": "CC-BY",
+  "source": "https://opengameart.org/content/engine-loop-heavy-vehicletank"
+ },
+ {
+  "file": "sounds/swamp.mp3",
+  "as": "loop",
+  "name": "swamp1",
+  "by": "LokiF",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/swamp-environment-audio"
+ },
+ {
+  "file": "sounds/pines.mp3",
+  "as": "loop",
+  "name": "pines1",
+  "by": "Luke.RUSTLTD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/wind1"
+ },
+ {
+  "file": "sounds/mower.mp3",
+  "as": "loop",
+  "name": "mower1",
+  "by": "YCbCr",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/generator-loop"
+ },
+ {
+  "file": "sounds/grind.mp3",
+  "as": "loop",
+  "name": "grind1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/insects.mp3",
+  "as": "loop",
+  "name": "insects1",
+  "by": "Wolfgang_",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/crickets-ambient-noise-loopable"
+ },
+ {
+  "file": "sounds/tractor.mp3",
+  "as": "loop",
+  "name": "tractor1",
+  "by": "Nayckron",
+  "license": "CC-BY",
+  "source": "https://opengameart.org/content/engine-loop-heavy-vehicletank"
+ },
+ {
+  "file": "sounds/works.mp3",
+  "as": "loop",
+  "name": "works1",
+  "by": "rubberduck",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2"
+ },
+ {
+  "file": "sounds/palms.mp3",
+  "as": "loop",
+  "name": "palms1",
+  "by": "Luke.RUSTLTD",
+  "license": "CC0",
+  "source": "https://opengameart.org/content/wind1"
  }
 ]
