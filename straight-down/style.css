@@ -22,3 +22,4 @@ section { position: absolute; inset: 0; padding: calc(28px + var(--t)) calc(22px
 @keyframes say { 0% { opacity: 0; transform: translateY(8px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } } @keyframes got { 0% { opacity: 0; transform: translateY(10px); } 15%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-44px); } } @keyframes in { from { opacity: 0; } }
 @media (min-width: 800px) { section { padding-left: max(5vw, 40px); padding-right: max(5vw, 40px); } #where b, #money b { font-size: 42px; } }
 @media (max-height: 480px) { .touch #rope { bottom: calc(200px + var(--b)); } #goal { display: none; } #title h1 { font-size: 52px; } #settings { justify-content: flex-start; overflow: auto; } }
+.spent { font-size: 17px; font-weight: 400; margin-top: 14px; font-variant-numeric: tabular-nums; opacity: .9; }
