@@ -21,6 +21,8 @@ Measure, change one thing, measure again. `node scripts/check.mjs <id>` prints d
 
 - **Culling instances.** three.js draws all copies in an `InstancedMesh` or none. For fields and forests sort copies into tiles and draw the visible ones:
   `cull` in `web/mayfly/gfx.js`, `view` in `web/woolmoor/felt.js`. They cut triangles by 50 % and 19 % with not one pixel changed.
+- **Few hundred mixed copies.** Put the near ones first, then the visible ones, and lower `count` in `onBeforeShadow` so the shadow pass draws only the near ones
+  (`see` in `web/delete-florida/scenery.js`: 1.93M to 0.98M triangles). Merge a model's parts by material at load (`weld` in its `tools.js`: a bridge went from about 70 draws to 2).
 - **Grass that follows the player** (`lawns` and `mow` in `web/dig/world.js`): keep it in squares and copy only the squares in view into one buffer. 810,000
   triangles became 220,000 in the same picture.
 - **Textures read from three sides** (triplanar): skip a side whose weight is 0 with a plain `if` around `texture2D`. Frames took 35 to 40 % less time in a cave.
