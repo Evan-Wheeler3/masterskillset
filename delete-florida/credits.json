@@ -61,13 +61,6 @@
   "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
  },
  {
-  "file": "assets/oswald.woff2",
-  "name": "Oswald",
-  "by": "The Oswald Project Authors",
-  "license": "OFL-1.1",
-  "source": "https://github.com/googlefonts/OswaldFont"
- },
- {
   "file": "models/spoon.glb",
   "as": "prop",
   "name": "Wooden Spoon",
@@ -218,5 +211,68 @@
   "by": "Quaternius",
   "license": "CC0",
   "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+ },
+ {
+  "file": "models/worker.glb",
+  "as": "hero",
+  "name": "Worker",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com"
+ },
+ {
+  "file": "models/crab.glb",
+  "as": "hero",
+  "name": "Crab",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com"
+ },
+ {
+  "file": "models/frog.glb",
+  "as": "hero",
+  "name": "Frog",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com"
+ },
+ {
+  "file": "models/robot.glb",
+  "as": "hero",
+  "name": "Robot",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com"
+ },
+ {
+  "file": "models/mech.glb",
+  "as": "hero",
+  "name": "Mech",
+  "by": "Quaternius",
+  "license": "CC0",
+  "source": "https://quaternius.com"
+ },
+ {
+  "file": "assets/overpass.woff2",
+  "name": "Overpass",
+  "by": "The Overpass Project Authors",
+  "license": "OFL-1.1",
+  "source": "https://github.com/RedHatOfficial/Overpass"
+ },
+ {
+  "file": "assets/south.webp",
+  "as": "texture",
+  "name": "The land of the South, baked by make-south.py from us-atlas and world-atlas",
+  "by": "US Census Bureau and Natural Earth, packed by Mike Bostock",
+  "license": "Public domain",
+  "source": "https://github.com/topojson/us-atlas"
+ },
+ {
+  "file": "models/toys.glb",
+  "as": "hero",
+  "name": "Car Kit and City Kit",
+  "by": "Kenney",
+  "license": "CC0",
+  "source": "https://kenney.nl/assets/car-kit"
  }
 ]
