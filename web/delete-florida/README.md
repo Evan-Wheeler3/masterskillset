@@ -7,6 +7,8 @@ Dig a canal along Florida's northern border, starting with your bare hands, unti
     node web/delete-florida/test.mjs -v            # a robot plays it to the end, and prints when it buys each tool
     node web/delete-florida/stamp.mjs              # after every change: gives the files a new version
 
+The player never sees the word chapter: to them it is one game in which they grow. Saves of the old test build start over (a copy stays under `florida-test-build`).
+
 You start in the Atlantic and dig west to the Gulf. The sea follows through whatever is dug below the waterline. Nothing but digging ever moves the ground (the owner asked for that): looking back, you see exactly the line you dug. The one exception is the ending, where `rip` opens the crack just before Florida slides off; that is never saved.
 Progress is how much of the way is flooded. The stand that buys dirt moves along. West is -x, Florida is +z, the sea is at height 0.
 
