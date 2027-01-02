@@ -1,37 +1,5 @@
 [
  {
-  "file": "sounds/soil1.mp3",
-  "as": "effect",
-  "name": "Digging in wet course sand (1)",
-  "by": "f3bbbo",
-  "license": "CC0",
-  "source": "https://freesound.org/s/651292/"
- },
- {
-  "file": "sounds/soil2.mp3",
-  "as": "effect",
-  "name": "Digging in wet course sand (2)",
-  "by": "f3bbbo",
-  "license": "CC0",
-  "source": "https://freesound.org/s/651293/"
- },
- {
-  "file": "sounds/pick1.mp3",
-  "as": "effect",
-  "name": "Pickaxe2",
-  "by": "NoisyRedFox",
-  "license": "CC0",
-  "source": "https://freesound.org/s/760566/"
- },
- {
-  "file": "sounds/pick2.mp3",
-  "as": "effect",
-  "name": "Pickaxe3",
-  "by": "NoisyRedFox",
-  "license": "CC0",
-  "source": "https://freesound.org/s/760567/"
- },
- {
   "file": "sounds/meadow.mp3",
   "as": "loop",
   "name": "Summer afternoon Meadow ATM birds and crickets.wav",
@@ -268,14 +236,6 @@
   "source": "https://polyfork.dev/asset/rat-base"
  },
  {
-  "file": "models/kit.glb",
-  "as": "hero",
-  "name": "Office Mug, Gold Pan, Garden Hoe, Snow Shovel, Guitar, Ship Anchor, Portable Toilet, Lifeguard Tower, Yellow School Bus, Tracked Excavator, Tender Steam Locomotive, Old Lighthouse, Widebody Airliner, Pirate Galleon, Castle Gatehouse, Standing Moai, Dinosaur Skull, Cheese Wedge, Pizza Slice, Popsicle, Crawler Bulldozer, Shovel (made lighter and joined into one file)",
-  "by": "Polyfork",
-  "license": "CC-BY",
-  "source": "https://polyfork.dev"
- },
- {
   "file": "models/lantern.glb",
   "as": "far",
   "name": "Lantern 01",
@@ -298,5 +258,709 @@
   "by": "James Ray Cock, Jurita Burger",
   "license": "CC0",
   "source": "https://polyhaven.com/a/wooden_crate_02"
+ },
+ {
+  "file": "models/yard.glb",
+  "as": "hero",
+  "name": "Snowmobile, Riding Lawn Tractor, Compact Tractor, Skid Steer Loader, Mini Excavator, Chain Trencher, Backhoe Loader, Wheeled Loader, Tracked Excavator, Crawler Bulldozer, Multi Wheel Crawler Loader, Mobile Crane, Horse Plough, Ship Anchor, Groundworker (made lighter and joined into one file)",
+  "by": "Polyfork",
+  "license": "CC-BY",
+  "source": "https://polyfork.dev"
+ },
+ {
+  "file": "models/kit.glb",
+  "as": "hero",
+  "name": "Garden Hoe, Snow Shovel, Mining Shovel, Crawler Bulldozer, Shovel (made lighter and joined into one file)",
+  "by": "Polyfork",
+  "license": "CC-BY",
+  "source": "https://polyfork.dev"
+ },
+ {
+  "file": "sounds/sand1.mp3",
+  "as": "effect",
+  "name": "Digging in wet course sand (1)",
+  "by": "f3bbbo",
+  "license": "CC0",
+  "source": "https://freesound.org/s/651292/"
+ },
+ {
+  "file": "sounds/sand2.mp3",
+  "as": "effect",
+  "name": "Digging in wet course sand (2)",
+  "by": "f3bbbo",
+  "license": "CC0",
+  "source": "https://freesound.org/s/651293/"
+ },
+ {
+  "file": "sounds/sand3.mp3",
+  "as": "effect",
+  "name": "Digging20200426-125956_01.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/515087/"
+ },
+ {
+  "file": "sounds/sand4.mp3",
+  "as": "effect",
+  "name": "Digging20200426-125956_01.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/515087/"
+ },
+ {
+  "file": "sounds/sand5.mp3",
+  "as": "effect",
+  "name": "Digging20200426-125956_01.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/515087/"
+ },
+ {
+  "file": "sounds/sand6.mp3",
+  "as": "effect",
+  "name": "Digging20200426-125956_01.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/515087/"
+ },
+ {
+  "file": "sounds/sand7.mp3",
+  "as": "effect",
+  "name": "Digging20200426-125956_01.wav",
+  "by": "szegvari",
+  "license": "CC0",
+  "source": "https://freesound.org/s/515087/"
+ },
+ {
+  "file": "sounds/sand8.mp3",
+  "as": "effect",
+  "name": "dig.wav",
+  "by": "zepurple",
+  "license": "CC0",
+  "source": "https://freesound.org/s/540264/"
+ },
+ {
+  "file": "sounds/sand9.mp3",
+  "as": "effect",
+  "name": "S04-30 Digging with shovel; poking ground.wav",
+  "by": "craigsmith",
+  "license": "CC0",
+  "source": "https://freesound.org/s/675977/"
+ },
+ {
+  "file": "sounds/sand10.mp3",
+  "as": "effect",
+  "name": "S04-30 Digging with shovel; poking ground.wav",
+  "by": "craigsmith",
+  "license": "CC0",
+  "source": "https://freesound.org/s/675977/"
+ },
+ {
+  "file": "sounds/sand11.mp3",
+  "as": "effect",
+  "name": "S04-30 Digging with shovel; poking ground.wav",
+  "by": "craigsmith",
+  "license": "CC0",
+  "source": "https://freesound.org/s/675977/"
+ },
+ {
+  "file": "sounds/sand12.mp3",
+  "as": "effect",
+  "name": "S04-30 Digging with shovel; poking ground.wav",
+  "by": "craigsmith",
+  "license": "CC0",
+  "source": "https://freesound.org/s/675977/"
+ },
+ {
+  "file": "sounds/sand13.mp3",
+  "as": "effect",
+  "name": "Shovel.wav",
+  "by": "abstraktgeneriert",
+  "license": "CC0",
+  "source": "https://freesound.org/s/213005/"
+ },
+ {
+  "file": "sounds/sand14.mp3",
+  "as": "effect",
+  "name": "shoveling-dirt",
+  "by": "JeffPearson",
+  "license": "CC0",
+  "source": "https://freesound.org/s/849840/"
+ },
+ {
+  "file": "sounds/sand15.mp3",
+  "as": "effect",
+  "name": "Shovel - Sand/Gravel/Snow",
+  "by": "Bricklover",
+  "license": "CC0",
+  "source": "https://freesound.org/s/560957/"
+ },
+ {
+  "file": "sounds/sand16.mp3",
+  "as": "effect",
+  "name": "Digging.wav",
+  "by": "prozaciswack",
+  "license": "CC0",
+  "source": "https://freesound.org/s/82722/"
+ },
+ {
+  "file": "sounds/soil1.mp3",
+  "as": "effect",
+  "name": "Digging dirt (and grass) loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787925/"
+ },
+ {
+  "file": "sounds/soil2.mp3",
+  "as": "effect",
+  "name": "Digging dirt (and grass) loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787925/"
+ },
+ {
+  "file": "sounds/soil3.mp3",
+  "as": "effect",
+  "name": "Digging dirt (and grass) loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787925/"
+ },
+ {
+  "file": "sounds/soil4.mp3",
+  "as": "effect",
+  "name": "Digging Loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787924/"
+ },
+ {
+  "file": "sounds/soil5.mp3",
+  "as": "effect",
+  "name": "Digging Loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787924/"
+ },
+ {
+  "file": "sounds/soil6.mp3",
+  "as": "effect",
+  "name": "Digging Loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787924/"
+ },
+ {
+  "file": "sounds/soil7.mp3",
+  "as": "effect",
+  "name": "Digging Loop",
+  "by": "modusmogulus",
+  "license": "CC0",
+  "source": "https://freesound.org/s/787924/"
+ },
+ {
+  "file": "sounds/soil8.mp3",
+  "as": "effect",
+  "name": "2sec.mp3",
+  "by": "tsanj055",
+  "license": "CC0",
+  "source": "https://freesound.org/s/514816/"
+ },
+ {
+  "file": "sounds/soil9.mp3",
+  "as": "effect",
+  "name": "2sec.mp3",
+  "by": "tsanj055",
+  "license": "CC0",
+  "source": "https://freesound.org/s/514816/"
+ },
+ {
+  "file": "sounds/soil10.mp3",
+  "as": "effect",
+  "name": "2sec.mp3",
+  "by": "tsanj055",
+  "license": "CC0",
+  "source": "https://freesound.org/s/514816/"
+ },
+ {
+  "file": "sounds/soil11.mp3",
+  "as": "effect",
+  "name": "Digging Dirt",
+  "by": "alirabiei",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/491824/"
+ },
+ {
+  "file": "sounds/soil12.mp3",
+  "as": "effect",
+  "name": "Digging Dirt",
+  "by": "alirabiei",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/491824/"
+ },
+ {
+  "file": "sounds/stone1.mp3",
+  "as": "effect",
+  "name": "Pickaxe1",
+  "by": "NoisyRedFox",
+  "license": "CC0",
+  "source": "https://freesound.org/s/760565/"
+ },
+ {
+  "file": "sounds/stone2.mp3",
+  "as": "effect",
+  "name": "Pickaxe2",
+  "by": "NoisyRedFox",
+  "license": "CC0",
+  "source": "https://freesound.org/s/760566/"
+ },
+ {
+  "file": "sounds/stone3.mp3",
+  "as": "effect",
+  "name": "Pickaxe3",
+  "by": "NoisyRedFox",
+  "license": "CC0",
+  "source": "https://freesound.org/s/760567/"
+ },
+ {
+  "file": "sounds/stone4.mp3",
+  "as": "effect",
+  "name": "Stone hit",
+  "by": "CamoMano",
+  "license": "CC0",
+  "source": "https://freesound.org/s/431019/"
+ },
+ {
+  "file": "sounds/stone5.mp3",
+  "as": "effect",
+  "name": "IcePick_StoneHit01.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674384/"
+ },
+ {
+  "file": "sounds/stone6.mp3",
+  "as": "effect",
+  "name": "IcePick_StoneHit02.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674385/"
+ },
+ {
+  "file": "sounds/stone7.mp3",
+  "as": "effect",
+  "name": "IcePick_StoneHit03.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674386/"
+ },
+ {
+  "file": "sounds/stone8.mp3",
+  "as": "effect",
+  "name": "IcePick_StonePenetrate01.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674387/"
+ },
+ {
+  "file": "sounds/stone9.mp3",
+  "as": "effect",
+  "name": "IcePick_StonePenetrate02.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674388/"
+ },
+ {
+  "file": "sounds/stone10.mp3",
+  "as": "effect",
+  "name": "IcePick_StonePenetration03.wav",
+  "by": "marb7e",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/674389/"
+ },
+ {
+  "file": "sounds/fall1.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 1",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569734/"
+ },
+ {
+  "file": "sounds/fall2.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 1",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569734/"
+ },
+ {
+  "file": "sounds/fall3.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall4.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall5.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall6.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall7.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall8.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 2",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569735/"
+ },
+ {
+  "file": "sounds/fall9.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 3",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569736/"
+ },
+ {
+  "file": "sounds/fall10.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 3",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569736/"
+ },
+ {
+  "file": "sounds/fall11.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 3",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569736/"
+ },
+ {
+  "file": "sounds/fall12.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 3",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569736/"
+ },
+ {
+  "file": "sounds/fall13.mp3",
+  "as": "effect",
+  "name": "Gravel Stone Dirt Debris Falling Small 1 3",
+  "by": "Sheyvan",
+  "license": "CC0",
+  "source": "https://freesound.org/s/569736/"
+ },
+ {
+  "file": "sounds/fall14.mp3",
+  "as": "effect",
+  "name": "Rock destroy",
+  "by": "Bertsz",
+  "license": "CC0",
+  "source": "https://freesound.org/s/524312/"
+ },
+ {
+  "file": "sounds/rocks1.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_04.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576103/"
+ },
+ {
+  "file": "sounds/rocks2.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_03.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576104/"
+ },
+ {
+  "file": "sounds/rocks3.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_02.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576105/"
+ },
+ {
+  "file": "sounds/rocks4.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_01.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576106/"
+ },
+ {
+  "file": "sounds/rocks5.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_06.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576107/"
+ },
+ {
+  "file": "sounds/rocks6.mp3",
+  "as": "effect",
+  "name": "S_O_1_Rocks_Falling_05.wav",
+  "by": "Tim_Verberne",
+  "license": "CC0",
+  "source": "https://freesound.org/s/576108/"
+ },
+ {
+  "file": "sounds/mud1.mp3",
+  "as": "effect",
+  "name": "SFX_SQUELCH_slayer_176.wav",
+  "by": "MrFossy",
+  "license": "CC0",
+  "source": "https://freesound.org/s/589797/"
+ },
+ {
+  "file": "sounds/mud2.mp3",
+  "as": "effect",
+  "name": "SFX_SQUELCH_slayer_180.wav",
+  "by": "MrFossy",
+  "license": "CC0",
+  "source": "https://freesound.org/s/589801/"
+ },
+ {
+  "file": "sounds/whoosh1.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (low) 04.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422494/"
+ },
+ {
+  "file": "sounds/whoosh2.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (low) 02.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422496/"
+ },
+ {
+  "file": "sounds/whoosh3.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (low) 08.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422498/"
+ },
+ {
+  "file": "sounds/whoosh4.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (low) 06.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422500/"
+ },
+ {
+  "file": "sounds/whoosh5.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (low) 10.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422502/"
+ },
+ {
+  "file": "sounds/whoosh6.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (strong) 02.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422504/"
+ },
+ {
+  "file": "sounds/whoosh7.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (strong) 03.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422508/"
+ },
+ {
+  "file": "sounds/whoosh8.mp3",
+  "as": "effect",
+  "name": "Swinging staff whoosh (strong) 06.wav",
+  "by": "Nightflame",
+  "license": "CC0",
+  "source": "https://freesound.org/s/422511/"
+ },
+ {
+  "file": "sounds/whoosh9.mp3",
+  "as": "effect",
+  "name": "Stick - Whoosh 4 (typical stick swing)",
+  "by": "Sadiquecat",
+  "license": "CC0",
+  "source": "https://freesound.org/s/802462/"
+ },
+ {
+  "file": "sounds/sgrass1.mp3",
+  "as": "effect",
+  "name": "Hiking Boot Footsteps on Grass",
+  "by": "Fission9",
+  "license": "CC0",
+  "source": "https://freesound.org/s/521587/"
+ },
+ {
+  "file": "sounds/sgrass2.mp3",
+  "as": "effect",
+  "name": "Hiking Boot Footsteps on Grass",
+  "by": "Fission9",
+  "license": "CC0",
+  "source": "https://freesound.org/s/521587/"
+ },
+ {
+  "file": "sounds/sgrass3.mp3",
+  "as": "effect",
+  "name": "Hiking Boot Footsteps on Grass",
+  "by": "Fission9",
+  "license": "CC0",
+  "source": "https://freesound.org/s/521587/"
+ },
+ {
+  "file": "sounds/sgrass4.mp3",
+  "as": "effect",
+  "name": "Hiking Boot Footsteps on Grass",
+  "by": "Fission9",
+  "license": "CC0",
+  "source": "https://freesound.org/s/521587/"
+ },
+ {
+  "file": "sounds/sgrass5.mp3",
+  "as": "effect",
+  "name": "Hiking Boot Footsteps on Grass",
+  "by": "Fission9",
+  "license": "CC0",
+  "source": "https://freesound.org/s/521587/"
+ },
+ {
+  "file": "sounds/sgrass6.mp3",
+  "as": "effect",
+  "name": "grasswalking_step2.wav",
+  "by": "BranndyBottle",
+  "license": "CC0",
+  "source": "https://freesound.org/s/464690/"
+ },
+ {
+  "file": "sounds/sgrass7.mp3",
+  "as": "effect",
+  "name": "grasswalking_step1.wav",
+  "by": "BranndyBottle",
+  "license": "CC0",
+  "source": "https://freesound.org/s/464691/"
+ },
+ {
+  "file": "sounds/ssand1.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Gentle_11",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778530/"
+ },
+ {
+  "file": "sounds/ssand2.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Gentle_13",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778532/"
+ },
+ {
+  "file": "sounds/ssand3.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Gentle_15",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778534/"
+ },
+ {
+  "file": "sounds/ssand4.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Gentle_17",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778536/"
+ },
+ {
+  "file": "sounds/ssand5.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Strong_02",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778540/"
+ },
+ {
+  "file": "sounds/ssand6.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Strong_06",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778544/"
+ },
+ {
+  "file": "sounds/ssand7.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Strong_10",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778548/"
+ },
+ {
+  "file": "sounds/ssand8.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Strong_14",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778552/"
+ },
+ {
+  "file": "sounds/ssand9.mp3",
+  "as": "effect",
+  "name": "Steps_Fine_Snow_Or_Sand_Strong_18",
+  "by": "BlondPanda",
+  "license": "CC0",
+  "source": "https://freesound.org/s/778556/"
+ },
+ {
+  "file": "sounds/ssand10.mp3",
+  "as": "effect",
+  "name": "Victory and Defeat Soundbites",
+  "by": "Quazy1",
+  "license": "CC-BY",
+  "source": "https://freesound.org/s/778560/"
  }
 ]

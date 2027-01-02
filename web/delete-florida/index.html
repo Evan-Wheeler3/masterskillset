@@ -5,13 +5,13 @@
 <title>Delete Florida</title>
 <meta name="description" content="Dig a canal along Florida's northern border until it floats away.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="version" content="dd5f262bde">
+<meta name="version" content="a6bea53611">
 <meta name="theme-color" content="#04101c">
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../kit/v1/base.css">
-<link rel="stylesheet" href="style.css?v=dd5f262bde">
-<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/", "./arms.js": "./arms.js?v=dd5f262bde", "./border.js": "./border.js?v=dd5f262bde", "./clods.js": "./clods.js?v=dd5f262bde", "./crew.js": "./crew.js?v=dd5f262bde", "./kit.js": "./kit.js?v=dd5f262bde", "./dog.js": "./dog.js?v=dd5f262bde", "./game.js": "./game.js?v=dd5f262bde", "./ground.js": "./ground.js?v=dd5f262bde", "./map.js": "./map.js?v=dd5f262bde", "./mind.js": "./mind.js?v=dd5f262bde", "./ohio.js": "./ohio.js?v=dd5f262bde", "./panels.js": "./panels.js?v=dd5f262bde", "./rules.js": "./rules.js?v=dd5f262bde", "./scenery.js": "./scenery.js?v=dd5f262bde", "./sea.js": "./sea.js?v=dd5f262bde", "./story.js": "./story.js?v=dd5f262bde", "./swing.js": "./swing.js?v=dd5f262bde", "./tools.js": "./tools.js?v=dd5f262bde", "./world.js": "./world.js?v=dd5f262bde" } }</script>
+<link rel="stylesheet" href="style.css?v=a6bea53611">
+<script type="importmap">{ "imports": { "three": "../kit/three-0.180.0/three.module.min.js", "three/addons/": "../kit/three-0.180.0/addons/", "./arms.js": "./arms.js?v=a6bea53611", "./border.js": "./border.js?v=a6bea53611", "./clods.js": "./clods.js?v=a6bea53611", "./crew.js": "./crew.js?v=a6bea53611", "./ears.js": "./ears.js?v=a6bea53611", "./sound-list.js": "./sound-list.js?v=a6bea53611", "./drive.js": "./drive.js?v=a6bea53611", "./yard-parts.js": "./yard-parts.js?v=a6bea53611", "./kit.js": "./kit.js?v=a6bea53611", "./dog.js": "./dog.js?v=a6bea53611", "./game.js": "./game.js?v=a6bea53611", "./ground.js": "./ground.js?v=a6bea53611", "./map.js": "./map.js?v=a6bea53611", "./mind.js": "./mind.js?v=a6bea53611", "./panels.js": "./panels.js?v=a6bea53611", "./rules.js": "./rules.js?v=a6bea53611", "./scenery.js": "./scenery.js?v=a6bea53611", "./sea.js": "./sea.js?v=a6bea53611", "./story.js": "./story.js?v=a6bea53611", "./swing.js": "./swing.js?v=a6bea53611", "./tools.js": "./tools.js?v=a6bea53611", "./world.js": "./world.js?v=a6bea53611" } }</script>
 <link rel="modulepreload" href="../kit/three-0.180.0/three.core.min.js">
 </head>
 <body>
@@ -19,25 +19,25 @@
 <div id="shade"></div><div id="cloud"></div>
 <div id="hud" hidden>
   <button id="where" class="sign" aria-label="Open the map"><span class="shield"><i>Size</i><b id="chap">×1</b></span><span class="txt"><small>Deleted</small><b id="depth">0%</b><span id="layer"></span></span><i id="line"><u></u></i></button>
-  <div id="money"><div class="reg"><small>Cash</small><b id="cash">$0</b></div><span id="worth"></span></div>
+  <button id="money" aria-label="Shop"><span class="reg"><small>Cash</small><b id="cash">$0</b></span></button>
   <div id="dot"></div><div id="aim"></div><div id="hint"></div><div id="way" hidden><i></i><b></b></div>
   <div id="caption" aria-live="polite"><b></b><span></span></div>
   <div id="got" aria-hidden="true"></div>
   <div id="side"><div id="goal" hidden></div><div id="job" hidden><span></span><i><u></u></i></div></div>
-  <div id="bag"><span id="toolname"></span><i><u></u></i><span id="bagn"></span></div>
+  <button id="bag" aria-label="Shop"><span id="toolname"></span><i><u></u></i><span id="bagn"></span></button>
   <div id="pad"><div id="ring" hidden><i></i></div><button id="dig">Dig</button><button id="jump">Jump</button></div>
-  <button id="rope">Climb out</button><button id="act" hidden>Sell and shop</button><button id="swap" hidden>Swap tool</button><button id="map" class="sq" aria-label="Map"></button><button id="menu" class="sq" aria-label="Menu"></button>
+  <button id="rope">Climb out</button><button id="swap" hidden>Swap tool</button><button id="map" class="sq" aria-label="Map"></button><button id="menu" class="sq" aria-label="Menu"></button>
 </div>
 <div id="fade"></div>
 <div id="film" hidden><i></i><p></p><div id="news"></div><i></i><button id="skip">Skip</button></div>
 <section id="title"><div class="sign big"><span class="exit">Exit 1</span><h1>Delete<br>Florida</h1><div class="only">Georgia side only</div></div><p>495 miles of border. One wooden spoon.</p><p class="spent" id="spent1"></p><div class="row2"><button class="go" id="go" disabled>Loading</button><button class="plain" id="set1">Settings</button></div></section>
 <section id="mapv" hidden><div><b id="mapn"></b><p id="mapm"></p></div><div class="bar"><button class="go" id="unmap">Keep digging</button><span><button id="mapme">Find me</button><button id="mapout" aria-label="Zoom out">−</button><button id="mapin" aria-label="Zoom in">+</button></span></div></section>
-<section id="shop" class="sheet" hidden><header class="sign"><span class="exit">Next exit</span><h2>We buy dirt</h2><b id="cash2"></b><button id="leave">Leave</button></header><p id="sold"></p><nav><button data-tab="tools">Tools</button><button data-tab="gear">Upgrades</button><button data-tab="help">Crew</button></nav><div id="list" class="list"></div></section>
+<section id="shop" class="sheet" hidden><header class="sign"><span class="exit">Next exit</span><h2>Shop</h2><b id="cash2"></b><button id="leave">Dig</button></header><p id="sold"></p><nav><button data-tab="tools">Tools</button><button data-tab="gear">Upgrades</button><button data-tab="help">Crew</button></nav><div id="list" class="list"></div></section>
 <section id="paused" class="sheet" hidden><div class="sign rest"><h2>Rest area</h2><p id="stop"></p><p class="spent" id="spent2"></p></div><div class="menu" id="options"><button class="go" id="on">Keep digging</button></div></section>
 <section id="book" class="sheet" hidden><header class="sign"><h2 id="bookt"></h2><b id="bookn"></b><button id="shut">Back</button></header><nav id="tabs"></nav><div id="pages" class="list"></div></section>
 <section id="settings" class="sheet" hidden><header class="sign"><h2>Settings</h2><b></b><button id="done">Back</button></header><div class="list one" id="sets"></div></section>
 <section id="grown" hidden><div class="sign"><span class="exit" id="gchap"></span><h2 id="ghead"></h2><dl id="gsum"></dl></div><div class="foot"><p id="gtext"></p><button class="go" id="eat">Eat the peach</button></div></section>
 <section id="end" hidden><div class="sign"><span class="exit">Closed</span><h2>Florida deleted</h2><dl id="sum"></dl></div><div class="row2"><button class="go" id="again">Delete it again</button><button class="plain" id="replay">Watch it again</button></div></section>
-<script type="module" src="main.js?v=dd5f262bde"></script>
+<script type="module" src="main.js?v=a6bea53611"></script>
 </body>
 </html>
