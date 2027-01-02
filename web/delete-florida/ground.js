@@ -85,7 +85,7 @@ export function mesh(ground, ci, cj, ck) {
     let a = 0, b = 0, c = 0, q = 0; const e = (p, r, x, y, z, ax) => { if (p > 0 !== r > 0) { const t = p / (p - r); a += x + (ax === 0 ? t : 0); b += y + (ax === 1 ? t : 0); c += z + (ax === 2 ? t : 0); q++; } };
     e(v0, v1, 0, 0, 0, 0); e(v2, v3, 0, 0, 1, 0); e(v4, v5, 0, 1, 0, 0); e(v6, v7, 0, 1, 1, 0); e(v0, v4, 0, 0, 0, 1); e(v1, v5, 1, 0, 0, 1); e(v2, v6, 0, 0, 1, 1); e(v3, v7, 1, 0, 1, 1); e(v0, v2, 0, 0, 0, 2); e(v1, v3, 1, 0, 0, 2); e(v4, v6, 0, 1, 0, 2); e(v5, v7, 1, 1, 0, 2);
     const x = (X + a / q) * CELL - EX, y = (J + b / q) * CELL + FLOOR, z = (Z + c / q) * CELL - EZ; if (n * 3 + 3 > P.length) { const big = (T, w) => { const B = new w(T.length * 2); B.set(T); return B; }; P = big(P, Float32Array); N = big(N, Float32Array); A = big(A, Float32Array); I = big(I, Uint32Array); }
-    ground.slope(x, y, z, g); P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; N[n * 3] = g.x; N[n * 3 + 1] = g.y; N[n * 3 + 2] = g.z; A[n] = open(ground, x, y, z, g); slot[i + S * (k + S * j)] = n++;
+    ground.slope(Math.max(.9 - EX, Math.min(EX - .9, x)), y, Math.max(.9 - EZ, Math.min(EZ - .9, z)), g); P[n * 3] = x; P[n * 3 + 1] = y; P[n * 3 + 2] = z; N[n * 3] = g.x; N[n * 3 + 1] = g.y; N[n * 3 + 2] = g.z; A[n] = open(ground, x, y, z, g); slot[i + S * (k + S * j)] = n++;
   }
   // Squares that lie wholly in fine blocks are left out: the fine ones are drawn there
   const B = ground.block, fine = (X, J, Z) => B[(X >> 2) + BX * ((Z >> 2) + BZ * (J >> 2))] >= 0;

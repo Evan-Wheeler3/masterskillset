@@ -20,7 +20,8 @@ Scale: one step is 1, 10, 100, 1,000 and 5,700 m (`STAGES` in `rules.js`). The b
 - `game.js`: walking, swimming, digging, the bag, the stand, with no graphics.
 - `world.js`: how it looks. `uSplit`, `uRock` and `uCrack` move everything south of the canal at the end; `drift` in the shaders is the only place that does it.
 - `scenery.js`: what stands on the land in each chapter. `see` sends only what the camera can see; `dig` and `step` take away what you dig up or step on. `make-toys.mjs` packs the cars and houses.
-- `crew.js`: the helpers (not the dog). `make-crew.mjs` packs the ones with a skeleton.
+- `crew.js`: the helpers (not the dog) and their jobs. They dig, haul, burrow and push on the Georgia side, and the alligator swims in the canal, so nobody is in the way. Their pits are drawn on top: the real ground only changes where you dig. `make-crew.mjs` packs the ones with a skeleton.
+- `kit.js`, `models/kit.glb`: 22 things in one file, most of them tools, with colours in the corners instead of pictures. `make-kit.mjs <folder>` builds it from the unpacked npm packages `pengcut-models-1` to `-10` (Polyfork, CC BY 4.0), and the mole and the alligator too.
 - `panels.js`: shop, logbook and settings. `story.js`: lessons, the opening, the newspapers. Both are mostly text.
 - `make-south.py`: bakes `assets/south.webp` (how far each place is from the sea, for the last chapter) and `ohio.js`.
 - `map.js`: the Earth. Title, map and ending are the same ball and shader; coasts are stored as distances, so they stay sharp at any zoom.

@@ -93,22 +93,6 @@
   "source": "https://polyhaven.com/a/WoodenTable_01"
  },
  {
-  "file": "models/crate.glb",
-  "as": "prop",
-  "name": "Wooden Crate 02",
-  "by": "James Ray Cock, Jurita Burger",
-  "license": "CC0",
-  "source": "https://polyhaven.com/a/wooden_crate_02"
- },
- {
-  "file": "models/lantern.glb",
-  "as": "prop",
-  "name": "Lantern 01",
-  "by": "Rajil Jose Macatangay",
-  "license": "CC0",
-  "source": "https://polyhaven.com/a/Lantern_01"
- },
- {
   "file": "models/bucket.glb",
   "as": "far",
   "name": "Wooden Bucket 01",
@@ -123,14 +107,6 @@
   "by": "Plat251",
   "license": "CC0",
   "source": "https://polyhaven.com/a/rubber_duck_toy"
- },
- {
-  "file": "models/gnome.glb",
-  "as": "prop",
-  "name": "Garden Gnome",
-  "by": "Bhargav Kubal",
-  "license": "CC0",
-  "source": "https://polyhaven.com/a/garden_gnome"
  },
  {
   "file": "models/arm.glb",
@@ -274,5 +250,53 @@
   "by": "Kenney",
   "license": "CC0",
   "source": "https://kenney.nl/assets/car-kit"
+ },
+ {
+  "file": "models/gator.glb",
+  "as": "hero",
+  "name": "Crocodile",
+  "by": "Polyfork",
+  "license": "CC-BY",
+  "source": "https://polyfork.dev/asset/crocodile-base"
+ },
+ {
+  "file": "models/mole.glb",
+  "as": "hero",
+  "name": "Rat",
+  "by": "Polyfork",
+  "license": "CC-BY",
+  "source": "https://polyfork.dev/asset/rat-base"
+ },
+ {
+  "file": "models/kit.glb",
+  "as": "hero",
+  "name": "Office Mug, Gold Pan, Garden Hoe, Snow Shovel, Guitar, Ship Anchor, Portable Toilet, Lifeguard Tower, Yellow School Bus, Tracked Excavator, Tender Steam Locomotive, Old Lighthouse, Widebody Airliner, Pirate Galleon, Castle Gatehouse, Standing Moai, Dinosaur Skull, Cheese Wedge, Pizza Slice, Popsicle, Crawler Bulldozer, Shovel (made lighter and joined into one file)",
+  "by": "Polyfork",
+  "license": "CC-BY",
+  "source": "https://polyfork.dev"
+ },
+ {
+  "file": "models/lantern.glb",
+  "as": "far",
+  "name": "Lantern 01",
+  "by": "Rajil Jose Macatangay",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/Lantern_01"
+ },
+ {
+  "file": "models/gnome.glb",
+  "as": "far",
+  "name": "Garden Gnome",
+  "by": "Bhargav Kubal",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/garden_gnome"
+ },
+ {
+  "file": "models/crate.glb",
+  "as": "far",
+  "name": "Wooden Crate 02",
+  "by": "James Ray Cock, Jurita Burger",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/wooden_crate_02"
  }
 ]
