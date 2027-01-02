@@ -25,3 +25,4 @@ sparks fly, a sound plays, the picture shakes, the controller hums (`input.shake
 - **Comfort.** `impact` is still when the player asks for less motion. Keep it when you write your own. No fast flashing.
 
 Test the rules with numbers in `test.mjs` (jump height, time to full speed), so that later changes do not spoil them.
+- Digging, biting or breaking: each hit must leave a hole the size and shape of the piece that came off, and the piece in the hand must match it. If the ground is a grid, a cell may be at most a third of the smallest piece; use fine blocks only where somebody dug (`web/dig/ground.js`, `chip`). Let each next hit land beside the last one, or the bites blur into one smooth bowl.

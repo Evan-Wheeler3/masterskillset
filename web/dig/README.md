@@ -1,6 +1,6 @@
 # Straight Down
 
-Dig to the centre of the Earth, starting with your bare hands. A free-roaming incremental game in first person: a full dig takes about two hours.
+Dig to the centre of the Earth, starting with your bare hands. A free-roaming incremental game in first person: a full dig takes about two and three quarter hours.
 
     python3 -m http.server -d web        # then open http://localhost:8000/dig/
     node scripts/check.mjs dig           # the gate
@@ -12,7 +12,7 @@ Mouse and keyboard: WASD, mouse, left button digs, Space jumps, Shift runs, E sh
 button digs. Controllers work too.
 
 - `rules.js`: tools, gear, crew, layers, ores and finds, as data. Prices and hardness were fitted with the robot, so run the test after changing them.
-- `ground.js`: the ground as distances on a grid: dig, collide, cast a ray, turn a chunk into triangles. A save is the list of bites.
+- `ground.js`: the ground as distances on a grid: dig, collide, cast a ray, turn a chunk into triangles. Hands and small tools break whole pieces (`chip`) out of a second, 5 cm grid that exists only where somebody dug; big machines carve the 40 cm one (`carve`). A save is the list of both.
 - `game.js`: walking, biting, ore, bag and shop, with no graphics.
 - `world.js`: how it looks: ground, grass, forest, camp, sky, light. `clods.js`: lumps of earth that break off and fly.
 - `arms.js`: the two arms. The elbow follows the wrist, and fingers close until they touch the handle. `swing.js`: the movement of each dig, as keys over time.
