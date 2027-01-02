@@ -8,7 +8,7 @@ Dig to the centre of the Earth, starting with your bare hands. A free-roaming in
 
 Walk anywhere in the meadow and dig in any direction. Ore goes in your bag; carry it (or take the rope) to the tent to sell it. Dirt pays too, much less.
 Money buys tools, gear and crew in any order: nothing is unlocked by depth.
-Only the ground inside the ring round your aim is dug, and the view holds still while digging.
+The ring marks the next piece at its true size, and only that is dug, and the view holds still while digging.
 Mouse and keyboard: WASD, mouse, left button or F digs, Space jumps, Shift runs, E shop, R rope, Q swaps tools. Phone: left thumb walks, right thumb looks, round
 button digs, as does holding or tapping the ground. Controllers work too.
 
