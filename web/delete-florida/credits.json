@@ -1,0 +1,214 @@
+[
+ {
+  "file": "sounds/soil1.mp3",
+  "as": "effect",
+  "name": "Digging in wet course sand (1)",
+  "by": "f3bbbo",
+  "license": "CC0",
+  "source": "https://freesound.org/s/651292/"
+ },
+ {
+  "file": "sounds/soil2.mp3",
+  "as": "effect",
+  "name": "Digging in wet course sand (2)",
+  "by": "f3bbbo",
+  "license": "CC0",
+  "source": "https://freesound.org/s/651293/"
+ },
+ {
+  "file": "sounds/pick1.mp3",
+  "as": "effect",
+  "name": "Pickaxe2",
+  "by": "NoisyRedFox",
+  "license": "CC0",
+  "source": "https://freesound.org/s/760566/"
+ },
+ {
+  "file": "sounds/pick2.mp3",
+  "as": "effect",
+  "name": "Pickaxe3",
+  "by": "NoisyRedFox",
+  "license": "CC0",
+  "source": "https://freesound.org/s/760567/"
+ },
+ {
+  "file": "sounds/meadow.mp3",
+  "as": "loop",
+  "name": "Summer afternoon Meadow ATM birds and crickets.wav",
+  "by": "DanGasior",
+  "license": "CC0",
+  "source": "https://freesound.org/s/414907/"
+ },
+ {
+  "file": "assets/soil.jpg",
+  "name": "Brown Mud Dry",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brown_mud_dry"
+ },
+ {
+  "file": "assets/rock.jpg",
+  "name": "Rock Face 03, Rock Boulder Cracked and Forest Ground 01, one in each colour channel",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rock_face_03"
+ },
+ {
+  "file": "assets/sky.jpg",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+ },
+ {
+  "file": "assets/oswald.woff2",
+  "name": "Oswald",
+  "by": "The Oswald Project Authors",
+  "license": "OFL-1.1",
+  "source": "https://github.com/googlefonts/OswaldFont"
+ },
+ {
+  "file": "models/spoon.glb",
+  "as": "prop",
+  "name": "Wooden Spoon",
+  "by": "Ronnie Barter",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/wooden_spoon"
+ },
+ {
+  "file": "models/spade.glb",
+  "as": "prop",
+  "name": "Rusted Spade 01",
+  "by": "Blemonade",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rusted_spade_01"
+ },
+ {
+  "file": "models/trowel.glb",
+  "as": "prop",
+  "name": "Trowel 01",
+  "by": "Satyaki Mandal",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/trowel_01"
+ },
+ {
+  "file": "models/table.glb",
+  "as": "prop",
+  "name": "Wooden Table 01",
+  "by": "Ethan Place",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/WoodenTable_01"
+ },
+ {
+  "file": "models/crate.glb",
+  "as": "prop",
+  "name": "Wooden Crate 02",
+  "by": "James Ray Cock, Jurita Burger",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/wooden_crate_02"
+ },
+ {
+  "file": "models/lantern.glb",
+  "as": "prop",
+  "name": "Lantern 01",
+  "by": "Rajil Jose Macatangay",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/Lantern_01"
+ },
+ {
+  "file": "models/bucket.glb",
+  "as": "far",
+  "name": "Wooden Bucket 01",
+  "by": "James Ray Cock",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/wooden_bucket_01"
+ },
+ {
+  "file": "models/duck.glb",
+  "as": "far",
+  "name": "Rubber Duck Toy",
+  "by": "Plat251",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rubber_duck_toy"
+ },
+ {
+  "file": "models/gnome.glb",
+  "as": "prop",
+  "name": "Garden Gnome",
+  "by": "Bhargav Kubal",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/garden_gnome"
+ },
+ {
+  "file": "models/arm.glb",
+  "as": "hero",
+  "name": "MakeHuman base body, one arm of it",
+  "by": "MakeHuman: Data Collection AB, Joel Palmius, Jonas Hauquier",
+  "license": "CC0",
+  "source": "https://www.npmjs.com/package/ara3d-data"
+ },
+ {
+  "file": "assets/soil_n.jpg",
+  "as": "texture",
+  "name": "Brown Mud Dry, normal map",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/brown_mud_dry"
+ },
+ {
+  "file": "assets/rock_n.jpg",
+  "as": "texture",
+  "name": "Rock Face 03, normal map",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/rock_face_03"
+ },
+ {
+  "file": "assets/trees.webp",
+  "as": "texture",
+  "name": "Fir Sapling Medium and Tree Small 02, photographed from the side",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/fir_sapling_medium"
+ },
+ {
+  "file": "sounds/waves.mp3",
+  "as": "loop",
+  "name": "BGSaSc Water Beach Ocean Waves Constant Splashing Rocks Many Small Waves Greece 16",
+  "by": "Profispiesser",
+  "license": "CC0",
+  "source": "https://freesound.org/s/550915/"
+ },
+ {
+  "file": "assets/sand.jpg",
+  "as": "texture",
+  "name": "Coast Sand 01",
+  "by": "Poly Haven",
+  "license": "CC0",
+  "source": "https://polyhaven.com/a/coast_sand_01"
+ },
+ {
+  "file": "assets/globe.webp",
+  "as": "texture",
+  "name": "Coasts, states and borders, baked by make-map.py from us-atlas and world-atlas",
+  "by": "US Census Bureau and Natural Earth, packed by Mike Bostock",
+  "license": "Public domain",
+  "source": "https://github.com/topojson/us-atlas"
+ },
+ {
+  "file": "assets/usa.webp",
+  "as": "texture",
+  "name": "Coasts, states and borders, baked by make-map.py from us-atlas and world-atlas",
+  "by": "US Census Bureau and Natural Earth, packed by Mike Bostock",
+  "license": "Public domain",
+  "source": "https://github.com/topojson/us-atlas"
+ },
+ {
+  "file": "assets/florida.webp",
+  "as": "texture",
+  "name": "Coasts, states and borders, baked by make-map.py from us-atlas and world-atlas",
+  "by": "US Census Bureau and Natural Earth, packed by Mike Bostock",
+  "license": "Public domain",
+  "source": "https://github.com/topojson/us-atlas"
+ }
+]
