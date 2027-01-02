@@ -7,13 +7,13 @@ Dig a canal along Florida's northern border, starting with your bare hands, unti
     node web/delete-florida/test.mjs -v            # a robot plays it to the end, and prints when it buys each tool
     node web/delete-florida/stamp.mjs              # after every change: gives the files a new version
 
-You start in the Atlantic and dig west to the Gulf. The sea follows through whatever is dug below the waterline, then eats the banks until the trench is a river.
+You start in the Atlantic and dig west to the Gulf. The sea follows through whatever is dug below the waterline. Nothing but digging ever moves the ground (the owner asked for that): looking back, you see exactly the line you dug. The one exception is the ending, where `rip` opens the crack just before Florida slides off; that is never saved.
 Progress is how much of the way is flooded. The stand that buys dirt moves along. West is -x, Florida is +z, the sea is at height 0.
 
 - `rules.js`: tools, gear, crew, ground, news and finds, as data. Prices were fitted with the robot, so run the test after changing them.
 - `ground.js`: the ground as distances on a grid: dig, collide, cast a ray, turn a piece into triangles. Same method as [web/dig](../dig).
 - `sea.js`: which 20 cm squares are open and how full they are. Water spreads from a full square to its neighbours.
-- `game.js`: walking, swimming, digging, the bag, the stand and the caving banks, with no graphics.
+- `game.js`: walking, swimming, digging, the bag, the stand, with no graphics.
 - `world.js`: how it looks. `uSplit`, `uRock` and `uCrack` move everything south of the canal at the end; `drift` in the shaders is the only place that does it.
 - `map.js`: the Earth. Title, map and ending are the same ball and shader; coasts are stored as distances, so they stay sharp at any zoom.
 - `main.js`: camera, controls, sound, screens, the ending (`filmed`, `orbit`). `arms.js`, `swing.js`, `tools.js`, `clods.js` came from `web/dig`.
