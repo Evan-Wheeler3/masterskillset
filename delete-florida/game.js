@@ -4,15 +4,18 @@ import { BORDER_M, FINDS, GEAR, HELPERS, JOBS, LAYERS, LENGTH, MEDALS, ORES, STA
 import { SQ, SW, Sea } from './sea.js';
 // Things at the stand that you cannot walk through, from its middle: x, z, radius
 export const SOLID = [[-1.15, 1.5, .62], [0, 1.5, .62], [1.15, 1.5, .62], [-2.8, 1.3, .6]], VEIN = .85, EYE = 1.6, GIRTH = .34, KILO = 1600;
-export const blank = () => ({ v: 3, stage: 0, cash: 0, tool: 0, use: 0, ...Object.fromEntries(GEAR.map(g => [g.id, 0])), help: HELPERS.map(() => 0), jobs: 0, job: [], medals: [], soft: 0, tons: 0, fills: 0, pick: 0, sold: 0, drones: 0, found: [], load: {}, kg: 0, dirt: 0, crew: 0, news: 0, digs: 0, time: 0, trips: 0, seed: 1, mined: [], seeps: [], cuts: [], chips: [], at: null, camp: 44, done: false });
+export const blank = () => ({ v: 4, stage: 0, cash: 0, tool: 0, use: 0, ...Object.fromEntries(GEAR.map(g => [g.id, 0])), help: HELPERS.map(() => 0), jobs: 0, job: [], medals: [], soft: 0, tons: 0, fills: 0, pick: 0, sold: 0, drones: 0, found: [], load: {}, kg: 0, dirt: 0, crew: 0, news: 0, digs: 0, time: 0, trips: 0, seed: 1, mined: [], seeps: [], cuts: [], chips: [], at: null, camp: 44, done: false });
 
 const round = n => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / k) * k; }, hash = (a, b, c, s) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 2147483647) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 const n3 = { x: 0, y: 0, z: 0 }, SKIN = [[0, -1, 0], [0, 1, 0]]; for (const [y, n] of [[-.7, 6], [0, 8], [.7, 5]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y, c = Math.sqrt(1 - y * y); SKIN.push([Math.cos(a) * c, y, Math.sin(a) * c]); } for (const p of SKIN) for (let i = 0; i < 3; i++) p[i] *= GIRTH;
+// Up to save 3 there were 29 tools. Their places in the list have changed since, so an older save is told where its tools are now
+export const WERE = ['hands spoon bigspoon trowel shovel pickaxe', 'hands canoe truck bus hugespoon dynamite', 'hands tower hotel digger ship rocket', 'hands stadium bridge skyline borer hurricane', 'hands ohio moon blackhole finalspoon'].flatMap((l, at) => l.split(' ').map(id => TOOLS.findIndex(t => t.at === at && t.id === id)));
+function moved(s) { if (s.v === 2 || s.v === 3) for (const k of ['tool', 'use']) s[k] = WERE[s[k]] ?? s[k]; return s; }
 export const stale = s => !!s.digs && !(s.v > 2 || s.v === 2 && s.stage > 0);
 export class Game {
   constructor(state = {}) {
     // A save from the test build, which was another game, starts from the beginning. main.js keeps a copy of it. v 2 was live for a few hours and took over such saves
-    this.s = { ...blank(), ...(stale(state) ? {} : structuredClone(state)), v: 3 }; const s = this.s; while (s.help.length < HELPERS.length) s.help.push(0);
+    this.s = { ...blank(), ...(stale(state) ? {} : moved(structuredClone(state))), v: 4 }; const s = this.s; while (s.help.length < HELPERS.length) s.help.push(0);
     chapter(s.stage); coast.west = this.last ? 1 : 0; coast.south = this.last ? coast.real : null; this.base = s.at || s.cuts.length || s.chips.length ? null : 1;
     this.ground = new Ground(); this.sea = null; if (s.stage) this.before(); this.ground.replay(s.cuts); this.ground.rechip(s.chips); this.sea = new Sea(this.ground, this.last); if (s.stage || s.cuts.length + s.chips.length) { this.sea.probe(0, 0, EX); for (const o of s.seeps) if (this.sea.open[o]) this.sea.fill(o, 1); this.sea.settle(); } this.start = Math.min(.2, this.now.from);
     this.aim = [0, 0]; this.side = 1; this.mined = new Set(s.mined); this.veins = new Map(); this.loose = []; this.wait = 0; this.over = false; this.said = 0; if (s.stage && !s.at) s.camp = this.head - 4; this.camp = { x: s.camp, z: -6, r: 3.4 }; while (s.job.length < 3) this.newJob(s.job.length);
@@ -41,6 +44,8 @@ export class Game {
   tally(id) { const s = this.s; return id === 'dig' ? this.sea?.part ?? 0 : id === 'load' ? s.fills : id === 'digs' ? s.digs : id === 'ore' ? s.pick : id === 'soft' ? s.soft : s.sold; }
   jobPart(j) { return Math.min(1, (this.tally(j.id) - j.at) / j.n); }
   chores(did) { const s = this.s; for (let k = 0; k < 3; k++) { const j = s.job[k]; if (!j) { this.newJob(k); continue; } if (this.jobPart(j) >= 1) { s.cash += j.pay; s.jobs++; did.push({ is: 'job', job: j }); s.job[k] = null; this.newJob(k); } } for (const m of MEDALS) if (!s.medals.includes(m.id) && m.test(this, s)) { s.medals.push(m.id); did.push({ is: 'medal', medal: m }); } }
+  // Something a helper dug up and brought: worth what it earns in 40 seconds. Paid at once
+  gift(id) { const i = HELPERS.findIndex(h => h.id === id), v = HELPERS[i].each * Math.max(1, this.s.help[i]) * this.boost * 1.15 ** this.s.boss * 40 * this.price; this.s.cash += v; this.s.gifts = (this.s.gifts || 0) + 1; return v; }
   sell() { const v = this.haul; this.s.cash += v; this.s.sold += v; this.s.load = {}; this.s.kg = this.s.dirt = this.s.crew = 0; return v; }
 
   // Shells, golf balls and coins sit in a loose grid, always in the same place for the same seed. A few are things people lost
@@ -108,5 +113,5 @@ export class Game {
   rope() { const m = this.me; if (!this.down) return ''; for (let z = m.z; z > 1.6 - EZ; z -= .2) { const y = hill(m.x, z) + .06; if (this.ground.at(m.x, y + .4, z) > .33 && this.ground.at(m.x, y - .2, z) < 0) { m.z = z; m.y = y; m.vx = m.vy = m.vz = 0; return 'up'; } } return ''; }
   away(seconds) { if (seconds < 60) return 0; const got = this.crewPay * Math.min(3600, seconds) * .5; this.s.crew += got; return got * this.price; }
   save() { const m = this.me; this.s.at = [m.x, m.y, m.z].map(v => +v.toFixed(2)); this.s.cuts = this.ground.cuts; this.s.chips = this.ground.chips; this.s.mined = [...this.mined]; return this.s; }
-  again() { const { trips, found, digs, time, medals, jobs, soft, tons } = this.s; return new Game({ v: 3, trips: trips + 1, found, digs, time, medals, jobs, soft, tons, seed: trips + 7 }); }
+  again() { const { trips, found, digs, time, medals, jobs, soft, tons } = this.s; return new Game({ v: 4, trips: trips + 1, found, digs, time, medals, jobs, soft, tons, seed: trips + 7 }); }
 }

@@ -19,7 +19,10 @@ export function mind(ground, x, z) {
     // The ground went away from under its feet: out of the hole
     if (here < -.02) { const p = spot(d.x, d.z, .8, 1.6) || spot(d.x, d.z, 1.6, 3.5); if (p) { leap(...p); return d; } }
     if (mate && far > 3.8 && d.mode !== 'run' && !(d.mode === 'go' && next === 'heel') && (bored -= dt) < 0) { const a = Math.atan2(d.x - mate.x, d.z - mate.z); let p = null; for (const q of [0, .6, -.6, 1.2, -1.2, 2, -2]) { const X = mate.x + Math.sin(a + q) * 1.5, Z = mate.z + Math.cos(a + q) * 1.5; if (dry(X, Z) && !shy?.(X, Z)) { p = [X, Z]; break; } } if (p) go(...p, 'heel', RUN); }
-    if (d.left < 0 && d.mode !== 'run') { if (d.mode === 'go') settle('rest'); else choose(mate, home, shy); }
+    if (d.left < 0 && d.mode === 'dig' && mate && !d.bone && Math.random() < .6) { d.bone = true; d.happy = 6; bored = 0; d.mode = 'rest'; d.left = .9; d.clip = 'Idle'; }
+    // A bone goes to whoever it belongs to
+    if (d.bone && mate) { if (far < 2.1) { d.bone = false; d.gave = true; d.happy = 5; be('watch', 2.5, 'Idle'); } else if (d.left < 0 && d.mode !== 'hop') { const a = Math.atan2(d.x - mate.x, d.z - mate.z); let p = null; for (const q of [0, .6, -.6, 1.2, -1.2, 2, -2, 3]) { const X = mate.x + Math.sin(a + q) * 1.5, Z = mate.z + Math.cos(a + q) * 1.5; if (dry(X, Z) && !shy?.(X, Z)) { p = [X, Z]; break; } } if (p) go(...p, 'heel', RUN * .7); else d.left = 1; } }
+    else if (d.left < 0 && d.mode !== 'run') { if (d.mode === 'go') settle('rest'); else choose(mate, home, shy); }
     let want = 0, to = d.a;
     if (d.mode === 'go') { const x = tx - d.x, z = tz - d.z, l = Math.hypot(x, z); to = Math.atan2(x, z); want = Math.min(d.want, next === 'heel' ? Math.max(1, l * 1.7) : Math.max(.45, l * 2)); if (l < .25) { if (next === 'heel' || next === 'watch') be('watch', R(1.5, 3.5), 'Idle'); else settle(next); } }
     else if (d.mode === 'run') { const o = d.round ??= Math.atan2(d.x - c.x, d.z - c.z); d.round = o + spin * dt * RUN * .8 / 2.9; laps -= dt * RUN * .8 / 2.9; const X = c.x + Math.sin(d.round + spin * .5) * 2.9, Z = c.z + Math.cos(d.round + spin * .5) * 2.9; to = Math.atan2(X - d.x, Z - d.z); want = RUN * .85; if (laps < 0 || d.left < 0) be('watch', R(2, 4), 'Idle'); }
